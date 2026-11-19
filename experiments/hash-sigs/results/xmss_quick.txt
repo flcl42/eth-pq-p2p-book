@@ -1,0 +1,37 @@
+Sizes with WOTS w=4, n=32 (signature = 4 B index + WOTS + h*n path)
+ h         leaves  WOTS sig B  auth path B  total sig B  pk B
+--  -------------  ----------  -----------  -----------  ----
+10          1,024        2144          320         2468    32
+16         65,536        2144          512         2660    32
+20      1,048,576        2144          640         2788    32
+32  4,294,967,296        2144         1024         3172    32
+
+State rollback: backup restored -> leaf reused -> forgery (TOY 32-bit digest, h=4, w=4)
+reused leaf  attacker tries         forged message  forgery verifies under root
+-----------  --------------  ---------------------  ---------------------------
+          3              64  attacker (seed 1) #63                          yes
+
+Same situation with the real 256-bit digest: per-message forgery probability <= 2^-40.5 (upper bound, message chains only)
+
+Key lifetime with one signature per slot
+ h     signatures  12 s slots  6 s slots  4 s slots  full tree in RAM
+--  -------------  ----------  ---------  ---------  ----------------
+10          1,024       3.4 h      1.7 h      1.1 h          0.06 MiB
+12          4,096      13.7 h      6.8 h      4.6 h          0.25 MiB
+16         65,536       9.1 d      4.6 d      3.0 d          4.00 MiB
+20      1,048,576     145.6 d     72.8 d     48.5 d         64.00 MiB
+24     16,777,216       6.4 y      3.2 y      2.1 y           1.0 GiB
+28    268,435,456     102.1 y     51.0 y     34.0 y          16.0 GiB
+32  4,294,967,296   1,633.2 y    816.6 y    544.4 y         256.0 GiB
+
+Toy key generation (Python + hashlib SHA-256, WOTS w=4): 0.71 ms per leaf
+ h         leaves  hash calls  toy key generation time
+--  -------------  ----------  -----------------------
+ 8            256     274,943        0.18 s (measured)
+10          1,024   1,099,775        0.71 s (measured)
+12          4,096   4,399,103        2.91 s (measured)
+20      1,048,576    1.13e+09  12.4 min (extrapolated)
+24     16,777,216     1.8e+10     3.3 h (extrapolated)
+28    268,435,456    2.88e+11     2.2 d (extrapolated)
+32  4,294,967,296    4.61e+12    35.3 d (extrapolated)
+

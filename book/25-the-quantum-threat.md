@@ -1,0 +1,1151 @@
+# Chapter 25. The quantum threat and Ethereum's exposure
+
+> **In one paragraph.** Parts I to IV described a network that rests on elliptic curves: every account, every
+> validator vote, every blob commitment and every node identity. This chapter explains what a large quantum computer
+> would do to that network, in terms an engineer can check. It explains Shor's and Grover's algorithms without
+> physics, gives the current resource estimates and expert timelines, separates forgery from "harvest now, decrypt
+> later", and maps Ethereum's exposure mechanism by mechanism. It ends with the plan of November 2026 and a guide to
+> Part V, whose chapters each take one row of the exposure map and redesign it.
+
+**You need:** Chapters 2, 6, 9, 14, 17, 21 and 23. **You will meet again:** every chapter of Part V (26-37); the
+exposure map of Section 25.6 is their table of contents.
+
+## 25.1 A deadline that nobody can read
+
+Go back to the home node in Lisbon. Its owner holds ETH in an account, runs a validator, and runs a node. Count the
+private keys that this one person depends on:
+
+- the **account key**, a secp256k1 key that signs transactions;
+- the **validator signing key**, a BLS12-381 key that signs a vote in every epoch and a block now and then;
+- the **node keys**: the secp256k1 key that identifies the execution client in discovery and RLPx, and the key
+  that identifies the consensus client in libp2p.
+
+Each of these keys has a public half that the network sees. The account's public key appeared in the first
+transaction it sent. The validator's public key sits in the beacon state, readable by anyone. The node's public key
+is printed in its Ethereum Node Record (ENR), because that is how other nodes find it.
+
+Now add Mallory, and give her a machine that does not exist yet: a quantum computer large enough to compute a
+private key from a public key. With such a machine, Mallory can sign as the account and empty it. She can sign as the
+validator, and make it vote twice so that it is slashed. She can claim to be the node, and feed its peers false
+records. Nothing in the protocol would tell honest nodes that anything is wrong, because every forged signature is
+valid.
+
+No such machine exists in November 2026. The engineering problem is that nobody can say when one will exist, and
+that changing the cryptography of a running, permissionless network takes years. If changing takes longer than the
+time that is left, the change starts too late, whatever the true date turns out to be.
+
+So the chapter asks three questions, in this order:
+
+1. **What exactly breaks?** Which algorithm, against which primitive, with which resources.
+2. **When might it break?** What the estimates say, how fast they move, and what the experts expect.
+3. **What is Ethereum doing about it?** The roadmap, the people, and the open decisions of November 2026.
+
+To answer the first question we need a working picture of a quantum computer. It does not need to be a physicist's
+picture. It needs to be precise enough to explain why some problems become easy and others do not.
+
+## 25.2 A quantum computer for engineers
+
+A classical register of n bits holds one of 2ⁿ values at a time. A **qubit** is the quantum counterpart of a bit. A
+register of n qubits holds a list of 2ⁿ complex numbers, called **amplitudes**, one for each possible value. Gates
+change all the amplitudes at once. When the program ends, you **measure** the register. Measurement returns one
+value, at random, with a probability that depends on the size of that value's amplitude. All the other amplitudes are
+lost.
+
+This last rule is the one that engineers often miss. A quantum computer does not "try all keys in parallel and
+return the right one". It holds information about all values, but it can only give you one sample. A quantum
+algorithm is useful only if it arranges, before measurement, that the useful answers have large amplitudes and the
+useless ones have amplitudes that cancel. The cancelling effect is called **interference**.
+
+> **Analogy.** Think of noise-cancelling headphones. Two sound waves can add up or cancel, depending on how they
+> line up. A quantum algorithm arranges its amplitudes so that wrong answers cancel and right answers add up. The
+> analogy stops being true quickly: amplitudes are not sound waves, and the "headphones" must be designed separately
+> for each problem. That is exactly why only some problems get a quantum speed-up.
+
+Interference works well for problems with a hidden regular pattern, such as a period. It works poorly for problems
+without any structure. Shor's algorithm uses the first case; Grover's algorithm is the best that can be done in the
+second.
+
+Real qubits are noisy. The resource estimates in this chapter assume **physical qubits** that fail about once in a
+thousand operations (an error rate of 10⁻³). To compute for millions of steps, a quantum computer must use **quantum
+error correction**: it spends many physical qubits to build one reliable **logical qubit**, and it repeats a cycle of
+error checks; the estimates below assume one cycle per microsecond. A resource estimate therefore has two levels:
+
+- the **logical** cost: how many logical qubits the algorithm needs, and how many expensive gates it runs (the usual
+  unit is the **Toffoli gate**, a three-qubit gate that costs far more than the others in error-corrected
+  hardware);
+- the **physical** cost: how many physical qubits, at which error rate and cycle time, are needed to run that logical
+  circuit, and how long it takes in wall-clock time.
+
+A **cryptographically relevant quantum computer (CRQC)** is a machine that can run Shor's algorithm against the
+public-key sizes in real use, such as 256-bit elliptic curves or 2048-bit RSA. **Q-day** is the date on which a CRQC
+becomes available to an attacker. Both terms are used throughout Part V.
+
+## 25.3 Shor's algorithm: why elliptic curves fall
+
+### 25.3.1 The problem that Shor solves
+
+Every public-key scheme that Ethereum uses today has the same shape. Chapter 2 explained it for elliptic curves. A
+private key is a number k, and the public key is the point Q = k·G. Here G is a fixed generator point on the curve,
+and "k·G" means "add G to itself k times", computed quickly by doubling and adding. Going from k to Q is cheap. Going
+back from Q to k is the **elliptic-curve discrete logarithm problem (ECDLP)**. For a curve whose group has about 2²⁵⁶
+elements, the best known classical attacks need about 2¹²⁸ curve operations. That is what "128-bit security" means
+for secp256k1, and it is far beyond any classical computer.
+
+Shor's algorithm turns this problem into a search for a **period**. Define a function of two numbers:
+
+```text
+f(a, b) = a·G + b·Q          (a point on the curve)
+        = a·G + b·k·G
+        = (a + b·k)·G
+```
+
+Now shift the inputs by (k, -1):
+
+```text
+f(a + k, b - 1) = (a + k + (b - 1)·k)·G = (a + b·k)·G = f(a, b)
+```
+
+So f repeats itself whenever the inputs move by the vector (k, -1), or by any multiple of it. The secret key is
+written into the period of a function that anyone can evaluate, because G and Q are public. A classical computer
+cannot see the period without, in effect, solving the discrete logarithm. A quantum computer can:
+
+1. Put two input registers into a state that holds all pairs (a, b) at once.
+2. Compute f(a, b) into a third register. This is the expensive part: elliptic-curve additions done as reversible
+   quantum circuits, which is where the millions of Toffoli gates go.
+3. Apply the **quantum Fourier transform** to the input registers. This is the interference step. Inputs that are
+   consistent with the period add up; all others cancel.
+4. Measure. The result is a random pair of numbers that is linked to the period by a simple equation. A classical
+   computer solves that equation and gets k, usually after one or a few runs.
+
+The same idea breaks factoring (RSA), because factoring also reduces to finding the period of a function. It also
+breaks every group in which the discrete logarithm is the hard problem. In Ethereum these are the secp256k1 curve of
+accounts and node keys, the BLS12-381 curve of validator keys and KZG commitments, the X25519 curve of libp2p's
+Noise handshake, and the BN254 curve of today's zk-SNARK verifiers. A pairing does not help: a pairing-based scheme is still built on discrete
+logarithms in elliptic-curve groups.
+
+Three properties of Shor's algorithm matter for an engineer:
+
+- **It recovers the private key.** This is not a weakening. Once Mallory has k, every signature she makes with it is
+  indistinguishable from the owner's.
+- **It needs only the public key.** No signature, no traffic, no interaction with the victim.
+- **Its cost grows slowly with the key size.** Doubling the curve size multiplies the quantum work by a modest
+  factor, not by 2¹²⁸. Bigger keys are not a defence.
+
+### 25.3.2 What it needs: the resource estimates
+
+The numbers below are the best public estimates as of November 2026. Except for the Litinski row, which assumes a
+photonic architecture, they assume a planar grid of superconducting qubits with a physical error rate of 10⁻³ and
+surface-code error correction.
+
+Table 25.1 - Published resource estimates for Shor's algorithm
+
+| Target | Logical qubits | Toffoli gates | Physical qubits | Wall-clock time | Source |
+|---|---|---|---|---|---|
+| RSA-2048 | not stated in abstract | not stated in abstract | 20 million | 8 hours | Gidney and Ekerå 2019, as cited by Gidney 2025 |
+| RSA-2048 | not stated in abstract | not stated in abstract | fewer than 1 million | less than 1 week | Gidney, arXiv 2505.15917 (May 2025) |
+| 256-bit ECDLP | 1,100 | more than 100 billion | "very large" | "exorbitant" | Chevignard et al., as cited by Babbush et al. 2026 |
+| 256-bit ECDLP | more than twice Chevignard's | about 200 million | about 9 million (photonic) | not compared | Litinski 2023, as cited by Babbush et al. 2026 |
+| secp256k1 ECDLP | 1,200 | 90 million | fewer than 500,000 | about 23 min | Babbush et al. (Google Quantum AI, EF, Stanford), March 2026 |
+| secp256k1 ECDLP | 1,450 | 70 million | fewer than 500,000 | about 18 min | same |
+
+The last two rows come from the whitepaper "Securing Elliptic Curve Cryptocurrencies against Quantum
+Vulnerabilities: Resource Estimates and Mitigations" (dated 30 March 2026). Its authors are researchers from Google
+Quantum AI, UC Berkeley and Stanford, and Justin Drake of the Ethereum Foundation. The authors did not publish the
+circuits. Instead they published a zero-knowledge proof that circuits of the stated sizes exist, so that others can
+check the claim without receiving an attack recipe.
+
+The wall-clock times come from a simple model in the same paper: a control-system reaction time of 10 µs per step
+and a 50 % overhead per Toffoli gate. Check the order of magnitude yourself:
+
+```text
+70,000,000 Toffoli × 10 µs × 1.5 = 1,050 s ≈ 17.5 min     (paper: 18 min)
+90,000,000 Toffoli × 10 µs × 1.5 = 1,350 s ≈ 22.5 min     (paper: 23 min)
+```
+
+The paper adds one more trick. The first half of the computation depends only on the curve parameters, which are the
+same for every key. A machine can do that half in advance and wait in a **primed** state. When a public key appears,
+only the second half remains: about 9 to 12 minutes. The paper uses "about 9 minutes" per key as its working figure
+for a first-generation fast machine.
+
+Three observations from this table shape the rest of Part V.
+
+**Elliptic curves fall before RSA.** At the same classical security, an elliptic-curve key is much smaller than an
+RSA key, so Shor's circuit for it is smaller. In Table 25.1 the 256-bit curve needs fewer than 500,000 physical
+qubits and about 20 minutes, while RSA-2048 needs up to a million qubits and up to a week. All of Ethereum's
+public-key cryptography is
+elliptic-curve cryptography, so Ethereum is in the first group to be exposed.
+
+**BLS12-381 is only slightly harder.** Its coordinates are 381 bits long, so some quantum registers grow by about
+50 %. The whitepaper says this "may require a somewhat larger CRQC" but that ECDLP on this curve should still be
+"accessible to the first CRQCs". Validator keys and KZG commitments must therefore be treated as falling at about the
+same time as account keys.
+
+**The estimates move fast, and in one direction.** For RSA-2048 the physical-qubit estimate fell from 20 million to
+under 1 million in six years. For 256-bit elliptic curves it fell from about 9 million to under 500,000 between 2023
+and 2026, "nearly a 20 fold reduction" in the whitepaper's words. The sources trace the gains to better arithmetic
+circuits and better error-correction layouts, not to bigger machines. A plan that assumes a fixed resource estimate
+is out of date within a few years.
+
+> **Status (November 2026).** The ECDLP estimates come from a whitepaper that proves the circuit sizes in zero
+> knowledge, not from published circuits. The RSA estimate is a single-author preprint. Neither describes an existing
+> machine.
+
+### 25.3.3 Fast and slow machines: three kinds of attack
+
+The whitepaper adds a distinction that matters more for Ethereum than the raw numbers. Quantum hardware comes in
+**fast-clock** designs (superconducting, photonic and spin qubits), with error-correction cycles of about a
+microsecond, and **slow-clock** designs (neutral atoms, ion traps), whose operations are much slower. On a slow-clock
+machine the same circuit takes far longer than 9 minutes. The paper then sorts attacks by how fast they must be:
+
+- **On-spend attack.** The attacker sees a transaction in the public mempool, reads the public key from its
+  signature, computes the private key, and broadcasts a competing transaction before the first one is included. The
+  attack must finish within the settlement time of the chain: "about 12 seconds for Ethereum" in the paper's words.
+- **At-rest attack.** The attacker targets a public key that stays visible for a long time: a reused account, an
+  admin key, a validator key in the registry. Days or months of computation are acceptable.
+- **On-setup attack.** The attacker breaks a fixed public parameter of a protocol once, and obtains a reusable
+  backdoor. The paper's example is the secret ("toxic waste") of a trusted-setup ceremony, which can be computed as a
+  discrete logarithm from the published parameters. After that, the attack runs on a classical computer.
+
+For Ethereum the paper concludes that early fast-clock machines are "unlikely to be able to launch on-spend attacks",
+because 9 minutes is far longer than a 12-second slot, and that the main threat is at-rest. Section 25.6 shows where
+each kind of attack applies, including the one place where an on-setup attack applies.
+
+## 25.4 Grover's algorithm: why hashes survive
+
+### 25.4.1 Searching without structure
+
+Many security properties reduce to a search with no structure: find the AES key that turns this plaintext into this
+ciphertext; find an input whose Keccak-256 hash equals this value. There is no period to find and no algebra to
+exploit. A classical computer must try about N candidates for a search space of size N.
+
+**Grover's algorithm** solves such a search with about √N evaluations of the function instead of N; more precisely,
+about (π/4)·√N iterations. Each iteration evaluates the function on all candidates at once (as amplitudes), marks the
+right one by flipping the sign of its amplitude, and then applies an interference step that moves a little amplitude
+from all wrong candidates to the marked one. After about (π/4)·√N iterations the right answer holds almost all the
+amplitude, and a measurement returns it. If you stop too early or too late, the probability of success falls.
+
+For an n-bit key, N = 2ⁿ and √N = 2^(n/2). That is the origin of the practical rule: **Grover halves the bit security
+of symmetric keys and hash preimages.**
+
+Table 25.2 - What Grover does to the symmetric primitives in Ethereum's networking
+
+| Primitive | Where used | Classical work | Grover iterations (about) |
+|---|---|---|---|
+| AES-256-CTR | RLPx frame encryption (Chapter 9) | 2²⁵⁶ | 2¹²⁸ |
+| ChaCha20-Poly1305, 256-bit key | libp2p Noise sessions (Chapter 17) | 2²⁵⁶ | 2¹²⁸ |
+| Keccak-256 preimage | addresses, block and state roots, node IDs | 2²⁵⁶ | 2¹²⁸ |
+| SHA-256 preimage | SSZ hash tree roots, gossip message IDs | 2²⁵⁶ | 2¹²⁸ |
+| HMAC-SHA256, 256-bit secret | Engine API JWT (`HS256`, Chapter 13) | 2²⁵⁶ | 2¹²⁸ |
+| AES-128 (for comparison) | NIST's Category 1 reference | 2¹²⁸ | 2⁶⁴ |
+
+### 25.4.2 Why the square root is weaker than it looks
+
+Even 2⁶⁴, the weakest row in Table 25.2, is not a practical attack, for three reasons.
+
+**Grover is sequential.** The iterations must run one after another on the same quantum state. Suppose,
+generously, that one iteration took 1 µs. This is an assumption for illustration only; a real iteration contains a
+whole error-corrected AES circuit and takes far longer. Then
+
+```text
+2^64 iterations × 1 µs = 1.8 × 10^13 s ≈ 585,000 years
+```
+
+**Grover parallelises badly.** Split the search space among K machines. Each machine searches N/K candidates and needs
+√(N/K) iterations. The total time falls only by √K, not by K:
+
+```text
+N = 2^128, K = 2^20 machines (about one million)
+each machine runs √(2^128 / 2^20) = 2^54 iterations
+speed-up over one machine: 2^64 / 2^54 = 2^10 = 1,024
+```
+
+A million quantum computers buy a factor of about a thousand; a million classical computers buy a factor of a
+million. The Google-EF whitepaper makes the same point about Bitcoin mining: Grover "does not parallelize well", and
+its quadratic speed-up "is all but consumed by the overheads of quantum error correction".
+
+**NIST counts 128-bit symmetric security as enough.** In its transition report NIST IR 8547 (final version, 27
+October 2026), NIST writes that "all NIST-approved symmetric primitives that provide at least 128 bits of classical
+security are believed to meet the requirements of at least Category 1", the lowest of its five post-quantum security
+categories. The reference points of that scale are themselves symmetric: Category 1 is key search on a 128-bit block
+cipher (example AES-128), Category 2 is collision search on a 256-bit hash function (example SHA-256), and Category 5
+is key search on a 256-bit block cipher (AES-256). Post-quantum signature schemes are rated against these references.
+
+So "double the key length" is a conservative margin, not a necessity. Ethereum's network already uses 256-bit keys for
+its session ciphers and 256-bit hashes everywhere, so it has that margin today.
+
+> **Common mistake.** "A quantum computer breaks hashes, so it breaks Merkle proofs, addresses and proof-of-work."
+> It does not. Grover gives a square-root speed-up on an unstructured search, and nothing better is known for a good
+> hash function. A 256-bit hash keeps about 128 bits of preimage security against a quantum attacker, the same as the
+> classical security of secp256k1 today. What breaks is the *algebra* of public keys, not the hashing around them.
+
+### 25.4.3 What survives, and why that decides the replacements
+
+Put Shor and Grover side by side:
+
+- Shor needs **structure**: a group in which a secret is hidden in a period. Every elliptic-curve and RSA scheme has
+  this structure by design, because the structure is what makes public keys, key agreement and aggregation work.
+- Grover needs **no structure**, but gives only a square root, and that square root is expensive and sequential.
+
+So any scheme whose security rests only on a hash function or a symmetric cipher keeps most of its security. This
+includes signature schemes built from hash functions alone (Chapter 26), Merkle-tree commitments, and proof systems
+such as STARKs whose soundness rests on hashes. Other families, mainly **lattice-based** schemes, are built on
+mathematical problems for which no quantum algorithm like Shor's is known. They are believed to be secure, but the
+belief rests on newer and less studied assumptions. This difference, between "rests on a hash" and "rests on a newer
+hard problem", is the root of the main cryptographic decision of Part V (Section 25.7).
+
+## 25.5 Two different threats: forgery and "harvest now, decrypt later"
+
+Public-key cryptography does two jobs in Ethereum. It **authenticates**: a signature proves that the holder of a key
+approved a message. It also **protects confidentiality**: a key agreement such as ECDH gives two peers a shared secret
+that encrypts their session. A quantum computer attacks both jobs, but the two attacks have different timing, and
+the difference decides what must be done first.
+
+### 25.5.1 Forgery: an attack on authenticity, in the future
+
+**Forgery** means that Mallory computes a private key and signs new messages with it. Three facts follow from the
+mechanics:
+
+- **Mallory needs the quantum computer at the time of the attack.** A signature that a node verified in 2026 stays
+  verified. Mallory cannot go back and change what honest nodes accepted.
+- **Mallory needs the public key, nothing else.** Any key that is public while a CRQC exists is exposed.
+- **The damage is to the future.** The Ethereum Foundation's post-quantum team puts it this way on pq.ethereum.org:
+  "The realistic failure mode is stolen funds and impersonation, not rewriting finalized history. Past transactions
+  and finalized blocks remain valid."
+
+There is one important limit to the last point. If Mallory obtains the keys of a large share of the validators, she
+can do damage at the head of the chain and from then on. The Google-EF whitepaper lists the thresholds: with more
+than one third of the validators she can stop finality; with more than half she controls the fork choice and can
+cause deep reorganisations of non-finalized blocks; with more than two thirds she can finalize conflicting chains.
+Nodes that are online and follow the chain still refuse to revert blocks they have already finalized (Chapter 15),
+so "rewriting history" for them would need a social decision, not a protocol rule.
+
+### 25.5.2 Harvest now, decrypt later: an attack on confidentiality, starting today
+
+**Harvest now, decrypt later (HNDL)** means that Mallory records encrypted traffic today and stores it. When she
+has a CRQC, she breaks the key agreement of each recorded handshake, derives the session keys, and reads the
+traffic. The attack starts now, even though the computer does not exist yet. Data that must stay secret for ten
+years is already exposed if it travels today under an elliptic-curve key agreement. This is why NIST and the US
+government give key establishment an earlier deadline than signatures (Section 25.9).
+
+HNDL breaks only confidentiality. Mallory can read what was said; she cannot change what honest nodes accepted at
+the time. The pq.ethereum.org FAQ draws the conclusion for blockchains: "In blockchains, this risk mainly affects
+confidentiality, not ownership ... recording transactions today does not enable retroactive theft of funds."
+
+### 25.5.3 Which threat matters for which part of Ethereum
+
+A public blockchain has little that is confidential. Every block, transaction, vote and blob is published so
+that everyone can check it. Recording and later decrypting a gossip session would reveal content that is on chain
+anyway. What *is* secret on the network is **metadata**: which peer first relayed which transaction (and so, often,
+which IP address sent it), which IP address runs which validator, and which subnets a node subscribes to. Chapter 24
+showed that validators can be linked to IP addresses today by watching gossip timing, without breaking any
+cryptography. HNDL adds one more group of observers: someone on the path between two nodes (an internet provider, a
+state) who recorded the encrypted sessions and decrypts them later. A peer already sees the plaintext, because the
+encryption only protects the link between two nodes.
+
+How much that matters is a matter of judgement, and the sources disagree:
+
+- A 2025 survey by the Privacy and Scaling Explorations (PSE) team of the Ethereum Foundation concluded that forward
+  secrecy "does not seem to be a problem at the P2P layer".
+- A libp2p proposal of June 2026 (libp2p/specs#723) takes the opposite engineering view: classical Noise sessions are
+  "open to harvest-now-decrypt-later", so add a post-quantum key exchange now, while keeping classical
+  authentication, because authentication "cannot be broken retroactively".
+
+Both positions agree on the asymmetry, and that asymmetry is the key result of this section. Confidentiality must be
+fixed *before* Q-day, because recordings made before the fix stay exposed forever. Authentication only has to be
+fixed *by* Q-day, because a forged signature needs the computer at the moment of use.
+
+Table 25.3 - Which threat applies to which part of Ethereum
+
+| Part of Ethereum | Forgery (needs a CRQC at attack time) | HNDL (recording starts today) |
+|---|---|---|
+| Accounts and transactions | yes: theft from any account whose public key is known | no: transactions are public |
+| Validators and consensus | yes: forged votes and blocks, slashing, finality attacks | no: votes are public |
+| Blob commitments (KZG) | yes, once for all: an on-setup attack on the trusted setup | no: blobs are public |
+| Node identity (ENR, discovery, handshakes) | yes: impersonation of a specific node | no |
+| Encrypted peer sessions (RLPx, Noise, TLS) | only through the identity keys above | yes: metadata of recorded sessions |
+| Off-chain systems (custody, private order flow, encrypted messaging) | yes | yes, and often the main risk |
+
+So for the chain itself, forgery is the threat, and the clock runs from Q-day. For the network's encrypted sessions,
+HNDL is the threat, and the clock already runs. The priorities of Section 25.10 follow this table: accounts and
+validators first because they hold value and votes, and on the network a cheap fix for confidentiality first,
+identity later.
+
+> **Common mistake.** "HNDL means that recorded blocks can later be forged." A recorded signature does not help a
+> forger, and a block that honest nodes finalized in 2026 stays finalized. HNDL is about *reading* old encrypted
+> traffic. The danger for signatures is different: a public key recorded today (from a transaction, an ENR or the
+> validator registry) is the input to a forgery tomorrow. Recording public keys is pointless, because they are public
+> anyway.
+
+## 25.6 The exposure map, mechanism by mechanism
+
+Now we can go through the node of Chapter 1 and mark every place where it depends on a quantum-vulnerable primitive.
+For each mechanism, ask four questions: which primitive, is the public value visible, what does a CRQC allow, and
+what is the planned replacement.
+
+Table 25.4 - Ethereum's exposure map (status on 18 November 2026)
+
+| Mechanism | Primitive today | Public value visible? | What a CRQC allows | Planned direction | Chapter |
+|---|---|---|---|---|---|
+| Account transactions | ECDSA, secp256k1 | after the account's first transaction | at-rest theft from the account | frame transactions (EIP-8141) and hash-based leanSPHINCS | 35 |
+| EIP-7702 delegations, contract admin keys | ECDSA, secp256k1 | yes, once used | takeover of contracts and delegated accounts | same, plus restricting `ecRecover` (EIP-8151) | 35 |
+| Attestations, blocks, other validator messages | BLS, BLS12-381 | always (deposit, registry) | forged votes, slashing, finality and fork-choice attacks | leanXMSS signatures | 26, 31 |
+| Aggregation of votes | adding BLS signatures | - | the same; and no replacement can be added up | STARK proofs of many signatures (leanVM) | 27, 28 |
+| RANDAO reveal | BLS signature | always | predicting a validator's future reveals | per-validator Merkle tree of secrets ("VRF root") | 31 |
+| Sync committees | BLS | always | forged light-client updates | removed in both PQ drafts | 22, 31 |
+| `0x00` withdrawal credentials | BLS key | yes | taking over the withdrawal rights | retire `0x00` validators (EIP-8365, EIP-8433, drafts) | 37 |
+| Blob commitments, PeerDAS cell proofs | KZG on BLS12-381, trusted setup | setup parameters are public | on-setup attack: forge any cell proof, fake availability | Merkle commitments plus a STARK (EIP-8479 draft) | 23, 36 |
+| RLPx handshake | ECIES with secp256k1, ECDSA | node key is in the ENR | impersonation; decryption of recorded sessions | KEM-based handshakes (proposals only) | 9, 34 |
+| discv4 packets | ECDSA per packet | yes | packets under any node ID | open | 8, 34 |
+| discv5 handshake | ECDH and an identity signature, secp256k1 | yes | impersonation; decryption of recorded sessions | open | 8, 18, 34 |
+| ENR (identity scheme `v4`) | ECDSA signature | yes | forged node records | open: no post-quantum signature fits 300 bytes | 8, 34 |
+| libp2p Noise over TCP | X25519 plus a secp256k1 identity signature | yes | impersonation; decryption of recorded sessions | hybrid Noise with ML-KEM (proposed) | 17, 34 |
+| libp2p TLS 1.3 over QUIC | X25519 or hybrid X25519MLKEM768, secp256k1 certificate | yes | impersonation; decryption only of non-hybrid sessions | hybrid key exchange (in use where both sides support it) | 17, 34 |
+| Engine API | HMAC-SHA256 with a 256-bit shared secret | no | nothing practical (Grover only) | none needed | 13 |
+| Hashes, session ciphers | Keccak-256, SHA-256, AES-256, ChaCha20 | - | square-root search only | none needed | 2 |
+
+Every mechanism in the "primitive today" column is **Mainnet**. The replacements have different status labels.
+Frame transactions are **Scheduled** for Hegotá. Hybrid key exchange runs on **Mainnet** QUIC connections, but only
+through library defaults, not through any Ethereum specification. leanXMSS signatures and proof aggregation are
+**Devnet** in lean consensus and **Proposed** for the beacon chain (two unmerged specification drafts). The KZG
+replacement (EIP-8479), the retirement of `0x00` credentials (EIP-8365, EIP-8433) and the restriction of `ecRecover`
+(EIP-8151) are **Specified** as draft EIPs, EIP-8479 still as an open pull request. KEM-based RLPx handshakes and
+hybrid Noise are **Proposed**; post-quantum discovery and ENRs are at the **Idea** stage.
+
+The table has three groups of rows: what holds value (accounts and contracts), what decides the chain (validators,
+aggregation, randomness, data availability), and what holds the network together (node identities and sessions).
+The next subsections take them in that order.
+
+### 25.6.1 Accounts and transactions
+
+An Ethereum address is the last 20 bytes of the Keccak-256 hash of the public key. As long as an account has never
+sent a transaction, only the hash is public, and a hash does not give Shor anything to work on. The first
+transaction reveals the public key, because anyone can recover it from the signature. From then on the account is
+exposed at rest, for as long as it exists. Unlike in Bitcoin, where users can move funds to a fresh address with every
+payment, an Ethereum account usually lives for years, and with it the exposed key.
+
+The whitepaper measures this. Among the 1,000 accounts with the largest ETH balances, those that have sent a
+transaction held about 20.5 million ETH when the paper was written. At about 9 minutes per key, a single fast-clock
+CRQC needs
+
+```text
+1,000 keys × 9 to 12 min = 9,000 to 12,000 min ≈ 6.3 to 8.3 days
+```
+
+which agrees with the paper's statement of "less than nine days". The paper finds a further 2.5 million ETH in
+at least 70 of the 500 contracts with the largest ETH balances, because admin keys control them.
+
+The EF post-quantum team ranks the risks in this order: (1) user accounts, (2) high-value operational keys of
+exchanges, bridges and custodians, (3) governance and upgrade keys, (4) validator keys. It also gives one piece of
+good news: long-dormant funds with exposed keys are "closer to 0.1%" of the ETH supply (an EF estimate), against
+about 5 % of Bitcoin's supply.
+
+What the network sees of this: a post-quantum account signature is much larger than 65 bytes. The candidate that
+the execution-layer community chose in 2026, leanSPHINCS, has a 7,740-byte signature in its November 2026
+parameters, about 119 times an ECDSA signature. Every transaction in the pool and in every block grows by that much,
+until signatures can be aggregated in the mempool. Chapter 35 follows this through the transaction pool.
+
+### 25.6.2 Validators, aggregation and randomness
+
+Validator keys are the opposite of account keys: they are public from the first day, by design. The BLS public key is
+in the deposit and in the beacon state, because every node needs it to verify votes. There is no hiding behind a
+hash and no fast way to rotate a key; a validator that wants a new key must exit and deposit again. So every
+validator key is exposed at rest, the moment a CRQC exists.
+
+What can Mallory do with validator keys? The whitepaper's thresholds (Section 25.5.1) give the answer by share of
+stake. How long does it take? The paper estimates that 20 fast machines "would need more than nine months" to take
+two thirds of the validators, assuming about one million of them. Check it with today's count. Two thirds of 786,795
+active validators is 524,530 keys. For a long campaign, count the full 18 to 23 minutes of machine time per key,
+since priming only moves the first half of each run earlier (our reading of the paper):
+
+```text
+524,530 keys × 18 min / 20 machines = 472,077 min ≈ 328 days
+524,530 keys × 23 min / 20 machines = 603,210 min ≈ 419 days
+```
+
+That is about 11 to 14 months, in line with the paper. There is "safety in numbers", as the paper says. But the same
+paper warns that this assumes a spread-out validator set, and that an attacker could instead target the key
+infrastructure of large staking pools. Note also that consolidation works against safety in numbers here. After
+EIP-7251 a validator can hold up to 2,048 ETH, so the same stake can sit behind far fewer keys, and fewer keys means
+less work for Mallory.
+
+For the network, though, the main problem with validators is not the attack. It is the cure. Chapter 21 showed that
+the beacon chain lets about 790,000 validators vote in every epoch because BLS signatures can be added together: a
+committee's votes become one 96-byte aggregate, and the network carries aggregates instead of tens of thousands of
+signatures. The replacements cannot be added together. Section 25.8 does the arithmetic.
+
+Two smaller mechanisms ride on BLS and need their own repairs:
+
+- **RANDAO.** Each proposer reveals a BLS signature over the epoch number, and the reveals are mixed into the
+  randomness that selects future proposers and committees. A BLS signature is unique, so the proposer has no choice
+  over its reveal. A hash-based signature is not unique, so a proposer could try many signatures and keep the one
+  that gives a favourable result. EIP-8321 (a hash-chain RANDAO, declined for Hegotá) also notes that with Shor "a
+  quantum computer can recover a validator's key and predict its future reveals". The PQ drafts replace the reveal by
+  a leaf of a per-validator Merkle tree of secrets.
+- **Sync committees.** 512 validators sign every slot for light clients. Both PQ drafts remove them, because their
+  "hundreds of signatures per slot serve only light clients" (Chapter 31).
+
+### 25.6.3 Data availability: the one on-setup attack
+
+KZG commitments (Chapter 23) let a blob producer commit to a blob with 48 bytes and prove each PeerDAS cell with a
+48-byte proof. Their security has two quantum problems. First, the binding of a commitment rests on elliptic-curve
+assumptions, so a CRQC can forge cell proofs and make nodes believe that data is available when it is not. Second,
+KZG uses a **structured reference string (SRS)** produced by a trusted-setup ceremony. The ceremony's secret is the
+discrete logarithm of points in the published SRS. One run of Shor recovers it, and from then on anyone who has the
+secret can forge proofs on a classical computer, until a new setup replaces it. The whitepaper calls this an
+on-setup attack, and names Ethereum's data availability sampling as its main blockchain example. It puts the value
+that depends on this layer at about 15 million ETH of rollup and protocol value (February 2026).
+
+A forged availability proof does not steal funds directly. It lets a block whose data is missing be accepted, which
+can stall the rollups that need that data. The pqai27 proposal of November 2026 notes a fallback: "while blobs are not
+post-quantum, rollups can fall back to calldata". The planned replacement keeps the PeerDAS structure but replaces
+KZG by Merkle commitments plus a STARK proof that the encoding is correct. The per-cell proof grows from 48 bytes to
+a 224-byte Merkle path (EIP-8479 draft, Chapter 36).
+
+### 25.6.4 The network's own keys
+
+Every node has a static secp256k1 key. Chapter 8 showed that its node ID is the Keccak-256 hash of that key, that its
+ENR carries the public key and a signature, and that discovery messages are signed with it. Chapter 9 showed that
+RLPx uses the same key for an ECIES handshake. Chapter 17 showed that libp2p identities are separate keys of the same
+type, which sign the session keys of Noise or TLS. All of this is public by design: a node cannot be found without
+publishing its key.
+
+With a CRQC, Mallory can:
+
+- **Impersonate a specific node.** She computes its private key from its ENR, and then answers RLPx, discv5 and libp2p
+  handshakes as that node. This matters most for nodes that others trust by identity: bootnodes hard-coded into
+  clients, the trusted or static peers that an operator configures, and the sentry nodes in front of a validator.
+  An on-path attacker who impersonates all of a node's trusted peers has a strong basis for an eclipse attack
+  (Chapter 4).
+- **Forge node records and discovery packets.** Here the gain is smaller than it looks. Creating many node IDs is
+  already free (that is the Sybil problem of Chapter 4), so the defences already assume that most records may come
+  from an attacker. A forged record under someone else's ID adds the ability to send false addresses for a real
+  node.
+- **Decrypt recorded sessions** whose key agreement was classical: RLPx, discv5 sessions, Noise over TCP, and TLS
+  sessions that used plain X25519.
+
+Some of this is already fixed by accident. TLS 1.3 libraries have begun to offer a hybrid key exchange called
+X25519MLKEM768. It combines classical X25519 with ML-KEM-768, a lattice-based key encapsulation mechanism (Section
+25.7), and it is secure if either part holds. According to a rust-libp2p pull request, go-libp2p inherits Go's
+default and advertises it; rust-libp2p merged support itself in July 2026. The hybrid group is used only when both
+sides of a connection support it. On the All Core Devs consensus call of 12 November 2026, a client developer
+estimated that "approximately 80% of the network already uses post-quantum TLS". Treat that number with care: it is an oral estimate, and it can only
+apply to QUIC connections between peers that both support the hybrid group. Noise over TCP is still classical, and so
+is all of devp2p: RLPx, discv4, discv5 and ENRs had no post-quantum change as of 18 November 2026.
+
+Identity is the hard part, and the reason is size. An ENR may be at most 300 bytes, and a discv5 packet at most 1,280
+bytes. Add the public key and signature of each candidate:
+
+```text
+ML-DSA-44:   1,312 B key + 2,420 B signature = 3,732 B
+Falcon-512:    897 B key +   666 B signature = 1,563 B
+leanXMSS:       32 B key + 2,404 B signature = 2,436 B
+```
+
+None fits in 300 bytes, and none fits in one discovery packet next to anything else. Chapter 34 covers the proposals,
+including a signature-free RLPx handshake built only from key encapsulation.
+
+### 25.6.5 What survives
+
+The last rows of Table 25.4 are the good news. All hashing survives: addresses, Merkle and SSZ roots, node IDs as
+hashes, message IDs. All session encryption survives once the session key is safely agreed, because AES-256 and
+ChaCha20 use 256-bit keys. The Engine API between the two halves of a node survives, because it authenticates with
+HMAC-SHA256 and a 256-bit shared secret, which involves no public key at all. This is why the replacements in Part V
+are built from hashes wherever possible: hash-based signatures, Merkle commitments, and hash-based proofs.
+
+## 25.7 The candidate replacements at a glance
+
+Every vulnerable row of Table 25.4 needs a replacement from one of four families. This section names them and gives
+their sizes; Chapters 26, 34, 35 and 36 explain them in full.
+
+- A **key encapsulation mechanism (KEM)** replaces Diffie-Hellman key agreement. One side publishes a public key; the
+  other side runs `Encaps(pk)`, which returns a random shared secret and a **ciphertext**; the first side runs
+  `Decaps(sk, ct)` and gets the same secret. NIST standardised the lattice-based **ML-KEM** (FIPS 203). A **hybrid
+  key exchange** runs a classical exchange and a KEM side by side and mixes both secrets, so the session is safe if
+  either one holds. X25519MLKEM768 in TLS and the X-Wing construction are of this kind.
+- **Lattice-based signatures**: NIST's **ML-DSA** (FIPS 204, formerly Dilithium) and **FN-DSA** (Falcon). They are
+  the choice of most of the internet.
+- **Stateless hash-based signatures**: **SLH-DSA** (FIPS 205, formerly SPHINCS+) and Ethereum's own
+  parameterisation, **leanSPHINCS**. The signer keeps no memory between signatures, at the price of large signatures.
+- **Stateful hash-based signatures**: XMSS and Ethereum's **leanXMSS**. Each key is a Merkle tree of one-time keys;
+  the signer must never use a one-time key twice, so it must remember which ones it has used. In return the
+  signatures are smaller and faster to verify.
+
+For commitments and aggregation the replacement is not a signature at all but a hash-based proof: Merkle trees
+instead of KZG, and STARK-style proofs instead of BLS aggregation. These proofs are built in **leanVM**, a minimal
+zkVM: a small virtual machine whose executions can be proven with a short, hash-based proof.
+
+Table 25.5 - Candidate post-quantum primitives and their sizes (bytes)
+
+| Scheme | Family | Public key | Signature or ciphertext | Can be added up? | Proposed for | Source of sizes |
+|---|---|---|---|---|---|---|
+| ECDSA secp256k1 (today) | elliptic curve | 33 (compressed) | 65 | no | accounts, node identity | EIP-8141, `rlpx.md` |
+| BLS12-381 (today) | elliptic curve, pairing | 48 | 96; aggregate 96 | yes | validators | EIP-8292 |
+| X25519MLKEM768 | hybrid KEM | 1,216 (client key share) | 1,120 (server key share) | - | TLS, QUIC | IETF hybrid draft, as restated in the notes |
+| ML-DSA-44 | lattice signature | 1,312 | 2,420 | no | account precompile (declined) | EIP-8355 |
+| Falcon-512 | lattice signature | 897 (896 without the header byte, as in EIP-8052) | 666 | no (only by a proof) | account precompile (inactive) | EIP-8052, ethresear.ch 26003 |
+| SLH-DSA-128s | stateless hash-based | 32 | 7,856 | no | - | ethresear.ch 26003 |
+| leanSPHINCS | stateless hash-based | 32 | 7,740 | no (only by a proof) | accounts | EIPs PR #12616 |
+| leanXMSS (generation 2) | stateful hash-based | 32 | 2,404 | no (only by a proof) | validators | consensus-specs `pq` branch |
+| leanVM aggregate of 1,400 leanXMSS | hash-based proof | - | about 209 KiB | merges recursively | validators | leanVM README |
+
+Two warnings about this table. First, the leanXMSS and leanSPHINCS parameters are not final; the leanVM README says
+"This is not the definitive parameter set". Older numbers (a 2,536-byte leanSig signature with a 52-byte key in the
+lean specification, about 1.17 KiB in EIP-8292) belong to other parameter sets, and Part V always says which one a
+number belongs to. Second, "can be added up?" is the column that matters most for the network. Only BLS has it.
+
+> **Design decision: hash-based signatures as the long-term base, not lattices**
+>
+> - **The question.** Which family of post-quantum signatures should Ethereum build on: for validators first
+>   (2024-2026) and then for accounts (2026)?
+> - **The options.** Lattice signatures (ML-DSA, Falcon), possibly aggregated by a lattice proof system;
+>   stateful hash-based signatures (XMSS family); stateless hash-based signatures (SPHINCS+ family); or a mix.
+> - **The choice and the reason.** Hash-based, for both layers. The EF researchers who designed the validator
+>   key registry (ethresear.ch 25040, June 2026) wrote that hash-based signatures "stand out due to their
+>   conceptual simplicity, ease of implementation, and reliance on highly conservative ... assumptions", while
+>   lattice parameter selection "is highly complex". Lattice aggregation was measured and found slow: 10,000
+>   Falcon-512 signatures became a 74 KB proof, but verifying it took 2.65 s (ethresear.ch 22282, May 2025). For
+>   accounts, the Post-Quantum Transaction Signatures calls recorded on 2026-09-02: "No cryptographic precompiles
+>   (MLDSA, Falcon, etc.) to be shipped", "Lean SPHINCS chosen"; on 2026-10-08 the ML-DSA precompile (EIP-8355) was
+>   declined for Hegotá. One hash-based family also lets one proof system (leanVM) aggregate consensus votes,
+>   transactions and data-availability proofs. A September 2026 post summarised: "the broader internet is
+>   converging on lattices, Ethereum on hashes".
+> - **If we had chosen differently.** Lattices would give smaller objects: a Falcon-512 signature is 666 bytes
+>   against 2,404 for leanXMSS and 7,740 for leanSPHINCS, so votes, transactions and handshakes would be 3 to 12
+>   times smaller. They would also match the hardware security modules, cloud key services and TLS stacks that
+>   custodians already use, which is the argument of the ML-DSA proposal's authors and of large signers. Against
+>   that, Ethereum would rest its consensus on assumptions that are younger than hash functions, would still need a
+>   proof to aggregate (and the measured one verifies too slowly for a slot), and would pay for precompiles in every
+>   future zkEVM. Even Falcon does not fit an ENR: 897 + 666 = 1,563 bytes against a limit of 300.
+> - **Status.** Chosen direction: leanXMSS in the lean devnets and in both consensus-specs PQ drafts (November 2026);
+>   leanSPHINCS by rough consensus of the transaction-signature calls (proposed for fork I* on the strawmap). Not
+>   final: in the discussion of the registry post, a lean specification maintainer wrote that "even the signature
+>   scheme itself is not 100% confirmed".
+
+> **Design decision: a stateful scheme for validators, a stateless scheme for accounts**
+>
+> - **The question.** Should consensus and execution use the same hash-based scheme? Decided on the
+>   transaction-signature call of 2026-05-13.
+> - **The options.** Stateful XMSS everywhere; stateless SPHINCS-type everywhere; stateful for validators and
+>   stateless for accounts.
+> - **The choice and the reason.** Split. A validator signs at most one message of each kind per slot, and signing
+>   two would be slashable anyway, so the slot number can serve as the one-time-key index: the state is free. Users
+>   have no slot clock, sign from several devices, restore wallets from backups, and some sign tens of thousands of
+>   transactions per day (a stablecoin issuer reported 30,000 to 70,000 per day and rejected stateful schemes).
+> - **If we had chosen differently.** Stateless signatures for validators would cost about 3 times the bytes
+>   (7,740 against 2,404) and more than 2.5 times the hashing to verify (515 against 186 Keccak-f permutations in
+>   the leanVM documents), multiplied by every vote in every slot. Stateful signatures for accounts would turn a
+>   restored backup into a security failure: reusing a one-time key lets an observer forge signatures. Two schemes
+>   cost two implementations and two audits, which a single scheme would have saved.
+> - **Status.** Agreed direction (call decision of 2026-05-13); both schemes exist only in drafts and devnets.
+
+## 25.8 Why this is a network problem
+
+The table of sizes is where networking enters. The post-quantum transition takes away two tools that Parts II to IV
+used everywhere: **cheap aggregation** (BLS) and **cheap key agreement** (elliptic-curve Diffie-Hellman). It replaces
+them by objects that are tens to thousands of times larger, and by proofs that take seconds to compute.
+
+Table 25.6 - Sizes before and after, and where the difference lands
+
+| Object | Today | Post-quantum candidate | Factor | Where it hurts | Chapter |
+|---|---|---|---|---|---|
+| One validator vote signature | 96 B (BLS) | 2,404 B (leanXMSS) | about 25 | attestation subnets | 28 |
+| One committee's aggregate | 96 B | about 209 KiB proof (1,400 signatures) | about 2,200 | aggregate topic, blocks | 27, 28 |
+| Signature bytes of all votes in one slot | about 2.4 MB | about 59 MB | about 25 | the whole slot | 28, 31 |
+| One account signature | 65 B (ECDSA) | 7,740 B (leanSPHINCS) | about 119 | transaction pool, blocks | 35 |
+| Proof of one blob cell | 48 B (KZG) | 224 B (Merkle path) | about 4.7 | data-column sidecars | 36 |
+| Key exchange in a TLS handshake | 64 B (X25519, both sides) | 2,336 B (X25519MLKEM768) | about 36 | connection set-up | 34 |
+| Node identity in an ENR: key and signature | 97 B (33 + 64) | at least 1,563 B (Falcon) | at least 16 | ENR limit of 300 B | 34 |
+
+The per-slot row uses the reference validator set: 786,795 active validators / 32 slots ≈ 24,600 votes per slot.
+
+```text
+24,600 votes × 96 B    =  2,361,600 B ≈  2.4 MB
+24,600 votes × 2,404 B = 59,138,400 B ≈ 59 MB
+```
+
+Today the 2.4 MB never travels as one mass: votes travel on 64 subnets and are compressed into aggregates of 96 bytes
+each, so the proposer receives a few kilobytes. After the transition the proposer would receive either the 59 MB or a
+proof that someone spent seconds of computation to produce. Proving 1,000 signatures took between about 2.6 s on
+16 cores and about 11 s on 2 cores in the measurements of EIP-8292 (an earlier parameter set). The newer leanVM
+proves 1,400 leanXMSS signatures in 0.885 s on an Apple M4 Max (README, November 2026). Every one of those
+seconds comes out of a 12-second slot whose attestation deadline is at 3 s after Gloas (Chapter 16).
+
+So the post-quantum transition reopens decisions that Parts III and IV treated as settled: how many validators vote
+in each slot, whether head votes and finality votes should be the same message, who aggregates, how long a slot is,
+and whether gossipsub is the right tool for messages of hundreds of kilobytes. That is the agenda of Part V.
+
+## 25.9 When: estimates, expert views and deadlines
+
+### 25.9.1 What the sources say
+
+Nobody can give a date for Q-day. What we can do is collect what the people closest to the question say, with the
+date and the kind of statement, and look at the direction in which these statements move.
+
+Table 25.7 - Timeline statements, as of November 2026
+
+| Date | Who | Statement | Kind |
+|---|---|---|---|
+| May 2025 | Gidney (Google Quantum AI) | RSA-2048 in less than a week with fewer than a million noisy qubits | resource estimate |
+| March 2026 | Babbush et al. (Google Quantum AI, EF, Stanford) | secp256k1 with fewer than 500,000 physical qubits, about 9 min per key when primed | resource estimate |
+| June 2026 | EF post-quantum team (pq.ethereum.org) | "Most engineering roadmaps place cryptographic relevance in the early-to-mid 2030s"; "Even if a cryptographically relevant machine is 8–12 years away, preparation must happen now"; "L1 protocol upgrades could be completed by 2029" | team assessment |
+| October 2026 | NIST IR 8547 (final) | deprecate quantum-vulnerable public-key algorithms after 2030, disallow them after 2035 | standards schedule |
+| October 2026 | NIST IR 8547, citing OMB M-26-15 | US high-value federal systems: post-quantum key establishment by 31 December 2030, signatures by 31 December 2031 | government deadline |
+| 12 November 2026 | ACDC #191, report from the October Cambridge workshop | a year earlier the "widely held consensus amongst quantum experts was Q-Day would be here in 2032. 12 months later, consensus was 2029" | second-hand summary, not a survey |
+| November 2026 | Ethlabs, "pqai27" post | "The EF had already moved post-quantum resistance from 2029 to 2028" | report of an internal target |
+
+Three things stand out.
+
+**Everything moves earlier.** Resource estimates fell by factors of 20 within a few years. The expert summary
+reported at ACDC moved by three years within one year. The US government's deadline for its most sensitive systems
+moved from the 2035 target of National Security Memorandum 10 to 2030 and 2031 (NIST IR 8547 keeps 2035 as the end
+of the overall migration). The EF's own target for Ethereum moved from 2029 to 2028, according to the pqai27 post.
+
+**Key exchange comes before signatures.** NIST and OMB give key establishment a deadline one year earlier than
+signatures. The reason is the HNDL argument of Section 25.5: recorded key exchanges are already at risk, signatures
+are not. For Ethereum, as Table 25.3 showed, the order is partly the other way round, because the chain has little to
+keep secret and a great deal to authenticate. Both orders are correct for their systems.
+
+**The warning signal may never come.** The whitepaper argues that quantum progress comes "in discrete jumps" when an
+error-correction threshold or a scaling problem is solved, and that the most advanced attacks may never be
+demonstrated in public. Its conclusion is sharp: "a successful public demonstration of Shor's algorithm on a 32-bit
+elliptic curve should not be seen as a wake-up call to adopt PQC as much as a potential signal that PQC adoption has
+already failed."
+
+### 25.9.2 The lead-time arithmetic
+
+A migration must finish before the threat arrives. So the question is not "when is Q-day?" but "is the time to
+Q-day longer than the time to migrate?" Put the two on one axis:
+
+```text
+       2026      2027      2028      2029      2030      2031         2035
+        |---------|---------|---------|---------|---------|-- ... ----|
+Ethereum:
+  now --^         ^ Hegota (2027): pqai27 wants consensus "pq-ready"
+                            ^ EF target moved here (from 2029)
+                                      ^ pq.ethereum.org: L1 upgrades done
+                                        (account migration: years more)
+Outside views:
+                                      ^ Cambridge "consensus" Q-day (2029)
+                                                ^ NIST: deprecate after 2030
+                                                ^ US high-value systems: KEX
+                                                          ^ US: signatures
+                                                       NIST: disallow ^
+                                                       after 2035 ----'
+```
+
+The strawmap assumes one fork every six months. A consensus-layer change of the size described in Section 25.8 needs
+specifications, several client implementations, devnets and audits before it can be scheduled. The lean devnets alone
+ran from October 2025 to July 2026 without meeting their time budget (Section 25.10). If Q-day came in 2029, as the
+Cambridge summary suggests, Ethereum's own plan for its protocol would finish at about the same time, and the
+migration of user accounts, which needs every user to act, would not. That is why the plan also prepares emergency
+measures in advance. EIP-8425 (a draft of September 2026) defines a quantum "freeze" of ECDSA accounts with a
+recovery path. It builds on Vitalik Buterin's 2024 proposal of an emergency hard fork in which users prove knowledge
+of the seed behind their keys (Chapters 35 and 37).
+
+> **Design decision: start now rather than wait for a clear quantum signal**
+>
+> - **The question.** When should Ethereum begin an expensive, multi-year migration whose deadline is unknown? Debated
+>   since 2024; sharpened in November 2026 by the pqai27 proposal and the ACDC call of 12 November.
+> - **The options.** (a) Wait for a clear signal, such as a public break of a small curve. (b) Prepare only an
+>   emergency plan (freeze and recovery) and migrate when needed. (c) Migrate on a planned schedule starting now.
+>   (d) Accelerate: make consensus and accounts "pq-ready" in the next fork after Glamsterdam.
+> - **The choice and the reason.** (c), with strong pressure towards (d), and (b) as insurance. The EF post-quantum
+>   team argues from lead time: "Upgrading decentralized global infrastructure takes many years. Even if a
+>   cryptographically relevant machine is 8–12 years away, preparation must happen now." The Google-EF whitepaper
+>   argues that the signal of option (a) may arrive too late or never. The pqai27 post argues from cost: "Now is
+>   the cheapest time to commit. A pivot later ... would be far more costly than today." On 12 November 2026 the
+>   consensus-layer call treated post-quantum work as the collective focus after Glamsterdam. At its champion's
+>   request, quick slots (EIP-8198) moved from "considered" to "declined" for Hegotá; the published call summary
+>   says the champion withdrew it "to prioritize PQ".
+> - **If we had chosen differently.** With (a), the time between the signal and the attack could be shorter than
+>   one fork cycle, let alone the several forks that Part V describes. Every account and validator key would be
+>   exposed at once. The only remaining tool would be an emergency fork that freezes or reverts, at great social
+>   cost. Recorded network sessions would stay exposed in any case. The honest cost of starting now is also real.
+>   Other upgrades wait: quick slots were declined for Hegotá, and FOCIL's place in Hegotá was contested on the same
+>   call. Early
+>   choices may need to be redone: within 2026 the hash function inside the validator signature changed from
+>   Poseidon2 to Poseidon1 (after new cryptanalysis of Poseidon2) and then, by way of BLAKE2s, to Keccak-256. And the
+>   EF team itself warns
+>   that "rushed deployment of immature cryptography can introduce more risk than it removes".
+> - **Status.** Agreed as a direction (ACDC #191, 12 November 2026). The only related change Scheduled for a fork is
+>   frame transactions (EIP-8141, Hegotá), the account-abstraction base for post-quantum accounts.
+
+## 25.10 The plan as of November 2026
+
+### 25.10.1 Who works on it
+
+No single body decides Ethereum's roadmap; changes are agreed on the All Core Devs (ACD) calls. The post-quantum work
+is spread over several groups, and a reader of Part V needs to know where each kind of statement comes from.
+
+- **The EF post-quantum team.** pq.ethereum.org is "maintained by the Post-Quantum team within the Ethereum
+  Foundation's Protocol cluster". The site (last updated 27 June 2026) gives the threat model, the FAQ quoted above,
+  and a roadmap per layer. It also organises the post-quantum research workshops in Cambridge (the second one ran from
+  10 to 12 October 2026).
+- **EF Architecture and the strawmap.** strawmap.org is a drawing of planned forks, maintained by EF researchers
+  (Justin Drake, Thomas Thiery, Toni Wahrstätter, Vitalik Buterin). Its FAQ calls it "an accelerationist coordination
+  tool" and "not a prediction". It names five north stars; one of them is "post quantum L1: centuries-long
+  cryptographic security, via hash-based schemes".
+- **Lean Ethereum.** The clean-slate research programme (Section 25.10.3), its specification `leanSpec`, its
+  cryptography repositories (leanSig, later leanXMSS; leanMultisig, later leanVM), and about ten client teams.
+- **Breakout call series.** Post Quantum Transaction Signatures (18 calls, February to November 2026, execution
+  layer only); PQ Interop (the lean devnets); and, from 17 November 2026, the PQ-CL Breakout for post-quantum
+  consensus on the beacon chain. Decisions from these calls go to the ACD calls for scheduling.
+
+### 25.10.2 The strawmap and the fork sequence
+
+Chapter 1 introduced the fork names. The strawmap of 2 November 2026 places the post-quantum items as in Table 25.8.
+Dates are the strawmap's, and the strawmap warns that they "should be treated with healthy skepticism".
+
+Table 25.8 - Post-quantum items by fork (strawmap of 2026-11-02, plus decisions up to 2026-11-18)
+
+| Fork | Strawmap date | Post-quantum items | Status |
+|---|---|---|---|
+| Glamsterdam (Gloas / Amsterdam) | expected about January 2027 | none | Devnet: on Sepolia since 2026-10-06; not yet scheduled on mainnet |
+| Hegotá (Heze / Bogotá) | 2027 | EL: frame transactions (EIP-8141), the base for post-quantum accounts. CL: "post quantum registrations" of validator keys (the box links the registry post; the later EIP is EIP-8483). Declined: ML-DSA precompiles (EIP-8355), hash-chain RANDAO (EIP-8321). Proposed by pqai27: post-quantum consensus itself, as PQ-Gasper or PQ-DC | EIP-8141 Scheduled; EIP-8483 proposed for inclusion; PQ consensus Proposed |
+| I* | 2028 | CL headliner: decoupled consensus. Cross-layer: "leanVM PQ proofs". EL: "leanSPHINCS PQ transactions" with in-mempool aggregation (EIP-8288) | Proposed |
+| J* | 2028-29 | CL headliner: "leanXMSS PQ attestations". DL headliner: "leanDA PQ sampling". EL headliner: "leanPCS frames". North star "post quantum L1" | Proposed |
+| K* | 2029 | "slot duration decreases" (continuing in later forks) | Proposed |
+| L* | 2029-30 | "1-round finality"; "real-time cl-asm proofs"; "ethp2p unification" of the networking stack | Proposed |
+
+Two cautions. First, pq.ethereum.org (June 2026) shows an older table: a key registry in I*, post-quantum signature
+precompiles in J*, post-quantum attestations in L*, aggregation and post-quantum blobs in a fork "M*". The strawmap is
+newer, has no precompile at all, and agrees with the later decisions of the transaction-signature calls; treat the
+pq.ethereum.org table as out of date. Second, the strawmap of 2 November was drawn before the pqai27 proposal. That
+proposal would pull post-quantum consensus and post-quantum accounts into Hegotá, and full-capacity post-quantum
+transactions and blobs into I*.
+
+### 25.10.3 Track 1: lean consensus, the clean slate
+
+At Devcon in November 2024, Justin Drake proposed the "beam chain": a consensus layer redesigned from scratch. In July
+2025 it was renamed **lean consensus**, described on the EF blog as "beacon chain 2.0: hardened for ultimate security
+and decentralization, plus finality in seconds". Its goals bundled several research lines: hash-based signatures
+with proof-based aggregation, 4-second slots, faster finality with a simplified three-slot-finality design
+(3SF-mini), and a modernised peer-to-peer layer. The philosophy was to "batch major architectural changes into one
+big upgrade, instead of spreading them across many incremental hard forks".
+
+The specification, `leanSpec` (fork name `lstar`), defines 4-second slots in five intervals of 800 ms, every validator
+voting in every slot, XMSS signatures, aggregation by proofs, and a cut-down libp2p network that runs only over QUIC.
+Six devnets, pq-devnet-0 to pq-devnet-5, ran from October 2025 (the interop calls ended in July 2026, and a shared
+devnet of three clients still ran in September 2026), with up to nine client
+implementations in one devnet. They were a success as a laboratory and a failure against their own time budget: aggregation took
+3 to 4 s at the 95th percentile against a target of 0.8 s, and devnet-5 saw finality gaps of 30 to 45 minutes.
+The specification has not changed since 2 September 2026. Chapters 29 and 30 cover lean consensus and its network.
+
+### 25.10.4 Track 2: post-quantum consensus on the beacon chain
+
+In autumn 2026 the mainnet plan turned towards the beacon chain itself. The notes of the PQ-CL Breakout of 17
+November 2026 describe a "PQ Gasper branch built on Glamsterdam", and record that working on top of Glamsterdam "was
+decided at Devcon as an emergency-preparedness measure". Two competing drafts now exist, both in the folder `specs/_features/pq/` of the
+`ethereum/consensus-specs` repository but on different branches:
+
+- **PQ-Gasper** (branch `pq`, started 2026-11-10). It keeps Gasper and replaces BLS by leanXMSS signatures of 2,404
+  bytes with STARK aggregation, 16 committees per slot with 4 sampled aggregators each, and no sync committees. Its
+  introduction calls it "an emergency fork for when elliptic curve cryptography can no longer be trusted".
+- **PQ-DC** (branch `pq-dc`, 2026-11-17). It replaces Gasper by decoupled consensus (EIP-8453): about 1,024 head
+  votes per slot on the critical path, and a finality gadget in which every validator votes once per round of 8
+  slots, off the critical path. Its commit message gives the reason in one line: "The aggregation load of PQ-Gasper
+  looks infeasible within a slot."
+
+On the consensus call of 12 November 2026, according to the call's machine-made summary, decoupled consensus with
+BLS was declared dead: any work on decoupled
+consensus must now target its post-quantum form directly. The same call set a production-readiness target for leanVM
+of January 2027, with audits from February 2027. The choice between PQ-Gasper and PQ-DC is open as of 18 November
+2026. Chapter 31 compares them in full; Chapter 28 does the bandwidth arithmetic for both.
+
+> **Design decision: a clean-slate lean consensus instead of patching the beacon chain - and the turn back**
+>
+> - **The question.** Should the post-quantum consensus layer be a new design shipped in one large fork, or a
+>   sequence of changes to the beacon chain? Asked in November 2024; answered differently in November 2026.
+> - **The options.** (a) Incremental changes to the beacon chain. (b) A clean-slate redesign shipped as one fork
+>   (the beam chain, then lean consensus). (c) Develop the new pieces in a clean-slate testbed, then transplant them
+>   into the beacon chain.
+> - **The choice and the reason.** First (b): the lean programme argued that batching avoids "living for many years
+>   with an increasingly complex intermediate design", and a new chain has no legacy; one client team said of
+>   4-second slots, "We don't have any baggage". In 2026 the plan moved to (c). The devnets showed that the full
+>   clean-slate bundle (4-second slots, every validator every slot, proof aggregation in 800 ms) did not fit its
+>   time budget on normal hardware. And the urgency argument of Section 25.9 favours the smallest change that makes
+>   the existing chain safe. The pieces that moved over are leanXMSS, leanVM and the aggregator role.
+> - **If we had chosen differently.** Pursuing (b) to mainnet would have meant waiting for a chain that, in its
+>   September 2026 specification, still had no execution payload, deposits, slashing or rewards; the strawmap's FAQ
+>   tied "the bigger lean consensus fork" to L* (2029-30). Pursuing (a) from the start would have saved two years of
+>   parallel work. But without the testbed nobody would have measured what the devnets found: gossipsub duplicates
+>   of about 60 MB per slot per node on the aggregation topic (64-node simulation), the need for a separate
+>   aggregator role on stronger hardware, and the need for separate proposing and attesting keys. The clean slate was the
+>   better laboratory; the beacon chain is the faster road to safety.
+> - **Status.** Lean consensus: Devnet (pq-devnet-0 to 5, October 2025 to July 2026), specification frozen since
+>   2026-09-02. Mainnet path: two draft specifications on unmerged consensus-specs branches (`pq`, `pq-dc`);
+>   choice open as of 18 November 2026.
+
+## 25.11 What changes in the post-quantum era: a guide to Part V
+
+In the chapters before Part V, this section was a short warning at the end of each chapter. Here it becomes the map
+of the rest of the part. Each chapter of Part V takes rows of Table 25.4 and redesigns them.
+
+```text
+                Chapter 25: the threat, the exposure map, the plan
+                                   |
+   +----------------+--------------+------------+----------------+
+   |                |                           |                |
+ SIGNATURES       VOTES AND CONSENSUS       NETWORK STACK    OTHER LAYERS
+ 26 Hash-based    28 The attestation        32 ethp2p I      35 PQ
+    signatures       pipeline, redesigned   33 ethp2p II        transactions
+ 27 Aggregation   29 Lean consensus         34 Secure        36 Data
+    without BLS   30 Lean networking           channels and     availability
+                  31 Roads to PQ finality      identity         after KZG
+   |                |                           |                |
+   +----------------+--------------+------------+----------------+
+                                   |
+                 37 Migration: changing the engine in flight
+```
+
+- **Signatures (26, 27).** What replaces a BLS signature, why it is 2,404 bytes, why it cannot be added up, and how a
+  proof of thousands of signatures is built. Read these first; every later chapter uses their numbers.
+- **Votes and consensus (28-31).** Chapter 28 redoes the arithmetic of Chapter 21 with post-quantum objects. Chapters
+  29 and 30 describe track 1, lean consensus and its devnets. Chapter 31 describes track 2, PQ-Gasper and PQ-DC, and
+  compares every design by what it demands from the network.
+- **Network stack (32-34).** ethp2p is a proposed purpose-built stack with erasure-coded broadcast for large
+  messages. Chapter 34 covers hybrid key exchange, KEM-based handshakes and node identity after secp256k1.
+- **Other layers (35, 36).** Post-quantum accounts and their effect on the transaction pool; data availability after
+  KZG.
+- **Migration (37).** The order of changes, running old and new keys side by side, and emergency plans.
+
+Three reading rules apply throughout Part V.
+
+1. **Name the track.** Numbers from lean consensus (`leanSpec`, 4-second slots, a few hundred validators on devnets)
+   and numbers from the beacon-chain drafts (`pq`, `pq-dc`, 12-second slots, about 790,000 validators) are not
+   interchangeable.
+2. **Name the parameter set.** A "post-quantum validator signature" is 2,536 bytes (leanSig in `leanSpec`), 2,404
+   bytes (leanXMSS in leanVM and the consensus-specs drafts) or about 1.17 KiB (the instance in EIP-8292),
+   depending on the source. Every number in Part V says which one it uses.
+3. **Read the status label.** Almost nothing in Part V runs on mainnet. The one exception is hybrid key exchange on
+   QUIC connections between libp2p implementations that support it, which arrived through library defaults rather
+   than through any Ethereum specification.
+
+## 25.12 Back to the home node
+
+We started with one person in Lisbon and the keys behind their account, their validator and their node. We can now
+say exactly what happens to each of them.
+
+The **account key** is safe as long as the account has never sent a transaction; after that, it falls to an at-rest
+attack within minutes of machine time once a CRQC exists. The planned repair is an account that can change its
+signature scheme (frame transactions, Scheduled for Hegotá), and a hash-based scheme with large signatures. The
+**validator key** is public from the first day and falls at the same time; Mallory's limit is the number of keys she
+can break, not access to them. The repair is a hash-based signature, and with it the loss of BLS aggregation. The
+**node keys** are public by design; they expose the node to impersonation after Q-day and its recorded sessions to
+decryption, unless the session used a hybrid key exchange. What survives untouched is everything built on hashes and
+symmetric keys.
+
+So the first question of Section 25.1, "what exactly breaks?", has a precise answer: every algebraic public key, and
+nothing else. The second question, "when?", has an honest answer: not known, probably within the working life of
+today's protocol, and the estimates keep moving earlier. The third question, "what is Ethereum doing?", has an answer
+with an open middle: the signature families are chosen, the forks are drafted, and the consensus design is still being
+decided.
+
+The new problem is the one that makes Part V a book about networking. The chosen replacement for BLS is a hash-based
+signature, about 25 times larger and impossible to add up. Before we can redesign the vote pipeline, we must know
+exactly what such a signature is, why it has the size it has, and what rules a validator must follow to use it
+safely. That is Chapter 26.
+
+## Summary
+
+- Shor's algorithm finds periods, and the private key of any elliptic-curve or RSA key pair is hidden in a period
+  that anyone can compute from the public key; so a CRQC recovers private keys, it does not merely weaken them.
+- The best estimate (March 2026) for breaking a secp256k1 key is 1,200 to 1,450 logical qubits, 70 to 90 million
+  Toffoli gates and fewer than 500,000 physical qubits, about 9 minutes per key on a primed fast-clock machine; the
+  estimates fell about 20-fold in three years.
+- Grover's algorithm gives only a square-root speed-up on unstructured search, runs sequentially and parallelises
+  badly, so 256-bit hashes and 256-bit symmetric keys keep about 128 bits of security; this is why the replacements
+  are hash-based.
+- Forgery needs a CRQC at the time of attack and leaves past signatures valid, while harvest-now-decrypt-later starts
+  today but only breaks confidentiality; for the chain forgery is the threat, for encrypted peer sessions HNDL is.
+- Ethereum is exposed mainly to at-rest attacks: account keys after the first transaction, validator keys always,
+  node keys always, and the KZG trusted setup through a one-time on-setup attack; on-spend attacks are unlikely at
+  first because 9 minutes is much longer than a 12-second slot.
+- The network's own exposure is impersonation of specific nodes and decryption of recorded sessions; hybrid key
+  exchange already protects some QUIC connections, while Noise over TCP and all of devp2p are still classical, and
+  no post-quantum signature fits in a 300-byte ENR.
+- Ethereum chose hash-based signatures for both layers (stateful leanXMSS for validators, stateless leanSPHINCS for
+  accounts) over lattices, accepting larger objects in exchange for conservative assumptions and one proof system.
+- The transition turns a cryptographic change into a network problem: signatures grow 25 to 119 times, aggregation
+  becomes a proof of hundreds of kilobytes that takes seconds, and settled decisions about votes, slots and gossip
+  reopen.
+- Expert views moved earlier in 2026 (a reported Q-day consensus of 2029, an EF target of 2028, US deadlines of 2030
+  and 2031), which is why Ethereum decided to start now instead of waiting for a signal that may never be public.
+- As of 18 November 2026 the post-quantum consensus is being decided between two beacon-chain drafts, PQ-Gasper and
+  PQ-DC, after the clean-slate lean consensus devnets showed that the full redesign did not fit its time budget.
+
+## Check yourself
+
+1. Explain in three sentences why Shor's algorithm recovers an elliptic-curve private key but gives no comparable
+   advantage against Keccak-256.
+2. A colleague says: "Let us switch the validator keys to a 512-bit curve; that will hold off quantum computers for
+   decades." What is wrong with this plan?
+3. Compute how many Grover iterations a single machine needs to find a 256-bit ChaCha20 key, and how much faster
+   2³⁰ machines would be than one.
+4. Mallory records all RLPx traffic of the home node in 2026 and obtains a CRQC in 2032. List what she can and cannot
+   do with the recording.
+5. Why is an on-spend attack on Ethereum unlikely for the first fast-clock CRQCs, and why does that not make
+   Ethereum safe?
+6. Why is the KZG trusted setup a more dangerous target than any single blob commitment?
+7. Using the reference validator set, compute the signature bytes produced per slot with 2,404-byte signatures, and
+   explain why today's 96-byte signatures never produce a comparable load on the proposer.
+8. An account has held ETH since 2017 and has never sent a transaction. Is it exposed? What changes if it sends one
+   transaction in 2030?
+9. Why can the network fix confidentiality before identity, and what must be true by Q-day for identity?
+10. A blog post says "Ethereum's post-quantum consensus is lean consensus, scheduled for L*". Correct it as of
+    November 2026.
+
+### Answers
+
+1. The secret key is hidden in the period of the public function f(a, b) = a·G + b·Q, and the quantum Fourier
+   transform finds periods efficiently. A good hash function has no such structure, so the only quantum attack is
+   Grover's search. Grover reduces a 2²⁵⁶ preimage search only to about 2¹²⁸ sequential iterations.
+2. Shor's cost grows slowly with the key size, so a larger curve buys a modest factor, not decades; the whitepaper
+   expects even the 381-bit BLS12-381 curve to be "accessible to the first CRQCs". The fix is to leave curves, not to
+   enlarge them.
+3. √(2²⁵⁶) = 2¹²⁸ iterations (times π/4). With K = 2³⁰ machines each needs √(2²⁵⁶ / 2³⁰) = 2¹¹³ iterations, so the
+   speed-up is √(2³⁰) = 2¹⁵ = 32,768, not 2³⁰.
+4. She can derive the session keys from the recorded ECIES/ECDH handshakes and read the sessions: which transactions
+   and blocks the node relayed and when, and so possibly which transactions came from the owner. She cannot change
+   anything that peers accepted in 2026, and the content she reads was mostly public on chain already. With the node's
+   static key, recovered from its ENR, she can also impersonate the node from 2032 on, but that does not need the
+   recording.
+5. The primed attack takes about 9 minutes per key, while a transaction is included within a 12-second slot, and
+   private order flow to builders adds protection. But Ethereum's main exposure is at-rest: accounts that have ever
+   transacted and all validator keys stay exposed for months or years, which is plenty of time.
+6. The setup's secret is a discrete logarithm of published points. Recovering it once gives a universal backdoor that
+   forges any cell proof on a classical computer until a new setup replaces it; breaking one commitment would affect
+   only one blob.
+7. 786,795 / 32 ≈ 24,600 votes; 24,600 × 2,404 B ≈ 59 MB per slot. Today each committee's votes are added into one
+   96-byte aggregate on subnets, so the proposer receives aggregates of a few kilobytes in total; hash-based signatures
+   cannot be added, so the replacement is a proof of hundreds of kilobytes that takes seconds to compute.
+8. No: only the Keccak-256 hash of its public key is known, and Shor needs the key itself. Its first transaction
+   reveals the public key in the signature. If that transaction moves all funds into a post-quantum account, the key
+   is visible only until inclusion, too short for an early CRQC (about 9 minutes against a 12-second slot). If the
+   funds stay, the account is exposed at rest from that moment. If an emergency freeze such as EIP-8425 is active by
+   then, the ECDSA transaction is invalid and only a recovery path remains.
+9. Recordings of classically encrypted sessions stay readable forever, so confidentiality must be fixed before
+   Q-day, and a hybrid KEM fixes it cheaply without changing identities. A forged identity needs the CRQC at the moment
+   of the handshake, so classical authentication is acceptable until close to Q-day; by then node identities must
+   rest on a post-quantum primitive, which needs a redesign because no post-quantum signature fits an ENR.
+10. Lean consensus is a devnet design whose specification has not changed since September 2026. The mainnet path in
+    November 2026 is post-quantum consensus on the beacon chain, with two competing drafts (PQ-Gasper on branch `pq`,
+    PQ-DC on branch `pq-dc`). The pqai27 proposal wants it in Hegotá; the strawmap of 2 November had leanXMSS
+    attestations in J*. Nothing is scheduled yet.
+
+## Terms introduced
+
+- **Qubit** - the quantum counterpart of a bit; a register of n qubits holds 2ⁿ complex amplitudes at once.
+- **Amplitude** - the complex number that a quantum register holds for one possible value; its size sets the
+  probability that a measurement returns that value.
+- **Measurement** - reading a quantum register, which returns one value at random and discards all other amplitudes.
+- **Interference** - the adding up or cancelling of amplitudes that a quantum algorithm uses to make right answers
+  likely.
+- **Physical qubit / logical qubit** - a real, noisy qubit / a reliable qubit built from many physical qubits by
+  quantum error correction.
+- **Quantum error correction** - spending many physical qubits and repeated check cycles to build reliable logical
+  qubits.
+- **Toffoli gate** - a three-qubit gate that dominates the cost of error-corrected quantum algorithms; resource
+  estimates count it.
+- **CRQC (cryptographically relevant quantum computer)** - a quantum computer able to run Shor's algorithm against
+  real key sizes such as 256-bit elliptic curves or RSA-2048.
+- **Q-day** - the date on which a CRQC becomes available to an attacker.
+- **ECDLP (elliptic-curve discrete logarithm problem)** - computing k from Q = k·G; the hard problem behind ECDSA, BLS
+  and ECDH.
+- **Shor's algorithm** - a quantum algorithm that finds the period of a function and so solves factoring and discrete
+  logarithms, recovering private keys from public keys.
+- **Quantum Fourier transform** - the interference step of Shor's algorithm that turns a hidden period into a
+  measurable value.
+- **Primed state** - a quantum computer that has precomputed the key-independent half of Shor's algorithm and waits
+  for a public key.
+- **Fast-clock / slow-clock architecture** - quantum hardware with microsecond error-correction cycles
+  (superconducting, photonic, spin) / with much slower operations (neutral atoms, ion traps).
+- **On-spend attack** - breaking a key from a transaction in transit and front-running it before inclusion.
+- **At-rest attack** - breaking a public key that stays exposed for a long time.
+- **On-setup attack** - breaking a fixed public parameter once, such as a trusted-setup secret, to get a reusable
+  classical backdoor.
+- **Grover's algorithm** - a quantum search that finds a marked item among N in about (π/4)·√N sequential
+  iterations.
+- **NIST security category** - one of five post-quantum strength levels defined by reference attacks on AES and SHA
+  (Category 1 = key search on AES-128).
+- **Forgery** - signing new messages with a private key computed by an attacker; needs a CRQC at the time of attack.
+- **Harvest now, decrypt later (HNDL)** - recording encrypted traffic today to decrypt it after Q-day; a threat to
+  confidentiality only.
+- **Structured reference string (SRS)** - the public parameters of KZG, produced by a trusted setup whose secret a
+  CRQC can recover.
+- **Key encapsulation mechanism (KEM)** - a public-key primitive that gives two parties a shared secret through
+  `Encaps(pk) → (ct, k)` and `Decaps(sk, ct) → k`; the post-quantum replacement for Diffie-Hellman.
+- **ML-KEM** - NIST's lattice-based KEM (FIPS 203).
+- **Hybrid key exchange** - running a classical key exchange and a post-quantum KEM together so the session is safe if
+  either holds; X25519MLKEM768 is the TLS example.
+- **Lattice-based cryptography** - schemes based on hard problems in lattices, for which no Shor-like quantum
+  algorithm is known; ML-KEM, ML-DSA and Falcon are examples.
+- **ML-DSA / FN-DSA (Falcon)** - NIST's lattice-based signature schemes (FIPS 204 / draft FIPS 206).
+- **SLH-DSA** - NIST's stateless hash-based signature scheme (FIPS 205, formerly SPHINCS+).
+- **Stateful / stateless hash-based signature** - a scheme whose signer must remember which one-time keys it used
+  (XMSS) / a scheme that needs no such memory at the cost of larger signatures (SPHINCS+).
+- **leanXMSS** - the stateful hash-based signature chosen for Ethereum validators (2,404-byte signature, 32-byte key
+  in its November 2026 parameters).
+- **leanSPHINCS** - the stateless hash-based signature chosen for Ethereum accounts (7,740-byte signature in its
+  November 2026 parameters).
+- **leanVM** - the minimal zkVM in which Ethereum proves many hash-based signatures (and other statements) in one
+  proof; formerly leanMultisig.
+- **Strawmap** - the EF's draft multi-fork roadmap drawing at strawmap.org; a coordination tool, not a commitment.
+- **Lean consensus** - the clean-slate consensus redesign (formerly "beam chain") specified in `leanSpec` and tested
+  on the pq-devnets.
+- **PQ-Gasper / PQ-DC** - the two November 2026 drafts of post-quantum consensus on the beacon chain: Gasper with
+  leanXMSS signatures / decoupled consensus (EIP-8453) with leanXMSS signatures.
+- **pqai27** - the November 2026 proposal to make Ethereum post-quantum ("pq-ready") in 2027, starting with Hegotá.
+
+## Sources and further reading
+
+Primary sources:
+
+- Babbush, Zalcman, Gidney et al., "Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource
+  Estimates and Mitigations" (Google Quantum AI, EF, Stanford; 30 March 2026),
+  <https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf> - the secp256k1 estimates,
+  the on-spend/at-rest/on-setup classification, and the Ethereum exposure analysis (Section V).
+- Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (May 2025),
+  <https://arxiv.org/abs/2505.15917> - the RSA-2048 estimate and its assumptions.
+- NIST IR 8547, "Transition to Post-Quantum Cryptography Standards" (final, 27 October 2026),
+  <https://doi.org/10.6028/NIST.IR.8547> - deprecation after 2030, disallowance after 2035, security categories,
+  the federal deadlines of OMB M-26-15.
+- Post-quantum drafts of the consensus specifications: PQ-Gasper,
+  <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq>, and PQ-DC,
+  <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - read the introduction of
+  `beacon-chain.md` and the commit messages.
+- EIP-8453 "Decoupled Consensus" (draft PR), <https://github.com/ethereum/EIPs/pull/12566>.
+- EIP-8141 "Frame Transaction", <https://eips.ethereum.org/EIPS/eip-8141> - the account-abstraction base for
+  post-quantum accounts, Scheduled for Hegotá.
+- EIP-8292 "Post-Quantum Attestation Aggregators", <https://eips.ethereum.org/EIPS/eip-8292> - why aggregation
+  becomes a proof, with measurements.
+- EIP-8425 "Quantum Freeze and Account Recovery", <https://eips.ethereum.org/EIPS/eip-8425> - the emergency plan for
+  accounts.
+- leanSpec, <https://github.com/leanEthereum/leanSpec>, and leanVM, <https://github.com/leanEthereum/leanVM> - the
+  lean consensus specification and the aggregation zkVM.
+- Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum",
+  <https://eprint.iacr.org/2025/055.pdf> - the paper behind the validator signature scheme.
+
+Roadmaps, forum posts and talks:
+
+- EF post-quantum team, <https://pq.ethereum.org> - threat FAQ, risk ordering, layer roadmaps (fork table out of date,
+  see Section 25.10.2).
+- Strawmap, <https://strawmap.org> - the fork-by-fork drawing and its FAQ.
+- Ethlabs, "An Ethlabs view on post-quantum and post-AI timelines: pqai27" (November 2026),
+  <https://ethereum-magicians.org/t/30351> - the case for post-quantum consensus in Hegotá.
+- Potuz, "My Thoughts on the PQ Roadmap" (9 November 2026), <https://www.potuz.net/posts/pq/> - the argument for
+  PQ-Gasper first.
+- Buterin, "How to hard-fork to save most users' funds in a quantum emergency" (March 2024),
+  <https://ethresear.ch/t/18901>.
+- "Exploring the design space for a post-quantum public key registry" (June 2026), <https://ethresear.ch/t/25040> -
+  the case for hash-based validator signatures.
+- "Lattice-based signature aggregation" (May 2025), <https://ethresear.ch/t/22282> - the measured lattice
+  alternative.
+- "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers" (September 2026), <https://ethresear.ch/t/26003>.
+- Buterin, "LMD GHOST with ~256 validators and a fast-following finality gadget" (2025), <https://ethresear.ch/t/22856>
+  - the origin of decoupled voting and its post-quantum motivation.
+- EF blog, "Lean Ethereum" (31 July 2025), <https://blog.ethereum.org/2025/07/31/lean-ethereum>.
+- PSE, "Towards a Quantum-Safe P2P for Ethereum" (April 2025),
+  <https://pse.dev/blog/towards_a_quantum-safe_p2p_for_ethereum> - the first survey of post-quantum networking.
+- libp2p hybrid Noise proposal, <https://github.com/libp2p/specs/issues/723>.
+- Tectonic Labs, "Exploring Signature-Free Post-Quantum RLPx Handshake" (March 2026), <https://ethresear.ch/t/24413>.

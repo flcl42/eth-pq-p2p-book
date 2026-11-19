@@ -1,0 +1,22 @@
+Walk-through (v5): 6-bit IDs, 20 nodes, k = 3, alpha = 2 (seed 3)
+Nodes: 000000 000100 001000 001100 001110 010000 010111 011110 100010 100011 100101 100110 101000 101101 110010 111000 111001 111010 111110 111111
+Lookup by node 011110 for target 110000. Distance = XOR, shown in decimal.
+Routing table of 011110 (bucket = log-distance from 011110):
+  bucket 6: 110010, 101101, 111010
+  bucket 5: 000100, 001000, 001110
+  bucket 4: 010000, 010111
+Start: the 3 closest table entries to the target: 110010 (d=2), 111010 (d=10), 101101 (d=29)
+Round 1:
+  ask 110010 (d=2) for distances [2, 3, 1] -> (no nodes at these distances)
+  ask 111010 (d=10) for distances [4, 5, 3] -> 110010 (d=2), 101000 (d=24), 100110 (d=22)
+  candidates now: 110010 (d=2)*, 111010 (d=10)*, 100110 (d=22)   (* = already asked)
+Round 2:
+  ask 100110 (d=22) for distances [5, 6, 4] -> 111001 (d=9), 111110 (d=14), 110010 (d=2)
+  candidates now: 110010 (d=2)*, 111001 (d=9), 111010 (d=10)*   (* = already asked)
+Round 3:
+  ask 111001 (d=9) for distances [4, 5, 3] -> 110010 (d=2), 101101 (d=29), 101000 (d=24)
+  candidates now: 110010 (d=2)*, 111001 (d=9)*, 111010 (d=10)*   (* = already asked)
+Stop: all 3 closest candidates have been asked. Result: 110010, 111001, 111010
+3 rounds, 4 FINDNODE messages. True 3 closest: 110010, 111000, 111001 -> MISSED some.
+
+(run time 0.0 s, seed 1)

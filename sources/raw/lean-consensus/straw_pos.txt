@@ -1,0 +1,299 @@
+2023	1759	more info
+1257	1757	maintained by EF Architecture
+1985	1735	strawmap.org
+2115	1735	/faq
+1257	1732	Justin
+1321	1732	,
+1343	1732	Thomas
+1408	1732	,
+1429	1732	Toni
+1473	1732	,
+1494	1732	Vitalik
+147	1731	strawmap.org
+493	1731	by
+608	1731	EF Protocol
+440	1640	Jan 2027
+672	1640	2027
+883	1640	2028
+1085	1640	2028-29
+1305	1640	2029
+1493	1640	2029-30
+2053	1630	updated
+2032	1605	Nov 2, 2026
+441	1601	EIP
+646	1601	EIP
+318	1587	G
+329	1587	lamsterdam
+556	1587	H
+567	1587	egot
+610	1587	á
+789	1587	I
+800	1587	*
+1000	1587	J
+1010	1587	*
+1210	1587	K
+1221	1587	*
+1421	1587	L
+1432	1587	*
+1584	1587	longer term
+1794	1587	north stars
+989	1522	quick
+1825	1522	fast L1
+1339	1512	slot duration decreases
+281	1503	slots
+992	1501	slots
+1783	1501	finality in seconds
+159	1492	latency
+94	1471	→ performance
+363	1462	fast
+758	1462	decoupled
+1401	1462	1-round
+1609	1462	return to
+329	1441	confirmation
+756	1441	consensus
+1407	1441	finality
+1593	1441	1M attesters
+281	1434	finality
+2371	1429	1 ETH
+441	1417	SFI
+646	1417	SFI
+862	1417	EIP
+2360	1408	includers
+731	1402	tapered issuance
+1364	1402	attester-proposer
+1601	1402	distributed
+355	1392	ePBS
+562	1392	FOCIL
+281	1383	roles
+1991	1382	Consensus
+782	1381	burn
+1390	1380	separation
+1588	1380	block building
+94	1372	accessibility
+126	1351	→ hardness
+537	1342	cryptography
+982	1342	leanCL
+1395	1342	tech debt
+1598	1342	51% attack
+1991	1337	Layer (CL)
+281	1322	specs
+526	1320	specs in Lean 4
+954	1320	STF in Lean 4
+1412	1320	reset
+1588	1320	auto-recovery
+2375	1316	128K
+2348	1294	attester cap
+1397	1282	real-time
+1618	1282	secret
+1378	1261	cl-asm
+1436	1261	proofs
+1603	1261	proposers
+281	1260	proofs
+105	1252	cryptography
+126	1231	→ hardness
+968	1223	leanXMSS
+534	1222	post quantum
+1590	1222	CL-enshrined
+2380	1217	VDF
+540	1201	registrations
+949	1201	PQ attestations
+1590	1201	shielded pool
+281	1198	quantum
+2349	1195	randomness
+441	1116	SFI
+1809	1102	teragas L2
+351	1101	sparse
+1013	1091	data availability increases
+281	1082	write
+344	1080	blobpoo
+408	1080	l
+1806	1080	1 Gbyte/sec
+126	1071	throughput
+2359	1068	decrease
+441	1056	SFI
+862	1056	EIP
+94	1050	→ performance
+2349	1046	sample size
+343	1041	cell-level
+738	1041	distributed blob
+1626	1041	blob
+281	1025	read
+354	1020	deltas
+743	1020	reconstr
+808	1020	uction
+1603	1020	streaming
+1991	1014	Data
+981	981	leanDA
+1383	981	remove blob
+1618	981	proofs
+1991	976	Layer (DL)
+959	960	PQ sampling
+1384	960	transactions
+1602	960	of custody
+281	956	quantum
+180	951	types
+126	929	→ hardness
+1597	921	short-dated
+1596	899	blob futures
+281	892	features
+769	860	leanVM
+938	860	post quantum L1
+759	839	PQ proofs
+963	839	hash-based
+1806	800	gigagas L1
+1042	788	gas limit increases
+281	786	gas
+1808	778	1 Ggas/sec
+126	769	throughput
+651	754	CFI
+94	747	→ performance
+540	739	fast payload
+1404	739	ethp2p
+1610	739	sharded
+2354	720	ephemeral
+549	718	broadcast
+1391	718	unification
+1606	718	mempool
+281	717	gossip
+2378	698	keys
+652	694	SFI
+863	694	EIP
+1706	694	EIP
+565	679	frame
+742	679	leanSPHINCS
+1603	679	encrypted
+540	657	transactions
+735	657	PQ transacti
+834	657	ons
+1606	657	mempool
+281	654	quantum
+105	649	cryptography
+651	633	CFI
+1073	633	EIP
+1706	633	EIP
+126	627	→ hardness
+533	619	keyed nonces
+974	619	leanPCS
+1811	619	private L1
+1599	608	wormholes
+532	597	&
+549	597	recent roots
+982	597	frames
+1782	597	shielded transfers
+2458	597	EIP
+281	594	privacy
+1991	592	Execution
+2357	583	announce
+1495	573	EIP
+2372	561	nonce
+341	558	evm-asm
+557	558	optional
+1178	558	mandatory
+1408	558	native
+1991	554	Layer (EL)
+281	540	zkEVM
+314	536	canonical guest
+563	536	proofs
+1170	536	1-of-1 proofs
+1405	536	rollups
+83	530	sustainability
+441	513	SFI
+651	513	CFI
+862	513	EIP
+1073	513	EIP
+126	508	→ hardness
+323	498	Glamsterdam
+570	498	data
+730	498	multidimensional
+978	498	payload
+2458	492	EIP
+2367	479	3x/year
+343	477	re
+359	477	pricing
+553	477	repricing
+772	477	pricing
+973	477	sampling
+281	474	pricing
+2363	457	gas limit
+441	453	SFI
+862	453	EIP
+757	439	partitioned
+963	439	validity
+1018	439	-only
+1167	439	decentralized
+1605	439	endgame
+356	428	BALs
+549	428	state-asm
+281	419	state
+757	417	binary tree
+963	417	partial
+1017	417	state
+1201	417	state
+1622	417	state
+202	410	EVM
+651	393	CFI
+863	393	EIP
+1073	393	EIP
+126	389	→ hardness
+545	378	transaction
+773	378	pureth
+947	378	EVMify long-tail
+2354	373	long-dated
+281	365	ISA
+548	356	assertions
+772	356	purges
+961	356	precompiles
+2351	351	gas futures
+335	291	G
+345	291	* (n+1)
+545	291	H
+556	291	* (n+2)
+756	291	I
+767	291	* (n+3)
+967	291	J
+978	291	*
+989	291	(n+4)
+1178	291	K
+1189	291	* (n+5)
+1389	291	L
+1400	291	* (n+6)
+1584	291	longer term
+1794	291	north stars
+265	237	CL
+475	237	DL
+686	237	EL
+849	237	cross-layer
+1478	234	DISCLAIMERS
+221	215	north star
+432	215	north star
+643	215	north star
+854	215	north star
+1215	190	→ strawman:
+1344	190	work-in-progress rough consensus
+265	177	CL
+475	177	DL
+686	177	EL
+1215	166	→ EF takes:
+1344	166	not authoritative or representative
+227	156	headliner
+438	156	headliner
+649	156	headliner
+1215	141	→    emoji:
+1344	141	uncertainty about ever shipping upgrade
+265	118	CL
+475	118	DL
+686	118	EL
+849	118	cross-layer
+1215	116	→ arrows:
+1323	116	represent throughlines, not hard dependencies
+238	96	onchain
+448	96	onchain
+659	96	onchain
+870	96	onchain
+265	59	CL
+475	58	DL
+686	58	EL
+1424	50	strawmap@ethereum.org
+232	37	offchain
+654	37	offchain
+443	36	offchain

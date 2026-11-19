@@ -1,0 +1,38 @@
+{
+  "_source": [
+    "EIP-2124 'Test Cases' (sources/_clones/EIPs/EIPS/eip-2124.md), EIP-6122 'Test Cases' (raw copy sources/raw/el-networking/eips/eip-6122.md) and EIP-7607 'Activation' tables (sources/_clones/EIPs/EIPS/eip-7607.md); EIPs clone commit 3db38a3725105cb67b8804ac3e147967113bc3ca.",
+    "Genesis hashes are those of the historic chains (geth params.*GenesisHash); fork lists are the block numbers/timestamps used by the test suites. Forks at block 0 are not part of the checksum (EIP-2124: a chain starting with a non-Frontier ruleset is not a fork).",
+    "Mainnet timestamp forks Shanghai..BPO2 are derived from the consensus config (genesis_time + epoch * 384 s) and checked against the UTC dates commented in configs/mainnet.yaml; Osaka/BPO1/BPO2 hashes are checked against EIP-7607."
+  ],
+  "chains": {
+    "mainnet": {"genesis": "d4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3",
+                "blocks": [1150000, 1920000, 2463000, 2675000, 4370000, 7280000]},
+    "ropsten": {"genesis": "41941023680923e0fe4d74a34bdac8141f2540e3ae90623718e47d66d1ca4a2d",
+                "blocks": [10, 1700000, 4230000, 4939394, 6485846]},
+    "rinkeby": {"genesis": "6341fd3daf94b748c72ced5a5b26028f2474f5f00d824504e4fa37a75767e177",
+                "blocks": [1, 2, 3, 1035301, 3660663, 4321234, 5435345]},
+    "goerli":  {"genesis": "bf7e331f7f7c1dd2e05159666b3bf8bc7a8a3a9eb1d518969eab529dd9b88c1a",
+                "blocks": [1561651]},
+    "mainnet-eip6122": {"genesis": "d4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3",
+                "blocks": [1150000, 1920000, 2463000, 2675000, 4370000, 7280000, 9069000, 9200000, 12244000, 12965000, 13773000, 15050000, 18000000],
+                "times": [1668000000]}
+  },
+  "_cases_format": "[head_block, head_time, fork_hash, fork_next]",
+  "cases": {
+    "mainnet": [[0,0,"fc64ec04",1150000],[1149999,0,"fc64ec04",1150000],[1150000,0,"97c2c34c",1920000],[1919999,0,"97c2c34c",1920000],[1920000,0,"91d1f948",2463000],[2462999,0,"91d1f948",2463000],[2463000,0,"7a64da13",2675000],[2674999,0,"7a64da13",2675000],[2675000,0,"3edd5b10",4370000],[4369999,0,"3edd5b10",4370000],[4370000,0,"a00bc324",7280000],[7279999,0,"a00bc324",7280000],[7280000,0,"668db0af",0],[7987396,0,"668db0af",0]],
+    "ropsten": [[0,0,"30c7ddbc",10],[9,0,"30c7ddbc",10],[10,0,"63760190",1700000],[1699999,0,"63760190",1700000],[1700000,0,"3ea159c7",4230000],[4229999,0,"3ea159c7",4230000],[4230000,0,"97b544f3",4939394],[4939393,0,"97b544f3",4939394],[4939394,0,"d6e2149b",6485846],[6485845,0,"d6e2149b",6485846],[6485846,0,"4bc66396",0],[7500000,0,"4bc66396",0]],
+    "rinkeby": [[0,0,"3b8e0691",1],[1,0,"60949295",2],[2,0,"8bde40dd",3],[3,0,"cb3a64bb",1035301],[1035300,0,"cb3a64bb",1035301],[1035301,0,"8d748b57",3660663],[3660662,0,"8d748b57",3660663],[3660663,0,"e49cab14",4321234],[4321233,0,"e49cab14",4321234],[4321234,0,"afec6b27",5435345],[5435344,0,"afec6b27",5435345],[5435345,0,"cbdb8838",0],[6000000,0,"cbdb8838",0]],
+    "goerli": [[0,0,"a3f5ab08",1561651],[1561650,0,"a3f5ab08",1561651],[1561651,0,"c25efa5c",0],[2000000,0,"c25efa5c",0]],
+    "mainnet-eip6122": [[7280000,0,"668db0af",9069000],[9069000,0,"879d6e30",9200000],[9200000,0,"e029e991",12244000],[12244000,0,"0eb440f6",12965000],[12965000,0,"b715077d",13773000],[13773000,0,"20c327fc",15050000],[15050000,0,"f0afd0e3",18000000],[18000000,0,"4fb8a872",1668000000],[20000000,0,"4fb8a872",1668000000],[20000000,1668000000,"c1fdf181",0],[20100000,2669000000,"c1fdf181",0]]
+  },
+  "_validation_format": "EIP-2124 mainnet validation suite: [local_head_block, remote_hash, remote_next, expected] with local = 'mainnet' fork list; next = -1 means 2**64-1",
+  "validation": [
+    [7987396,"668db0af",0,"ok"],[7987396,"668db0af",-1,"ok"],[7279999,"a00bc324",0,"ok"],[7279999,"a00bc324",7280000,"ok"],
+    [7279999,"a00bc324",-1,"ok"],[7987396,"a00bc324",7280000,"ok"],[7987396,"3edd5b10",4370000,"ok"],[7279999,"668db0af",0,"ok"],
+    [4369999,"a00bc324",0,"ok"],[7987396,"a00bc324",0,"remote stale"],[7987396,"5cddc0e1",0,"local incompatible or stale"],
+    [7279999,"5cddc0e1",0,"local incompatible or stale"],[7987396,"afec6b27",0,"local incompatible or stale"],
+    [88888888,"668db0af",88888888,"local incompatible or stale"],[7279999,"a00bc324",7279999,"local incompatible or stale"]
+  ],
+  "eip7607_mainnet": [["Osaka", 1764798551, "5167e2a6"], ["BPO1", 1765290071, "cba2a1c0"], ["BPO2", 1767747671, "07c9462e"]],
+  "mainnet_blocks_after_petersburg": [9069000, 9200000, 12244000, 12965000, 13773000, 15050000]
+}

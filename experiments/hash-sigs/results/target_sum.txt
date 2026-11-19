@@ -1,0 +1,28 @@
+Target sum, w=4 (base 16), v=64 chains, uniform digits: mean sum = 480, max = 960
+  T  P(sum=T)  expected tries  measured tries  sigs  ms/sig (encoding only)  sign chain steps  verify chain steps
+---  --------  --------------  --------------  ----  ----------------------  ----------------  ------------------
+480  1.08e-02              93             102   100                     0.5               480                 480
+500  9.33e-03             107             102   100                     0.5               500                 460
+520  6.02e-03             166             194   100                     0.9               520                 440
+540  2.89e-03             346             316   100                     1.5               540                 420
+560  1.03e-03             970           1,032   100                     5.0               560                 400
+580  2.71e-04           3,690           3,661    81                    17.6               580                 380
+
+Target sum at the mean, vs classic WOTS with checksum (n = 32 B)
+w  chains v  T (mean)  expected tries  sig B (16 B salt)  classic WOTS sig B  verify chain steps
+-  --------  --------  --------------  -----------------  ------------------  ------------------
+2       128       192              32               4112                4256                 192
+4        64       480              93               2064                2144                 480
+8        32      4080            1053               1040                1088                4080
+
+Verification hash calls over 50 messages
+                      scheme  verify H min  verify H max  verify H mean  sig B
+----------------------------  ------------  ------------  -------------  -----
+classic WOTS w=4 (67 chains)           422           587            506   2144
+ target-sum w=4, v=64, T=480           482           482            482   2064
+
+Forward-walking forgery against target sum, TOY 32-bit digest (w=4, v=8, T=60)
+attacker tries  digits dominate victim  dominate AND sum = T  forged sig verifies
+--------------  ----------------------  --------------------  -------------------
+        300000                     357                     0                   no
+

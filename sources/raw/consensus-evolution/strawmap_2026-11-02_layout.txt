@@ -1,0 +1,85 @@
+                                                                                 Jan 2027                                   2027            2028                                 2028-29                   2029                2029-30                                                    updated
+                                                                                                                                                                                                                                                                                       Nov 2, 2026
+                                                                                 EIP                            EIP
+                                                                    Glamsterdam                  Hegotá                           I*                            J*                                    K*         L*                      longer term               north stars
+
+          latency       roles finality slots                                                                                                                         quick                                 slot duration decreases                                       fast L1
+ performance                                                                                                                                                          slots                                                                                       finality in seconds
+                                                                                                                                                                                                                     1-round
+accessibility                                                            fast                                          SFI            decoupled                     leanCL                                            finality              return to                                  Consensus
+      hardness                                                      confirmation                                                      consensus                 STF in Lean 4                                                            1M attesters                                  Layer (CL)
+                                                                                                       FOCIL                                                                                                   attester-proposer
+ cryptography                                                                            SFI                                                              EIP                                                      separation              distributed
+      hardness                                                                                    cryptography                                                                                                                           block building
+                                                                        ePBS                     specs in Lean 4                  tapered issuance                                                                  tech debt
+                                                                                                                                          burn                                                                         reset              51% attack
+                                                                                                                                                                                                                                         auto-recovery
+                        specs                                                                                                                                                                                       real-time
+                                                                                                                                                                                                                 cl-asm proofs                secret
+                        quantum proofs                                                                                                                                                                                                     proposers
+                                                                                                 post quantum                                                      leanXMSS
+                                                                                                 registrations                                                  PQ attestations                                                          CL-enshrined
+                                                                                                                                                                                                                                         shielded pool
+
+       throughput       write                                                         SFI                                                                                data availability increases                                                              teragas L2
+  performance                                                                                                                                                                                                                                                     1 Gbyte/sec
+                                                                     sparse                                                                                        leanDA
+                types   read                                        blobpool                                                                             EIP    PQ sampling                                                                   blob                                     Data
+        hardness                                                                                                                                                                                                                          streaming                                    Layer (DL)
+                                                                                      SFI                                         distributed blob
+       throughput                                                                                                                 reconstruction                                                                                            proofs                                     Execution
+  performance                                                       cell-level                                                                                                                                                            of custody                                   Layer (EL)
+                                                                     deltas
+   cryptography                                                                                                                                                                                                                          short-dated
+        hardness        features quantum                                                                                                                                                                         remove blob             blob futures
+                                                                                                                                                                                                                 transactions
+sustainability
+        hardness        gas                                                                                                             leanVM                  post quantum L1                                                                                       gigagas L1
+                                                                                                                                      PQ proofs                     hash-based                                                                                        1 Ggas/sec
+                   EVM
+        hardness                                                                                                                                           EIP                   gas limit increases                                                                  private L1
+                                                                                                                                                                                                                                                                  shielded transfers
+                        state pricing zkEVM privacy quantum gossip                                                     CFI          leanSPHINCS                                        EIP                         ethp2p                 sharded
+                                                                                                                                  PQ transactions                                                                unification              mempool
+                                                                                                  fast payload                                                      leanPCS
+                                                                                                   broadcast                                               EIP       frames                                                         EIP                      EIP
+
+                                                                                                                       SFI        multidimensional                                     EIP                         native                encrypted
+                                                                                                                                         pricing                                                                   rollups                mempool
+                                                                                                      frame                                                          payload
+                                                                                                  transactions                                             EIP      sampling                                                                                 EIP
+                                                                                                                                                                  validity-only
+                                                                                                                       CFI            partitioned                 partial state                                                          wormholes
+                                                                                                                                      binary tree
+                                                                        evm-asm                  keyed nonces                                                                          EIP   mandatory                                   endgame
+                                                                    canonical guest              & recent roots                                            EIP                              1-of-1 proofs                                  state
+                                                                                                                                                                EVMify long-tail
+                                                                                            SFI      optional                            pureth                   precompiles               decentralized
+                                                                                                      proofs                             purges                                                  state
+                                                                     Glamsterdam
+                                                                        repricing                                      CFI
+
+                                                                                            SFI        data
+                                                                                                    repricing
+                                                                           BALs
+                                                                                                   state-asm
+                        ISA
+                                                                                                                       CFI
+
+                                                                                                   transaction
+                                                                                                   assertions
+
+                                                                    G* (n+1)                     H* (n+2)                         I* (n+3)                      J* (n+4)                    K* (n+5)             L* (n+6)                longer term              north stars
+
+       CL                                                                            DL                           EL                        cross-layer                                                                                           DISCLAIMERS
+north star                                                                    north star                   north star                       north star
+                                                                                                                                                                                                       strawman: work-in-progress rough consensus
+       CL                                                                            DL                           EL                        cross-layer                                                EF takes: not authoritative or representative
+headliner                                                                     headliner                    headliner                           onchain                                                 emoji: uncertainty about ever shipping upgrade
+                                                                                                                                                                                                       arrows: represent throughlines, not hard dependencies
+       CL                                                                            DL                           EL
+  onchain                                                                       onchain                      onchain                                                                                             strawmap@ethereum.org
+
+       CL                                                                            DL                           EL
+ offchain                                                                      offchain                     offchain
+

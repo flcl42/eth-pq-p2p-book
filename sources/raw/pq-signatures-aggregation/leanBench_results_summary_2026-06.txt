@@ -1,0 +1,112 @@
+## 2026-06-18T16-52-18Z__6dd7bdf4d4.json | c4-standard-16 | INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz | 8c/16t | 58.9GB | branch {'leansig_branch': 'n/a', 'leanmultisig_branch': 'devnet5'} sha {'leansig_sha': 'n/a', 'leanmultisig_sha': '9d53d2db'}
+  aggregate.flat_125_r2            p50=    450.6ms mean=    450.7ms proof_leaf=188KiB root=188KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=    873.3ms mean=    859.8ms proof_leaf=197KiB root=197KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=   1672.7ms mean=   1661.1ms proof_leaf=209KiB root=209KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.flat_1000_r2           p50=   3260.9ms mean=   3267.8ms proof_leaf=231KiB root=231KiB raw=1000 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=   1885.4ms mean=   1873.0ms proof_leaf=188KiB root=192KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=   2644.1ms mean=   2644.8ms proof_leaf=196KiB root=196KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=   4288.8ms mean=   4294.7ms proof_leaf=208KiB root=197KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=   3699.8ms mean=   3672.6ms proof_leaf=187KiB root=205KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=   5346.6ms mean=   5319.9ms proof_leaf=196KiB root=209KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50=   8591.6ms mean=   8601.6ms proof_leaf=209KiB root=209KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=   7272.0ms mean=   7259.0ms proof_leaf=189KiB root=226KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50=  10531.7ms mean=  10586.4ms proof_leaf=196KiB root=230KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50=  17175.3ms mean=  17118.1ms proof_leaf=208KiB root=230KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+## 2026-06-11T19-22-14Z__a0805c1f4c.json | apple-m1-max | Apple M1 Max | 10c/10t | 64.0GB | branch {'leansig_branch': 'main', 'leanmultisig_branch': 'devnet4'} sha {'leansig_sha': 'c08a3bae74b0d85379cab72dcbefa4091546ecbb', 'leanmultisig_sha': '2498896c'}
+  xmss.sign                        p50=      4.3ms mean=      4.3ms proof_leaf=NoneKiB root=NoneKiB raw=None topo=None fanin=None rssmax=None
+  xmss.verify                      p50=      0.4ms mean=      0.4ms proof_leaf=NoneKiB root=NoneKiB raw=None topo=None fanin=None rssmax=None
+  aggregate.flat_125_r2            p50=   1502.8ms mean=   1504.1ms proof_leaf=194KiB root=194KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=   3122.5ms mean=   3131.0ms proof_leaf=215KiB root=215KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=   6292.9ms mean=   6288.5ms proof_leaf=225KiB root=225KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.flat_1000_r2           p50=  14825.0ms mean=  14507.5ms proof_leaf=236KiB root=236KiB raw=1000 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=   4228.2ms mean=   4228.0ms proof_leaf=194KiB root=199KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=   7342.0ms mean=   7332.3ms proof_leaf=215KiB root=199KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=  13986.9ms mean=  13970.8ms proof_leaf=225KiB root=195KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=   8481.4ms mean=   8469.5ms proof_leaf=194KiB root=212KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=  14857.8ms mean=  14827.6ms proof_leaf=215KiB root=212KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50=  28089.3ms mean=  28045.1ms proof_leaf=225KiB root=216KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=  16672.6ms mean=  16691.5ms proof_leaf=194KiB root=233KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50=  29526.0ms mean=  29477.6ms proof_leaf=215KiB root=232KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50=  55797.0ms mean=  55958.2ms proof_leaf=225KiB root=226KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+## 2026-06-18T16-50-34Z__7acfb79a54.json | c4-standard-32 | INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz | 16c/32t | 117.9GB | branch {'leansig_branch': 'n/a', 'leanmultisig_branch': 'devnet5'} sha {'leansig_sha': 'n/a', 'leanmultisig_sha': '9d53d2db'}
+  aggregate.flat_125_r2            p50=    349.6ms mean=    349.2ms proof_leaf=188KiB root=188KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=    627.4ms mean=    624.8ms proof_leaf=196KiB root=196KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=   1198.7ms mean=   1194.0ms proof_leaf=207KiB root=207KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.flat_1000_r2           p50=   2440.5ms mean=   2424.7ms proof_leaf=229KiB root=229KiB raw=1000 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=   1438.1ms mean=   1435.3ms proof_leaf=188KiB root=192KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=   2038.7ms mean=   2032.4ms proof_leaf=196KiB root=197KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=   3204.0ms mean=   3194.8ms proof_leaf=207KiB root=195KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=   2795.9ms mean=   2797.7ms proof_leaf=188KiB root=204KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=   3977.9ms mean=   3981.7ms proof_leaf=196KiB root=209KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50=   6272.6ms mean=   6262.2ms proof_leaf=209KiB root=210KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=   5507.1ms mean=   5485.1ms proof_leaf=188KiB root=226KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50=   7967.0ms mean=   7963.0ms proof_leaf=196KiB root=230KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50=  12532.4ms mean=  12539.4ms proof_leaf=208KiB root=230KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+## 2026-06-18T17-09-44Z__934230ae43.json | c4-standard-4 | INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz | 2c/4t | 14.6GB | branch {'leansig_branch': 'n/a', 'leanmultisig_branch': 'devnet5'} sha {'leansig_sha': 'n/a', 'leanmultisig_sha': '9d53d2db'}
+  aggregate.flat_125_r2            p50=   1319.9ms mean=   1331.5ms proof_leaf=188KiB root=188KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=   2464.4ms mean=   2458.3ms proof_leaf=196KiB root=196KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=   4863.5ms mean=   4869.1ms proof_leaf=209KiB root=209KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.flat_1000_r2           p50=   9925.9ms mean=   9922.1ms proof_leaf=229KiB root=229KiB raw=1000 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=   5109.7ms mean=   5098.3ms proof_leaf=188KiB root=193KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=   7562.6ms mean=   7569.4ms proof_leaf=196KiB root=198KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=  12425.3ms mean=  12419.0ms proof_leaf=208KiB root=194KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=  10040.4ms mean=  10038.5ms proof_leaf=188KiB root=204KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=  14982.5ms mean=  15142.9ms proof_leaf=196KiB root=208KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50=  24610.7ms mean=  24628.5ms proof_leaf=209KiB root=208KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=  20066.5ms mean=  20009.8ms proof_leaf=188KiB root=225KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50=  30783.7ms mean=  30744.6ms proof_leaf=195KiB root=231KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50=  50371.0ms mean=  50388.2ms proof_leaf=208KiB root=230KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+## 2026-06-18T16-58-28Z__cb2db40233.json | c4-standard-8 | INTEL(R) XEON(R) PLATINUM 8581C CPU @ 2.30GHz | 4c/8t | 29.4GB | branch {'leansig_branch': 'n/a', 'leanmultisig_branch': 'devnet5'} sha {'leansig_sha': 'n/a', 'leanmultisig_sha': '9d53d2db'}
+  aggregate.flat_125_r2            p50=    757.6ms mean=    755.3ms proof_leaf=189KiB root=189KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=   1414.4ms mean=   1423.4ms proof_leaf=196KiB root=196KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=   2764.4ms mean=   2761.0ms proof_leaf=209KiB root=209KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.flat_1000_r2           p50=   5632.6ms mean=   5642.8ms proof_leaf=230KiB root=230KiB raw=1000 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=   2995.8ms mean=   3010.5ms proof_leaf=188KiB root=192KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=   4423.6ms mean=   4434.2ms proof_leaf=196KiB root=196KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=   7187.8ms mean=   7198.6ms proof_leaf=208KiB root=196KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=   5897.1ms mean=   5927.9ms proof_leaf=188KiB root=204KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=   8738.1ms mean=   8781.9ms proof_leaf=197KiB root=209KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50=  14665.5ms mean=  14510.9ms proof_leaf=207KiB root=209KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=  11921.5ms mean=  11959.9ms proof_leaf=188KiB root=226KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50=  17756.1ms mean=  17725.9ms proof_leaf=197KiB root=229KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50=  29072.9ms mean=  28836.3ms proof_leaf=208KiB root=230KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+## 2026-06-18T06-13-32Z__187dd62dc8.json | n1-standard-4 | Intel(R) Xeon(R) CPU @ 2.30GHz | 2c/4t | 14.6GB | branch {'leansig_branch': 'n/a', 'leanmultisig_branch': 'main'} sha {'leansig_sha': 'n/a', 'leanmultisig_sha': '3b246355'}
+  xmss.sign                        p50=      7.5ms mean=      8.2ms proof_leaf=NoneKiB root=NoneKiB raw=None topo=None fanin=None rssmax=None
+  xmss.verify                      p50=      0.8ms mean=      0.8ms proof_leaf=NoneKiB root=NoneKiB raw=None topo=None fanin=None rssmax=None
+  aggregate.flat_125_r2            p50=   3794.0ms mean=   3764.5ms proof_leaf=179KiB root=179KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=   6882.5ms mean=   6885.3ms proof_leaf=188KiB root=188KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=  12606.5ms mean=  12722.3ms proof_leaf=199KiB root=199KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.flat_1000_r2           p50=  25239.8ms mean=  25224.7ms proof_leaf=219KiB root=219KiB raw=1000 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=  12769.9ms mean=  12806.9ms proof_leaf=179KiB root=184KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=  18970.6ms mean=  18985.8ms proof_leaf=188KiB root=186KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=  32456.9ms mean=  33519.5ms proof_leaf=199KiB root=188KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=  25663.9ms mean=  25560.3ms proof_leaf=179KiB root=195KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=  37552.3ms mean=  37550.8ms proof_leaf=188KiB root=199KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50=  61027.7ms mean=  61031.9ms proof_leaf=199KiB root=199KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=  49436.2ms mean=  49489.0ms proof_leaf=179KiB root=216KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50=  74201.6ms mean=  74248.9ms proof_leaf=188KiB root=220KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50= 120861.4ms mean= 120770.3ms proof_leaf=199KiB root=219KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+## 2026-06-09T06-20-00Z__10a2338d23.json | n1-standard-4 | Intel(R) Xeon(R) CPU @ 2.20GHz | 2c/4t | 14.6GB | branch {'leansig_branch': 'devnet4', 'leanmultisig_branch': 'devnet5'} sha {'leansig_sha': '15cbdd43ec8525aa43fea2f42cafc5ed366084ae', 'leanmultisig_sha': 'b00d6ba3'}
+  xmss.sign                        p50=      9.1ms mean=      9.2ms proof_leaf=NoneKiB root=NoneKiB raw=None topo=None fanin=None rssmax=None
+  xmss.verify                      p50=      0.8ms mean=      0.8ms proof_leaf=NoneKiB root=NoneKiB raw=None topo=None fanin=None rssmax=None
+  aggregate.flat_125_r2            p50=   8099.6ms mean=   8126.0ms proof_leaf=194KiB root=194KiB raw=125 topo=flat fanin=None rssmax=None
+  aggregate.flat_250_r2            p50=  16699.7ms mean=  16675.1ms proof_leaf=215KiB root=215KiB raw=250 topo=flat fanin=None rssmax=None
+  aggregate.flat_500_r2            p50=  33179.9ms mean=  33166.1ms proof_leaf=225KiB root=225KiB raw=500 topo=flat fanin=None rssmax=None
+  aggregate.tree_2x125_r2          p50=  22674.1ms mean=  22479.8ms proof_leaf=193KiB root=199KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x250_r2          p50=  39709.5ms mean=  39654.3ms proof_leaf=215KiB root=200KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_2x500_r2          p50=  75115.9ms mean=  75051.1ms proof_leaf=225KiB root=194KiB raw=None topo=2-to-1 recursion fanin=2 rssmax=None
+  aggregate.tree_4x125_r2          p50=  44500.3ms mean=  44527.0ms proof_leaf=195KiB root=212KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x250_r2          p50=  79891.0ms mean=  79931.5ms proof_leaf=216KiB root=212KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_4x500_r2          p50= 152786.1ms mean= 153507.9ms proof_leaf=225KiB root=216KiB raw=None topo=4-to-1 recursion fanin=4 rssmax=None
+  aggregate.tree_8x125_r2          p50=  90084.2ms mean=  90049.4ms proof_leaf=194KiB root=233KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x250_r2          p50= 159494.8ms mean= 159223.0ms proof_leaf=215KiB root=234KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.tree_8x500_r2          p50= 304370.7ms mean= 304481.4ms proof_leaf=225KiB root=226KiB raw=None topo=8-to-1 recursion fanin=8 rssmax=None
+  aggregate.split_2x125_r2         p50=  25863.8ms mean=  25787.0ms proof_leaf=194KiB root=191KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.split_2x250_r2         p50=  42950.2ms mean=  43080.1ms proof_leaf=215KiB root=191KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.split_2x500_r2         p50=  76001.5ms mean=  76120.5ms proof_leaf=225KiB root=191KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.merge_split_and_original_2x125_r2 p50=  40096.9ms mean=  40266.4ms proof_leaf=195KiB root=199KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.merge_split_and_original_2x250_r2 p50=  66506.2ms mean=  66379.2ms proof_leaf=214KiB root=201KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.merge_split_and_original_2x500_r2 p50= 115950.6ms mean= 116041.3ms proof_leaf=224KiB root=200KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.merge_split_and_leaves_2x125x125_r2 p50=  35258.4ms mean=  35271.3ms proof_leaf=194KiB root=201KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.merge_split_and_leaves_2x250x250_r2 p50=  62149.8ms mean=  62161.6ms proof_leaf=214KiB root=218KiB raw=None topo=None fanin=None rssmax=None
+  aggregate.merge_split_and_leaves_2x500x500_r2 p50= 112780.4ms mean= 112702.9ms proof_leaf=225KiB root=229KiB raw=None topo=None fanin=None rssmax=None

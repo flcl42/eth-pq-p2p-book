@@ -1,0 +1,353 @@
+ Post-Quantum Research Workshop, Cambridge 2026 | pq.ethereum.org 
+ [#main-content] Skip to content 
+ [/] PQ Ethereum Post-Quantum Ethereum [https://strawmap.org] Protocol Roadmap ↗ 
+ [/cambridge/] Cambridge Workshop Cambridge 
+ [/cambridge/] Cambridge 
+ Workshop
+ 2nd Annual Post-Quantum Research Workshop
+ Cambridge, UK  ·  October 10–12, 2026
+ This workshop has taken place. The agenda remains below for reference.
+ Agenda
+ 3 days  ·  Elena Hall & Sibilla Room 
+All times are local Cambridge time (Europe/London).
+ [https://www.youtube.com/playlist?list=PLRfhczdwmPMs] 
+Watch recordings (opens in a new tab) [https://docs.google.com/spreadsheets/d/1d3hOLvXxjUyHTgPSt5tY1y9tFKhYAuYxw4yqqk5W9YE/preview#gid=2072670673] 
+Open spreadsheet (opens in a new tab) 
+ All Elena Hall Sibilla Room 
+ Search speakers and session titles 
+ Clear search 
+ Day 1 · Sat 10 Oct Tracks: Performance / and Privacy Day 2 · Sun 11 Oct Tracks: Signatures / and Security Day 3 · Mon 12 Oct Tracks: Succinctness / and Development 
+ No sessions match your search on this day.
+ Day 1 · Saturday 10 October 
+ Elena Hall Performance 
+ Sibilla Room Privacy 
+ 08:30 09:00 10:00 11:00 11:30 12:30 13:30 14:00 14:30 15:00 15:30 16:00 17:30 18:00 18:15 08:30 to 09:00 
+ Doors open 
+ 09:00 to 10:00 
+ Elena Hall Welcome [#day-1-0900-elena] 
+ defensive acceleration 
+ Justin Drake 
+ [https://www.youtube.com/watch?v=VOQQMmSIvY4&list=PLRfhczdwmPMs] 
+Watch recording : defensive acceleration (opens in a new tab) 
+ 10:00 to 11:00 
+ Elena Hall Keynote [#day-1-1000-elena] 
+ 𝔹itℤ are all you need 
+ Albert Garreta , Remco Bloemen 
+ [https://www.youtube.com/watch?v=EATLSO_ycL4&list=PLRfhczdwmPMs] 
+Watch recording : 𝔹itℤ are all you need (opens in a new tab) 
+ 11:00 to 11:30 
+ Elena Hall Talk [#day-1-1100-elena] 
+ fast binary field RISC-V proving 
+ Srinath Setty 
+ [https://www.youtube.com/watch?v=eyhuQGbvYyE&list=PLRfhczdwmPMs] 
+Watch recording : fast binary field RISC-V proving (opens in a new tab) 
+ 11:00 to 12:30 
+ Sibilla Room Workshop [#day-1-1100-sibilla] 
+ PQ Tachyon 
+ Ulrich Habock (moderator) 
+ [https://www.youtube.com/watch?v=7llCLRzrHoc&list=PLRfhczdwmPMs] 
+Watch recording : PQ Tachyon (opens in a new tab) 
+ 11:30 to 12:30 
+ Elena Hall Workshop [#day-1-1130-elena] 
+ binary field RISC-V zkVMs 
+ Emile (moderator) 
+ [https://www.youtube.com/watch?v=tyKd0Brv1eE&list=PLRfhczdwmPMs] 
+Watch recording : binary field RISC-V zkVMs (opens in a new tab) 
+ 12:30 to 13:30 
+ Lunch 
+ 13:30 to 14:00 
+ Elena Hall Talk [#day-1-1330-elena] 
+ binary field NVIDIA instructions 
+ Jean-Luc Watson 
+ [https://www.youtube.com/watch?v=rnsHl2O8kag&list=PLRfhczdwmPMs] 
+Watch recording : binary field NVIDIA instructions (opens in a new tab) 
+ 13:30 to 14:00 
+ Sibilla Room Idea [#day-1-1330-sibilla] 
+ essentially free zero knowledge? 
+ Emile 
+ [https://www.youtube.com/watch?v=zFMyZjjz3Yg&list=PLRfhczdwmPMs] 
+Watch recording : essentially free zero knowledge? (opens in a new tab) 
+ 14:00 to 14:30 
+ Elena Hall Talk [#day-1-1400-elena] 
+ algebraic geometry for SNARKs 
+ Rahul Dalal 
+ [https://www.youtube.com/watch?v=9XTe5q5ksf8&list=PLRfhczdwmPMs] 
+Watch recording : algebraic geometry for SNARKs (opens in a new tab) 
+ 14:00 to 14:30 
+ Sibilla Room Talk [#day-1-1400-sibilla] 
+ Ethereum privacy 
+ Thomas Thiery 
+ [https://www.youtube.com/watch?v=y2JWkW76QgQ&list=PLRfhczdwmPMs] 
+Watch recording : Ethereum privacy (opens in a new tab) 
+ 14:30 to 15:00 
+ Elena Hall Talk [#day-1-1430-elena] 
+ faster Merkleisation 
+ Eylon Yogev , Thomas Coratger 
+ [https://www.youtube.com/watch?v=o8HuJFOHLgs&list=PLRfhczdwmPMs] 
+Watch recording : faster Merkleisation (opens in a new tab) 
+ 14:30 to 15:00 
+ Sibilla Room Talk [#day-1-1430-sibilla] 
+ Zcash quantum recoverability 
+ Pierre Daix-Moreux , Derek Sorensen 
+ [https://www.youtube.com/watch?v=8NEBiUJMa3k&list=PLRfhczdwmPMs] 
+Watch recording : Zcash quantum recoverability (opens in a new tab) 
+ 15:00 to 15:30 
+ Coffee 
+ 15:30 to 16:00 
+ Elena Hall Talk [#day-1-1530-elena] 
+ ZisK recursion in Lean 4 
+ Héctor Masip 
+ [https://www.youtube.com/watch?v=BGoyF3ENHqU&list=PLRfhczdwmPMs] 
+Watch recording : ZisK recursion in Lean 4 (opens in a new tab) 
+ 15:30 to 16:00 
+ Sibilla Room Talk [#day-1-1530-sibilla] 
+ Provekit local proving 
+ Remco Bloemen 
+ [https://www.youtube.com/watch?v=8LcOpy-uA28&list=PLRfhczdwmPMs] 
+Watch recording : Provekit local proving (opens in a new tab) 
+ 16:00 to 17:30 
+ Elena Hall Workshop [#day-1-1600-elena] 
+ recursion.fast 
+ Alex Hicks (moderator) 
+ [https://www.youtube.com/watch?v=ENkHOQzvJCE&list=PLRfhczdwmPMs] 
+Watch recording : recursion.fast (opens in a new tab) 
+ 16:00 to 17:30 
+ Sibilla Room Workshop [#day-1-1600-sibilla] 
+ BTC, ETH, WLD, ZEC privacy 
+ Ying Tong Lai (moderator) 
+ [https://www.youtube.com/watch?v=rEu_1-E2FoA&list=PLRfhczdwmPMs] 
+Watch recording : BTC, ETH, WLD, ZEC privacy (opens in a new tab) 
+ 17:30 to 18:00 
+ Walk to Westminster College 
+ 18:00 to 18:15 
+ Drinks reception · Westminster College, Assembly Room 
+ 18:15 to 21:00 
+ Dinner · Westminster College, Main Hall 
+ Dinner keynotes
+ qday Steve Brierly 
+ open multiplayer research Sreeram Kannan 
+ Day 2 · Sunday 11 October 
+ Elena Hall Signatures 
+ Sibilla Room Security 
+ 08:30 09:00 09:30 10:30 11:00 12:30 13:30 14:00 14:30 15:00 15:30 16:00 17:30 08:30 to 09:00 
+ Doors open 
+ 09:00 to 09:30 
+ Elena Hall Debrief [#day-2-0900-elena] 
+ day 1 learnings 
+ [https://www.youtube.com/watch?v=1F6B5kead50&list=PLRfhczdwmPMs] 
+Watch recording : day 1 learnings (opens in a new tab) 
+ 09:30 to 10:30 
+ Elena Hall Keynote [#day-2-0930-elena] 
+ constrained signing 
+ Matteo Vena , Antonio Sanso 
+ [https://www.youtube.com/watch?v=eczQO_tbsqo&list=PLRfhczdwmPMs] 
+Watch recording : constrained signing (opens in a new tab) 
+ 10:30 to 11:00 
+ Elena Hall Talk [#day-2-1030-elena] 
+ MPC signing 
+ Yash Kondi 
+ [https://www.youtube.com/watch?v=1m4cqC6txTM&list=PLRfhczdwmPMs] 
+Watch recording : MPC signing (opens in a new tab) 
+ 10:30 to 11:00 
+ Sibilla Room Talk [#day-2-1030-sibilla] 
+ Fiat-Shamir 
+ Giacomo Fenzi 
+ [https://www.youtube.com/watch?v=Canm_vmVR5A&list=PLRfhczdwmPMs] 
+Watch recording : Fiat-Shamir (opens in a new tab) 
+ 11:00 to 12:30 
+ Elena Hall Workshop [#day-2-1100-elena] 
+ threshold signing 
+ Conor Deegan (moderator) 
+ [https://www.youtube.com/watch?v=Jw1W6FlOGdw&list=PLRfhczdwmPMs] 
+Watch recording : threshold signing (opens in a new tab) 
+ 11:00 to 12:30 
+ Sibilla Room Workshop [#day-2-1100-sibilla] 
+ recursion security 
+ Ron Rothblum (moderator) , Benedikt Wagner (intro) 
+ [https://www.youtube.com/watch?v=5yWRLBl2VRw&list=PLRfhczdwmPMs] 
+Watch recording : recursion security (opens in a new tab) 
+ 12:30 to 13:30 
+ Lunch 
+ 13:30 to 14:00 
+ Elena Hall Talk [#day-2-1330-elena] 
+ ROM lower bounds 
+ Iftach Haitner 
+ [https://www.youtube.com/watch?v=tISI5ocHnkI&list=PLRfhczdwmPMs] 
+Watch recording : ROM lower bounds (opens in a new tab) 
+ 13:30 to 14:00 
+ Sibilla Room Talk [#day-2-1330-sibilla] 
+ unifying succinct arguments 
+ Nico Mohnblatt 
+ [https://www.youtube.com/watch?v=Ov7Qi7FXiso&list=PLRfhczdwmPMs] 
+Watch recording : unifying succinct arguments (opens in a new tab) 
+ 14:00 to 14:30 
+ Elena Hall Talk [#day-2-1400-elena] 
+ QROM Grover barrier 
+ Ziyi Guan 
+ [https://www.youtube.com/watch?v=2lrFnDmvQ_Y&list=PLRfhczdwmPMs] 
+Watch recording : QROM Grover barrier (opens in a new tab) 
+ 14:00 to 14:30 
+ Sibilla Room Talk [#day-2-1400-sibilla] 
+ hash-based proofs without hashes 
+ Ron Rothblum 
+ [https://www.youtube.com/watch?v=NR-aFDmhCw8&list=PLRfhczdwmPMs] 
+Watch recording : hash-based proofs without hashes (opens in a new tab) 
+ 14:30 to 15:00 
+ Elena Hall Talk [#day-2-1430-elena] 
+ 1.5-time signatures and more 
+ Mikhail Kudinov 
+ [https://www.youtube.com/watch?v=KohXlPosEM8&list=PLRfhczdwmPMs] 
+Watch recording : 1.5-time signatures and more (opens in a new tab) 
+ 14:30 to 15:00 
+ Sibilla Room Talk [#day-2-1430-sibilla] 
+ Ethena cryptanalysis, BLAKE3 tweak 
+ Adrian Hamelink 
+ [https://www.youtube.com/watch?v=iofHGKavXq4&list=PLRfhczdwmPMs] 
+Watch recording : Ethena cryptanalysis, BLAKE3 tweak (opens in a new tab) 
+ 15:00 to 15:30 
+ Coffee & group photo 
+ 15:30 to 16:00 
+ Elena Hall Talk [#day-2-1530-elena] 
+ leanXMSS/leanSPHINCS in Lean 4 
+ Benedikt Wagner 
+ [https://www.youtube.com/watch?v=XgzBcX9xYm8&list=PLRfhczdwmPMs] 
+Watch recording : leanXMSS/leanSPHINCS in Lean 4 (opens in a new tab) 
+ 15:30 to 16:00 
+ Sibilla Room Talk [#day-2-1530-sibilla] 
+ introducing hashsma.sh 
+ Zooko Wilcox 
+ [https://www.youtube.com/watch?v=uxKgWPFM6LU&list=PLRfhczdwmPMs] 
+Watch recording : introducing hashsma.sh (opens in a new tab) 
+ 16:00 to 17:30 
+ Elena Hall Workshop [#day-2-1600-elena] 
+ sig.golf 
+ Nico Consigny (moderator) 
+ [https://www.youtube.com/watch?v=yIxhKWjj0qY&list=PLRfhczdwmPMs] 
+Watch recording : sig.golf (opens in a new tab) 
+ 16:00 to 17:30 
+ Sibilla Room Workshop [#day-2-1600-sibilla] 
+ Ethereum hash decision tree 
+ Dmitry Khovratovich (moderator) 
+ [https://www.youtube.com/watch?v=PWcVPnYNhgg&list=PLRfhczdwmPMs] 
+Watch recording : Ethereum hash decision tree (opens in a new tab) 
+ 17:30 to 20:30 
+ Dinner (self-organised) 
+ Day 3 · Monday 12 October 
+ Elena Hall Succinctness 
+ Sibilla Room Development 
+ 08:30 09:00 09:30 10:30 11:00 12:30 13:30 14:00 14:30 15:00 15:30 16:00 17:00 17:30 18:30 08:30 to 09:00 
+ Doors open 
+ 09:00 to 09:30 
+ Elena Hall Debrief [#day-3-0900-elena] 
+ day 2 learnings 
+ 09:30 to 10:30 
+ Elena Hall Keynote [#day-3-0930-elena] 
+ optimised Merkle caps 
+ Pratyush Mishra , Anubhav 
+ [https://www.youtube.com/watch?v=GtMj0z35Vds&list=PLRfhczdwmPMs] 
+Watch recording : optimised Merkle caps (opens in a new tab) 
+ 09:30 to 10:30 
+ Sibilla Room Workshop [#day-3-0930-sibilla] 
+ leanSPHINCS roadmapping 
+ KFC 
+ 10:30 to 11:00 
+ Elena Hall Idea [#day-3-1030-elena] 
+ soundness with collisions? 
+ Eylon Yogev 
+ [https://www.youtube.com/watch?v=3QOndMfW9B4&list=PLRfhczdwmPMs] 
+Watch recording : soundness with collisions? (opens in a new tab) 
+ 10:30 to 11:00 
+ Sibilla Room Talk [#day-3-1030-sibilla] 
+ Ethereum PQ integration 
+ Kev Wedderburn 
+ [https://www.youtube.com/watch?v=zPSNJaPc0Ww&list=PLRfhczdwmPMs] 
+Watch recording : Ethereum PQ integration (opens in a new tab) 
+ 11:00 to 12:30 
+ Elena Hall Workshop [#day-3-1100-elena] 
+ <100KiB 128-bit proofs 
+ Albert Garreta (moderator) 
+ [https://www.youtube.com/watch?v=P9fe7yQs_M0&list=PLRfhczdwmPMs] 
+Watch recording : <100KiB 128-bit proofs (opens in a new tab) 
+ 11:00 to 12:30 
+ Sibilla Room Workshop [#day-3-1100-sibilla] 
+ Ethereum specs in Lean 4 
+ Thomas Coratger (moderator) 
+ [https://www.youtube.com/watch?v=ZJzhLGOJCfA&list=PLRfhczdwmPMs] 
+Watch recording : Ethereum specs in Lean 4 (opens in a new tab) 
+ 12:30 to 13:30 
+ Lunch 
+ 13:30 to 14:00 
+ Elena Hall Talk [#day-3-1330-elena] 
+ proximity prize 
+ Giacomo Fenzi 
+ [https://www.youtube.com/watch?v=3CCyorU1rnI&list=PLRfhczdwmPMs] 
+Watch recording : proximity prize (opens in a new tab) 
+ 13:30 to 14:00 
+ Sibilla Room Talk [#day-3-1330-sibilla] 
+ leanDA and da.fast 
+ Francesco Risitano 
+ [https://www.youtube.com/watch?v=HSiKrWU-2i4&list=PLRfhczdwmPMs] 
+Watch recording : leanDA and da.fast (opens in a new tab) 
+ 14:00 to 14:30 
+ Elena Hall Talk [#day-3-1400-elena] 
+ digesting better.codes 
+ Ariel Gabizon 
+ 14:00 to 14:30 
+ Sibilla Room Talk [#day-3-1400-sibilla] 
+ Ethlambda experiments 
+ Tomás "Mega" Grüner 
+ [https://www.youtube.com/watch?v=hsIwYEwiB0Y&list=PLRfhczdwmPMs] 
+Watch recording : Ethlambda experiments (opens in a new tab) 
+ 14:30 to 15:00 
+ Elena Hall Talk [#day-3-1430-elena] 
+ binary counterexamples 
+ Quang Dao 
+ [https://www.youtube.com/watch?v=9PE4vFzNecM&list=PLRfhczdwmPMs] 
+Watch recording : binary counterexamples (opens in a new tab) 
+ 14:30 to 15:00 
+ Sibilla Room Talk [#day-3-1430-sibilla] 
+ digesting snark.fast 
+ Thomas Coratger 
+ [https://www.youtube.com/watch?v=vh8lxDPDjOI&list=PLRfhczdwmPMs] 
+Watch recording : digesting snark.fast (opens in a new tab) 
+ 15:00 to 15:30 
+ Coffee 
+ 15:30 to 17:00 
+ Elena Hall Workshop [#day-3-1530-elena] 
+ better.codes 
+ Angus Gruen (moderator) 
+ 15:30 to 16:00 
+ Sibilla Room Talk [#day-3-1530-sibilla] 
+ leanVM in Lean 4 
+ Nic Schleicher 
+ [https://www.youtube.com/watch?v=PLeazzRHoVo&list=PLRfhczdwmPMs] 
+Watch recording : leanVM in Lean 4 (opens in a new tab) 
+ 16:00 to 17:30 
+ Sibilla Room Workshop [#day-3-1600-sibilla] 
+ RISC-V zkVMs in Lean 4 
+ George Kadianakis (moderator) 
+ [https://www.youtube.com/watch?v=BsjIR2xqkkU&list=PLRfhczdwmPMs] 
+Watch recording : RISC-V zkVMs in Lean 4 (opens in a new tab) 
+ 17:00 to 17:30 
+ Elena Hall Talk [#day-3-1700-elena] 
+ generative cryptography 
+ Nicola Greco 
+ [https://www.youtube.com/watch?v=-TTIWHFvpzY&list=PLRfhczdwmPMs] 
+Watch recording : generative cryptography (opens in a new tab) 
+ 18:30 to 20:30 
+ Dinner · Murray Edwards College 
+ Jump to now
+ About the workshop
+ Building on the success of the inaugural workshop, we are convening researchers, developers, and institutional stakeholders for a focused week of collaboration on post-quantum cryptography and its implications for decentralized systems.
+ For questions or to discuss the workshop, contact [mailto:will@ethereum.org] will@ethereum.org .
+ Resources
+ [https://github.com/leanEthereum/leanSpec] leanSpec 
+ [https://github.com/leanEthereum/leanSig] leanSig 
+ [https://github.com/leanEthereum/leanMultisig] leanMultisig 
+ [https://eprint.iacr.org/2025/055.pdf] IACR paper 
+ Ecosystem
+ [https://strawmap.org] strawmap.org 
+ [https://github.com/leanEthereum] leanEthereum GitHub 
+ [https://ethresear.ch] ethresear.ch 
+ Offline: showing the saved copy
+ 

@@ -1,0 +1,38 @@
+{
+  "_source": [
+    "Fork versions, epochs, BLOB_SCHEDULE, MAX_BLOBS_PER_BLOCK_ELECTRA, SLOT_DURATION_MS: sources/_clones/consensus-specs/configs/mainnet.yaml; SLOTS_PER_EPOCH: presets/mainnet/phase0.yaml; consensus-specs commit 2ea9d96a420927eb1a35d7c9399c8b3691c69f6a.",
+    "genesis_validators_root: the mainnet value quoted in consensus-specs tests/core/pyspec/eth_consensus_specs/test/capella/block_processing/test_process_bls_to_execution_change.py (same commit).",
+    "genesis_time 1606824023 (2020-12-01 12:00:23 UTC) is not in the config; it is checked by comparing genesis_time + epoch*384 with the UTC dates commented next to each epoch in mainnet.yaml.",
+    "utc: the comment text from mainnet.yaml. observed_digest: digests seen on the real network - electra ad532ceb and BPO1 cb0d1acc as quoted in sources/notes/discord-cl-networking.md (#networking 2025-12-25); fulu cc2c5cdb from a Prysm log of 2025-12-03 in sources/discord/archive/fusaka-upgrade.md (topic /eth2/cc2c5cdb/data_column_sidecar_82/ssz_snappy). NOTE: the notes file calls 82fae541 the Fulu digest before BPOs; that is only the unmasked fork_data_root prefix - the Fulu rule XORs it with the Electra blob parameters (364032, 9), giving cc2c5cdb."
+  ],
+  "genesis_validators_root": "4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95",
+  "genesis_time": 1606824023,
+  "slots_per_epoch": 32,
+  "slot_duration_ms": 12000,
+  "max_blobs_per_block_electra": 9,
+  "forks": [
+    {"name": "phase0",    "version": "00000000", "epoch": 0},
+    {"name": "altair",    "version": "01000000", "epoch": 74240,  "utc": "Oct 27, 2021, 10:56:23am UTC"},
+    {"name": "bellatrix", "version": "02000000", "epoch": 144896, "utc": "Sept 6, 2022, 11:34:47am UTC"},
+    {"name": "capella",   "version": "03000000", "epoch": 194048, "utc": "April 12, 2023, 10:27:35pm UTC"},
+    {"name": "deneb",     "version": "04000000", "epoch": 269568, "utc": "March 13, 2024, 01:55:35pm UTC"},
+    {"name": "electra",   "version": "05000000", "epoch": 364032, "utc": "May 7, 2025, 10:05:11am UTC", "observed_digest": "ad532ceb"},
+    {"name": "fulu",      "version": "06000000", "epoch": 411392, "utc": "December 3, 2025, 09:49:11pm UTC", "observed_digest": "cc2c5cdb", "unmasked_base": "82fae541"}
+  ],
+  "blob_schedule": [
+    {"epoch": 412672, "max_blobs_per_block": 15, "utc": "December 9, 2025, 02:21:11pm UTC", "observed_digest": "cb0d1acc"},
+    {"epoch": 419072, "max_blobs_per_block": 21, "utc": "January 7, 2026, 01:01:11am UTC"}
+  ],
+  "_fulu_test_source": "sources/_clones/consensus-specs/tests/core/pyspec/eth_consensus_specs/test/fulu/validator/test_compute_fork_digest.py (same commit). Config override: FULU_FORK_EPOCH 0 and the blob schedule below. Format: [epoch, fork_version, genesis_validators_root byte (repeated 32x), expected digest].",
+  "fulu_test_blob_schedule": [[9, 9], [100, 100], [150, 175], [200, 200], [250, 275], [300, 300]],
+  "fulu_test_cases": [
+    [9, "06000000", 0, "ab3ae6c8"], [10, "06000000", 0, "ab3ae6c8"], [11, "06000000", 0, "ab3ae6c8"], [99, "06000000", 0, "ab3ae6c8"],
+    [100, "06000000", 0, "df67557b"], [101, "06000000", 0, "df67557b"], [150, "06000000", 0, "8ab38b59"], [199, "06000000", 0, "8ab38b59"],
+    [200, "06000000", 0, "d9b81438"], [201, "06000000", 0, "d9b81438"], [250, "06000000", 0, "4ef32a62"], [299, "06000000", 0, "4ef32a62"],
+    [300, "06000000", 0, "ca100d64"], [301, "06000000", 0, "ca100d64"],
+    [9, "06000000", 1, "89671111"], [9, "06000000", 2, "f49b0e24"], [9, "06000000", 3, "86544e4f"],
+    [100, "06000000", 1, "fd3aa2a2"], [100, "06000000", 2, "80c6bd97"], [100, "06000000", 3, "f209fdfc"],
+    [9, "06000001", 0, "30f8c25b"], [9, "07000000", 0, "0432f5a9"], [9, "07000001", 0, "6e69a671"],
+    [100, "06000001", 0, "44a571e8"], [100, "07000000", 0, "706f461a"], [100, "07000001", 0, "1a3415c2"]
+  ]
+}

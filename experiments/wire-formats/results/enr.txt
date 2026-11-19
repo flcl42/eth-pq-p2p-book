@@ -1,0 +1,94 @@
+
+== EIP-778 example record (sources/_clones/EIPs/EIPS/eip-778.md)
+  text: enr:-IS4QHCYrYZbAKWCBRlAy5zzaDZXJBGkcnh4MHcBFZntXNFrdvJjX04j... (183 chars)
+  RLP size 134 B (limit 300 B, 166 B spare)   seq = 1
+  signature: 7098ad865b00a582... (64 B)   valid: True
+  id           6 B  "v4"
+  ip           8 B  127.0.0.1
+  secp256k1   44 B  03ca634cae0d49acb401d8a4c6b6fe8c55b70d115bf400769cc1400f3258cd3138 (compressed, 33 B)
+  udp          7 B  30303
+  node ID = keccak256(uncompressed pubkey) = a448f24c6d18e575453db13171562b71999873db5b286df957af199ec94617f7
+
+== 18 mainnet consensus-layer bootnode records (eth-clients/mainnet bootstrap_nodes.yaml)
+  origin                                                size          seq  sig  keys
+  Teku team: 3.147.37.0 | aws-us-east-2-ohio             141            1  ok   id,ip,secp256k1,tcp,udp
+  Teku team: 3.107.124.68  | aws-ap-southeast-2-sydney   141            1  ok   id,ip,secp256k1,tcp,udp
+  Prylab team: 18.223.219.100 | aws-us-east-2-ohio       173            1  ok   attnets,eth2,id,ip,secp256k1,udp
+  Prylab team: 18.223.219.100 | aws-us-east-2-ohio       173            1  ok   attnets,eth2,id,ip,secp256k1,udp
+  Prylab team: 18.223.219.100 | aws-us-east-2-ohio       173            1  ok   attnets,eth2,id,ip,secp256k1,udp
+  Lighthouse team: 172.105.173.25 | linode-au-sydney     185            2  ok   eth2,id,ip,ip6,secp256k1,udp,udp6
+  Lighthouse team: 139.162.196.49 | linode-uk-london     185            2  ok   eth2,id,ip,ip6,secp256k1,udp,udp6
+  Lighthouse team: 139.99.217.220 | ovh-au-sydney        185            1  ok   eth2,id,ip,ip6,secp256k1,udp,udp6
+  Lighthouse team: 139.99.78.39 | ovh-singapore          185            1  ok   eth2,id,ip,ip6,secp256k1,udp,udp6
+  EF: 212.99.218.66 | colo-dcl1                          163            1  ok   id,ip,ip6,secp256k1,udp,udp6
+  EF: 129.212.166.61 | digitalocean-sfo3                 163            1  ok   id,ip,ip6,secp256k1,udp,udp6
+  EF: 144.126.252.24 | digitalocean-blr1                 163            1  ok   id,ip,ip6,secp256k1,udp,udp6
+  EF: 178.156.215.140 | hetzner-ash                      163            1  ok   id,ip,ip6,secp256k1,udp,udp6
+  EF: 5.223.94.81 | hetzner-sin                          163            1  ok   id,ip,ip6,secp256k1,udp,udp6
+  Nimbus team: 3.120.104.18 | aws-eu-central-1-frankfu   180            1  ok   attnets,eth2,id,ip,secp256k1,tcp,udp
+  Nimbus team: 3.64.117.223 | aws-eu-central-1-frankfu   180            1  ok   attnets,eth2,id,ip,secp256k1,tcp,udp
+  Lodestar team: 160.119.254.161 | hostafrica-southafr   134            1  ok   id,ip,secp256k1,udp
+  Lodestar team: 83.229.71.210 | kamatera-telaviv-isra   163            2  ok   id,ip,ip6,secp256k1,udp,udp6
+  sizes: min 134 B, max 185 B, mean 167 B; all signatures valid: True
+
+== Detail: Lighthouse team: 172.105.173.25 | linode-au-sydney
+  text: enr:-Le4QPUXJS2BTORXxyx2Ia-9ae4YqA_JWX3ssj4E_J-3z1A-HmFGrU8B... (251 chars)
+  RLP size 185 B (limit 300 B, 115 B spare)   seq = 2
+  signature: f517252d814ce457... (64 B)   valid: True
+  eth2        22 B  ENRForkID(fork_digest=b5303f2a, next_fork_version=01000000, next_fork_epoch=74240)
+  id           6 B  "v4"
+  ip           8 B  172.105.173.25
+  ip6         21 B  2400:8907::f03c:92ff:fe6b:a13
+  secp256k1   44 B  031c00f624a61ebf1f3d5b409c149162b2475c133907fd676ff625b8daa2caefd3 (compressed, 33 B)
+  udp          7 B  9000
+  udp6         8 B  9090
+  node ID = keccak256(uncompressed pubkey) = 97209eae44c2d45dce2f9d949f33105891c0694a7d1f5f1783c43adce3a3f82e
+
+== Detail: Nimbus team: 3.120.104.18 | aws-eu-central-1-frankfurt
+  text: enr:-LK4QA8FfhaAjlb_BXsXxSfiysR7R52Nhi9JBt4F8SPssu8hdE1BXQQE... (244 chars)
+  RLP size 180 B (limit 300 B, 120 B spare)   seq = 1
+  signature: 0f057e16808e56ff... (64 B)   valid: True
+  attnets     17 B  0x0000000000000000 -> subscribed subnets none
+  eth2        22 B  ENRForkID(fork_digest=b5303f2a, next_fork_version=00000000, next_fork_epoch=FAR_FUTURE)
+  id           6 B  "v4"
+  ip           8 B  3.120.104.18
+  secp256k1   44 B  025eac386c27e2b167cb07c9230e0a64ceeac1ccde208543a54cbcb4def78f0cc9 (compressed, 33 B)
+  tcp          7 B  9100
+  udp          7 B  9100
+  node ID = keccak256(uncompressed pubkey) = 384241dbeec49282df80af89ce0da3ddd230fea931ca0b5d1e60362785c4d090
+
+== Detail: EF: 212.99.218.66 | colo-dcl1
+  text: enr:-KG4QIH7EyRfHFmXLZaG6j0bMvow18k63nKWPfppuKh6iBHMPGM93HX3... (222 chars)
+  RLP size 163 B (limit 300 B, 137 B spare)   seq = 1
+  signature: 81fb13245f1c5997... (64 B)   valid: True
+  id           6 B  "v4"
+  ip           8 B  212.99.218.66
+  ip6         21 B  2a00:1ca0:b00:d02::5e
+  secp256k1   44 B  032781080abca251e3dfa3ba0ad9ff4e4b8401db525482c19fc7caa5426f749762 (compressed, 33 B)
+  udp          7 B  20154
+  udp6         8 B  20154
+  node ID = keccak256(uncompressed pubkey) = 391375bc26d4a1676d78068c984b926e0eb6926bb9501ef315a64d8a1871fd59
+
+== Synthetic record: Lighthouse bootnode + eth2/attnets/syncnets/cgc/nfd/quic of a Fulu node: 234 B
+  attnets     17 B  0x0000000000000600 -> subscribed subnets [49, 50]
+  cgc          5 B  4
+  eth2        22 B  ENRForkID(fork_digest=8c9f62fe, next_fork_version=06000000, next_fork_epoch=FAR_FUTURE)
+  id           6 B  "v4"
+  ip           8 B  172.105.173.25
+  ip6         21 B  2400:8907::f03c:92ff:fe6b:a13
+  nfd          9 B  next fork digest 00000000
+  quic         8 B  9001
+  secp256k1   44 B  031c00f624a61ebf1f3d5b409c149162b2475c133907fd676ff625b8daa2caefd3 (compressed, 33 B)
+  syncnets    10 B  0x00 -> subscribed subnets none
+  udp          7 B  9000
+  udp6         8 B  9090
+
+== Record size if the identity key and signature were post-quantum (limit 300 B, discv5 packet limit 1280 B)
+  record                                 secp256k1 (today)            Falcon-512  ML-DSA-44 (FIPS 204)
+  (key B / signature B)                            33 / 64             897 / 666           1312 / 2420
+  EIP-778 test vector                         134 B (0.4x)         1604 B (5.3x)        3773 B (12.6x)
+  Lighthouse bootnode                         185 B (0.6x)         1655 B (5.5x)        3824 B (12.7x)
+  Nimbus bootnode                             180 B (0.6x)         1650 B (5.5x)        3819 B (12.7x)
+  EF bootnode                                 163 B (0.5x)         1633 B (5.4x)        3802 B (12.7x)
+  synthetic full Fulu node record             234 B (0.8x)         1704 B (5.7x)        3873 B (12.9x)
+  largest bootnode (185 B)                    185 B (0.6x)         1655 B (5.5x)        3824 B (12.7x)

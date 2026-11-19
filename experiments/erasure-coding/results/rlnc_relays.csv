@@ -1,0 +1,4 @@
+scheme,P(decode),mean pulls,p95 pulls
+RS n=2k, relay forwards stored symbol,0.963,43.8,78
+RLNC, relay forwards stored chunk,1.000,25.3,33
+RLNC, relay RE-CODES (fresh mix),1.000,16.7,19

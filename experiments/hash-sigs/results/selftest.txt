@@ -1,0 +1,5 @@
+lamport selftest: OK
+wots selftest: OK
+target_sum selftest: OK
+xmss selftest: OK
+all selftests: OK

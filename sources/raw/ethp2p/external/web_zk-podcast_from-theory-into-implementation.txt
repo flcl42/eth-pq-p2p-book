@@ -1,0 +1,56 @@
+Source: https://zeroknowledge.substack.com/p/from-theory-into-implementation (fetched 2026-11-18)
+
+Zero Knowledge 
+
+ Subscribe Sign in 
+
+ From theory into implementation
+
+ Zero Knowledge Podcast 
+ Apr 27, 2026 
+
+ 1
+
+ Share
+
+ A few weeks ago we wrapped up the lean ethereum miniseries. Here is a quick wrap up of our last 3 eps in that series.
+ The final three episodes of the lean Ethereum miniseries moved from theory into implementation, coordination, and long-term assurance.
+ Thanks for reading Zero Knowledge! Subscribe for free to receive new posts and support my work.
+
+ Subscribe 
+
+ In the fourth episode, Nico spoke with Thomas Coratger and Emile, both researchers at the Ethereum Foundation, about the design and implementation of leanVM. In the fifth, he sat down with Will Corcoran and Raúl Kripalani to discuss how the post-quantum stack comes to life through DevNets and networking. And in the sixth and final episode, Alex Hicks walked through the formal verification effort.
+ Exploring leanVM 
+
+ Thomas and Emile described leanVM as deliberately minimal. Inspired by Cairo, it uses just four opcodes and two precompiles, with a proving system built on multilinear arithmetization, sum-check, and WHIR as a polynomial commitment scheme. Early versions included optimizations like GKR for Poseidon hashing, but those were stripped back as they made recursion harder to express and harder to reason about. The team’s thinking here is straightforward: a prover simple enough to be formally verified is worth more than one that is twice as fast but difficult to audit. That tradeoff shows up in the benchmarks. The VM currently aggregates above 500 XMSS signatures per second on CPU, down from a thousand before recursion was introduced, with the short-term goal of climbing back up. There is also a Python-like DSL that compiles to the low-level instruction set, designed so the same file can serve as both an executable specification and compilable source code, which ties directly into the spec-writing process that client teams rely on.
+
+ The human layer of lean Ethereum 
+
+ The fifth episode shifted to the human and networking layers. Will described the DevNet process as a sequence of incremental milestones, from basic interoperability across ten client teams through XMSS signing and naive concatenation, building toward subnet-based aggregation and recursive proving. Weekly interop calls bring together client developers, cryptographers, and specification authors in a single coordination loop. Raúl then got into what all of this means for the actual network. Post-quantum attestations weigh in at roughly three kilobytes each, compared to about 180 bytes for BLS, and they compress poorly because signatures are essentially random data. The lean Ethereum networking effort, called ETHP2P, aims to replace the general-purpose LibP2P stack with something purpose-built: erasure-coded broadcast for larger payloads, pipelined aggregation across network tiers, and a control plane for prioritizing critical-path traffic, all within the moderate bandwidth constraints defined by EIP-7870.
+
+ Formal verification and the boundaries of trust 
+
+ The final episode with Alex Hicks covered formal verification. The effort currently focuses on RISC-V ZKVMs used for execution-layer proving, with LeanVM verification to follow once it enters production. The approach works from the ground up: a RISC-V specification extracted from the SAIL language into the Lean proof assistant, plus a handwritten spec shown to be equivalent, against which ZKVM circuit constraints are verified for soundness and completeness. Each step in this pipeline introduces a trust boundary, and Alex was careful to map exactly where formal guarantees begin and end. His recurring point was that writing correct specifications matters more than writing proofs, since a wrong spec renders a correct proof meaningless. On the tooling side, AI has started closing the bottleneck around proof generation, with a specialized model proving the Polishchuk–Spielman theorem from a proximity gaps paper in eight hours for two hundred dollars in compute. The longer-term vision is to write cryptographic implementations directly in Lean, compile them through a formally verified pipeline, and cut out the trust boundaries that come from routing code through Rust and LLVM.
+
+ Across all six episodes, what comes through is that the post-quantum migration touches far more than just swapping out signature schemes. It reshapes aggregation, proof systems, VM design, networking, and the way correctness is established across the stack.
+ P.S. To support the show and get more reports and insight, consider joining a zkMesh+ paid tier . We recently released for zkMesh+ subs an Addendum on FHE , available to paid subscribers. 
+ Thanks for reading Zero Knowledge! Subscribe for free to receive new posts and support my work.
+
+ Subscribe 
+
+ 1
+
+ Share
+
+ Discussion about this post
+ Comments Restacks 
+
+ Top Latest Discussions 
+
+ Ready for more?
+
+ Subscribe 
+
+ © 2026 Zero Knowledge Podcast · Privacy ∙ Terms ∙ Collection notice 
+ Start your Substack Get the app 
+ Substack is the home for writing, podcasting, and media founders.

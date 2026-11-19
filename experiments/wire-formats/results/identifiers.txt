@@ -1,0 +1,50 @@
+== 1. XOR log-distance (discv5) between example node IDs
+  d =   1   differs only in the last bit
+  d =   0   same ID
+  d = 256   differs in the first bit
+  d = 249   differs in bit 8 from the top
+  share of a uniformly random ID space at distance d: 1/2 at 256, 1/4 at 255, 1/2^k at 257-k
+  with 10,000 nodes the closest one is expected at about d = 256 - log2(10000) = 242.7
+
+== 2. EIP-2124 fork identifier, mainnet (CRC32 over genesis hash and passed forks)
+  fork            activation  FORK_HASH  FORK_NEXT   RLP([hash, next])
+  (genesis)                0  fc64ec04
+  Homestead          1150000  97c2c34c   1920000     c98497c2c34c831d4c00
+  DAO                1920000  91d1f948   2463000     c98491d1f94883259518
+  Tangerine          2463000  7a64da13   2675000     c9847a64da138328d138
+  Spurious           2675000  3edd5b10   4370000     c9843edd5b108342ae50
+  Byzantium          4370000  a00bc324   7280000     c984a00bc324836f1580
+  Petersburg         7280000  668db0af   9069000     c984668db0af838a61c8
+  Istanbul           9069000  879d6e30   9200000     c984879d6e30838c6180
+  MuirGlacier        9200000  e029e991   12244000    c984e029e99183bad420
+  Berlin            12244000  0eb440f6   12965000    c9840eb440f683c5d488
+  London            12965000  b715077d   13773000    c984b715077d83d228c8
+  ArrowGlacier      13773000  20c327fc   15050000    c98420c327fc83e5a510
+  GrayGlacier       15050000  f0afd0e3   1681338455  ca84f0afd0e38464373057
+  Shanghai        1681338455  dce96c2d   1710338135  ca84dce96c2d8465f1b057
+  Cancun          1710338135  9f3d2254   1746612311  ca849f3d225484681b3057
+  Prague          1746612311  c376cf8b   1764798551  ca84c376cf8b846930b057
+  Osaka           1764798551  5167e2a6   1765290071  ca845167e2a68469383057
+  BPO1            1765290071  cba2a1c0   1767747671  ca84cba2a1c084695db057
+  BPO2            1767747671  07c9462e   0           c68407c9462e80
+  (Paris/the Merge is not in the list: it was triggered by total difficulty, not by a block number)
+
+== 3. Consensus-layer fork digests, mainnet
+  genesis_validators_root = 4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95
+  fork                   epoch version   digest    observed  gossip topic for blocks
+  phase0                     0 00000000  b5303f2a  -         /eth2/b5303f2a/beacon_block/ssz_snappy
+  altair                 74240 01000000  afcaaba0  -         /eth2/afcaaba0/beacon_block/ssz_snappy
+  bellatrix             144896 02000000  4a26c58b  -         /eth2/4a26c58b/beacon_block/ssz_snappy
+  capella               194048 03000000  bba4da96  -         /eth2/bba4da96/beacon_block/ssz_snappy
+  deneb                 269568 04000000  6a95a1a9  -         /eth2/6a95a1a9/beacon_block/ssz_snappy
+  electra               364032 05000000  ad532ceb  ad532ceb  /eth2/ad532ceb/beacon_block/ssz_snappy
+  fulu                  411392 06000000  cc2c5cdb  cc2c5cdb  /eth2/cc2c5cdb/beacon_block/ssz_snappy
+  BPO 1 (15 blobs)      412672 06000000  cb0d1acc  cb0d1acc  /eth2/cb0d1acc/beacon_block/ssz_snappy
+  BPO 2 (21 blobs)      419072 06000000  8c9f62fe  -         /eth2/8c9f62fe/beacon_block/ssz_snappy
+
+  Fulu rule (EIP-7892): digest = (fork_data_root XOR sha256(le64(epoch) || le64(max_blobs)))[:4]
+    fork_data_root(06000000, gvr) = 82fae541f8a3db43adb5e7997ac5f562cf682ce6bc41b8ec28ba1a07413b840b  (unmasked prefix 82fae541)
+    Fulu (Electra blob params)  mask = sha256(le64(364032) || le64( 9)) = 4ed6b99a..  -> cc2c5cdb
+    BPO 1                       mask = sha256(le64(412672) || le64(15)) = 49f7ff8d..  -> cb0d1acc
+    BPO 2                       mask = sha256(le64(419072) || le64(21)) = 0e6587bf..  -> 8c9f62fe
+  Prysm bootnodes advertise eth2 digest f5a5fd42 = fork_data_root(00000000, zero root)[:4]: f5a5fd42

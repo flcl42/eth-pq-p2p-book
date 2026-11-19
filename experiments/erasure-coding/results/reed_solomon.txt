@@ -1,0 +1,40 @@
+=== Part 1a: Reed-Solomon by hand over GF(17), k = 3, n = 6 ===
+Data symbols d = [5, 11, 2] are read as p(0), p(1), p(2).
+Interpolating polynomial: p(x) = 5 + 5*x^1 + 1*x^2   (mod 17)
+  data   p(0) = 5 + 5*0^1 + 1*0^2 = 5 = 5 (mod 17)
+  data   p(1) = 5 + 5*1^1 + 1*1^2 = 11 = 11 (mod 17)
+  data   p(2) = 5 + 5*2^1 + 1*2^2 = 19 = 2 (mod 17)
+  parity p(3) = 5 + 5*3^1 + 1*3^2 = 29 = 12 (mod 17)
+  parity p(4) = 5 + 5*4^1 + 1*4^2 = 41 = 7 (mod 17)
+  parity p(5) = 5 + 5*5^1 + 1*5^2 = 55 = 4 (mod 17)
+Code word (n = 6 symbols): [5, 11, 2, 12, 7, 4]
+
+Erase symbols at x = 0, 2, 4; keep x = [1, 3, 5] with values [11, 12, 4].
+Recover p(t) = sum_j y_j * L_j(t), with L_j(t) = prod_{m != j} (t - x_m) / (x_j - x_m):
+  t=0: L at x=1: 15/8 = 15 * 15 = 4 (mod 17);  y*L = 11*4 = 10
+  t=0: L at x=3: 5/13 = 5 * 4 = 3 (mod 17);  y*L = 12*3 = 2
+  t=0: L at x=5: 3/8 = 3 * 15 = 11 (mod 17);  y*L = 4*11 = 10
+  => p(0) = 5   (original data symbol d[0] = 5)
+  t=2: L at x=1: 3/8 = 3 * 15 = 11 (mod 17);  y*L = 11*11 = 2
+  t=2: L at x=3: 14/13 = 14 * 4 = 5 (mod 17);  y*L = 12*5 = 9
+  t=2: L at x=5: 16/8 = 16 * 15 = 2 (mod 17);  y*L = 4*2 = 8
+  => p(2) = 2   (original data symbol d[2] = 2)
+
+With only k-1 = 2 symbols (x = [1, 3]) the data is NOT determined: every value of p(0) fits.
+  candidate data [0, 11, 15] -> consistent with p(1) = 11, p(3) = 12
+  candidate data [1, 11, 9] -> consistent with p(1) = 11, p(3) = 12
+  candidate data [2, 11, 3] -> consistent with p(1) = 11, p(3) = 12
+  ... all 17 candidates for d[0] are consistent, so 2 symbols carry no information about it.
+
+=== Part 1b: GF(2^8) on a real buffer, blob-shaped: k = 64 data cells of 2048 bytes, n = 128 ===
+Buffer 131,072 bytes -> 128 cells (262,144 bytes). Kept a random half: 64 cells, of which 29 data and 35 parity (35 data cells lost).
+Rebuilt buffer identical to original: True
+With 63 cells the decoder refuses: only 63 distinct symbols, need k = 64
+
+Speed of this Python/numpy toy (1 MiB buffer, n = 2k, decode from parity only = worst case):
+  k  encode s/MiB  encode MiB/s  decode s/MiB  decode MiB/s
+---  ------------  ------------  ------------  ------------
+ 16         0.051          19.5         0.054          18.5
+ 64         0.270           3.7         0.243           4.1
+128         0.765           1.3         0.856           1.2
+(Timings are machine-dependent; SIMD libraries are orders of magnitude faster.)

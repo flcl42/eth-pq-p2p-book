@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/noXv8EMaN+EKSo069/Vu6rbpwF0</id>
+  <title>arXiv Query: search_query=&amp;id_list=2007.02754&amp;start=0&amp;max_results=10</title>
+  <updated>2026-11-18T15:48:57Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2007.02754" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2007.02754v1</id>
+    <title>GossipSub: Attack-Resilient Message Propagation in the Filecoin and ETH2.0 Networks</title>
+    <updated>2020-07-06T13:54:38Z</updated>
+    <link href="https://arxiv.org/abs/2007.02754v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2007.02754v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Permissionless blockchain environments necessitate the use of a fast and attack-resilient message propagation protocol for Block and Transaction messages to keep nodes synchronised and avoid forks. We present GossipSub, a gossip-based pubsub protocol, which, in contrast to past pubsub protocols, incorporates resilience against a wide spectrum of attacks.
+  Firstly, GossipSub's mesh construction implements an eager push model keeps the fan-out of the pubsub delivery low and balances excessive bandwidth consumption and fast message propagation throughout the mesh. Secondly, through gossip dissemination, GossipSub realises a lazy-pull model to reach nodes far-away or outside the mesh. Thirdly, through constant observation, nodes maintain a score profile for the peers they are connected to, allowing them to choose the most well-behaved nodes to include in the mesh. Finally, and most importantly, a number of tailor-made mitigation strategies designed specifically for these three components make GossipSub resilient against the most challenging Sybil-based attacks. We test GossipSub in a testbed environment involving more than 5000 VM nodes deployed on AWS and show that it stays immune to all considered attacks. GossipSub is currently being integrated as the main messaging layer protocol in the Filecoin and the Ethereum 2.0 (ETH2.0) blockchains.</summary>
+    <category term="cs.NI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-07-06T13:54:38Z</published>
+    <arxiv:comment>17 pages, 7 figures, 5 tables</arxiv:comment>
+    <arxiv:primary_category term="cs.NI"/>
+    <author>
+      <name>Dimitris Vyzovitis</name>
+    </author>
+    <author>
+      <name>Yusef Napora</name>
+    </author>
+    <author>
+      <name>Dirk McCormick</name>
+    </author>
+    <author>
+      <name>David Dias</name>
+    </author>
+    <author>
+      <name>Yiannis Psaras</name>
+    </author>
+  </entry>
+</feed>

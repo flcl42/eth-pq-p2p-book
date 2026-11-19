@@ -1,0 +1,117 @@
+EIP-8037/EIP-8038 Glamsterdam | Ethereum Foundation Blog
+
+EF Blog
+Search
+
+Skip to content
+
+Categories
+
+R&D 
+Research & Development
+
+Events 
+Events
+
+Org 
+Organizational
+
+ESP 
+Ecosystem Support Program
+
+ETH.org 
+Ethereum.org
+
+Sec 
+Security
+
+Protocol 
+Protocol Announcements
+
+Funding 
+Funding Coordination
+
+EcoDev 
+Ecosystem Development
+
+LanguagesSearch
+
+# EIP-8037/EIP-8038 Glamsterdam
+## Posted by Marius van der Wijden on November 6, 2026
+
+Research & Development
+
+Glamsterdam, the next update for Ethereum, is currently being tested on testnets.
+During these tests Chainsecurity has found a few projects that would be vulnerable after Glamsterdam since they rely on certain invariants. These invariants will be broken by EIP-8037 <https://eips.ethereum.org/EIPS/eip-8037> and EIP-8038 <https://eips.ethereum.org/EIPS/eip-8038> which rework how much gas is charged for certain operations and how gas is charged for state.
+
+You can learn more about the details of these potential issues on the Chainsecurity blog post <https://www.chainsecurity.com/blog/glamsterdam-gas/index.html> or this tool <https://rahul-kothari.github.io/repricing/>. Based on these findings, ACD has decided to delay the hardfork process and not fork Hoodi until the issues are resolved. During this delay, the work on Hegota is not affected and is continuing in parallel in full force.
+
+In order to reach a pragmatic decision on the next AllCoreDev calls, we need to know what might be broken post-Glamsterdam and if there are any potential spec changes that would prevent these issues. We are engaging the auditing companies Chainsecurity and Dedaub, as well as doing internal audits. However we can not cover all projects on Ethereum, especially not their on and off-chain code.
+
+Thus, we would like to use this blog as a call for action to contract developers, auditors, etc. to check their projects if they rely on any of these eight invariants. For this purpose we created a repository with invariants that will be broken by Glamsterdam <https://github.com/ethereum/glamsterdam-gas-invariants>.
+
+It contains a short explanation for the different invariants and examples as well as prompts you can use to verify your own projects.
+
+If you find out that you are affected, please contact us at glamsterdam@ethereum.org.
+
+## Update (Nov. 9th 2026)
+
+Since Friday’s post, we’ve received four reports identifying deployed contracts that could break under the proposed changes in EIP-8037 and EIP-8038. Thank you to everyone who sent an example. We’re reviewing each report and contacting protocols that may be affected.
+
+We’ve also heard a broader concern that any changes affecting deployed, immutable contracts aren’t getting the scrutiny they deserve. We are considering these concerns seriously. We recommend that ACD waits until the audit findings are public and there has been time to review them before deciding whether to revise the specifications or when to schedule the Hoodi upgrade.
+
+If the findings show that the impact on deployed contracts is too widespread to accept, ACD could revise the specifications. Work is already underway to prototype and review several possible revisions. We’re documenting which problems each revision would address and which other invariants spec changes could break to present on ACDE on 19 November.
+
+ | Date | Event | Description
+ | Ongoing | Outreach and Triage | Direct outreach to potentially affected protocols, triage of all reports
+ | 12.Nov | ACDC | Consensus-layer agenda; 8037/8038 not on the agenda
+ | 13.Nov | Engagements end | Dedaub and ChainSecurity reports delivered and published
+ | 16.Nov | ACDT | Dedaub, ChainSecurity and EF present findings. Open Q&A; app developers encouraged to join
+ | 19.Nov | ACDE | Discussion of findings and possible next steps. No decision is pre-committed
+
+If you think you may be affected, check the invariants repository <https://github.com/ethereum/glamsterdam-gas-invariants> and contact us at glamsterdam@ethereum.org. Public reports are read too.
+
+Previous post
+Next post
+
+### Stay Updated
+
+Subscribe to get email notifications about the topics you care about. Choose from research, events, security updates, and more.
+Subscribe to Newsletter
+
+- 
+- 
+-  <https://github.com/ethereum>
+-  <https://twitter.com/ethereum>
+
+- 
+Ethereum Foundation <https://ethereum.foundation>•
+- 
+Ethereum.org <https://ethereum.org>•
+- 
+ESP <https://esp.ethereum.foundation/en>•
+- 
+Bug Bounty Program <https://ethereum.org/en/bug-bounty>•
+- 
+Do-not-Track <https://ethereumfoundation.matomo.cloud/index.php?module=CoreAdminHome&action=optOut>•
+- 
+Archive
+Categories
+- 
+Research & Development•
+- 
+Events•
+- 
+Organizational•
+- 
+Ecosystem Support Program•
+- 
+Ethereum.org•
+- 
+Security•
+- 
+Protocol Announcements•
+- 
+Funding Coordination•
+- 
+Ecosystem Development

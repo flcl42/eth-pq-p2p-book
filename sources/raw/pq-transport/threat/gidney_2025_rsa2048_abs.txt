@@ -1,0 +1,128 @@
+ 
+ [2505.15917] How to factor 2048 bit RSA integers with less than a million noisy qubits 
+ [#content] Skip to main content 
+ [https://arxiv.org/IgnoreMe] 
+ [https://arxiv.org/] 
+ [https://arxiv.org/search] 
+ Search 
+ [https://arxiv.org/submit] Submit 
+ [https://info.arxiv.org/about/donate.html] Donate 
+ [https://arxiv.org/login] Log in 
+ Search arXiv 
+ Press Enter to search · [https://arxiv.org/search/advanced] Advanced search 
+--> 
+ Quantum Physics
+ arXiv:2505.15917 (quant-ph)
+ [Submitted on 21 May 2025]
+ Title: How to factor 2048 bit RSA integers with less than a million noisy qubits
+ Authors: [https://arxiv.org/search/quant-ph?searchtype=author&query=Gidney,+C] Craig Gidney 
+ View a PDF of the paper titled How to factor 2048 bit RSA integers with less than a million noisy qubits, by Craig Gidney
+ [/pdf/2505.15917] View PDF 
+ [https://arxiv.org/html/2505.15917v1] HTML (experimental) 
+ Abstract: Planning the transition to quantum-safe cryptosystems requires understanding the cost of quantum attacks on vulnerable cryptosystems. In Gidney+Ekerå 2019, I co-published an estimate stating that 2048 bit RSA integers could be factored in eight hours by a quantum computer with 20 million noisy qubits. In this paper, I substantially reduce the number of qubits required. I estimate that a 2048 bit RSA integer could be factored in less than a week by a quantum computer with less than a million noisy qubits. I make the same assumptions as in 2019: a square grid of qubits with nearest neighbor connections, a uniform gate error rate of $0.1\%$, a surface code cycle time of 1 microsecond, and a control system reaction time of $10$ microseconds.
+The qubit count reduction comes mainly from using approximate residue arithmetic (Chevignard+Fouque+Schrottenloher 2024), from storing idle logical qubits with yoked surface codes (Gidney+Newman+Brooks+Jones 2023), and from allocating less space to magic state distillation by using magic state cultivation (Gidney+Shutty+Jones 2024). The longer runtime is mainly due to performing more Toffoli gates and using fewer magic state factories compared to Gidney+Ekerå 2019. That said, I reduce the Toffoli count by over 100x compared to Chevignard+Fouque+Schrottenloher 2024.
+ Subjects: 
+ Quantum Physics (quant-ph) 
+ Cite as: 
+ [https://arxiv.org/abs/2505.15917] arXiv:2505.15917 [quant-ph] 
+ (or 
+ [https://arxiv.org/abs/2505.15917v1] arXiv:2505.15917v1 [quant-ph] for this version)
+ [https://doi.org/10.48550/arXiv.2505.15917] https://doi.org/10.48550/arXiv.2505.15917 
+ Focus to learn more 
+ arXiv-issued DOI via DataCite
+ Submission history
+ From: Craig Gidney [ [/show-email/24a7c13a/2505.15917] view email ] 
+ [v1] 
+ Wed, 21 May 2025 18:11:44 UTC (5,580 KB)
+ Full-text links: 
+ Access Paper:
+View a PDF of the paper titled How to factor 2048 bit RSA integers with less than a million noisy qubits, by Craig Gidney
+ [/pdf/2505.15917] View PDF 
+ [https://arxiv.org/html/2505.15917v1] HTML (experimental) 
+ [/src/2505.15917] TeX Source
+ [http://creativecommons.org/licenses/by/4.0/] 
+ view license 
+ Current browse context:
+ quant-ph
+ [/prevnext?id=2505.15917&function=prev&context=quant-ph] < prev 
+   |   
+ [/prevnext?id=2505.15917&function=next&context=quant-ph] next > 
+ [/list/quant-ph/new] new 
+ | 
+ [/list/quant-ph/recent] recent 
+ | [/list/quant-ph/2025-05] 2025-05 
+ References & Citations
+ [https://inspirehep.net/arxiv/2505.15917] INSPIRE HEP 
+ [https://scixplorer.org/abs/arXiv:2505.15917] SciX 
+ [https://scholar.google.com/scholar_lookup?arxiv_id=2505.15917] Google Scholar 
+ [https://api.semanticscholar.org/arXiv:2505.15917] Semantic Scholar 
+ export BibTeX citation 
+ Loading... 
+ BibTeX formatted citation
+ × 
+ loading... 
+ Data provided by: 
+ Bookmark
+ [http://www.bibsonomy.org/BibtexHandler?requTask=upload&url=https://arxiv.org/abs/2505.15917&description=How to factor 2048 bit RSA integers with less than a million noisy qubits] 
+ [https://reddit.com/submit?url=https://arxiv.org/abs/2505.15917&title=How to factor 2048 bit RSA integers with less than a million noisy qubits] 
+ Bibliographic Tools 
+ Bibliographic and Citation Tools
+ Bibliographic Explorer Toggle 
+ Bibliographic Explorer ( [https://info.arxiv.org/labs/showcase.html#arxiv-bibliographic-explorer] What is the Explorer? ) 
+ Connected Papers Toggle 
+ Connected Papers ( [https://www.connectedpapers.com/about] What is Connected Papers? ) 
+ Litmaps Toggle 
+ Litmaps ( [https://www.litmaps.co/] What is Litmaps? ) 
+ scite.ai Toggle 
+ scite Smart Citations ( [https://www.scite.ai/] What are Smart Citations? ) 
+ Code, Data, Media 
+ Code, Data and Media Associated with this Article
+ alphaXiv Toggle 
+ alphaXiv ( [https://alphaxiv.org/] What is alphaXiv? ) 
+ Links to Code Toggle 
+ CatalyzeX Code Finder for Papers ( [https://www.catalyzex.com] What is CatalyzeX? ) 
+ DagsHub Toggle 
+ DagsHub ( [https://dagshub.com/] What is DagsHub? ) 
+ GotitPub Toggle 
+ Gotit.pub ( [http://gotit.pub/faq] What is GotitPub? ) 
+ Huggingface Toggle 
+ Hugging Face ( [https://huggingface.co/huggingface] What is Huggingface? ) 
+ ScienceCast Toggle 
+ ScienceCast ( [https://sciencecast.org/welcome] What is ScienceCast? ) 
+ Demos 
+ Demos
+ Replicate Toggle 
+ Replicate ( [https://replicate.com/docs/arxiv/about] What is Replicate? ) 
+ Spaces Toggle 
+ Hugging Face Spaces ( [https://huggingface.co/docs/hub/spaces] What is Spaces? ) 
+ Spaces Toggle 
+ TXYZ.AI ( [https://txyz.ai] What is TXYZ.AI? ) 
+ Related Papers 
+ Recommenders and Search Tools
+ Link to Influence Flower 
+ Influence Flower ( [https://influencemap.cmlab.dev/] What are Influence Flowers? ) 
+ Core recommender toggle 
+ CORE Recommender ( [https://core.ac.uk/services/recommender] What is CORE? ) 
+ Author 
+ Venue 
+ Institution 
+ Topic 
+ About arXivLabs
+ arXivLabs: experimental projects with community collaborators
+ arXivLabs is a framework that allows collaborators to develop and share new arXiv features directly on our website.
+ Both individuals and organizations that work with arXivLabs have embraced and accepted our values of openness, community, excellence, and user data privacy. arXiv is committed to these values and only works with partners that adhere to them.
+ Have an idea for a project that will add value for arXiv's community? [https://info.arxiv.org/labs/index.html] Learn more about arXivLabs .
+ [/auth/show-endorsers/2505.15917] Which authors of this paper are endorsers? |
+ [javascript:setMathjaxCookie()] Disable MathJax ( [https://info.arxiv.org/help/mathjax.html] What is MathJax? )
+ We gratefully acknowledge support from our [https://info.arxiv.org/about/major_funders.html] major funders ,
+ [https://info.arxiv.org/about/ourmembers.html] member institutions , ,
+ and all contributors.
+ [https://info.arxiv.org/about] About · 
+ [https://info.arxiv.org/help] Help · 
+ [https://info.arxiv.org/help/contact.html] Contact · 
+ [https://info.arxiv.org/help/subscribe.html] Subscribe · 
+ [https://info.arxiv.org/help/license/index.html] Copyright · 
+ [https://info.arxiv.org/help/policies/privacy_policy.html] Privacy · 
+ [https://info.arxiv.org/help/web_accessibility.html] Accessibility · 
+ [https://status.arxiv.org/] Operational Status (opens in new tab) 
+ 

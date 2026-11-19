@@ -1,0 +1,6 @@
+execution-apis commit 68d76a5b1c09dff023782d97eec6ce87a6f6505e (2026-11-16), copied from src/engine/
+eip-3675.md: https://raw.githubusercontent.com/ethereum/EIPs/master/EIPS/eip-3675.md fetched 2026-11-18
+eip-8178.md: copied from sources/_clones/EIPs (commit 3db38a37, 2026-11-17)
+consensus-specs-bellatrix-optimistic-sync.md: sources/_clones/consensus-specs specs/bellatrix/optimistic-sync.md (commit 2ea9d96a, 2026-11-17)
+forum/ethresearch-24324-*.md: https://ethresear.ch/raw/24324 (Giulio Rebuffo, 2026-03-09)
+forum/magicians-27891.md: EIP-8178 discussion thread; magicians-28832/28894/29060/29467: SSZ Engine API breakout calls #1-#4 (auto-generated Zoom summaries), fetched 2026-11-18

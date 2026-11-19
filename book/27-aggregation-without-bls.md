@@ -1,0 +1,1052 @@
+# Chapter 27. Aggregation without BLS: proofs of many signatures
+
+> **In one paragraph.** On today's beacon chain, thousands of votes collapse into one 96-byte BLS signature, and that
+> single fact holds up the whole attestation network of Chapter 21. Hash-based signatures (Chapter 26) are about 25
+> times larger and cannot be added together. This chapter explains the replacement: a short cryptographic proof that
+> says "I know valid signatures from these validators on this message". You will learn what the prover and the verifier
+> each do, why the proof stays at about 200-300 KiB whether it covers 125 or 1,400 signatures, what proving costs in
+> seconds, cores and memory, how proofs of proofs work, and how all these numbers moved between June and November 2026.
+> Chapter 28 then places these proofs in the network and in the slot.
+
+**You need:** Chapter 2 (hashes, Merkle trees, signatures), Chapter 21 (BLS aggregation on the wire), Chapter 26
+(hash-based signatures and leanXMSS). **You will meet again:** Chapter 28 (where aggregation happens and how long it
+may take), Chapter 29 (how proofs enter lean blocks), Chapter 30 (the lean devnets), Chapter 31 (PQ-Gasper and PQ-DC),
+Chapter 35 (the same proof machine for transactions), Chapter 36 (the same machine for data availability).
+
+## 27.1 Votes that no longer add up
+
+Start with slot N on mainnet, 18 November 2026. There are 786,795 active validators, and each one votes once per
+epoch of 32 slots, so about 24,600 votes are produced in slot N (786,795 / 32 = 24,587). Chapter 21 showed how the
+network carries them. Each vote is gossiped on one of 64 subnets. A few aggregators per committee add the signatures
+of their committee into one **BLS aggregate**: a single 96-byte signature that is checked against the sum of the
+signers' public keys. A bitfield, one bit per committee member, says who signed. The proposer of slot N + 1 packs
+these aggregates into its block, and every node checks each one with two pairings.
+
+Three properties of BLS made this cheap:
+
+1. **Constant size.** The aggregate of 10,000 signatures is still 96 bytes.
+2. **Anyone can aggregate.** Adding two signatures is an addition of two curve points. It needs no secret and takes
+   microseconds, so aggregation can be a random duty of ordinary validators.
+3. **Aggregates combine further.** Two aggregates with disjoint bitfields add into a third.
+
+One estimate in the sources puts the whole job at "10ms (just 10k G_1 additions)" to aggregate 10,000 signatures and
+"~1ms (essentially two pairings)" to verify them (a reply in ethresear.ch post 22282, May 2025; an estimate, not a
+measurement).
+
+A quantum computer breaks BLS (Chapter 25). The planned replacement is a hash-based signature, **leanXMSS**
+(Chapter 26). In the version used by the November 2026 specification branches, a leanXMSS signature is 2,404 bytes
+and a public key 32 bytes. The older version in the lean specification (often called leanSig) has a 2,536-byte
+signature and a 52-byte key; the later lean devnets ran a third, smaller instance of about 1.17 KiB (Chapter 26).
+Either way a signature is a list of hash values: chain values from a Winternitz-style
+one-time signature and the sibling hashes of a Merkle path. The verifier checks it by recomputing hashes; a leanXMSS
+verification costs 186 Keccak-f permutations (leanXMSS specification draft, November 2026).
+
+There is no operation that takes two such lists and produces a third, shorter list that still verifies. The hash
+function destroys all structure on purpose. EIP-8292 says it directly: "there is no cheap way to combine many
+signatures into one short object ... N signatures cost roughly N times as much." Chapter 26 explains why, and
+`experiments/hash-sigs` lets you see it on a toy scheme.
+
+So what is the simplest thing that could work? Send every signature.
+
+> **Example.** *Slot N with every signature sent.* 24,600 votes × 2,404 bytes = 59,138,400 bytes, about 59 MB of
+> signatures per slot, before any gossip duplicates. If the block carries them, the block is 59 MB. The design
+> assumption of one million validators gives 31,250 votes per slot and about 75 MB. Verification is also linear: with
+> the measured leanSig verification time of 0.4 ms (Apple M1 Max, leanBench, 11 June 2026), 24,600 signatures cost
+> 24,600 × 0.4 ms = 9.8 s of one CPU core on every node, every slot.
+
+The lean devnets tried exactly this. In pq-devnet-1 (completed 20 January 2026), blocks carried concatenated
+signatures. A Shadow simulation by the Qlean team showed median block propagation of 52 ms at 128 nodes but 2,948 ms
+at 256 nodes, with a 99th percentile of 7.7 s; doubling the bandwidth did not fix it. Its conclusion: "deploying
+networks larger than 128 nodes in devnet-1 is challenging due to network congestion, likely caused by large blocks
+propagation". Chapter 30 tells the devnet story in full.
+
+There are only three ways out:
+
+- **Fewer signatures.** Let fewer validators vote in each slot. This is a consensus decision, and Chapters 28 and 31
+  discuss it.
+- **A different signature scheme that aggregates.** Lattice-based schemes can be aggregated, at a cost (section 27.7).
+- **Compress the signatures by proving them.** Keep hash-based signatures, but replace the pile of signatures with a
+  short proof that the pile was valid. This is the design of record, and the rest of the chapter explains it.
+
+## 27.2 Aggregation as a proof
+
+### 27.2.1 The statement
+
+The idea is old in cryptography and new in Ethereum's consensus. Instead of showing the signatures, an aggregator
+shows a **proof** of the following statement:
+
+> For each public key in this list, I know a signature that is valid for this message at this leaf index.
+
+The list of keys, the message and the leaf index are the **public input**: everybody knows them or can derive them.
+The signatures themselves are the **witness**: the private data that only the aggregator holds and that it never
+sends. A **succinct argument** is a proof system in which the proof is much shorter than the witness and much faster
+to check than redoing the work. The family used here is often called a **STARK**: a succinct argument that uses only
+hash functions, so it remains secure against quantum computers. The consensus-specs branches call the object a "STARK
+proof"; leanSpec and leanVM call it an "aggregate" or a "proof". In this chapter, **aggregate proof** means such a
+proof over many signatures.
+
+Two remarks keep the picture honest. First, these proofs are not zero-knowledge: the leanVM documentation says so,
+and nothing in consensus needs to hide the signatures. The word SNARK, common in the sources, means the same kind of
+succinct proof; "zk" in "zkVM" is a habit of naming, not a property used here. Second, the proof says "a valid
+signature exists and the prover knew it". It does not say who sent which vote over the network. That is not a loss:
+BLS aggregates do not say it either.
+
+PQ-Gasper, the specification branch that adds post-quantum signatures to today's beacon chain (Chapter 31), writes the
+statement as a small data class (branch `pq`, `specs/_features/pq/beacon-chain.md`, 17 November 2026):
+
+```python
+@dataclass
+class XMSSAggregateStatement:
+    pubkeys: Sequence[XMSSPubkey]   # 32 bytes each
+    leaf_index: Uint64              # which one-time key of each signer
+    message: Bytes32                # the signing root of the vote
+```
+
+and gives three functions in a `stark` module:
+
+```text
+ProveAggregates(statements, signatures) -> AttestationProof
+MergeProofs(proofs)                     -> AttestationProof
+VerifyAggregates(statements, proof)     -> bool
+```
+
+"`VerifyAggregates` returns `True` only if `proof` proves, for each statement and each of its public keys, a signature
+that `xmss.Verify(pubkey, statement.leaf_index, statement.message, signature)` accepts." This one sentence is the
+whole contract. Note what is missing: the signatures. The verifier never sees them.
+
+The branch adds an honest note: "The reference implementations of `ProveAggregates` and `MergeProofs` concatenate
+their inputs, and `VerifyAggregates` checks each signature in turn. They stand in for a recursive STARK." In other
+words, the specification fixes the interface now and leaves the proof system as a box to be filled later.
+
+### 27.2.2 What the prover does
+
+Here is the prover's work, without the mathematics.
+
+1. **Run the checks.** The aggregator runs an ordinary program: for each signature, verify it against its public key
+   and message, exactly as a node would. In leanVM this program runs inside a small virtual machine.
+2. **Record everything.** The virtual machine writes down every step: each instruction, each memory access, each hash
+   call. This record is the **execution trace**. For 1,400 signatures it has about 1.15 million VM steps.
+3. **Encode and commit.** The prover encodes the trace with an error-correcting code (a Reed-Solomon code, the same
+   family that protects blobs in Chapter 23). The code stretches the data, for example to four times its length. The
+   prover then builds Merkle trees over the encoded data and publishes their roots. A root is a **commitment**: the
+   prover cannot change the trace afterwards without changing the root.
+4. **Answer random questions.** The prover hashes the roots to derive random positions in the encoded trace (this
+   trick of deriving "random challenges" from a hash of what was committed is called **Fiat-Shamir**). For each
+   position it reveals the values and their Merkle paths, plus a few small algebraic summaries that tie the positions
+   together.
+5. **Ship the answers.** The proof is the roots, the revealed values, their Merkle paths and the summaries.
+
+Steps 2 and 3 touch the whole trace, so their cost grows with the number of signatures. That is why proving takes
+around a second and needs several gigabytes of memory.
+
+### 27.2.3 What the verifier does
+
+The verifier does three things:
+
+1. Rebuild the public input. It reads the bitfield of signers, looks up their public keys in the validator registry
+   in its own state, and takes the message and slot from the vote it already has.
+2. Recompute the random positions from the committed roots, as the prover did.
+3. Check each revealed value against its Merkle root, and check that the revealed values satisfy the rules of the
+   program at those positions.
+
+It never runs the signature checks. If the trace contained one wrong step, the error-correcting code spreads that
+error over a large part of the encoded data, so random queries hit it with high probability. The number of queries is
+set by the security level, not by the number of signatures.
+
+> **Analogy.** An auditor certifies that every invoice in a large box is correct. A reader of the certificate does not
+> reopen the box; checking the auditor's stamp is enough. Where the analogy stops: here the "stamp" is checked by
+> mathematics, not trust, and an auditor who lies is caught with overwhelming probability. Also, the reader still
+> needs the list of names on the invoices, which is the bitfield.
+
+### 27.2.4 Why the proof grows so slowly
+
+The proof is made of a fixed number of query answers. Each answer carries a Merkle path whose length is the logarithm
+of the size of the encoded trace. Doubling the number of signatures doubles the trace, which adds one hash to each
+Merkle path. So the proof grows with the logarithm of the number of signatures, while the raw data grows linearly. One
+leanVM developer put it as "O(log n · log log n)" on Discord (24 June 2026).
+
+The measurements agree. EIP-8292 (Draft, 7 June 2026) quotes, for the generation-1 leanVM at its production setting:
+
+Table 27.1 - Aggregate proof size against number of signatures (EIP-8292, June 2026, generation-1 signatures)
+
+| Signatures | Proof size | Raw signatures (2,536 B each) | Raw ÷ proof |
+|---:|---:|---:|---:|
+| 125 | ~185 KiB | 310 KiB | 1.7 |
+| 250 | ~194 KiB | 619 KiB | 3.2 |
+| 500 | ~206 KiB | 1,238 KiB | 6.0 |
+| 1,000 | ~227 KiB | 2,477 KiB | 10.9 |
+
+Eight times more signatures cost about 23 % more proof bytes (227 / 185 = 1.23). The raw column is our arithmetic:
+125 × 2,536 = 317,000 bytes = 310 KiB.
+
+Read the table backwards and you find a fact that matters for network design: **for small groups, raw signatures are
+cheaper than a proof.** A proof of about 185 KiB (189,440 bytes) equals 189,440 / 2,536 ≈ 75 raw signatures. Below
+roughly 75-90 signatures (the second figure uses the November proof of 209.4 KiB and 2,404-byte signatures), sending
+the signatures themselves costs fewer bytes and no proving time. This is why one alternative design keeps a small
+"heartbeat committee" of about 256 voters whose signatures travel unaggregated: "2Kb x 256 = ~0.5Mb" (Discord,
+June 2026). Section 27.7 returns to it.
+
+> **Common mistake.** "A proof is a compressed signature, so it should be small, like BLS." It is not small: about
+> 200 KiB is roughly 2,000 times a 96-byte BLS aggregate. A proof is small only *relative to the pile it replaces*.
+> Above about 1,000 signatures it is at least ten times smaller than the pile; below about 75 it is larger.
+
+### 27.2.5 The size knob: the code rate
+
+The prover's error-correcting code has a **rate**: the ratio of original to encoded length. A rate of 1/4 stretches
+the trace four times. A lower rate (more stretching) means each query catches cheating more often, so fewer queries,
+so a smaller proof; but the prover must encode and hash more data (twice as much for each halving of the rate), so
+proving is slower. leanSpec sets the parameter in its aggregation container (the comment line is ours):
+
+```python
+# rate 1/2 in tests, rate 1/4 in production  (our comment)
+LOG_INVERSE_RATE: int = 1 if LEAN_ENV == "test" else 2
+```
+
+A leanVM developer summarised the trade on Discord (24 June 2026): an aggregate is "≈ 256 KiB. If you are fine
+waiting a bit (300ms) more in the final recursive aggregation, you can even get to 128 KiB". The key-registry post
+(ethresear.ch 25040, June 2026) gives "roughly 128 KiB to 350 KiB depending on the PCS rate". For the network, the
+rate is a dial between bytes on the wire and milliseconds of proving on the critical path. Both are scarce, and
+Chapter 28 shows which is scarcer.
+
+### 27.2.6 What stays outside the proof
+
+A proof that contains its own list of public keys would grow by 32 bytes per signer and duplicate data every node
+already has. So the designs keep the identity of the signers outside the proof. leanSpec's single-message aggregate
+(`spec/forks/lstar/containers/aggregation.py`, commit of 2 September 2026) is:
+
+```text
+SingleMessageAggregate                # one message, many signers
+  participants: AggregationBits       # BitList, one bit per validator
+  proof:        ByteList512KiB        # "compact public-key-free
+                                      #  representation"
+
+MultiMessageAggregate                 # several messages, one proof
+  proof:        ByteList512KiB
+```
+
+Its comment: "The message and slot stay outside the proof. The verifier rederives them from the block body it already
+trusts." In leanVM itself, a commit of 8 November 2026 removed the last serialized list of claims from the proof,
+"since in practice Ethereum uses bitvectors to communicate the validator pubkeys".
+
+The `ByteList512KiB` type sets a hard upper bound of 512 KiB (524,288 bytes) on any proof in lean consensus. The
+PQ-Gasper branch uses `MAX_STARK_PROOF_SIZE = 2**20` (1 MiB), marked "a placeholder for the size of a STARK proof".
+
+> **Design decision: signers named by a bitfield and the registry, not inside the proof**
+>
+> - **The question.** How does a verifier learn whose signatures a proof covers? Decided in leanSpec's devnet line
+>   (2025-2026) and kept in the PQ-Gasper branch (November 2026).
+> - **The options.** (a) Put the public keys, or their hash, into the proof. (b) Send a bitfield next to the proof and
+>   let the verifier look up keys in its own copy of the validator registry. (c) Send the list of validator indices.
+> - **The choice and the reason.** (b). Consensus needs exact participation anyway, for rewards, fork choice and
+>   slashing, and the registry is already in every node's state. One bit per validator is the cheapest possible
+>   description of a set. This is also how BLS aggregates work today (`aggregation_bits`).
+> - **If we had chosen differently.** With (a), a proof over 1,400 signers would carry 1,400 × 32 = 44,800 bytes of
+>   keys (about 44 KiB, a fifth of the proof) that every node already holds; with 52-byte generation-1 keys it would
+>   be 72,800 bytes. With (c), 1,400 indices of 8 bytes cost 11,200 bytes against 175 bytes for a 1,400-bit field.
+>   Option (a) would have one advantage: a node without the current registry (for example, a light client) could
+>   check the proof alone.
+> - **Status.** Devnet (pq-devnet-3 onward, `AggregationBits`); proposed in the PQ-Gasper and PQ-DC branches.
+
+> **Design decision: aggregate by proof rather than send every signature**
+>
+> - **The question.** With signatures that cannot be added, how do tens of thousands of votes per slot reach every
+>   node? Settled in direction by the lean research programme in 2025; written down in EIP-8292 (June 2026).
+> - **The options.** (a) Gossip and include every signature. (b) Keep hash-based signatures and replace them with a
+>   proof of their validity. (c) Use an aggregatable lattice scheme instead (section 27.7). (d) Let far fewer
+>   validators sign per slot, so that raw signatures fit.
+> - **The choice and the reason.** (b), with (d) still under debate as a complement. The registry post (ethresear.ch
+>   25040) computes that with about one million validators each sending about 3.1 KiB, aggregators would need "3 GiB
+>   per slot". A proof is "broadly constant regardless of how many attestations were aggregated" (EIP-8292), and
+>   verification stays at a few milliseconds for everyone.
+> - **If we had chosen differently.** With (a), slot N would carry about 59 MB of signatures and cost every node about
+>   10 s of single-core verification (section 27.1); devnet-1 already failed at 256 nodes. With (d) alone, the
+>   protocol would give up the large validator set that today's security rests on, a consensus change far bigger than a
+>   new signature. The honest cost of (b): someone must spend about a second of a many-core CPU per proof, which
+>   creates a new role (section 27.6), and the proof is still about 2,000 times larger than a BLS aggregate.
+> - **Status.** Devnet (lean devnets pq-devnet-2 to pq-devnet-5, generation-1); Specified as an aggregator role in
+>   EIP-8292 (Draft); proposed for the beacon chain in the PQ-Gasper and PQ-DC branches (November 2026).
+
+## 27.3 The proving machine: leanVM
+
+### 27.3.1 Why a virtual machine
+
+An aggregator must prove three different kinds of work. It checks raw signatures. It checks other aggregators' proofs,
+when it merges them (section 27.5). In the newest design it may also check that blob data is correctly encoded
+(Chapter 36). One could build a separate fixed circuit for each task. The lean team chose instead one small
+**zkVM**: a virtual machine whose every execution can be proven. The checks are then ordinary programs, and one
+program can call itself recursively.
+
+The folding design study by Coratger and Setty (ethresear.ch 23639, December 2025) explains the reason. A verifier for
+a modern proof system is "a sophisticated sequence of cryptographic operations" that becomes "a massive and highly
+intricate constraint system. Building, auditing, and maintaining such a circuit by hand is practically infeasible and
+extremely error-prone." A virtual machine lets developers write the verifier as a program and lets the proof system
+handle the rest. The same study names the price: the prover must prove "the correctness of the virtual machine's
+execution itself", which costs time on the critical path.
+
+The lean answer to that price is to keep the machine **minimal**. The November 2026 leanVM has six instruction
+tables, visible in its benchmark output: `XOR`, `MUL`, `SET`, `DEREF`, `JUMP` and `KECCAK`. The last is a
+**precompile**: one instruction that performs a whole Keccak-f permutation, proven by a specialised sub-proof instead
+of step by step. Signature verification is mostly hashing, so a hash instruction is the natural centre of such a
+machine. In the 1,400-signature benchmark the `KECCAK` table holds 22.7 % of all VM steps.
+
+> **Design decision: a minimal purpose-built zkVM**
+>
+> - **The question.** What machine proves the aggregation? Chosen when the leanMultisig repository started (created
+>   16 July 2025; code copied from the Whirlaway zkVM on 29 August 2025, first "XMSS aggregation pass" on 2 September
+>   2025).
+> - **The options.** (a) A fixed circuit per task (signature batch, merge). (b) A general-purpose zkVM that proves
+>   programs for a standard processor such as RISC-V. (c) A minimal VM with a small instruction set and a hash
+>   precompile, designed for this one job.
+> - **The choice and the reason.** (c). A fixed circuit for "verify a proof inside a proof" is too complex to build and
+>   audit by hand (23639). A general-purpose VM carries the overhead of fetching, decoding and executing a full
+>   instruction set at every step, and that overhead lands on the slot's critical path. A minimal VM keeps the program
+>   model and cuts the overhead. EIP-8292 describes leanVM as "a minimal virtual machine purpose-built for proofs
+>   aggregation".
+> - **If we had chosen differently.** With (a), every change to the signature scheme or the hash (and there were three
+>   hash changes in 2026, section 27.3.3) would mean a new hand-built circuit, and recursion would need yet another one.
+>   With (b), Ethereum would reuse the tooling of the zkEVM world, but the sources contain no measurement of a
+>   general-purpose zkVM on this workload, so its cost cannot be stated; the design study only says the VM overhead
+>   "directly translates to higher latency". A minimal VM has its own cost: a new compiler, a new instruction set and a
+>   new security proof, all written by a small team. A November 2026 measurement post mentions a "planned ... RISC-V
+>   ISA" for leanVM (ethresear.ch 26227), so the boundary between (b) and (c) may move.
+> - **Status.** leanVM is used by all lean devnets since pq-devnet-2 (January 2026); its README says "leanVM is not
+>   (yet) production ready" (18 November 2026).
+
+### 27.3.2 The parts of the proof system, at the level you need
+
+A network engineer does not need the algebra, but should know the names, because they appear in every discussion and
+every benchmark line.
+
+- **Field.** All arithmetic in the proof happens over a finite field. Generation 1 used **KoalaBear**, the 31-bit prime
+  field with p = 2³¹ − 2²⁴ + 1; four bytes per element fit well in CPU vector registers. Generation 2 uses **binary
+  fields**: GF(2⁶⁴), with an extension of degree 2 to GF(2¹²⁸). In a binary field, addition is XOR, which suits
+  hash functions like Keccak that are built from XOR and bit rotations.
+- **Commitment scheme.** The part that turns the encoded trace into Merkle roots and answers queries (steps 3 and 4 of
+  section 27.2.2). leanVM uses **WHIR** (ePrint 2024/1586), in November 2026 in a variant called Ligerito. Most of a
+  proof's bytes are WHIR's Merkle openings: the README's stand-alone Keccak benchmark produces a 281.3 KiB proof, of
+  which "254.4 KiB of Merkle openings".
+- **Hash.** Used twice: inside the signatures that are being checked, and inside the proof system for its Merkle
+  trees. Generation 1 used Poseidon, a hash designed to be cheap to prove over prime fields. Generation 2 uses
+  Keccak-256, Ethereum's ordinary hash.
+- **GKR.** A technique to prove a large batch of identical computations cheaply. leanVM proves its Keccak calls with
+  it: the README measures 833,488 Keccak-f permutations proven per second on an Apple M4 Max.
+
+### 27.3.3 Two generations, one year
+
+The proving stack changed more in 2026 than any other part of the post-quantum design. Because benchmark numbers
+belong to one stack, you must know which one a number came from.
+
+Table 27.2 - How the aggregation stack changed (leanVM commit history and posts, as summarised in the research notes)
+
+| Date | Change |
+|---|---|
+| 2025-07-16 | Repository leanMultisig created |
+| 2026-02-04 | "Compression everywhere (Poseidon2)" |
+| 2026-03-27 to 04-02 | Poseidon2 replaced by Poseidon1 after new cryptanalysis (ePrint 2026/306) |
+| 2026-05-29 | leanMultisig renamed **leanVM** |
+| 2026-06-30 | leanVM-b, a binary-field rewrite, created |
+| 2026-09-02 | Last leanSpec commit: still KoalaBear, Poseidon1, 2,536-byte signatures |
+| 2026-09-03 | leanVM-b merged: "leanVM now uses binary fields by default" (hash: BLAKE2s) |
+| 2026-10-23 | BLAKE2s replaced by Keccak-256 |
+| 2026-11-08 | Claims no longer serialized with the proof (bitfields carry them) |
+| 2026-11-13 | "128 bits field" (challenge field reduced from GF(2¹⁹²) to GF(2¹²⁸)) |
+
+Table 27.3 - The two generations side by side
+
+| | Generation 1 (devnets, mid-2026) | Generation 2 (leanVM main, November 2026) |
+|---|---|---|
+| Signature name | leanSig / XMSS in leanSpec | leanXMSS |
+| Signature, public key | 2,536 B, 52 B | 2,404 B, 32 B |
+| Hash in signatures | Poseidon1 over KoalaBear | Keccak-256 |
+| Proof field | KoalaBear (31-bit prime) | GF(2⁶⁴), GF(2¹²⁸) |
+| Where it runs | pq-devnet-2 to pq-devnet-5, leanSpec | leanVM repository; PQ-Gasper and PQ-DC branches use its signature size |
+| Stated security | "roughly 124-bit classical and 62-bit quantum" (EIP-8292, June 2026) | "125-bit ROM (62-bit QROM) soundness" (README, November 2026) |
+
+Both security figures are below the NIST Level 1 target of 128-bit classical and 64-bit quantum security, which
+EIP-8292 acknowledges as "ongoing work". The leanVM README also says of the leanXMSS parameters: "**This is not the
+definitive parameter set.**" EIP-8292 adds a third size: "the instance currently used by the leanVM aggregation engine
+is about 1.17 KiB". This figure is close to one 1,200-byte layer of the two-layer leanXMSS signature and was probably a
+single-layer test instance in June 2026, but the sources do not confirm it. When you read a signature size, ask which
+instance it belongs to.
+
+> **Design decision: the hash and the field inside the prover**
+>
+> - **The question.** Which hash should the signatures and the proof system use, and over which field should the
+>   prover compute? Revisited three times in 2026.
+> - **The options.** (a) An algebraic hash (Poseidon2, then Poseidon1) over a small prime field (KoalaBear). (b) A
+>   traditional hash (SHA-256, BLAKE2s/BLAKE3, Keccak-256) proven over binary fields. (c) A larger prime field such as
+>   Goldilocks.
+> - **The choice and the reason.** (a) first, because an algebraic hash is cheap to prove: it uses the field's own
+>   operations. Then (b). The registry post (June 2026) wrote that "recent cryptanalysis ... (ePrint 2026/306) are
+>   forcing us to reconsider relying solely on Poseidon2". Binary fields with GKR-proven Keccak removed the need for an
+>   algebraic hash and also raised throughput: about 1,581 signatures per second on an M4 Max (README, November 2026)
+>   against "~1k/s" quoted in June. The leanVM README lists "a traditional hash function (Keccak-256)" as a security
+>   feature. The registry post judged (c) about 2 times slower.
+> - **If we had chosen differently.** Staying with Poseidon would have kept leanSpec, the devnets and the test keys
+>   valid, but would have rested the safety of every vote on a young hash family under active attack. KoalaBear also
+>   carried hard caps ("capping leanVM at roughly 16M cycles and 2M Poseidons", registry post) that limit how many
+>   signatures one proof may hold. The cost of the switch is real: the public key changed from 52 to 32 bytes,
+>   leanSpec (last commit 2 September 2026) no longer matches leanVM, devnet keys are obsolete, and the key registry
+>   must now be "hash-agile" (Chapter 37).
+> - **Status.** Keccak and binary fields in leanVM main (November 2026); leanSpec and the devnets still on generation 1;
+>   the final choice is open.
+
+## 27.4 The numbers, and how they moved
+
+This section gives the four numbers a network engineer needs (proof size, proving time, verification time, memory) for
+both generations. Every number carries its machine and date. Do not mix rows from different tables: they come from
+different code, different hardware and sometimes a different number of signatures.
+
+### 27.4.1 Mid-2026: generation 1 on cloud machines
+
+The leanBench harness ran the generation-1 prover (leanMultisig pin `9d53d2db`, the devnet-5 version, rate 1/4) on
+Google Cloud c4 machines with Intel Xeon Platinum 8581C processors on 18 June 2026. Time is the median (p50) to
+produce one single-message aggregate.
+
+Table 27.4 - Generation-1 proving time and proof size, leanBench, 18 June 2026
+
+| Machine (physical cores / threads, RAM) | 125 sigs | 250 sigs | 500 sigs | 1,000 sigs |
+|---|---:|---:|---:|---:|
+| c4-standard-4 (2 / 4, 14.6 GB) | 1.32 s | 2.46 s | 4.86 s | 9.93 s |
+| c4-standard-8 (4 / 8, 29.4 GB) | 0.76 s | 1.41 s | 2.76 s | 5.63 s |
+| c4-standard-16 (8 / 16, 58.9 GB) | 0.45 s | 0.87 s | 1.67 s | 3.26 s |
+| c4-standard-32 (16 / 32, 117.9 GB) | 0.35 s | 0.63 s | 1.20 s | 2.44 s |
+| Proof size | 188-189 KiB | 196-197 KiB | 207-209 KiB | 229-231 KiB |
+
+Three facts stand out.
+
+- **Proving time is linear in the number of signatures.** On c4-standard-16, 1,000 signatures take 7.2 times as long
+  as 125 (3.26 / 0.45). That is about 3.3 ms of machine time per signature.
+- **Cores help, but less and less.** Going from 2 to 16 physical cores (8 times more) cut the 1,000-signature time by
+  4.1 times (9.93 / 2.44).
+- **Proof size hardly moves**, as section 27.2.4 predicted.
+
+EIP-8292 quotes the same suite with slightly different values: 1,000 signatures in "~11.0 s" (2 cores), "~3.7 s"
+(8 cores) and "~2.6 s" (16 cores), with memory from "~1.5 GiB" to "~6.6 GiB". The EIP says only that its figures
+come from "the leanSig/leanVM benchmark suite"; they are most likely other runs or other pins of the same benchmark.
+The differences (about 7-14 %) show how far such numbers can move. leanBench labels c4-standard-8 the "Full
+Node tier" and c4-standard-16 the "Attester tier".
+
+The same month shows how fast the code moved. On 9 June 2026, an older pin on an older machine type (n1-standard-4,
+two cores) needed 33.2 s for 500 signatures. On 18 June, the devnet-5 pin on c4-standard-4 (also two cores, a newer
+processor) needed 4.86 s. Part of that factor of 6.8 is hardware, part is code. One more run helps to split them:
+on 18 June the same n1-standard-4 machine type, with the leanMultisig main branch of that day (pin `3b246355`),
+needed 12.6 s. So the code changes gave about a factor of 2.6 (33.2 / 12.6) on the same machine type, and the newer
+processor, together with the different pin, about another 2.6 (12.6 / 4.86). This split is our arithmetic, and only
+approximate, because the pins differ.
+
+### 27.4.2 November 2026: generation 2
+
+The leanVM README, read on 18 November 2026, reports one machine: an Apple M4 Max laptop (12 performance and 4
+efficiency cores, 48 GB, CPU only), with the experimental prover.
+
+Table 27.5 - Generation-2 leanVM, Apple M4 Max, README of 18 November 2026
+
+| Workload | VM steps | Proof | Proving | Peak memory | Verifying |
+|---|---:|---:|---:|---:|---:|
+| 1,400 leanXMSS, rate 1/4 | 1,147,761 | 209.4 KiB | 0.885 s | 5.0 GiB | 4.522 ms |
+| 2-to-1 merge of two 1,400-signature proofs, rate 1/2 | 431,087 | 270.5 KiB | 0.146 s | 0.9 GiB | 6.921 ms |
+
+The project website (benchmark file of commit `29077b733`, 17 November 2026) measures one scenario on four machines:
+one aggregate of 1,400 leanXMSS signatures (209 KiB), and one merge of 16 such aggregates into one (303 KiB). It
+frames the scenario as 716,800 validators = 32 slots × 16 subnets × 1,400 signatures: every validator votes once per
+32 slots, so each slot has 16 aggregates to make and one merge.
+
+Table 27.6 - Generation-2 proving time on four machines, leanVM website, 17 November 2026 (all threads)
+
+| Machine (cores / threads) | Aggregate 1,400 sigs | Merge 16 → 1 | Peak RAM |
+|---|---:|---:|---:|
+| Apple M4 Max (16 / 16) | 0.748 s | 0.829 s | 5.0-5.2 GB |
+| Hetzner AX42, AMD Ryzen 7 PRO 8700GE (8 / 16) | 1.121 s | 1.333 s | 3.4-3.6 GB |
+| Hetzner EX63, Intel Core Ultra 7 265 (20 / 20) | 0.871 s | 1.047 s | 3.1-3.4 GB |
+| AMD EPYC 9355P server (32 / 64) | 0.242 s | 0.366 s | 3.4-3.7 GB |
+
+With only 4 threads the times are 1.08-1.98 s for the aggregate and 1.23-2.26 s for the merge. The M4 Max row (0.748 s)
+and the README (0.885 s) differ. The sources do not explain why; they come from different commits a day apart and
+from different runs.
+
+One more data point shows how numbers move even inside November. A measurement post using leanVM commit `df7d122`
+(6 November 2026) reproduced the README of that time "exactly": 1,500 signatures, 1,227,023 VM steps and a 265.1 KiB
+proof (ethresear.ch 26227). Twelve days later, after the "128 bits field" change of 13 November, the README shows
+1,400 signatures and 209.4 KiB. The step counts fit the same cost formula (section 27.5.2), so the program did not
+change much; the committed data did (2^26.99 words for 1,500 signatures in the post, 2^25.59 words for 1,400 in the
+README). Two commits in those twelve days are candidates for the drop of about 56 KiB. The "128 bits field" change of
+13 November shrinks the size of each challenge-field element. The commit of 8 November stopped serializing the claims
+with the proof; if the 265.1 KiB included 1,500 public keys of 32 bytes, they alone were about 47 KiB. The 100 fewer
+signatures matter little, because the proof grows only logarithmically. The sources state none of these causes;
+this is our inference, and we cannot say how the drop divides between the two commits.
+
+### 27.4.3 What changed between June and November
+
+No machine was measured in both June and November, so a clean comparison does not exist. The closest pair is two
+8-core, 16-thread servers.
+
+> **Example.** *Throughput on 8 physical cores.* June 2026, generation 1, c4-standard-16: 1,000 signatures in 3.26 s,
+> that is 1,000 / 3.26 ≈ 307 signatures per second. November 2026, generation 2, Hetzner AX42: 1,400 signatures in
+> 1.121 s, that is 1,400 / 1.121 ≈ 1,249 signatures per second. The ratio is about 4.1. This is our comparison across
+> different machines: the processors differ (an Intel Xeon Platinum 8581C cloud VM versus a dedicated AMD Ryzen 7 PRO
+> 8700GE desktop), and so does the instance (2,536-byte Poseidon signatures versus 2,404-byte Keccak leanXMSS
+> signatures, and 1,000 versus 1,400 per proof). Read it as "about four times faster", not as a precise figure. On the
+> 32-core EPYC, the November code reaches 1,400 / 0.242 ≈ 5,800 signatures per second.
+
+For context, the team's own target in October 2025 was "1000 signatures aggregated per second", which then needed a
+6× improvement (Discord, 11 October 2025). The devnet-2 plan in December 2025 sized its validator count at about 400
+from the throughput of that time. By November 2026 a laptop exceeds the original target by about 1.6 times
+(1,581 / 1,000).
+
+Table 27.7 - The four network-relevant quantities, mid-2026 versus November 2026
+
+| Quantity | Mid-2026 (generation 1) | November 2026 (generation 2) |
+|---|---|---|
+| Proof, about 1,000-1,400 signatures | 229-231 KiB for 1,000 (rate 1/4, leanBench) | 209.4 KiB for 1,400 (rate 1/4) |
+| Proving, 8 physical cores | 3.26 s for 1,000 (c4-standard-16) | 1.12 s for 1,400 (AX42) |
+| Proving, laptop | 14.8 s for 1,000 (M1 Max, older devnet-4 pin, 11 June) | 0.885 s for 1,400 (M4 Max) |
+| Verification | not measured in the sources read | 4.5 ms (aggregate), 6.9 ms (2-to-1 merge) |
+| Peak memory | ~1.5-6.6 GiB (EIP-8292) | 3.1-5.2 GB |
+
+The laptop row mixes a jump of three generations of Apple processors with a code change; we show it because it is
+what was measured, not as a fair ratio.
+
+For a sense of how far the field has come: in May 2025, the hash-based comparison column of the lattice post
+(ethresear.ch 22282) listed 8,192 signatures with a 1.7 MB proof, 5 s of proving on 4 threads and 106 ms of
+verification.
+
+### 27.4.4 Verification and hardware
+
+**Verification** is the number that every node pays, and it is small: 4.5-7 ms per proof on the M4 Max (README,
+November 2026). A node that receives 16 subnet aggregates and one merged proof per slot spends about
+16 × 4.5 + 6.9 ≈ 79 ms of one core on them (6.9 ms is the README's figure for a 2-to-1 merge; the verification time
+of a 16-to-1 merge was not published, so this is an estimate). This asymmetry is the point of the design: one machine works for about a
+second so that ten thousand machines work for a few milliseconds.
+
+**Proving hardware** is the number that decides who can aggregate. The sources give these anchors:
+
+- EIP-8292 (June 2026): aggregators at least at the EIP-7870 full-node baseline; "core count, more than clock speed,
+  governs whether an aggregator meets its slot budget".
+- Lean devnet-4 (May 2026): "8-core aggregator hardware identified as insufficient; 16-core minimum recommended".
+- A leanVM developer (Discord, 29 June 2026): aggregation is CPU-based, so "the aggregator role just requires you to
+  buy a laptop".
+- No GPU is used in any of the measurements above.
+
+> **Example.** *Could the home node in Lisbon aggregate one subnet?* Assume an 8-core desktop like the AX42: proving
+> 1,400 signatures takes about 1.1 s (November 2026). Receiving them: 1,400 × 2,404 bytes = 3,365,600 bytes; at
+> 100 Mbit/s (12.5 MB/s) that is about 0.27 s, plus gossip duplicates. Sending the 209.4 KiB proof (214,426 bytes) to
+> 8 mesh peers is 1,715,408 bytes; at 20 Mbit/s upload (2.5 MB/s) that is about 0.69 s. So the home node could
+> aggregate one subnet, but sending the proof would take more than half as long as proving it. As proving gets faster,
+> the upload link becomes the limit. Chapter 28 does this arithmetic properly, with duplicates and deadlines.
+
+## 27.5 Recursion: aggregate versus merge
+
+### 27.5.1 Proofs of proofs
+
+One aggregator cannot hear all 24,600 votes of slot N in time, and cannot prove them all in time either (the decision
+box in section 27.5.3 does the arithmetic). The work must be split: many aggregators each prove a part, and the parts
+are combined. With BLS, combining is addition. With proofs, combining is **recursion**: a new proof whose program
+verifies other proofs.
+
+The lean team named the two operations in October 2025, and the folding design study uses the same words:
+
+- **Aggregate**: raw signatures in, one proof out. Also called a **leaf** proof.
+- **Merge**: several proofs in, one proof out. The program runs the proof verifier of section 27.2.3 on each child
+  proof, inside the VM, and proves that it did so.
+
+In leanVM both are the same guest program (`guests/lean_ethereum.py`). It accepts any mix of raw signatures and child
+proofs of itself, and publishes the claims they support. The leanVM documentation (section "Ethereum use cases",
+November 2026) states the rule: "A node may publish any subset of the signature claims supported by its raw
+signatures and verified children. The default is their sorted, deduplicated union. The essential condition is
+coverage: every published claim must be justified, either directly at this node or recursively through a child."
+
+Three consequences matter for the network.
+
+1. **Overlap is allowed.** Two partial aggregates that share signers can still be merged: the duplicate claims are
+   verified and then counted once. BLS cannot do this: adding two aggregates that both contain Alice's signature
+   counts her signature twice, and the result no longer matches a bitfield with one bit for Alice. So BLS aggregates
+   combine only when their bitfields are disjoint. With proofs, an aggregator can merge whatever partial results it
+   receives, without checking who overlaps with whom.
+2. **Different messages can be merged.** A merge may cover several attestation messages (several heads or targets) in
+   one proof. leanSpec calls this a `MultiMessageAggregate`. A related operation, `split_by_message`, recovers the
+   proof for one message from a block-level proof ("proof disaggregation", adopted for devnet-5 in April 2026).
+3. **A single vote cannot be taken out.** A proof is all-or-nothing. If a block that included Bob's vote is reorged
+   away, a later proposer cannot extract Bob's signature from the old proof; it can only merge the whole old proof (if
+   its message is still useful) or find Bob's raw signature again. Today's fork choice relies on re-including votes
+   after reorgs, and the lean devnet notes call the "repacking mechanism TBD". With BLS the situation is similar, a
+   consensus developer pointed out: one cannot remove a signature from an aggregate either.
+
+### 27.5.2 What a merge costs
+
+A measurement post by Arian Araghi (ethresear.ch 26227, 9 November 2026; leanVM commit `df7d122`, Apple M2 with 8 GB)
+gives a cost model in VM steps, which do not depend on the machine:
+
+```text
+leaf of N signatures: ≈ 18.5k + 805.7 × N steps  (186.5 Keccak calls per sig.)
+merge of n children:  ≈ 19.4k + 186.8k × n steps (children of 250 sigs)
+```
+
+Check the first line against the README: 18,500 + 805.7 × 1,400 = 1,146,480 steps, against 1,147,761 measured. So
+one child inside a merge costs as many steps as about 186,800 / 805.7 ≈ 232 signatures. More than half of that
+(55 %) is checking the child's WHIR commitment openings. By this model a merge of 16 children is about
+19,400 + 16 × 186,800 ≈ 3.0 million steps, almost three times the 1.15 million steps of a 1,400-signature leaf. Yet
+Table 27.6 shows the 16-to-1 merge only 11-51 % slower than the aggregate. Steps are therefore not a uniform measure
+of proving time across different kinds of job (a leaf's steps include many Keccak precompile calls, which are proven
+separately); compare step counts only between jobs of the same kind. Note also that the model was fitted on children
+of 250 signatures at an older commit.
+
+The merged proof does not grow with the number of children: 270.5 KiB for 2-to-1 at rate 1/2 (README, November) and
+303 KiB for 16-to-1 (website, November). In June, leanBench trees at rate 1/4 ended in root proofs of 192-230 KiB for
+fan-in 2 to 8.
+
+Merge times moved even faster than leaf times.
+
+Table 27.8 - Time to merge proofs, as reported over 2026
+
+| When | Source | Machine | Merge | Time |
+|---|---|---|---|---:|
+| January 2026 | lean call notes | not stated | 2 → 1 | 1.3 s |
+| June 2026 | registry post 25040 | not stated | 2 → 1 | "less than a second" |
+| June 2026 | leanBench, derived (see below) | c4-standard-16, 8 cores | 2 → 1 / 4 → 1 / 8 → 1 | 0.95 / 1.90 / 3.80 s |
+| June-July 2026 | devnet-5 call notes | 8-core machines | block-level proof | 2.5-2.8 s |
+| July 2026 | lean call notes | not stated | 2 → 1 | about 500 ms |
+| October 2026 | talk at a Cambridge workshop (K. Salakhiev), slide "Assumptions" | not stated; assumed values, not a measurement | 2 → 1 / 4 → 1 / 8 → 1 | 0.3 / 0.6 / 1.2 s |
+| November 2026 | leanVM README | M4 Max | 2 → 1 | 0.146 s |
+| November 2026 | leanVM website | AX42, 8 cores / EPYC, 32 cores | 16 → 1 | 1.333 s / 0.366 s |
+
+The June leanBench row is our derivation. leanBench reports the time of a whole tree, leaves included. On
+c4-standard-16, a tree of 8 leaves of 500 signatures took 17.18 s and one 500-signature leaf 1.67 s, so the merge alone
+took about 17.18 − 8 × 1.67 = 3.8 s. This assumes that the tree time is the sum of leaves proved one after another
+plus the merge; the summary says only that tree times include the leaves. The same method gives
+4.29 − 2 × 1.67 = 0.95 s for fan-in 2 and 8.59 − 4 × 1.67 = 1.9 s for fan-in 4. The trees with smaller leaves give
+similar merge times (for fan-in 8: 7.27 − 8 × 0.45 ≈ 3.7 s with leaves of 125), which supports the assumption.
+
+> **Example.** *One merge, June against November, on 8 cores.* June: merging 8 children of 500 generation-1 signatures cost
+> about 3.8 s on c4-standard-16 (our derivation above), so about 0.47 s per child. November: merging 16 children costs 1.333 s on the AX42, about 0.08 s per
+> child. That is about six times less per child, on a comparable machine class.
+
+The same post found a trap that a linear cost model cannot see. The prover pads each table of the trace to a power of
+two. When the total committed size of a merge crosses 2²⁵ words into 2²⁶, the proving time jumps by 1.4-1.8 times
+for about 3 % more data (on the 8 GB M2). The practical rule: choose leaf size and fan-in so that the merge stays
+below the step. For 1,500 signatures, five leaves of 300 instead of six of 250 cut the time to the final proof from
+3.11 s to 2.24 s, with no protocol change. The post notes that leanBench's topology explorer, which predicts
+feasibility from linear fits, smooths over this step. For network designers the lesson is simple: the shape of the
+aggregation tree (how many signatures per aggregator, how many children per merge) changes the proving time by tens of
+percent, so it must be chosen with the prover, not only with the gossip topology.
+
+### 27.5.3 Three levels
+
+EIP-8292 names three levels of aggregation and gives them to two roles:
+
+- **Leaf (signature) aggregation**, by an aggregator, per attestation message.
+- **Recursive (proof) aggregation** of partial aggregates of the same message, by aggregators.
+- **Block-level proof aggregation**, "performed by the proposer, not by aggregators": the proposer folds the
+  per-message aggregates into one block proof that covers at most `MAX_ATTESTATIONS_DATA = 8` distinct attestation
+  messages.
+
+In lean consensus (leanSpec, devnet-5 onward) the block carries exactly one proof, `SignedBlock.proof` of type
+`MultiMessageAggregate`, which covers all included attestations **and** the proposer's own signature over the block
+(Chapter 29). In the PQ-Gasper branch the block body carries one `proof: AttestationProof`, which the proposer builds
+with `stark.MergeProofs`; there a block may hold up to `MAX_ATTESTATIONS_PQ = 16` attestations.
+
+```text
+ slot N, one attestation message, one of 16 subnets shown
+
+  V1     V2     V3    ...   V1400     raw votes, 2,404 B signature each,
+   |      |      |            |       gossiped on the attestation subnet
+   +------+------+-----...----+
+                 |
+                 v
+   [ aggregator: Aggregate ]          leaf proof   ~209 KiB
+                 |                    0.24-1.1 s (November 2026)
+                 v
+   16 leaf proofs, one per subnet --> [ Merge 16 -> 1 ]   ~303 KiB
+                                       0.37-1.33 s (November 2026)
+                 |
+                 v
+   [ proposer of slot N+1: block-level merge, <= 8 messages ]
+                 |
+                 v
+   block proof (lean: MultiMessageAggregate, <= 512 KiB)
+```
+
+Who performs the 16-to-1 merge, and when, is a topology question that the website benchmark leaves open; Chapter 28
+discusses the candidates. In devnet-5, the last step was the slowest: the call notes record that the "root cause of
+finality lag" was "recursive proof aggregation during block proposal, not XMSS row signatures".
+
+> **Design decision: recursion depth and who merges**
+>
+> - **The question.** How many levels of proofs between raw votes and the block, and which role proves each level?
+>   Worked out through the lean devnets (December 2025 to June 2026) and written down in EIP-8292 (June 2026).
+> - **The options.** (a) Flat: one prover proves all of a slot's signatures, no recursion. (b) Leaf proofs only; the
+>   block carries several proofs side by side (devnet-3: the proposer concatenated subnet aggregates). (c) Leaf proofs
+>   plus one merge per message, plus one block-level merge by the proposer (devnet-5, EIP-8292). (d) Deeper trees, for
+>   example binary-tree propagation among aggregators (planned for devnet-5, then replaced).
+> - **The choice and the reason.** (c). Each level adds one proving step (0.15-1.3 s in November 2026) and one gossip
+>   hop to the critical path, so the tree should be as shallow as the work allows. One block-level proof keeps the
+>   block small and gives every node exactly one proof to verify. Proof disaggregation ("removes binary tree
+>   complexity", call notes, April 2026) made the deeper tree of (d) unnecessary.
+> - **If we had chosen differently.** (a) For the 22,400 signatures of the website scenario, one AX42 at about 1,249
+>   signatures per second would need about 17.9 s, and even the 32-core EPYC about 3.9 s (22,400 / 5,800), and that
+>   one node would have to receive 22,400 × 2,404 bytes ≈ 53.8 MB first. (b) Eight separate proofs of about 209 KiB
+>   make about 1.7 MB of proofs per block, against at most 512 KiB for one merged proof; a client developer estimated
+>   "2 MB" for 8 aggregates before learning that they can be merged. (d) Each extra level costs at least another
+>   0.15-1.3 s plus a hop. The honest price of (c): the proposer must prove on its own critical path, which took
+>   2.5-2.8 s on 8-core machines in devnet-5, and individual votes cannot be repacked after a reorg.
+> - **Status.** Devnet (pq-devnet-5, generation 1); Specified as levels in EIP-8292 (Draft); the PQ-Gasper branch uses
+>   per-committee aggregates plus one `MergeProofs` by the proposer (proposed, November 2026).
+
+## 27.6 Who proves: the aggregator role
+
+BLS aggregation is so cheap that the beacon chain hands it to randomly chosen ordinary validators, who prove their
+selection with a signature (Chapter 21). Proof-based aggregation breaks both halves of that arrangement.
+
+First, proving is heavy. EIP-8292 states the problem: proving is "heavier than a typical home-staking machine should
+be expected to do on the slot's critical path. If every validator (or every committee aggregator) had to prove, the
+network would either centralize proving onto whoever has the hardware or miss slots." Second, the beacon chain's
+secret selection uses the fact that a BLS signature on a given message is unique. A hash-based signature is not
+unique, so a validator could try several signatures until one "selects" it. For the same reason, the PQ-Gasper branch
+replaces the signature-based RANDAO with a separate commitment (Chapter 31).
+
+The designs on the table in November 2026:
+
+- **Opt-in aggregators (EIP-8292, Draft, June 2026).** Any node may set an `is_aggregator` flag. It must subscribe to
+  at least one subnet, prove one aggregate per distinct message, and gossip it within leanSpec's aggregation interval.
+  A node whose validators hold at least `SUBNET_COMMITTEES * 32 ETH` "SHOULD act as a *super-aggregator*" and cover
+  all subnets, by analogy with PeerDAS super-nodes. There are no explicit rewards yet. The lean devnets use this model
+  with a static flag.
+- **Sampled aggregation committees (PQ-Gasper branch, November 2026).** `AGGREGATORS_PER_COMMITTEE = 4`, chosen in
+  advance by effective balance for each of 16 committees, so 64 proofs per slot instead of up to 1,024 BLS aggregates.
+  Gossip forwards an aggregate within its slot only if it has more attesting balance than the best one seen.
+- **Not decided (PQ-DC branch).** Aggregator selection is left as a TODO.
+
+The role has opponents. A consensus client developer wrote on Discord (29 June 2026): "my main concern is the new
+aggregator role. I dislike the fact that offchain forkchoice may have a different view than onchain forkchoice and
+therefore finality because of aggregators only including some attestations". The defenders answer that proving needs
+only commodity CPUs ("buy a laptop") and that several aggregators per subnet remove any single point of failure.
+
+> **Design decision: a dedicated proving role**
+>
+> - **The question.** Who turns raw signatures into proofs? Debated from the first devnets; drafted in EIP-8292
+>   (7 June 2026); answered differently by the PQ-Gasper branch (17 November 2026).
+> - **The options.** (a) Every committee member may aggregate, as with BLS. (b) The proposer aggregates everything
+>   (devnet-2). (c) An opt-in role for nodes with enough hardware (EIP-8292). (d) A small committee sampled by balance
+>   (PQ-Gasper). (e) No aggregators at all: keep BLS for votes with short-lived keys certified by post-quantum
+>   signatures (section 27.7.4).
+> - **The choice and the reason.** (c) in the lean line, (d) in the beacon-chain branch. Both follow from the
+>   asymmetry of section 27.4.4: proving costs about a second of a many-core machine, verifying costs milliseconds.
+>   EIP-8292: "keeps the expensive work where the hardware is, while signature *verification* stays inexpensive for
+>   everyone else".
+> - **If we had chosen differently.** (a) A home node with 2 cores would need about 9.9 s for 1,000 generation-1
+>   signatures (June 2026), far beyond any aggregation window; random duties would land on such machines and slots
+>   would miss. (b) The proposer would receive every raw signature (about 59 MB in slot N) and prove for tens of
+>   seconds; the devnet-2 plan called it a "good stepping stone", not a goal. (e) avoids the role entirely, but its own costs are large
+>   (section 27.7.4). The honest cost of (c) and (d): liveness and inclusion now depend on a smaller set of better
+>   equipped nodes, and EIP-8292 calls "prover centralization" "the principal open risk". Known aggregators in (d)
+>   are also known targets for denial of service.
+> - **Status.** Specified as a role in EIP-8292 (Draft); devnet (static flag); proposed in the PQ-Gasper branch;
+>   open in PQ-DC. Incentives, selection details and failure handling are in Chapter 28.
+
+## 27.7 Alternatives
+
+### 27.7.1 Folding instead of full verification
+
+Full-verifier recursion is expensive: section 27.5.2 showed that checking one child costs as much as about 232
+signatures. **Folding**, also called **accumulation**, is a different trick. Instead of fully verifying a child proof,
+the merging node combines the child's pending claim with its own into one new pending claim, using a cheap step. Only
+at the end does one prover, the **decider**, produce a real proof of the last claim. The folding design study
+(23639, December 2025) called full recursion "Path A" and folding "Path B", and gave no numbers.
+
+For the network the key difference is what travels. A folding step needs the children's **witnesses**, the large
+internal data, not only their short proofs. The design study says this plainly: Path B "pushes complexity out of the
+cryptographic core and into the P2P protocol layer", which must solve "witness data availability".
+
+The measurement post of November 2026 (26227) tested three folding designs inside one aggregator, against leanVM:
+
+- Folding the leanXMSS verifications directly: about 1.9 s per signature with the WARP research code, against about
+  4.1 ms in leanVM, so about 450 times slower (the post marks this ratio as inferred from measured rates).
+- Folding the whole leanVM step relation: 260 ns per witness element against leanVM's 55 ns per committed word, 4.7
+  times slower before the final decider is even counted.
+- Accumulating the children's commitment openings across merges: each step spends about 57,000 VM steps to save at
+  most 46,000.
+
+And the network cost: "An accumulator would have to carry its leaf's witness (about 1 GiB at 1,500 signatures)
+instead of a 265 KiB proof."
+
+> **Design decision: full-verifier recursion rather than folding**
+>
+> - **The question.** How should a merge combine child proofs? Framed in December 2025 (23639), measured in November
+>   2026 (26227).
+> - **The options.** (a) Full-verifier recursion in a zkVM (Path A, leanVM). (b) Lattice-based folding (for example
+>   Neo). (c) Hash-based accumulation (WARP, Arc), with a final decider.
+> - **The choice and the reason.** (a). It is general: the same program verifies leanXMSS, leanSPHINCS, blob encodings
+>   and any child proof. Every gossiped object is a complete, self-standing proof. The November measurements found no
+>   case where (c) beats it inside an aggregator, and (b) would bring lattice assumptions back into a design built to
+>   avoid them.
+> - **If we had chosen differently.** With (c), every merge across the network would need the children's witnesses:
+>   about 1 GiB for a 1,500-signature leaf instead of a 265 KiB proof, which no gossip network can move within a
+>   slot. Folding would at best be an optimisation between proofs that one machine already holds. The honest case for
+>   folding: the design study expected it to be faster per merge, and the post itself lists folding over small and
+>   binary fields as unexplored; a better scheme could change the constants (but not the witness-size argument).
+> - **Status.** Path A in use (devnets, leanVM); Path B Proposed and, as of November 2026, disfavoured by
+>   measurement.
+
+### 27.7.2 Lattice-based aggregation
+
+Lattice signatures such as Falcon have algebraic structure, so they can be aggregated with lattice-specific proof
+systems. The best-documented result (Nevado, Kim and Stopar, ethresear.ch 22282, May 2025) aggregates 10,000
+Falcon-512 signatures with LaBRADOR into a 74.07 KB proof, in 5.95 s of proving and 2.65 s of verification, on one
+thread of a laptop processor. The proof is about a third of a leanVM proof. But verification takes 2.65 s on every
+node, against 4.5 ms; the authors themselves wrote that "the verification time stands out as the biggest obstacle for
+adoption". Ethereum's choice of hash-based signatures over lattices (Chapter 26) also rests on the conservativeness of
+hash assumptions, so lattice aggregation would reopen that decision. Status: Proposed (research), not pursued for
+consensus as of November 2026.
+
+### 27.7.3 Fewer signatures per slot
+
+If fewer validators sign in each slot, there is less to aggregate. Three versions appear in the sources:
+
+- **Rotation.** The leanVM website scenario lets each validator vote once per 32 slots, so 716,800 validators make
+  22,400 signatures per slot, as today's beacon chain does with epochs.
+- **A small heartbeat committee.** About 256 validators vote on the head in each slot, with signatures sent raw
+  (256 × about 2 KB, about 0.5 MB, as stated on Discord in June 2026); the full set votes for finality in the
+  background. Below the crossover of section 27.2.4 (about 75-90 signatures) raw signatures are cheaper than a proof;
+  at 256 they cost more bytes but no proving time.
+- **Decoupled consensus with post-quantum signatures (PQ-DC branch, November 2026).** About 1,024 head votes per slot
+  on the critical path (1,024 × 2,404 bytes ≈ 2.5 MB if sent raw), and a finality gadget in which every validator
+  votes once per 8-slot round, off the critical path. The branch's commit message gives the motive: "The aggregation
+  load of PQ-Gasper looks infeasible within a slot."
+
+These are consensus designs, and Chapter 31 compares them. For this chapter the point is that proof-based aggregation
+and fewer signers are not rivals: every design in the sources uses both, in different proportions.
+
+### 27.7.4 Short-lived BLS keys
+
+In June 2026 a consensus client developer proposed on Discord to keep BLS for votes. Every epoch, each validator would
+derive a fresh BLS key from its post-quantum secret, announce it with a post-quantum signature and a proof of correct
+derivation, and then vote with BLS, so that "anyone can aggregate" again. A quantum attacker would need to break each
+short-lived key within its short life.
+
+Two objections came back. A leanVM developer computed that every validator would have to download about one million
+derivation proofs of about 128 KiB per epoch, about 128 GiB (about 10 GiB even with a 10 KiB proof). Earlier, in May
+2026, Justin Drake had noted that ephemeral keys interfere with slashing and that "re-registration ... every few
+minutes would be expensive", while allowing that ephemeral keys "may work as a temporary solution for the p2p layer".
+The proposer of the idea later reported that other cryptographers claimed a way to do it "without a ZK Snark and with
+less than 1Kb per message"; no written design was found in the sources. Status: Idea.
+
+## 27.8 What changes in the post-quantum era: status and open questions
+
+This whole chapter describes the post-quantum replacement, so this section does what the others do in a sentence:
+it says what is real, what is moving, and what to re-check.
+
+Table 27.9 - Status of the mechanisms in this chapter (November 2026)
+
+| Mechanism | Status |
+|---|---|
+| BLS aggregation of attestations | Mainnet since Phase 0 (December 2020); breaks under a quantum computer (Chapter 25) |
+| Proof-based aggregation, generation 1 (leanMultisig/leanVM, KoalaBear, Poseidon) | Devnet: pq-devnet-2 to pq-devnet-5 (January to July 2026) |
+| Proof-based aggregation, generation 2 (leanVM, binary fields, Keccak) | Implemented in the leanVM repository, not in leanSpec or any devnet; "not (yet) production ready" |
+| Recursive merge per message, one proof per block, `MAX_ATTESTATIONS_DATA = 8` | Devnet (pq-devnet-4 and pq-devnet-5); in leanSpec |
+| Aggregator role, super-aggregator | Specified: EIP-8292 (Draft, 7 June 2026) |
+| `stark.ProveAggregates` / `MergeProofs` / `VerifyAggregates`, 4 aggregators per committee | Proposed: unmerged consensus-specs branch `pq` (PQ-Gasper, 17 November 2026); reference code concatenates signatures |
+| Folding / accumulation for merges | Proposed; measured and disfavoured (November 2026) |
+| Lattice aggregation (LaBRADOR) | Proposed (research, May 2025) |
+| Short-lived BLS keys certified by PQ signatures | Idea (Discord, June 2026) |
+
+The roadmap on pq.ethereum.org (June 2026) placed "PQ attestations, real-time CL proofs, leanVM" at fork L*. The
+"pqai27" proposal of November 2026 would pull post-quantum consensus forward into Hegotá; whether that happens, and
+with PQ-Gasper or PQ-DC, is open as of 18 November 2026 (Chapter 31).
+
+Open questions to follow:
+
+1. **Which parameter set ships.** leanSpec and the devnets use generation 1; leanVM uses generation 2 and says it is
+   "not the definitive parameter set". Every size in this chapter may change once more.
+2. **Security level.** Both generations state about 62 bits of quantum security, short of the NIST Level 1 target.
+   Closing the gap may cost proof size or proving time.
+3. **Signatures per aggregator, fan-in and depth.** The measurement post asked leanSpec directly: "what aggregation
+   interval and how many signatures per aggregator should we target?" `SUBNET_COMMITTEES` in EIP-8292 is "TBD".
+4. **Hardware minimum and incentives** for aggregators (EIP-8292 open questions).
+5. **Repacking votes after reorgs**, which proofs cannot do vote by vote.
+6. **Proof size against proving time**: the rate setting, and whether 128 KiB proofs are worth 300 ms more on the
+   critical path.
+
+What to re-check when you read this chapter later: the leanVM README benchmarks (they changed twice in November
+2026), the `LOG_INVERSE_RATE` and proof cap in leanSpec, and the `MAX_STARK_PROOF_SIZE` placeholder in the
+consensus-specs branches.
+
+Return now to the problem of section 27.1. Slot N's 24,600 votes no longer need 59 MB of signatures in a block and
+10 s of verification on every node. They can become a handful of proofs of about 200-300 KiB each, merged into one
+block proof of at most 512 KiB, which every node checks in a few milliseconds. That part is solved, at least in
+benchmarks. A new problem has taken its place. Someone must first collect about 2.4 KB per vote (a leanXMSS signature), then spend between a
+quarter of a second and more than a second of a many-core machine per proof, then gossip a 200 KiB object, possibly
+merge again, and hand the result to the next proposer, all inside a slot whose deadlines were set for 96-byte
+signatures. Where those aggregators sit in the network, how the raw signatures reach them, and whether the clock is
+long enough, is the subject of Chapter 28.
+
+## Summary
+
+- Hash-based signatures cannot be combined by arithmetic: N leanXMSS signatures cost N × 2,404 bytes and N separate
+  verifications, so slot N with 24,600 votes would carry about 59 MB of signatures.
+- The replacement is a succinct hash-based proof of the statement "for each of these public keys I know a valid
+  signature on this message at this leaf index"; the verifier rederives keys from a bitfield and the registry and
+  never sees the signatures.
+- The prover runs all signature checks inside a small virtual machine, commits to the execution trace with Merkle
+  trees and answers random queries; the proof grows roughly with the logarithm of the number of signatures, so 125 to
+  1,000 signatures move it only from about 185 to 227 KiB (June 2026).
+- Below about 75-90 signatures, raw signatures are smaller than a proof; above about 1,000 a proof is at least ten
+  times smaller than the raw signatures, but still about 2,000 times a BLS aggregate.
+- Proving time is linear in the number of signatures and is the expensive part: about 3.3 s for 1,000 signatures on 8
+  cores in June 2026 (generation 1), about 1.1 s for 1,400 on 8 cores and 0.24 s on 32 cores in November 2026
+  (generation 2), with 3-5 GB of memory; verification takes 4.5-7 ms.
+- Between June and November 2026 the stack moved from a 31-bit prime field and Poseidon to binary fields and
+  Keccak-256, and throughput on comparable 8-core machines rose about four times (our estimate across different
+  machines and signature instances); leanSpec and the devnets have not
+  followed yet.
+- Recursion merges proofs into proofs of the same size; merges may overlap and may span several messages, but a single
+  vote cannot be extracted; one child costs as much as about 232 signatures, and padding to powers of two makes
+  proving time jump at size thresholds.
+- Three levels exist: leaf aggregation and same-message merges by aggregators, and one block-level merge (at most 8
+  messages in lean consensus) by the proposer.
+- Because proving is heavy and hash-based signatures are not unique, aggregation becomes an opt-in or sampled role
+  (EIP-8292, PQ-Gasper) instead of a secret random duty; centralisation and incentives are open.
+- Folding was measured and lost inside an aggregator and would need about 1 GiB of witness per hop; lattice
+  aggregation verifies too slowly; reducing the number of signers is complementary, not an alternative.
+
+## Check yourself
+
+1. Using the November 2026 numbers (209.4 KiB proof, 2,404-byte signature), compute the number of signatures at which
+   a proof and the raw signatures have the same size. What does this suggest for a committee of 256?
+2. Why does doubling the number of signatures add only a few KiB to the proof, but double the proving time?
+3. Alice and Bob are both in two partial BLS aggregates. Why can these two aggregates not be added, and why can two
+   leanVM proofs with the same overlap still be merged?
+4. A proof arrives without its bitfield. What can a verifier do with it, and why did the designs not put the public
+   keys inside the proof instead?
+5. In June 2026 the home node in Lisbon has 2 cores. Using Table 27.4, could it aggregate 1,000 signatures within the
+   0.8 s aggregation interval of lean consensus? How many cores would the November 2026 code need, roughly, by the
+   numbers in Table 27.6?
+6. Using the cost model of section 27.5.2, compare in VM steps one leaf of 1,500 signatures with six leaves of 250
+   signatures plus one 6-to-1 merge. Why would anyone choose the second?
+7. Why is folding not used to merge proofs that arrive from other aggregators over gossip?
+8. A colleague quotes "a 1,500-signature proof is 265 KiB" and another "a 1,400-signature proof is 209 KiB". Both
+   cite the leanVM README. How can both be right, and what must you ask before using either number?
+9. A block in slot N + 1 included Bob's vote in its block proof and was then reorged away. Why can the next proposer
+   not copy Bob's vote into its own block?
+
+### Answers
+
+1. 209.4 KiB = 214,426 bytes; 214,426 / 2,404 ≈ 89 signatures. A 256-member committee's raw signatures
+   (256 × 2,404 ≈ 615 KB) are about three times larger than one proof, but need no proving time and no aggregator;
+   with tight deadlines, raw sending may win.
+2. The proof is a fixed number of query answers, each with a Merkle path whose length is the logarithm of the trace
+   size, so doubling the trace adds one hash per path. Proving must encode and hash the whole trace, which is linear in
+   the number of signatures.
+3. A BLS aggregate is a sum; adding the two counts Alice's and Bob's signatures twice, and the sum no longer matches a
+   bitfield with one bit each. A leanVM merge verifies both children and publishes the deduplicated union of their
+   claims; duplicates are checked and counted once.
+4. Nothing useful: without the bitfield the verifier cannot rebuild the public input (keys and message), so it cannot
+   check the proof. Keys inside the proof would cost 32 bytes per signer (about 44 KiB for 1,400 signers) that every
+   node already holds in its registry; a bitfield costs one bit per validator.
+5. No: 9.93 s on c4-standard-4 is more than 12 times the window. In November 2026, 4 threads need 1.08-1.98 s for
+   1,400 signatures and 8-core desktops about 1.1 s, still above 0.8 s; only the 16-core M4 Max (0.75 s, with no margin) and the 32-core server (0.24 s) fit, and the
+   network transfer must fit in the same window. The interval was never met in multi-subnet devnets.
+6. One leaf: 18,500 + 805.7 × 1,500 ≈ 1.23 million steps. Six leaves: 6 × (18,500 + 805.7 × 250) ≈ 1.32 million,
+   plus the merge 19,400 + 6 × 186,800 ≈ 1.14 million, so about 2.46 million in total. Splitting costs about twice the
+   work. It is chosen when the signatures arrive at different nodes (subnets), when proving should start before all
+   signatures have arrived, or when several machines share the load; the deadline then depends on one leaf plus the
+   merge, not on the sum.
+7. A folding step needs the children's witnesses, about 1 GiB for a 1,500-signature leaf (measured estimate, November
+   2026), instead of a 265 KiB proof. No gossip network can move that within a slot; folding could only help between
+   proofs one machine already holds, and even there it was slower.
+8. They are different snapshots: the first is the README of about 6 November 2026 (commit `df7d122`, 192-bit
+   challenge field), the second the README of 18 November, after the 128-bit field change. Ask for the commit, the
+   date, the number of signatures, the rate and the machine.
+9. The block proof covers many votes at once and cannot be cut into single votes; the proposer can only merge a whole
+   proof (if its message is still useful) or obtain Bob's raw signature again. Repacking is an open problem.
+
+## Terms introduced
+
+- **Aggregate proof** - a succinct proof that valid signatures exist for a list of public keys on one or more
+  messages; the post-quantum replacement for a BLS aggregate.
+- **Public input** - the data that both prover and verifier know and that the proof is about: public keys (via the
+  bitfield), message, leaf index.
+- **Witness** - the private data the prover uses and does not send; here, the signatures themselves.
+- **Succinct argument** - a proof system whose proofs are much shorter than the witness and much faster to check than
+  redoing the computation.
+- **STARK** - a succinct argument built only from hash functions and error-correcting codes, believed secure against
+  quantum computers; the consensus-specs branches call aggregate proofs "STARK proofs".
+- **Execution trace** - the full record of every step a virtual machine took while running a program; the object the
+  prover commits to.
+- **Commitment** - a short value (here a Merkle root) that binds the prover to data it cannot change later.
+- **Fiat-Shamir** - deriving the verifier's random challenges by hashing what the prover has already committed, so
+  that no interaction is needed.
+- **Code rate** - the ratio of original to encoded length in the prover's Reed-Solomon code; a lower rate gives a
+  smaller proof and slower proving (`LOG_INVERSE_RATE = 2` means rate 1/4).
+- **zkVM** - a virtual machine whose executions can be proven; used here without the zero-knowledge property.
+- **leanVM** - the minimal zkVM and prover built for post-quantum Ethereum aggregation (named leanMultisig until May
+  2026).
+- **Precompile** - a single VM instruction for an expensive primitive, here one Keccak-f permutation, proven by a
+  dedicated sub-proof.
+- **KoalaBear** - the 31-bit prime field p = 2³¹ − 2²⁴ + 1 used by generation-1 leanVM and leanSig.
+- **Binary field** - a finite field of 2ⁿ elements, such as GF(2⁶⁴), in which addition is XOR; used by generation-2
+  leanVM.
+- **WHIR** - the polynomial commitment scheme (in a Ligerito variant) that produces most of a leanVM proof's bytes.
+- **GKR** - a proof technique for large batches of identical computations; leanVM uses it to prove Keccak calls.
+- **Recursion** - proving that one has verified other proofs, so that proofs can be combined into one.
+- **Aggregate (leaf proof)** - the operation that turns raw signatures into a proof.
+- **Merge** - the operation that turns several proofs into one proof covering the union of their claims.
+- **Coverage** - leanVM's rule that every claim a proof publishes must be supported by a raw signature or a verified
+  child proof.
+- **`SingleMessageAggregate`** - leanSpec's proof over many signers of one message, with a participant bitfield.
+- **`MultiMessageAggregate`** - leanSpec's merged proof over several distinct messages; the block-level proof.
+- **Proof disaggregation** - recovering the proof for one message from a multi-message proof (`split_by_message`).
+- **Folding (accumulation)** - combining pending proof claims without full verification, with a final decider proof;
+  requires the children's witnesses.
+- **Decider** - the final prover in a folding scheme that turns the last accumulated claim into a real proof.
+- **Aggregator (post-quantum)** - an opt-in or sampled node that proves aggregate proofs; different from today's
+  randomly selected BLS aggregator.
+- **Super-aggregator** - in EIP-8292, a node with at least `SUBNET_COMMITTEES * 32 ETH` of stake that is expected to
+  aggregate all subnets.
+
+## Sources and further reading
+
+Primary sources
+
+- EIP-8292, "Post-Quantum Attestation Aggregators" (Draft, 2026-06-07), https://eips.ethereum.org/EIPS/eip-8292 -
+  the aggregator role, the three levels, size and time targets, open questions. Discussion:
+  https://ethereum-magicians.org/t/eip-8292-pq-attestation-aggregators/28778
+- leanVM repository and README (read 2026-11-18), https://github.com/leanEthereum/leanVM - November 2026 benchmarks,
+  security claims, the two provers. Documentation: https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanVM.pdf
+  (section "Ethereum use cases": claims, coverage, deferred evaluation).
+- leanXMSS specification draft, https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanXMSS.pdf -
+  signature sizes and verification cost behind the 2,404-byte figure.
+- leanSpec, https://github.com/leanEthereum/leanSpec (commit of 2026-09-02) - `spec/forks/lstar/containers/aggregation.py`
+  (`SingleMessageAggregate`, `MultiMessageAggregate`, `LOG_INVERSE_RATE`) and `spec/forks/lstar/aggregation.py`.
+- consensus-specs branch `pq` (PQ-Gasper), https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq -
+  `XMSSAggregateStatement`, the `stark` functions, `MAX_STARK_PROOF_SIZE`, aggregation committees. Branch `pq-dc`:
+  https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq
+- leanBench, https://github.com/leanEthereum/leanBench - the June 2026 generation-1 measurements; topology explorer at
+  https://bench.leanroadmap.org/topology.html
+- WHIR, https://eprint.iacr.org/2024/1586 - the commitment scheme, for readers who want the mathematics.
+
+Forum posts and papers
+
+- Coratger and Setty, "Post Quantum Signature Aggregation: a Folding Approach" (2025-12-11),
+  https://ethresear.ch/t/post-quantum-signature-aggregation-a-folding-approach/23639 - Path A against Path B, the
+  zkVM argument, witness availability as a network problem.
+- Araghi, "Folding vs full-verifier recursion for PQ signature aggregation in leanVM" (2026-11-09),
+  https://ethresear.ch/t/26227 - cost model, merge costs, the power-of-two step, negative results for folding. Data:
+  https://github.com/aryaethn/leanvm-accum-study
+- Coratger et al., "Exploring the Design Space for a Post-Quantum Public Key Registry for Ethereum Validators"
+  (June 2026), https://ethresear.ch/t/25040 - generation-1 parameters, the Poseidon cryptanalysis concern, prover
+  limits.
+- Nevado, Kim and Stopar, "Lattice-based signature aggregation" (2025-05-07), https://ethresear.ch/t/22282 -
+  LaBRADOR numbers and a 2025 hash-based comparison.
+- "Skipping Class" (ePrint 2026/306), https://eprint.iacr.org/2026/306 - the Poseidon2 cryptanalysis that triggered the
+  hash change.
+- "From Aggregate Signatures to Aggregate Proofs" (survey, August 2026), https://hackmd.io/@goatresearch/H1G2tOCwGx -
+  lists aggregation-tree construction as an open problem (not read in full for this chapter).
+- pq.ethereum.org, https://pq.ethereum.org - the roadmap that places PQ attestations and leanVM at fork L*.
+
+Discussions
+
+- Eth R&D Discord `#post-quantum` (archive in `sources/discord/archive/post-quantum.md`): 2025-10-09/11 (Aggregate
+  and Merge, the 1,000 signatures per second target), 2026-06-24 to 07-01 (proof sizes, the aggregator role, short-lived
+  BLS keys); `#cryptography` 2026-05-04 (ephemeral keys and slashing).
+- Experiment: `experiments/hash-sigs` (table 4) - why 1,000 hash-based signatures do not shrink without a proof.
+

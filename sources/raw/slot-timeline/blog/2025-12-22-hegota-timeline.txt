@@ -1,0 +1,129 @@
+Hegota Upgrade EIP Proposal Timelines | Ethereum Foundation Blog
+
+EF Blog
+Search
+
+Skip to content
+
+Categories
+
+R&D 
+Research & Development
+
+Events 
+Events
+
+Org 
+Organizational
+
+ESP 
+Ecosystem Support Program
+
+ETH.org 
+Ethereum.org
+
+Sec 
+Security
+
+Protocol 
+Protocol Announcements
+
+Funding 
+Funding Coordination
+
+EcoDev 
+Ecosystem Development
+
+LanguagesSearch
+
+# Hegota Upgrade EIP Proposal Timelines
+## Posted by Protocol Support team on December 22, 2025
+
+Research & Development
+
+Fusaka shipped PeerDAS <https://x.com/ethereum/status/1998849926210678830> in addition to a myriad of minor features and Glamsterdam’s major features will include Block-level Access Lists and enshrined Proposer-Builder Separation.
+
+Now we begin outlining the subsequent upgrade: Hegotá <https://eips.ethereum.org/EIPS/eip-8081>.
+
+## Timeline
+
+Jan 8th - Feb 4th: Headliner proposals (EthMag <https://ethereum-magicians.org/t/eip-8081-hegota-network-upgrade-meta-thread/26876>)
+
+Feb 5th - Feb 26th*: Headliner discussion & finalization (ACD calls <https://www.youtube.com/playlist?list=PLJqWcTqh_zKHU6gjnA6ZcFPU5Pr0xT0io>)
+
+30-day window to follow: Non-headliner EIP proposals (Hegota Meta EIP <https://eips.ethereum.org/EIPS/eip-8081>)
+
+*subject to change
+
+### Headliner proposals
+
+Hegota’s major features (”headliners <https://ethereum-magicians.org/t/community-consensus-fork-headliners-acd-working-groups/24088>”) will be chosen first. These features, presented as EIPs, can be submitted on the Ethereum Magicians forum beginning January 8th, using a template that will be posted in the EIP Meta thread <https://ethereum-magicians.org/t/eip-8081-hegota-network-upgrade-meta-thread/26876>. This template will ask authors to justify the feature’s inclusion, assess its positive and negative impact on users, evaluate its technical readiness, and designate a champion <https://eips.ethereum.org/EIPS/eip-7723#proposed-for-inclusion> for the EIP. The champion serves as a point-of-contact and is responsible for making progress on technical feedback. For previous examples, see the Resources section at the bottom of this post.
+
+Proposals must be submitted by the February 4th deadline and presented at an All Core Devs call <https://www.youtube.com/playlist?list=PLJqWcTqh_zKHU6gjnA6ZcFPU5Pr0xT0io> to be considered. Once presented, a proposal is moved to Proposed status by the champion opening a pull request against the Meta EIP <https://eips.ethereum.org/EIPS/eip-8081>, placing the EIP in the “Proposed for Inclusion” section.
+
+One headliner, FOCIL <https://hackmd.io/@oK3in1lRQ7-pt7b3j8nQxg/BkaX9UtGbe>, already appears in the Considered <https://eips.ethereum.org/EIPS/eip-8081#considered-for-inclusion> section; it was previously discussed for inclusion in the Glamsterdam upgrade and later deferred as part of a scope-reduction decision. It is included here to reflect that prior discussion and ongoing interest.
+
+### Headliner discussion & finalization
+
+The following ~four All Core Dev calls will then be used to deliberate between proposals. Assessment is generally around need and urgency for Ethereum and its users and the complexity and security considerations of implementing the change. The Ethereum community is invited to voice their opinions on these proposals via the Ethereum Magicians forum <https://ethereum-magicians.org/tag/hegota> - a community feedback template will be posted when this period is open.
+
+### Non-headliner EIP proposals
+
+Once the headliner is chosen, there will then be a 30-day window to propose minor features (”non-headliners”). These are proposed by opening a pull request during that time window against the Meta EIP <https://eips.ethereum.org/EIPS/eip-8081>, placing the EIP in the “Proposed for Inclusion” section.
+
+The latest version of the timeline can be followed on Forkcast <https://forkcast.org/upgrade/hegota#hegota-timeline>. Those interested in following the tentative technical schedule can visit the Forkcast schedule <https://forkcast.org/schedule/> page.
+
+## Resources
+
+- Network Upgrade Inclusion Stages EIP (EIP-7723) <https://eips.ethereum.org/EIPS/eip-7723>
+- Motivation behind the headliner process (EthMag) <https://ethereum-magicians.org/t/community-consensus-fork-headliners-acd-working-groups/24088>
+- Hegota Meta EIP (EIP-8081) <https://eips.ethereum.org/EIPS/eip-8081>
+- Hegota headliner process - template to be added here (EthMag) <https://ethereum-magicians.org/t/eip-8081-hegota-network-upgrade-meta-thread/26876>
+- Glamsterdam Meta EIP (EIP-7773) <https://eips.ethereum.org/EIPS/eip-7773>
+- Glamsterdam headliner process & template (EthMag) <https://ethereum-magicians.org/t/eip-7773-glamsterdam-network-upgrade-meta-thread/21195?u=nixo>
+- Glamsterdam community feedback template (EthMag) <https://ethereum-magicians.org/t/soliciting-stakeholder-feedback-on-glamsterdam-headliners/24885?u=nixo>
+
+Previous post
+Next post
+
+### Stay Updated
+
+Subscribe to get email notifications about the topics you care about. Choose from research, events, security updates, and more.
+Subscribe to Newsletter
+
+- 
+- 
+-  <https://github.com/ethereum>
+-  <https://twitter.com/ethereum>
+
+- 
+Ethereum Foundation <https://ethereum.foundation>•
+- 
+Ethereum.org <https://ethereum.org>•
+- 
+ESP <https://esp.ethereum.foundation/en>•
+- 
+Bug Bounty Program <https://ethereum.org/en/bug-bounty>•
+- 
+Do-not-Track <https://ethereumfoundation.matomo.cloud/index.php?module=CoreAdminHome&action=optOut>•
+- 
+Archive
+Categories
+- 
+Research & Development•
+- 
+Events•
+- 
+Organizational•
+- 
+Ecosystem Support Program•
+- 
+Ethereum.org•
+- 
+Security•
+- 
+Protocol Announcements•
+- 
+Funding Coordination•
+- 
+Ecosystem Development

@@ -1,0 +1,25 @@
+Walk-through (v4): 6-bit IDs, 20 nodes, k = 3, alpha = 2 (seed 6)
+Nodes: 000000 000001 000010 001001 001010 001100 010000 010001 010100 010111 011010 011110 011111 100101 101010 101111 110000 110001 111101 111110
+Lookup by node 001010 for target 110100. Distance = XOR, shown in decimal.
+Routing table of 001010 (bucket = log-distance from 001010):
+  bucket 6: 100101, 101111, 101010
+  bucket 5: 011111, 010100, 010001
+  bucket 4: 000001, 000010, 000000
+  bucket 3: 001100
+  bucket 2: 001001
+Start: the 3 closest table entries to the target: 100101 (d=17), 101111 (d=27), 101010 (d=30)
+Round 1:
+  ask 100101 (d=17) for closest to 110100 -> 110000 (d=4), 110001 (d=5), 111101 (d=9)
+  ask 101111 (d=27) for closest to 110100 -> 110001 (d=5), 111101 (d=9), 111110 (d=10)
+  candidates now: 110000 (d=4), 110001 (d=5), 111101 (d=9)   (* = already asked)
+Round 2:
+  ask 110000 (d=4) for closest to 110100 -> 110001 (d=5), 111101 (d=9), 111110 (d=10)
+  ask 110001 (d=5) for closest to 110100 -> 110000 (d=4), 111101 (d=9), 111110 (d=10)
+  candidates now: 110000 (d=4)*, 110001 (d=5)*, 111101 (d=9)   (* = already asked)
+Round 3:
+  ask 111101 (d=9) for closest to 110100 -> 110000 (d=4), 110001 (d=5), 111110 (d=10)
+  candidates now: 110000 (d=4)*, 110001 (d=5)*, 111101 (d=9)*   (* = already asked)
+Stop: all 3 closest candidates have been asked. Result: 110000, 110001, 111101
+3 rounds, 5 FINDNODE messages. True 3 closest: 110000, 110001, 111101 -> found exactly.
+
+(run time 0.0 s, seed 1)

@@ -1,0 +1,55 @@
+
+Checkpoint: 40 bytes = fixed part 40 B + variable part 0 B
+   off  field                    type                   bytes
+     0  epoch                    uint64                 a0 68 06 00 00 00 00 00
+     8  root                     Bytes32                41 cf 67 94 ba 42 00 b8 .. (32 B)
+  hash_tree_root = f96899d278ac4e1ce357e728428e919af6d745cae18ec4fe2efb1bdaa9ff4e3c
+
+AttestationData: 128 bytes = fixed part 128 B + variable part 0 B
+   off  field                    type                   bytes
+     0  slot                     uint64                 20 14 cd 00 00 00 00 00
+     8  index                    uint64                 00 00 00 00 00 00 00 00
+    16  beacon_block_root        Bytes32                9f 2e 6d 33 a3 71 7e e8 .. (32 B)
+    48  source                   Checkpoint             a0 68 06 00 00 00 00 00 .. (40 B)
+    88  target                   Checkpoint             a1 68 06 00 00 00 00 00 .. (40 B)
+  hash_tree_root = 968dd0eaf5aa9218f6fa02c4d9225f4b6971a7b5b8b5387b7b05989080f44531
+
+Attestation: 299 bytes = fixed part 236 B + variable part 63 B
+   off  field                    type                   bytes
+     0  aggregation_bits         offset (uint32 LE)     ec 00 00 00 -> 236
+     4  data                     AttestationData        20 14 cd 00 00 00 00 00 .. (128 B)
+   132  signature                Bytes96                b0 00 00 00 00 00 00 00 .. (96 B)
+   228  committee_bits           Bitvector[64]          20 00 00 00 00 00 00 00
+   236  aggregation_bits [var]   Bitlist[131072]        49 92 24 49 92 24 49 92 .. (63 B)
+  hash_tree_root = 59c975f9bcea7dfe5f5245188bbc5633378946788a96a1fb4868a721195ff3ae
+
+StatusV2: 92 bytes = fixed part 92 B + variable part 0 B
+   off  field                    type                   bytes
+     0  fork_digest              Bytes4                 cb 0d 1a cc
+     4  finalized_root           Bytes32                a3 83 bc b7 7c 83 2a 8f .. (32 B)
+    36  finalized_epoch          uint64                 9e 68 06 00 00 00 00 00
+    44  head_root                Bytes32                9f 2e 6d 33 a3 71 7e e8 .. (32 B)
+    76  head_slot                uint64                 20 14 cd 00 00 00 00 00
+    84  earliest_available_slot  uint64                 40 5d c6 00 00 00 00 00
+  hash_tree_root = 3e79fd5d53c7ff281e5e6b4c3e91e33ce00145dca0f3325f53db5322f8b8923a
+
+hash_tree_root(AttestationData) - generalized index g: node g has children 2g and 2g+1
+  depth 0: g1:968dd0ea
+  depth 1: g2:9ba84f02  g3:d46efbcc
+  depth 2: g4:69089c97  g5:65725d41  g6:4cf38a8f  g7:f5a5fd42
+  depth 3: g8:2014cd00  g9:00000000  g10:9f2e6d33  g11:f96899d2  g12:c628df4a  g13:00000000  g14:00000000  g15:00000000
+  leaf g8   slot                 2014cd0000000000000000000000000000000000000000000000000000000000
+  leaf g9   index                0000000000000000000000000000000000000000000000000000000000000000
+  leaf g10  beacon_block_root    9f2e6d33a3717ee826353a404ba4618d1aeeb6879ad7936bce8ed5f46814924d
+  leaf g11  source               f96899d278ac4e1ce357e728428e919af6d745cae18ec4fe2efb1bdaa9ff4e3c
+  leaf g12  target               c628df4a9cb1dd5287f9f9305c9ca7a4e8a1aacd10472056644edff75bd931ab
+  leaf g13  (zero pad)           0000000000000000000000000000000000000000000000000000000000000000
+  leaf g14  (zero pad)           0000000000000000000000000000000000000000000000000000000000000000
+  leaf g15  (zero pad)           0000000000000000000000000000000000000000000000000000000000000000
+  proof of 'target': gindex 12, 3 sibling hashes (96 B), verifies: True
+
+hash_tree_root(Checkpoint) - generalized index g: node g has children 2g and 2g+1
+  depth 0: g1:f96899d2
+  depth 1: g2:a0680600  g3:41cf6794
+  leaf g2   epoch                a068060000000000000000000000000000000000000000000000000000000000
+  leaf g3   root                 41cf6794ba4200b839c53531555f0f3998df4cbb01a4d5cb0b94e3ca5e23947d

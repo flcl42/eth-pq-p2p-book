@@ -1,0 +1,9 @@
+ok  flood on a line: 140.0 ms = 2 x (upload 40 + 10 + 20 validation)
+ok  announce-pull on a line: 180.0 ms = 2 x (3 x 10 ms + upload + validation)
+ok  rs-chunks on a line pipelines: 90.0 ms < flood 140.0 ms
+ok  rs-chunks with window 1 (stop-and-wait per peer): 120.0 ms
+ok  RLNC rank tracking: a combination of held vectors is not innovative; 4 independent -> full rank
+ok  all strategies: each node delivered exactly once, useful bytes = 1 message, sent = received,
+    no node beats the shortest-path latency, amplification = (useful + duplicate) / (N x size), deterministic
+ok  faulty nodes upload 0 bytes and send no control messages
+all self-tests passed in 2.5 s

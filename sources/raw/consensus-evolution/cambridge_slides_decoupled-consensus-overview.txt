@@ -1,0 +1,742 @@
+Decoupled Consensus
+            Contributors
+
+Francesco       Ben        Mikhail        Yann          Luca
+D'Amato     Edgington      Kalinin    Vonlanthen      Zanolini
+
+   ETHLabs     Ethereum    Consensys       Ethereum    Ethereum
+               Foundation                 Foundation  Foundation
+                             Section 1
+
+Ethereum: Status Quo
+Today's Metrics
+
+                         2 epochs
+
+  
+
+Finalized
+
+epoch N                  epoch N                  epoch N+1
+
+               32 slots                 32 slots
+
+           6.5 minutes             6.5 minutes
+Today's Metrics                                 Finality Time
+
+             Block Time                         Best Case
+
+     12s                                        64 blocks = 13 minutes
+
+           Time required to add a new block to  Average Case
+           the Ethereum blockchain.
+                                                80 blocks = 16 minutes
+Coupled timelines in Gasper
+
+                                                     Head Vote
+
+                                                                   To progress the chain
+
+                                                     Finality Vote
+
+                                                                   To finalize the chain
+Coupled timelines in Gasper                                    Small committees
+                                                                long epochs
+                                                                slow finality
+
+Today                                                 
+
+                                                    Finalized
+
+       epoch N: 32 slots       epoch N+1: 32 slots
+
+       2 epochs  13 min
+
+Smaller committees: 6 s slots                                                               
+
+                                                                                          Finalized
+
+       epoch N: 96 slots                                             epoch N+1: 96 slots
+
+                               2 epochs  19 min (1.5×)
+Coupled timelines in Gasper                                Large committees
+                                                            long slots
+                                                            slow block production
+
+Today: 12 s slots                                 
+
+                                                Finalized
+
+epoch N: 32 slots         epoch N+1: 32 slots
+
+                   2 epochs  13 min
+
+Larger committees                      
+
+                                     Finalized
+
+epoch N: 16 slots  epoch N+1: 16 slots
+
+2 epochs  10 min (0.75×)
+Decoupled Consensus
+Decoupled Consensus
+
+Head Vote            Head Vote                Block
+                                          Production
+
+                                Head Vote
+Decoupled Consensus
+
+               Head Vote                 Head Vote                              Block
+                                                                            Production
+
+                                                                   Head Vote
+
+                          VOTE                                     Finalization
+
+Finality Vote             Finality Vote             Finality Vote
+Decoupled Consensus
+
+                     Head Vote                        Head Vote                              Block
+                                                                                         Production
+Only 512                        Only 512
+validators                      validators                                      Head Vote
+
+                                                                 Only 512
+                                                                 validators
+
+                                VOTE                                            Finalization
+
+Finality Vote                   Finality Vote                    Finality Vote
+What we gain
+What we gain
+What we gain
+
+                      4x Faster Finality
+
+                                       Reduces finality time to under 4 minutes,
+                                       representing a highly conservative speed up
+                                       estimate.
+What we gain                                                                        Unlock < 1min Finality
+
+                      4x Faster Finality                                            Unlocks the architectural path to rapid,
+                                                                                    sub-minute finality operations in seconds.
+                                       Reduces finality time to under 4 minutes,
+                                       representing a highly conservative speed up
+                                       estimate.
+What we gain                                 Short Slots
+
+                                             Decreases slot duration to achieve faster
+                                             transaction processing and lower L1 latency.
+
+4x Faster Finality                           Unlock < 1min Finality
+
+Reduces finality time to under 4 minutes,    Unlocks the architectural path to rapid,
+representing a highly conservative speed up  sub-minute finality operations in seconds.
+estimate.
+What we gain                                 Short Slots
+
+                                             Decreases slot duration to achieve faster
+                                             transaction processing and lower L1 latency.
+
+4x Faster Finality                           Unlock < 1min Finality
+
+Reduces finality time to under 4 minutes,    Unlocks the architectural path to rapid,
+representing a highly conservative speed up  sub-minute finality operations in seconds.
+estimate.
+
+                                             PQ unlocking
+
+                                             Reduce performance impact of transition to PQ
+                                             crypto.
+Properties we want
+Accountable safety
+
+                                      all validators
+
+        A finalized
+
+genesi  conflicting                        2/3            1/3               2/3
+   s                                  voted for A                      voted for B
+                                                      voted for both:
+                                                         slashable
+
+        B finalized
+
+Two conflicting blocks are finalized  The quorums must overlap: 2/3 + 2/3 - 1 = 1/3
+
+Accountable safety: if two conflicting blocks are finalized, the signed votes alone identify at least 1/3 of validators who
+broke a voting rule, so they can be slashed.
+Honest validators are never slashed
+
+                                         Honest validator
+
+                                                    Signs one vote per slot and always follows the voting
+                                                    rules.
+
+  V     slot 1  slot 2  slot 3                 slot 4
+        vote    vote    vote                   vote
+honest
+
+                 no two of its votes conflict
+
+         never slashed
+
+Slashing needs proof: two conflicting votes signed by the same validator. An honest validator never signs such a pair, so it is never
+slashed, whatever the network or the adversary does. The  1/3 exposed by accountable safety are all faulty.
+Finality Liveness
+
+  everyone is awake      +  network is synchronous                         +  honest proposer at least every k slots
+
+   newly finalized
+
+  H                H  A  H  A                 A
+
+                      finality frontier
+                                                                      now
+
+                         any k slots contain an H block; here k = 3
+
+H honest proposer     A adversarial proposer     finalized                    not yet finalized                   t 
+
+At t the blocks up to the frontier are finalized. Honest and adversarial proposers both add blocks to the chain.
+Finality Liveness
+
+  everyone is awake      +  network is synchronous                   +                 honest proposer at least every k slots
+
+                             newly finalized
+
+  H                H  A  H  A                 A  H                H                 H  A
+
+                                                 finality frontier                          now
+                                                                                           not yet finalized
+                      any k slots contain an H block; here k = 3
+
+H honest proposer     A adversarial proposer     finalized                                                    t 
+
+At t the frontier has moved: more blocks are finalized, adversarial ones included.
+Finality Liveness
+
+  everyone is awake      +  network is synchronous                   +  honest proposer at least every k slots
+
+                                                                      newly finalized
+
+  H                H  A  H  A                 A  H                H  H  A              H  H          A  H
+
+                      any k slots contain an H block; here k = 3                  finality frontier         now
+                                                                           not yet finalized
+H honest proposer     A adversarial proposer     finalized                                              t 
+
+At t it moves again. With everyone awake, a synchronous network and an honest proposer in every k slots, new blocks keep
+getting finalized.
+Dynamic Availability : Sleepiness
+
+     t-4  t-3                     t-2  t-1   t                     Condition at slot t ( = 1)
+
+v1
+
+                                                                         |Ht-1| > |At|
+
+v2
+
+v3                                                       Ht-1
+                                                         5 active
+
+v4 5
+
+v5 honest, active in t-1
+
+v6
+
+v7 ignored >
+
+v8 asleep 2
+v9
+                                                         A: 2      adversarial only
+                                                         t
+v10
+
+          votes from t-4 ... t-2       honest adversary            5 > 2: sleepiness holds
+
+          have already expired         side  at t
+ = 1 (Goldfish): votes expire after one slot, so no stale honest votes exist and the condition is the original sleepy model. Source: D'Amato &
+
+Zanolini, RLMD-GHOST (2023).
+Dynamic Availability : Main Properties
+
+Safety of confirmations                                        Safety of honest proposals
+
+A confirmed block is always part of the canonical chain.       A block proposed by an honest validator gets confirmed,
+                                                               and is therefore safe.
+
+ B confirmed                                 descendants of B   P confirmed              descendants of P
+                                      head @                                      head @
+               B                     t                                        P  t
+
+                                                head @                                      head @
+                                               t                                           t
+
+                                      head @                                      head @
+                                     t                                           t
+
+                   fork before B: never canonical                                 fork before P: never canonical
+
+The head may move between forks, but every fork it can follow extends B (or P). Both should hold whenever the -sleepiness
+condition holds.
+Dynamic Availability: Resilience to Bounded
+
+Asynchrony
+
+                  confirmed long  short async
+                         ago
+No async
+resilience               C
+
+                                                  
+
+                                                 confirmed
+
+                  confirmed long  async   slots
+                         ago
+Async resilience
+                         C
+
+                                                  
+
+                                                 confirmed
+
+                                          canonical (honest)
+
+Before the asynchronous period, both chains look the same: every block up to the red band is confirmed, including C, which was
+confirmed long ago and is now deep in the chain.
+Dynamic Availability: Resilience to Bounded
+
+Asynchrony
+
+                  confirmed long              short async
+                         ago
+No async
+resilience               C
+
+                                  deep reorg                                                          
+
+                                                                                                     C reorged
+
+Async resilience  confirmed long              async   slots
+                         ago                                              only async blocks reorged
+
+                         C
+
+                                                                                                     
+
+                                                                                                     C stays
+
+                  canonical (honest)          fork built during async  orphaned
+
+The async fork branches off before C and wins, a deep reorg of confirmed blocks. RLMD-GHOST: everything confirmed before
+async stays; the async blocks can only extend it, and at most they get reorged.
+Dynamic Availability: Resilience to Bounded
+Asynchrony - Limitations
+
+                                   synchrony  bounded asynchrony        synchrony
+
+               Block A   proposed  confirme                 confirmed, stays confirmed               
+                                        d                                            may be reorged  ?
+honest proposal before
+
+                Block C
+
+honest proposal during
+
+         Block D                                                  may be reorged                     ?
+
+confirmed during
+
+                                              async starts  async ends                               time
+
+Bounded asynchrony: an honest proposal is confirmed, and any block confirmed before the asynchronous period stays
+confirmed through it and after. Blocks proposed or confirmed during it may be reorged.
+      Healing from Asynchrony
+
+                                      1/3 of all
+
+      Asynchronous         adversary              honest, any delays
+                              25%                          75%
+       unbounded delays
+                           During asynchrony, safety needs adversary < 1/3 of all validators
+      Synchronous                                                 1/3 of all
+
+time        delays         adversary              honest, online
+        all awake (GAT)       25%                       70%
+
+      Synchronous          Healing needs  2/3 of all validators honest and online          online: 85%
+                                                                            1/2 of online
+            delays  
+        any participation  adversary  corrupted   honest, online                                           asleep
+                              25%     later +15%        45%                                                 15%
+
+                           After healing: safe while honest online (45%) > adversary (40%), even past 1/3
+
+      Percentages are illustrative. Corruption is permanent, so the adversary never shrinks, but after healing it may grow. Under -sleepiness, honest
+      validators asleep at t-1 whose votes have not expired also count on the adversary's side.
+Healing from Asynchrony: Finality Resumes
+
+                      synchronous  asynchrony
+
+
+
+          finality frontier · stuck
+                                                               now
+
+finalize  not                      produced during                  J justified checkpoint                        t 
+d         finalized                asynchrony
+
+Asynchrony: blocks keep coming, but votes are delayed and no target reaches 2/3. The finality frontier is stuck.
+Healing from Asynchrony: Finality Resumes
+
+                      synchronous  asynchrony       healing
+                                                               J
+
+
+          finality frontier · stuck
+                                                                                           now
+
+finalize  not                      produced during  J justified checkpoint                                                t 
+d         finalized                asynchrony
+
+Healing: from max(GST, GAT), with  2/3 of validators honest and online, the first checkpoint after healing is justified.
+Healing from Asynchrony: Finality Resumes
+
+                      synchronous  asynchrony       healing                          after healing
+
+
+
+                                                                                                       finality frontier
+
+                                    finalized now, including every block from the asynchronous period                            now
+
+finalize  not                      produced during           J justified checkpoint                                       t 
+d         finalized                asynchrony
+
+Finality resumes: the frontier jumps forward and the blocks from the asynchronous period are finalized with it. It keeps advancing
+while  2/3 are honest and online.
+Leak Fairness
+
+                   v1                            may leak  no longer leaked                                 
+                                                                                                            
+honest validators  v2  ?                         may leak  no longer leaked
+
+                       anything can happen
+
+                       before GST
+
+                   v3                                      leaked forever ...
+
+                                            GST                                                             time
+
+Leak fairness: no matter what happened before GST, every honest validator stops being leaked within finite
+time after GST.
+Reward Fairness
+
+validator  stake        reward                                                reward ÷ stake
+              1            r
+     V                                                                              r
+
+V                 2                                                   2r      r
+
+V                    4                                                    4r  r
+
+                                                                              the same rate for every honest validator
+
+Same rate, any size                                                       Splitting or pooling changes nothing
+A small validator earns the same return on its stake as a large one.      Four validators with stake 1 earn 4r together, exactly what one
+                                                                          validator with stake 4 earns.
+
+Rewards come from timely, correct votes and from proposals. Every vote is weighted by stake, and proposers are chosen in proportion to
+stake, so proposal rewards are proportional in expectation.
+Incentive compatibility
+
+behaviour                                            outcome                                                      payoff
+                                                         full reward, proportional to stake
+Follow the protocol
+vote on time for the right head and target; propose   smaller reward, or a slight penalty         slight penalty          smaller reward
+when selected
+
+Stay offline or vote late
+miss some votes or proposals
+
+Contradict your own votes                             slashed: a large share of stake is
+two conflicting votes at one height                                       lost
+
+Pay for useful work                                  Make faults expensive                                                            0
+Rewards go to timely, correct votes and              Missing duties costs rewards; contradicting
+proposals, the actions that move the chain           yourself costs stake.                        No gain from deviating
+forward.                                                                                          Withholding, delaying or equivocating should
+                                                                                                  never earn more than following the protocol.
+
+The goal: for a rational validator, following the protocol pays at least as much as any deviation, so honest behaviour is also the self-interested
+one.
+Summary of Properties
+
+   Finality   Accountable safety                           Honest validators are never slashed      Finality liveness
+              If two conflicting blocks are finalized, at  Slashing needs two conflicting votes     Everyone awake, a synchronous
+  Dynamic     least 1/3 of the stake is provably at fault  signed by the same validator; an honest  network and an honest proposer every k
+availability  and can be slashed.                          one never signs such a pair.             slots: new blocks keep getting finalized.
+
+Asynchrony    Safety of confirmations                                   Safety of honest proposals
+              Under -sleepiness, a confirmed block always stays in the  Under -sleepiness, a block proposed by an honest validator
+ Incentives   canonical chain.                                          gets confirmed.
+
+              Resilience to bounded asynchrony                          Healing from asynchrony
+              Asynchrony lasting at most  slots cannot reorg blocks     From max(GST, GAT), with  2/3 honest and online, one
+              confirmed before it.                                      justification restores safety with an online honest majority, and
+                                                                        finality resumes.
+
+              Leak fairness                                Reward fairness                          Incentive compatibility
+              Whatever happened before GST, every          Honest validators earn the same reward   Following the protocol should pay at
+              honest validator stops being leaked          per unit of stake, so rewards are        least as much as any deviation.
+              within finite time.                          proportional to stake.
+Decoupled Consensus
+       Finalization
+For finality, each vote carries two components: a height
+vote and a finality vote
+
+Height vote: one of                Finality vote: one of
+
+     justify (h, T)                     (h_j, J)
+justify T, the target of height h  finalize J, justified at height h_j
+
+    timeout (h, T)                        none
+move past h without justifying T   no finality vote this round
+
+          none
+nothing about heights
+
+Each validator sends one attestation per round, carrying both votes. A vote is counted on a chain once a block of that chain
+includes the attestation.
+A block is justified when 2/3 of the stake votes for it as
+the target of its height
+
+block            T
+
+height  h - 1    h                        h
+
+ T is justified
+
+                 counted for (h, T)
+
+                 (h, T)
+
+                 (h, T)              2/3
+
+                 (h, T)
+
+                 (h, T)
+
+                 (h, T)
+
+                 (h, T)
+
+                 (h, T)
+
+Timeout votes, and votes for another block at height h, never justify T. They can still let the chain move past h, as the slide on height
+progression shows.
+A justified block is finalized when 2/3 of the stake votes
+to finalize it
+
+block            T
+
+height  h - 1    h                        h
+
+ T is justified                               T is finalized
+
+                 counted for (h, T)                                          finality votes (h, T)
+
+                 (h, T)                      finalize (h, T)
+
+                 (h, T)              2/3     finalize (h, T)                                        2/3
+
+                 (h, T)                      finalize (h, T)
+
+                 (h, T)                      finalize (h, T)
+
+                 (h, T)                      finalize (h, T)
+
+                 (h, T)                      finalize (h, T)
+
+                 (h, T)                      finalize (h, T)
+
+Once T is justified at height h, attestations carry finality votes for (h, T). When the finality votes of 2/3 of the stake are included in
+the chain, T is finalized.
+The block whose votes justify T moves the chain to
+height h + 1
+
+block            T                           B
+height
+        h - 1    h                        h               h + 1
+
+                                     votes included in B
+
+ T is justified                                                   T is finalized
+
+                 counted for (h, T)                                                              finality votes (h, T)
+
+                 (h, T)                                          finalize (h, T)
+
+                 (h, T)              2/3                         finalize (h, T)                                        2/3
+
+                 (h, T)                                          finalize (h, T)
+
+                 (h, T)                                          finalize (h, T)
+
+                 (h, T)                                          finalize (h, T)
+
+                 (h, T)                                          finalize (h, T)
+
+                 (h, T)                                          finalize (h, T)
+
+Votes count once a block of the chain includes them, and that block need not be T's child. When the votes included in B bring (h, T)
+to 2/3 of the stake, T is justified and B becomes the first block at height h + 1.
+Timeout votes move the chain to height h + 1 without
+justifying T
+
+block          T                                 B
+
+height  h - 1        h                        h               h + 1
+
+                                         votes included in B
+
+ T is not justified                                                   B is the first block at h + 1
+
+               timeout votes for (h, T)                              In B's chain state:
+                                                                     · target and timeout votes for (h, T) weigh 2/3 of the
+                     timeout (h, T)                                  stake
+                                                                     · B's slot is at least T's slot plus the timeout delay
+                     timeout (h, T)      2/3                         So B becomes the first block at height h + 1, and T
+                                                                     stays unjustified.
+                     timeout (h, T)
+
+                     timeout (h, T)
+
+                     timeout (h, T)
+
+                     timeout (h, T)
+
+                     timeout (h, T)
+
+A timeout vote for (h, T) asks to move past height h without justifying T. Timeout votes count toward moving the height only, and
+only once the timeout delay has passed since T's slot. The justified block does not change.
+A mix of target and timeout votes also moves the chain
+to height h + 1
+
+block          T                                B
+
+height  h - 1        h                       h            h + 1
+
+                                     votes included in B
+
+ T is not justified                                               B is the first block at h + 1
+
+        target and timeout votes for (h, T)                      In B's chain state:
+                                                                 · target and timeout votes for (h, T) weigh 2/3 of the
+                     timeout (h, T)                              stake
+                                                                 · B's slot is at least T's slot plus the timeout delay
+                     timeout (h, T)  2/3                         So B becomes the first block at height h + 1, and T
+                                                                 stays unjustified.
+                     timeout (h, T)
+
+                     timeout (h, T)
+
+                     target (h, T)
+
+                     target (h, T)
+
+                     target (h, T)
+
+Target votes for (h, T) count toward moving the height too. Alone they weigh less than 2/3 of the stake, so T is not justified. With
+the timeout votes they reach 2/3, and after the timeout delay B becomes the first block at height h + 1.
+Slashing rules
+
+ Slashable                     Slashable                         Not slashable
+
+Two different targets at one  Voting to finalize a target, and  A target vote and a timeout vote
+height                        voting otherwise at that height   at one height, with no vote to
+                                                                finalize there
+             justify (h, A)                finalize (h A)
+                                                                             justify (h, A)
+                   +                             +
+                                                                                   +
+             justify (h, B)                justify (h, B)
+                                                  or                         timeout (h, *)
+
+                                           timeout(h, *)
+
+The two votes can be in one attestation or in two. The rules on the previous slide are there so that an honest validator does neither.
+At vote time, a validator's height vote follows its latest
+confirmed block on the Goldfish chain
+
+               confirmed by the validator                                              not yet confirmed
+
+block          T                           C                                              
+height
+        h - 1         h  h                   h                                         h    h + 1
+
+               walk back along C's chain to the first block at height h
+
+        at vote time     height vote (h, T)
+
+At vote time, the validator
+1. takes C, the latest block it has confirmed on the Goldfish chain;
+2. reads C's chain state: its height h and its target T, the first block at height h;
+3. votes (h, T). The next slides say when it sends a timeout vote (h, T) instead.
+
+Blocks the validator has not confirmed yet do not change its height vote. Here the tip of the chain is already at height h + 1, but the
+vote is for height h.
+If the validator then confirms a fork that branches off
+before T, it sends a timeout vote
+
+block          T      C   confirmed      The validator's height votes at h
+height                    earlier
+                                                                                                       target (h, T)
+        h - 1  h   h  h                  before
+
+               T       C  confirmed now  now                                                           timeout (h, C)
+
+               h   h  h                  a target vote (h, T) would be slashable
+
+1. Earlier, the validator confirmed C and sent the target vote (h, T).
+2. A fork that branches off before T is now confirmed instead: C, whose first block at height h is T.
+3. A target vote (h, T) would be a second target at height h, so it sends the timeout vote (h, T).
+
+The timeout vote names T, so it still counts toward moving the chain of C past height h. It never counts toward justifying T.
+Goldfish
+Goldfish
+
+   At slot t, only run the fork-choice (GHOST) with votes from slot t-1.
+   Old votes (previous committees, asleep validators...) have no influence.
+Goldfish
+
+   At slot t, only run the fork-choice (GHOST) with votes from slot t-1.
+   Old votes (previous committees, asleep validators...) have no influence.
+
+Propose   Attest
+
+       t
+
+          Merging
+          = Voting View
+Goldfish - Dynamic Confirmation
+
+   At slot t, only run the fork-choice (GHOST) with votes from slot t-1.
+   Old votes (previous committees, asleep validators...) have no influence.
+
+Propose   Attest Conf  Freeze      Propose
+                                                 Attest Conf
+       B
+
+                       v voted(B)       v not                 v supports B  B is confirmed
+                                   equivocated
+                                                                            Majority of
+                                                                            support over all
+                                                                            votes
+

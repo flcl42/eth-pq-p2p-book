@@ -1,0 +1,132 @@
+Protocol Cluster Updates: May 2026 | Ethereum Foundation Blog
+
+EF Blog
+Search
+
+Skip to content
+
+Categories
+
+R&D 
+Research & Development
+
+Events 
+Events
+
+Org 
+Organizational
+
+ESP 
+Ecosystem Support Program
+
+ETH.org 
+Ethereum.org
+
+Sec 
+Security
+
+Protocol 
+Protocol Announcements
+
+Funding 
+Funding Coordination
+
+EcoDev 
+Ecosystem Development
+
+LanguagesSearch
+
+This post is available in 25 languages: 
+
+English
+
+# Protocol Cluster Updates: May 2026
+## Posted by Will Corcoran, Kev Wedderburn, Fredrik on May 11, 2026
+
+Research & Development
+
+A semi-regular gathering of Ethereum core devs from various client teams, or interop <https://blog.ethereum.org/2026/05/02/soldogn-interop-recap>, recently took place in Svalbard, Norway. Over the week-long event, teams focused on hardening and preparation for the next upgrade, Glamsterdam.
+
+Several important milestones came out of the week, including:
+
+- 200M gas limit floor established: Credible post-Glamsterdam target derived from convergence of ePBS, BAL optimizations, and EIP-8037 repricing
+- ePBS stabilized: Multi-client Glamsterdam-devnet running with external builders pipeline tested end-to-end across nearly all clients
+- EIP-8037 finalized: Fixed cost_per_state_byte adopted; full repricing numbers delivered by Friday on bal-devnet-6
+- Hegotá groundwork laid: FOCIL prototypes are functional; native AA requirements were scoped; the multi-client devnet is the immediate next step
+
+The interop also marked the start of a leadership transition for the Ethereum Foundation Protocol cluster.
+
+The new cluster coordinators will be:
+
+- Will Corcoran
+- Kev Wedderburn
+- Fredrik
+
+## Team evolution
+
+Over the last year since the announcement of the Protocol Cluster <https://blog.ethereum.org/2025/06/02/announcing-protocol>, Barnabé Monnot, Tim Beiko, and Alex Stokes have given a tremendous amount to the ecosystem through their leadership.
+
+While Barnabé and Tim <https://x.com/TimBeiko/status/2050570831491645874> are moving on from the Ethereum Foundation soon and Alex Stokes will be on sabbatical, the Protocol cluster as it exists today is in large part due to their work. Under their coordination, Protocol launched tracks, and helped to ship Fusaka to mainnet in December 2025, introducing PeerDAS and raising the mainnet gas limit on the path to 200M and beyond.
+
+Tim, Barnabé, and Alex shaped Protocol in ways that will outlast their time as cluster coordinators. We're grateful, and we're looking forward to what each of them takes on next.
+
+About the new Protocol Cluster Coordinators
+
+These team changes are already underway. At Interop, there were several impromptu conversations and strategic meetings between the incoming and outgoing groups, the perfect setting to begin this transition without distracting from hardening and shipping Glamsterdam. More about the new Protocol Cluster Coordinators:
+
+Will Corcoran. Will is a Research Coordinator within Protocol, with broad cross-team and cross-cluster visibility through his work on zkVM proving, post-quantum consensus, and the Fast Confirmation Rule. He has facilitated numerous community calls, breakout rooms, and in-person protocol events, giving him an operational understanding of how Protocol's efforts interconnect.
+
+Kev Wedderburn. Kev leads the zkEVM team and brings deep expertise at the intersection of research and engineering, along with a first-principles approach to technical decision-making.
+
+Fredrik. Fredrik leads Protocol Security, the Trillion Dollar Security <https://trilliondollarsecurity.org/> project, and has been deeply involved in cross-cluster work.
+
+## What to expect
+
+The immediate focus is shipping Glamsterdam, continuing preparations for Hegotà, and advancing the Strawmap.
+
+Glamsterdam devnets are now live, and scoping for Hegotà is well underway with FOCIL scheduled for inclusion as a headliner on the CL side. Stay tuned for more Protocol cluster updates from Will, Kev, and Fredrik in the coming weeks!
+
+Previous post
+Next post
+
+### Stay Updated
+
+Subscribe to get email notifications about the topics you care about. Choose from research, events, security updates, and more.
+Subscribe to Newsletter
+
+- 
+- 
+-  <https://github.com/ethereum>
+-  <https://twitter.com/ethereum>
+
+- 
+Ethereum Foundation <https://ethereum.foundation>•
+- 
+Ethereum.org <https://ethereum.org>•
+- 
+ESP <https://esp.ethereum.foundation/en>•
+- 
+Bug Bounty Program <https://ethereum.org/en/bug-bounty>•
+- 
+Do-not-Track <https://ethereumfoundation.matomo.cloud/index.php?module=CoreAdminHome&action=optOut>•
+- 
+Archive
+Categories
+- 
+Research & Development•
+- 
+Events•
+- 
+Organizational•
+- 
+Ecosystem Support Program•
+- 
+Ethereum.org•
+- 
+Security•
+- 
+Protocol Announcements•
+- 
+Funding Coordination•
+- 
+Ecosystem Development

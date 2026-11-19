@@ -1,0 +1,142 @@
+Source: https://zeroknowledge.fm/podcast/395/ (fetched 2026-11-18)
+
+PODCAST 
+
+ BLOG 
+
+ EVENTS 
+
+ ABOUT 
+
+ HACK 
+
+ lean Ethereum Part 5: Devnets & Upgrade Coordination with Will and Raúl 
+
+ 18.03.2026 
+
+ SHARE
+
+ In this episode Nico Mohnblatt chats with Will Corcoran and Raúl Kripalani from the Ethereum Foundation . This is part 5 in the 6-part leanEthereum miniseries, shifting focus from the cryptographic primitives and LeanVM stack to the real-world integration happening through devnets, specs, and cross-team coordination. 
+
+ They dive into the human coordination layer, how independent teams align on post-quantum signatures, SNARK aggregation, and protocol changes, plus the networking upgrades needed for larger payloads. 
+
+ Raúl explains the shift from today’s libp2p stack to a purpose-built Eth P2P next-gen version optimised for Ethereum’s workloads, including better broadcast layers, erasure coding, and control planes to handle bandwidth competition between execution and consensus layers. 
+
+ Related Links 
+
+ lean Ethereum Part 1: Introduction with Justin Drake 
+
+ lean Ethereum Part 2: PQ Signatures and Poseidon with Dmitry and Benedikt 
+
+ lean Ethereum Part 3: Security of PQ SNARKs and an update about the Proximity Prize 
+
+ lean Ethereum Part 4: leanVM, a Custom VM for Signature Aggregation 
+
+ lean Ethereum 
+
+ Lean Consensus R&D Progress 
+
+ Ethereum Foundation 
+
+ Applications to attend the zkSummit14 on May 7 in Rome, Italy are open! This edition will be more intimate with limited spots — we recommend applying early at www.zksummit.com 
+
+ zkMesh+ live! Subscribe for zkMesh+ and catch the latest State of ZK 2025 report. 
+
+ **If you like what we do:** 
+
+ * Find all our links here! @ZeroKnowledge | Linktree 
+
+ * Subscribe to our podcast newsletter 
+
+ * Follow us on Twitter @zeroknowledgefm 
+
+ * Join us on Telegram 
+
+ * Catch us on YouTube 
+
+ **Support the show:** 
+
+ * Patreon 
+
+ * ETH – Donation address 
+
+ * BTC – Donation address 
+
+ * SOL – Donation address 
+
+ * ZEC – Donation address 
+
+ Read transcript 
+
+ ← 
+
+ Previous 
+ Episode 
+
+ → 
+
+ Next 
+ Episode 
+
+ RECENT EPISODES 
+
+ When Math Meets Auto Research with Bartosz Naskręcki 
+
+ ZK Tech , Research , AI 
+ 11.11.2026 
+
+ From Nova to Magnetar: Three Years of Research with Srinath Setty 
+
+ Research 
+ 28.10.2026 
+
+ zkGolf: AI, Clean and Optimising ZK Circuits with zkSecurity 
+
+ ZK Tech , Research , AI 
+ 21.10.2026 
+
+ check our ZK JOB boards 
+
+ Connect:
+
+ YouTube 
+
+ X 
+
+ GitHub 
+
+ Telegram 
+
+ Reddit 
+
+ Support:
+
+ Patreon 
+
+ ETH – Donation address 
+
+ BTC – Donation address 
+
+ SOL – Donation address 
+
+ ZEC – Donation address 
+
+ More:
+
+ ZK Announcements 
+
+ ZK Mesh 
+
+ Sponsorship Enquiry 
+
+ Disclosures 
+
+ Sign up to our newsletter:
+
+ Substack 
+
+ Contact:
+
+ hello@zeroknowledge.fm 
+
+ Check our  privacy policy  on how we collect and process your information.

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+<head>
+
+    <title>ethlambda: devnet 5 and beyond</title>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="HandheldFriendly" content="True" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link rel="preload" as="style" href="https://blog.lambdaclass.com/assets/built/screen.css?v=FnB2fxM57KctsQub" />
+    <link rel="preload" as="script" href="https://blog.lambdaclass.com/assets/built/casper.js?v=Wk5PDoc8JwHVIPbN" />
+
+    <link rel="stylesheet" type="text/css" href="https://blog.lambdaclass.com/assets/built/screen.css?v=FnB2fxM57KctsQub" />
+
+    <link rel="canonical" href="https://blog.lambdaclass.com/ethlambda-devnet-5-and-beyond/">
+    <meta name="robots" content="max-image-preview:large">
+    <meta name="referrer" content="no-referrer-when-downgrade">
+    
+    <meta property="og:site_name" content="LambdaClass Blog">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="ethlambda: devnet 5 and beyond">
+    <meta property="og:description" content="We already introduced ethlambda, our Lean Consensus client. We also wrote a blog post about devnet 4, which introduced recursive aggregation. Now that devnet 5 is implemented and in interop testing, it&#x27;s a good time to recap the devnets so far and look at the candidates for the ones">
+    <meta property="og:url" content="https://blog.lambdaclass.com/ethlambda-devnet-5-and-beyond/">
+    <meta property="og:image" content="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/2026/06/wanderer_above_the_sea_of_fog.jpg">
+    <meta property="article:published_time" content="2026-06-16T14:01:15.000Z">
+    <meta property="article:modified_time" content="2026-06-16T14:01:15.000Z">
+    <meta property="article:tag" content="ethlambda">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ethlambda: devnet 5 and beyond">
+    <meta name="twitter:description" content="We already introduced ethlambda, our Lean Consensus client. We also wrote a blog post about devnet 4, which introduced recursive aggregation. Now that devnet 5 is implemented and in interop testing, it&#x27;s a good time to recap the devnets so far and look at the candidates for the ones">
+    <meta name="twitter:url" content="https://blog.lambdaclass.com/ethlambda-devnet-5-and-beyond/">
+    <meta name="twitter:image" content="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/2026/06/wanderer_above_the_sea_of_fog.jpg">
+    <meta name="twitter:label1" content="Written by">
+    <meta name="twitter:data1" content="LambdaClass">
+    <meta name="twitter:label2" content="Filed under">
+    <meta name="twitter:data2" content="ethlambda">
+    <meta name="twitter:site" content="@class_lambda">
+    <meta property="og:image:width" content="683">
+    <meta property="og:image:height" content="1024">
+    
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "publisher": {
+        "@type": "Organization",
+        "name": "LambdaClass Blog",
+        "url": "https://blog.lambdaclass.com/",
+        "logo": {
+            "@type": "ImageObject",
+            "url": "https://blog.lambdaclass.com/favicon.ico",
+            "width": 48,
+            "height": 48
+        }
+    },
+    "author": {
+        "@type": "Person",
+        "name": "LambdaClass",
+        "url": "https://blog.lambdaclass.com/author/not/",
+        "sameAs": []
+    },
+    "headline": "ethlambda: devnet 5 and beyond",
+    "url": "https://blog.lambdaclass.com/ethlambda-devnet-5-and-beyond/",
+    "datePublished": "2026-06-16T14:01:15.000Z",
+    "dateModified": "2026-06-16T14:01:15.000Z",
+    "image": {
+        "@type": "ImageObject",
+        "url": "https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/2026/06/wanderer_above_the_sea_of_fog.jpg",
+        "width": 683,
+        "height": 1024
+    },
+    "keywords": "ethlambda",
+    "description": "We already introduced ethlambda, our Lean Consensus client. We also wrote a blog post about devnet 4, which introduced recursive aggregation. Now that devnet 5 is implemented and in interop testing, it's a good time to recap the devnets so far and look at the candidates for the ones to come.\n\n\nPrevious devnets\n\nEach devnet introduced a new piece of the protocol's complexity. Devnets 0 and 1 didn't use real cryptographic signatures; they existed to kickstart client interop. Devnet 2 added real cr",
+    "mainEntityOfPage": "https://blog.lambdaclass.com/ethlambda-devnet-5-and-beyond/"
+}
+    </script>
+
+    <meta name="generator" content="Ghost 6.78">
+    <link rel="alternate" type="application/rss+xml" title="LambdaClass Blog" href="https://blog.lambdaclass.com/rss/">
+    <script defer src="https://cdn.jsdelivr.net/ghost/portal@~2.72/umd/portal.min.js" data-i18n="true" data-ghost="https://blog.lambdaclass.com/" data-key="9fa81e03ea70db2b59230b622c" data-api="https://blog-lambdaclass-com.ghost.io/ghost/api/content/" data-locale="en" crossorigin="anonymous"></script><style id="gh-members-styles">.gh-post-upgrade-cta-content,
+.gh-post-upgrade-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    text-align: center;
+    width: 100%;
+    color: #ffffff;
+    font-size: 16px;
+}
+
+.gh-post-upgrade-cta-content {
+    border-radius: 8px;
+    padding: 40px 4vw;
+}
+
+.gh-post-upgrade-cta h2 {
+    color: #ffffff;
+    font-size: 28px;
+    letter-spacing: -0.2px;
+    margin: 0;
+    padding: 0;
+}
+
+.gh-post-upgrade-cta p {
+    margin: 20px 0 0;
+    padding: 0;
+}
+
+.gh-post-upgrade-cta small {
+    font-size: 16px;
+    letter-spacing: -0.2px;
+}
+
+.gh-post-upgrade-cta a {
+    color: #ffffff;
+    cursor: pointer;
+    font-weight: 500;
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+.gh-post-upgrade-cta a:hover {
+    color: #ffffff;
+    opacity: 0.8;
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+.gh-post-upgrade-cta a.gh-btn {
+    display: block;
+    background: #ffffff;
+    text-decoration: none;
+    margin: 28px 0 0;
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.gh-post-upgrade-cta a.gh-btn:hover {
+    opacity: 0.92;
+}</style>
+    <script defer src="https://cdn.jsdelivr.net/ghost/sodo-search@~1.9/umd/sodo-search.min.js" data-key="9fa81e03ea70db2b59230b622c" data-styles="https://cdn.jsdelivr.net/ghost/sodo-search@~1.9/umd/main.css" data-sodo-search="https://blog-lambdaclass-com.ghost.io/" data-locale="en" crossorigin="anonymous"></script>
+    
+    <link href="https://blog.lambdaclass.com/webmentions/receive/" rel="webmention">
+    <script defer src="/public/cards.min.js?v=mLGdiz8Ij-Hk3ydN"></script>
+    <link rel="stylesheet" type="text/css" href="/public/cards.min.css?v=WwnU9jw5ancNC8Gc">
+    <script defer src="/public/member-attribution.min.js?v=AKG4hWena9j3yX3I"></script>
+    <script defer src="/public/ghost-stats.min.js?v=GjA0fyDfVPF71jEZ" data-stringify-payload="false" data-datasource="analytics_events" data-storage="localStorage" data-host="https://blog.lambdaclass.com/.ghost/analytics/api/v1/page_hit"  tb_site_uuid="74f96c39-5442-4ae2-b9b7-a097782e6ac7" tb_post_uuid="6ea94bf5-d5c1-4f3e-bf64-f7fd76073f4c" tb_post_type="post" tb_member_uuid="undefined" tb_member_status="undefined" tb_gift_link=""></script><style>:root {--ghost-accent-color:#dc74c1;}</style>
+    <style>
+    /* Hide feature image from migrated articles */
+    body.tag-hash-medium.post-template .post-media {
+    	display: none;
+    } 
+</style>
+
+<script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.3/MathJax.js?config=TeX-MML-AM_CHTML">
+MathJax.Hub.Config({
+    tex2jax: {
+        inlineMath: [["$", "$"], ["\\(", "\\)"]],
+        processEscapes: true
+    }
+});
+</script>
+
+</head>
+<body class="post-template tag-ethlambda is-head-left-logo has-cover">
+<div class="viewport">
+
+    <header id="gh-head" class="gh-head outer">
+        <div class="gh-head-inner inner">
+            <div class="gh-head-brand">
+                <a class="gh-head-logo no-image" href="https://blog.lambdaclass.com">
+                        LambdaClass Blog
+                </a>
+                <button class="gh-search gh-icon-btn" aria-label="Search this site" data-ghost-search><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></button>
+                <button class="gh-burger" aria-label="Main Menu"></button>
+            </div>
+
+            <nav class="gh-head-menu">
+                <ul class="nav">
+    <li class="nav-home"><a href="https://blog.lambdaclass.com/">Home</a></li>
+    <li class="nav-github"><a href="https://www.github.com/lambdaclass">GitHub</a></li>
+    <li class="nav-data-science-in-julia-for-hackers"><a href="https://datasciencejuliahackers.com/">Data Science in Julia for Hackers</a></li>
+    <li class="nav-lambdaclass"><a href="https://lambdaclass.com/">LambdaClass</a></li>
+</ul>
+
+            </nav>
+
+            <div class="gh-head-actions">
+                    <button class="gh-search gh-icon-btn" aria-label="Search this site" data-ghost-search><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></button>
+                    <div class="gh-head-members">
+                                <a class="gh-head-link" href="#/portal/signin" data-portal="signin">Sign in</a>
+                                <a class="gh-head-button" href="#/portal/signup" data-portal="signup">Subscribe</a>
+                    </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="site-content">
+        
+
+
+
+<main id="site-main" class="site-main">
+<article class="article post tag-ethlambda ">
+
+    <header class="article-header gh-canvas">
+
+        <div class="article-tag post-card-tags">
+                <span class="post-card-primary-tag">
+                    <a href="/tag/ethlambda/">ethlambda</a>
+                </span>
+        </div>
+
+        <h1 class="article-title">ethlambda: devnet 5 and beyond</h1>
+
+
+        <div class="article-byline">
+        <section class="article-byline-content">
+
+            <ul class="author-list instapaper_ignore">
+                <li class="author-list-item">
+                    <a href="/author/not/" class="author-avatar author-profile-image" aria-label="Read more of LambdaClass"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path d="M3.513 18.998C4.749 15.504 8.082 13 12 13s7.251 2.504 8.487 5.998C18.47 21.442 15.417 23 12 23s-6.47-1.558-8.487-4.002zM12 12c2.21 0 4-2.79 4-5s-1.79-4-4-4-4 1.79-4 4 1.79 5 4 5z" fill="#FFF"/></g></svg>
+</a>
+                </li>
+            </ul>
+
+            <div class="article-byline-meta">
+                <h4 class="author-name"><a href="/author/not/">LambdaClass</a></h4>
+                <div class="byline-meta-content">
+                    <time class="byline-meta-date" datetime="2026-06-16">16 Jun 2026</time>
+                        <span class="byline-reading-time"><span class="bull">&bull;</span> 6 min read</span>
+                </div>
+            </div>
+
+        </section>
+        <a href="#/share" class="gh-button gh-button-share">Share</a>
+        </div>
+
+            <figure class="article-image">
+                <img
+                    class="gh-feature-image"
+                    srcset="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w300/2026/06/wanderer_above_the_sea_of_fog.jpg 300w,
+                            https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/06/wanderer_above_the_sea_of_fog.jpg 600w,
+                            https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w1000/2026/06/wanderer_above_the_sea_of_fog.jpg 1000w,
+                            https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w2000/2026/06/wanderer_above_the_sea_of_fog.jpg 2000w"
+                    sizes="(min-width: 1400px) 1400px, 92vw"
+                    src="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w2000/2026/06/wanderer_above_the_sea_of_fog.jpg"
+                    alt="Wanderer above the Sea of Fog, by Caspar David Friedrich. Represents the team planning for the future."
+                    fetchpriority="high"
+                    loading="eager"
+                />
+            </figure>
+
+    </header>
+
+    <section class="gh-content gh-canvas">
+        <p>We <a href="https://blog.lambdaclass.com/introducing-ethlambda-a-lean-consensus-client-for-ethereums-next-era/">already introduced</a> ethlambda, our Lean Consensus client. We also wrote <a href="https://blog.lambdaclass.com/ethlambda-how-we-got-a-3x-speedup-in-signature-aggregation/">a blog post</a> about devnet 4, which introduced recursive aggregation. Now that devnet 5 is implemented and in interop testing, it's a good time to recap the devnets so far and look at the candidates for the ones to come.</p><h2 id="previous-devnets">Previous devnets</h2><p>Each devnet introduced a new piece of the protocol's complexity. Devnets 0 and 1 didn't use real cryptographic signatures; they existed to kickstart client interop. Devnet 2 added real cryptography.</p><p>Devnet 3 introduced the aggregator role, with one level of signature aggregation. Devnet 4 added a second level, both in aggregators and in the block proposer. Aggregators previously combined raw signatures into multi-signatures; now they recursively aggregate multiple multi-signatures into a single one.</p><h2 id="devnet-5-full-block-aggregation">Devnet 5: full-block aggregation</h2><p>In devnet 4, blocks included a leanVM proof for each attestation they carried. With a limit of 16 attestations per block, and an average proof size of around 200KB, a block could weigh several MBs. This slows down network propagation and limits how many attestations a proposer can include before their block fails to propagate on time.</p><p>Devnet 5 addresses this with full-block aggregation. Instead of gossiping one single-message aggregate per attestation, we now gossip a single block proof: a multi-message aggregate covering all of them, no larger than one of the old per-attestation proofs. A block carrying max attestations drops from several MBs to around 200KB.</p><p>Ethlambda and other clients have implemented devnet 5, and teams are running interop devnets to find issues. We're also benchmarking proposer and aggregator work, searching for performance improvements that help validators meet their target times.</p><h2 id="the-next-few-devnets">The next few devnets</h2><p>The Lean teams haven't settled the content of the next devnets yet; these are the features we consider the most likely candidates.</p><h3 id="devnet-6-the-decoupled-protocol">Devnet 6: the decoupled protocol</h3><p>Previous devnets focused on the cryptographic pipeline; this one would focus on consensus. We previously talked about the current consensus mechanism of Lean Consensus, a combination of <a href="https://blog.lambdaclass.com/fork-choice-in-leanconsensus-how-ethlambda-implements-lmd-ghost/">LMD-GHOST</a> and <a href="https://blog.lambdaclass.com/finality-in-leanconsensus-how-ethlambda-implements-3sf-mini/">3SF-mini</a>. Both have problems, but earlier devnets used them because they're simple and well understood. Devnet 6 would replace them.</p><figure class="kg-card kg-image-card"><img src="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/2026/06/image.png" class="kg-image" alt="" loading="lazy" width="1070" height="592" srcset="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/06/image.png 600w, https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w1000/2026/06/image.png 1000w, https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/2026/06/image.png 1070w" sizes="(min-width: 720px) 720px"></figure><p>The replacements aren't finalized yet, but the main candidate is a mix of three algorithms: Goldfish, RLMD-GHOST, and a trailing finality gadget. The division of labor stays the same as today: a fork-choice algorithm tells us which block is our head, and a finality gadget tells us which block is the base of our reorgable tree.</p><h4 id="goldfish">Goldfish</h4><p><a href="https://blog.lambdaclass.com/goldfish-the-forgetful-fork-choice/">We previously talked about Goldfish</a>: an algorithm similar to LMD-GHOST, with a more rigorous approach to synchronization between peers. It's a candidate for the role of heartbeat: a high-throughput fork-choice algorithm that keeps the network producing blocks at a fast pace, even during periods of asynchrony. Its main difference with LMD-GHOST (and the one that gives it its name) is that it considers only votes emitted during the last slot. Forgetting old votes is what makes it safe for a subset of the validators to act as a "heartbeat committee", known as the "post-quantum heartbeat": a small committee emitting head votes reduces bandwidth requirements and removes signature aggregation from the hot path, enabling lower latency and shorter slot times.</p><h4 id="rlmd-ghost-recent-latest-message-driven-ghost">RLMD-GHOST: Recent Latest Message Driven GHOST</h4><p>RLMD-GHOST sits between LMD-GHOST and Goldfish. LMD-GHOST counts each validator's latest vote no matter how old it is; Goldfish counts only votes from the last slot. RLMD-GHOST counts votes from the last N slots, with N a protocol parameter. Remembering more votes makes its output more stable: it doesn't depend on a single slot's votes arriving on time.</p><p>That stability is what the protocol needs to pick targets for justification. Besides head votes, validators cast source-target votes, the raw material of the finality gadget: the source is a block they consider justified, and the target is the block they want to justify next. Picking the source is easy: it's the latest justified block according to their head. Picking the target takes more care, since justification only advances if a supermajority of validators votes for the same target. We call this block the "safe target", and today we compute it by running LMD-GHOST on the subset of blocks with a supermajority of head votes, meaning most validators confirmed having seen them. In the new design, RLMD-GHOST takes over this role: its longer memory makes its output a good safe target, and also a starting point for Goldfish.</p><h4 id="finality-gadget">Finality gadget</h4><p>Fork-choice alone gives us no long-term security. If malicious nodes make up most of a validator committee, they can choose an arbitrary chain of blocks as the new canonical chain. The easiest way to bound this damage is with a finality gadget, embedded in the state transition function, which adds a finalized checkpoint to the chain state. Fork-choice won't look further back than that checkpoint. The Goldfish paper already includes a basic finality gadget: the last κ blocks can be reorged, and older ones count as finalized. 3SF-mini, Casper, and similar algorithms do better, reaching lower finalization latency during periods of synchrony.</p><h3 id="devnet-7-end-to-end-integration">Devnet 7: end-to-end integration</h3><p>Like any blockchain, the Lean Chain consists of many validators coming to consensus on which chain of blocks is the right one, and therefore on what the current state is. Until now, this state held only consensus data: the list of validators, which blocks were justified, which were finalized. The focus of this devnet would be connecting the consensus layer to the execution layer, so that the state also includes information from execution and the latest processed transactions.</p><p>Validator balances, including variable stake weights per validator, are tied to execution and validator deposits. This makes them easier to add as part of the execution requests integration, the mechanism the execution layer has for sending requests to consensus. Once those land, we should be able to support dynamic validator sets too, using the same deposit and withdrawal flow that forms the beacon chain validator lifecycle.</p><p>The end goal is to bring ZK proofs into the protocol, enabling validators to skip re-execution. Validator nodes then won't need execution clients at all; only builders and state-serving nodes will execute payloads. Integrating with live execution clients is a first step towards this.</p><h2 id="after-that">After that</h2><p>One of the priorities of upcoming Ethereum hard forks is censorship resistance. The most important EIP in this regard is FOCIL, Fork-Choice enforced Inclusion Lists. With it, a small group of validators builds an inclusion list of transactions that the next block must include.</p><p>There are also research efforts in the networking stack. <code>ethp2p</code> is a p2p networking stack purpose-built for Ethereum, designed to hit the low latency targets of Lean Consensus. It replaces generic sequential store-and-forward propagation with object-specific broadcast: erasure-coded broadcast for large objects like execution payloads, and specialized schemes for smaller ones like attestations, all on top of a minimal QUIC-based transport. A future devnet could be a good testing ground for it.</p><p>The next Ethereum hard fork plans to enshrine Proposer-Builder Separation in-protocol, and future devnets will port that change. Researchers are still discussing Attester-Proposer Separation as a possible improvement for both the beacon and lean chains, along with the generalized "Rainbow Staking" model. The Lean Chain would be a good place to prototype these ideas.</p><p>The protocol will also include validator rewards and penalties at some point. Designing them will take research, drawing on lessons from Ethereum's years running Proof-of-Stake. The new consensus changes what counts as misbehavior, so slashing conditions and inactivity penalties will differ from the beacon chain's, aiming for punishments that are less harsh without losing security. Proposer rewards should follow the same path, with a better thought-out issuance curve that reduces inflation.</p><h2 id="where-to-read-more">Where to read more</h2><p>If you want to read more about any of these, here are some resources that served as inspiration for this post:</p><ul><li><a href="https://hackmd.io/@tcoratger/ryS1ElrWbx?ref=blog.lambdaclass.com">Lean Consensus: 2026 Planning</a></li><li><a href="https://ethresear.ch/t/exploring-the-design-space-for-a-post-quantum-public-key-registry-for-ethereum-validators/25040?ref=blog.lambdaclass.com">Exploring the Design Space for a Post-Quantum Public Key Registry for Ethereum Validators</a></li><li><a href="https://ethresear.ch/t/why-ethereum-needs-a-dynamically-available-protocol/24418?ref=blog.lambdaclass.com">Why Ethereum Needs a Dynamically Available Protocol</a></li><li><a href="https://ethresear.ch/t/integrating-3sf-with-epbs-focil-and-peerdas/22909?ref=blog.lambdaclass.com">Integrating 3SF with ePBS, FOCIL, and PeerDAS</a></li></ul><p>The Lean Consensus spec, leanSpec, is available <a href="https://github.com/leanEthereum/leanSpec?ref=blog.lambdaclass.com">on its GitHub repo</a>. Ethlambda is our Rust implementation of it, with its source code available in <a href="https://github.com/lambdaclass/ethlambda?ref=blog.lambdaclass.com">our GitHub repo</a>.</p><h2 id="follow-us">Follow us</h2><p><a href="https://t.me/ethlambda_client?ref=blog.lambdaclass.com">Join us on Telegram</a> for daily development updates and <a href="https://x.com/ethlambda_lean?ref=blog.lambdaclass.com">follow us on X</a> for announcements and our weekly community calls.</p>
+    </section>
+
+
+</article>
+</main>
+
+    <section class="footer-cta outer">
+        <div class="inner">
+            <h2 class="footer-cta-title">Sign up for more like this.</h2>
+            <a class="footer-cta-button" href="#/portal" data-portal>
+                <div class="footer-cta-input">Enter your email</div>
+                <span>Subscribe</span>
+            </a>
+        </div>
+    </section>
+
+
+
+            <aside class="read-more-wrap outer">
+                <div class="read-more inner">
+                        
+<article class="post-card post">
+
+    <a class="post-card-image-link" href="/what-a-cryptographic-break-would-mean-for-ethereum/">
+
+        <img class="post-card-image"
+            srcset="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w300/2026/11/Noah---s-Ark-series-for-Prince-Archbishop-Wolf-Dietrich-von-Raitenau_-The-Flood.jpg 300w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/11/Noah---s-Ark-series-for-Prince-Archbishop-Wolf-Dietrich-von-Raitenau_-The-Flood.jpg 600w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w1000/2026/11/Noah---s-Ark-series-for-Prince-Archbishop-Wolf-Dietrich-von-Raitenau_-The-Flood.jpg 1000w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w2000/2026/11/Noah---s-Ark-series-for-Prince-Archbishop-Wolf-Dietrich-von-Raitenau_-The-Flood.jpg 2000w"
+            sizes="(max-width: 1000px) 400px, 800px"
+            src="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/11/Noah---s-Ark-series-for-Prince-Archbishop-Wolf-Dietrich-von-Raitenau_-The-Flood.jpg"
+            alt="What a cryptographic break would mean for Ethereum"
+            loading="lazy"
+        />
+
+
+    </a>
+
+    <div class="post-card-content">
+
+        <a class="post-card-content-link" href="/what-a-cryptographic-break-would-mean-for-ethereum/">
+            <header class="post-card-header">
+                <div class="post-card-tags">
+                </div>
+                <h2 class="post-card-title">
+                    What a cryptographic break would mean for Ethereum
+                </h2>
+            </header>
+                <div class="post-card-excerpt">The second post in our series on the road to a fully post-quantum Ethereum.
+
+
+
+In our previous post, we shared our takeaways from Devcon 8 and the Ethereum L1 R&amp;D workshop, and why we believe Ethereum should aim for post-quantum readiness by the end of 2028.</div>
+        </a>
+
+        <footer class="post-card-meta">
+            <time class="post-card-meta-date" datetime="2026-11-17">17 Nov 2026</time>
+                <span class="post-card-meta-length">18 min read</span>
+        </footer>
+
+    </div>
+
+</article>
+                        
+<article class="post-card post">
+
+    <a class="post-card-image-link" href="/mission-2028-ethereums-cryptography-cant-wait-for-q-day/">
+
+        <img class="post-card-image"
+            srcset="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w300/2026/11/Memberger-_Caspar_-_Noah-s_Ark_Cycle-_1._Building_of_the_Ark.jpeg 300w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/11/Memberger-_Caspar_-_Noah-s_Ark_Cycle-_1._Building_of_the_Ark.jpeg 600w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w1000/2026/11/Memberger-_Caspar_-_Noah-s_Ark_Cycle-_1._Building_of_the_Ark.jpeg 1000w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w2000/2026/11/Memberger-_Caspar_-_Noah-s_Ark_Cycle-_1._Building_of_the_Ark.jpeg 2000w"
+            sizes="(max-width: 1000px) 400px, 800px"
+            src="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/11/Memberger-_Caspar_-_Noah-s_Ark_Cycle-_1._Building_of_the_Ark.jpeg"
+            alt="Mission 2028: Ethereum&#x27;s cryptography can&#x27;t wait for Q-Day"
+            loading="lazy"
+        />
+
+
+    </a>
+
+    <div class="post-card-content">
+
+        <a class="post-card-content-link" href="/mission-2028-ethereums-cryptography-cant-wait-for-q-day/">
+            <header class="post-card-header">
+                <div class="post-card-tags">
+                </div>
+                <h2 class="post-card-title">
+                    Mission 2028: Ethereum&#x27;s cryptography can&#x27;t wait for Q-Day
+                </h2>
+            </header>
+                <div class="post-card-excerpt">Our takeaways from Devcon 8 and the Ethereum L1 R&amp;D workshop.
+
+At LambdaClass, we have spent the past two years building ethrex, our execution client, and the past year building ethlambda, our consensus client. We want both to contribute to an Ethereum that is still running in twenty</div>
+        </a>
+
+        <footer class="post-card-meta">
+            <time class="post-card-meta-date" datetime="2026-11-16">16 Nov 2026</time>
+                <span class="post-card-meta-length">5 min read</span>
+        </footer>
+
+    </div>
+
+</article>
+                        
+<article class="post-card post">
+
+    <a class="post-card-image-link" href="/ethlambda-a-beacon-chain-client-for-post-quantum-ethereum/">
+
+        <img class="post-card-image"
+            srcset="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w300/2026/10/image--1-.png 300w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/10/image--1-.png 600w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w1000/2026/10/image--1-.png 1000w,
+                    https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w2000/2026/10/image--1-.png 2000w"
+            sizes="(max-width: 1000px) 400px, 800px"
+            src="https://storage.ghost.io/c/74/f9/74f96c39-5442-4ae2-b9b7-a097782e6ac7/content/images/size/w600/2026/10/image--1-.png"
+            alt="ethlambda: A Beacon Chain Client for Post-Quantum Ethereum"
+            loading="lazy"
+        />
+
+
+    </a>
+
+    <div class="post-card-content">
+
+        <a class="post-card-content-link" href="/ethlambda-a-beacon-chain-client-for-post-quantum-ethereum/">
+            <header class="post-card-header">
+                <div class="post-card-tags">
+                </div>
+                <h2 class="post-card-title">
+                    ethlambda: A Beacon Chain Client for Post-Quantum Ethereum
+                </h2>
+            </header>
+                <div class="post-card-excerpt">Today marks a huge milestone in ethlambda: after months of developing and polishing the client, we are excited to announce the official release of ethlambda v1.0.0! 🎉
+
+This landmark release comes with full support for both Fusaka and Glamsterdam, marking the beginning of an exciting new chapter in our</div>
+        </a>
+
+        <footer class="post-card-meta">
+            <time class="post-card-meta-date" datetime="2026-10-30">30 Oct 2026</time>
+                <span class="post-card-meta-length">4 min read</span>
+        </footer>
+
+    </div>
+
+</article>
+                </div>
+            </aside>
+
+
+
+    </div>
+
+    <footer class="site-footer outer">
+        <div class="inner">
+            <section class="copyright"><a href="https://blog.lambdaclass.com">LambdaClass Blog</a> &copy; 2026</section>
+            <div class="site-footer-center">
+                <div class="site-footer-social-links">
+                        <a href="https://x.com/class_lambda" target="_blank" rel="noopener" aria-label="X">
+<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M18.2439 2.25H21.5519L14.3249 10.51L22.8269 21.75H16.1699L10.9559 14.933L4.98991 21.75H1.67991L9.40991 12.915L1.25391 2.25H8.07991L12.7929 8.481L18.2439 2.25ZM17.0829 19.77H18.9159L7.08391 4.126H5.11691L17.0829 19.77Z" fill="currentColor"/>
+</svg>                        </a>
+                </div>
+                <nav class="site-footer-nav">
+                    
+                </nav>
+            </div>
+            <div class="gh-powered-by"><a href="https://ghost.org/" target="_blank" rel="noopener">Powered by Ghost</a></div>
+        </div>
+    </footer>
+
+</div>
+
+    <div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="pswp__bg"></div>
+
+    <div class="pswp__scroll-wrap">
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        <div class="pswp__ui pswp__ui--hidden">
+            <div class="pswp__top-bar">
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)"></button>
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)"></button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://blog.lambdaclass.com/assets/built/casper.js?v=Wk5PDoc8JwHVIPbN" defer></script>
+
+<!-- 100% privacy-first analytics -->
+<script async defer src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+<noscript><img src="https://queue.simpleanalyticscdn.com/noscript.gif" alt="" referrerpolicy="no-referrer-when-downgrade" /></noscript>
+
+</body>
+</html>

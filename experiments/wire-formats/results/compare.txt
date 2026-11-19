@@ -1,0 +1,5 @@
+== RLP vs SSZ on identical field values (example values from ssz.sample_objects)
+  object            SSZ B  RLP B  field          SSZ: where                 RLP: where                   SSZ proof of field       RLP proof
+  AttestationData     128    116  target.epoch   byte 88 (schema only)      byte 79 (7 headers parsed)   gindex 24, 128 B         whole object, 116 B
+  Attestation         299    291  signature      byte 132 (schema only)     byte 184 (4 headers parsed)  gindex 6, 64 B           whole object, 291 B
+  StatusV2             92     85  head_slot      byte 76 (schema only)      byte 77 (6 headers parsed)   gindex 12, 96 B          whole object, 85 B

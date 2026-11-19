@@ -1,0 +1,40 @@
+1. Toy parameter sets (computed by this code; NOT secure parameter choices)
+TOY scheme (SHA-256, n = 32 B, this folder)  signatures per key  sig B                pk B
+-------------------------------------------  ------------------  -----  ------------------
+             Lamport (256-bit digest, n=32)            one-time   8192  32 (hash of 16384)
+           WOTS w=2 + checksum (133 chains)            one-time   4256   32 (hash of 4256)
+            WOTS w=4 + checksum (67 chains)            one-time   2144   32 (hash of 2144)
+            WOTS w=8 + checksum (34 chains)            one-time   1088   32 (hash of 1088)
+  target-sum w=2, v=128, T=192 (+16 B salt)            one-time   4112                  32
+   target-sum w=4, v=64, T=480 (+16 B salt)            one-time   2064                  32
+  target-sum w=8, v=32, T=4080 (+16 B salt)            one-time   1040                  32
+                   XMSS-like h=10, WOTS w=4                2^10   2468                  32
+                   XMSS-like h=20, WOTS w=4                2^20   2788                  32
+                   XMSS-like h=32, WOTS w=4                2^32   3172                  32
+        XMSS-like h=32, target-sum w=4 v=64                2^32   3092                  32
+
+2. Reference values (classical and NIST post-quantum)
+   reference scheme  sig B  pk B                                            source                 checked against source
+-------------------  -----  ----  ------------------------------------------------  -------------------------------------
+    ECDSA secp256k1  64-65    33            SEC 2 curve; Ethereum r,s(,v) encoding                  no (value from brief)
+ BLS12-381 (min-pk)     96    48  IETF draft-irtf-cfrg-bls-signature, as in Eth CL                  no (value from brief)
+          ML-DSA-44   2420  1312                                 FIPS 204, Table 2                     yes (FIPS 204 PDF)
+Falcon-512 (FN-DSA)    666   897      Falcon specification, falcon-sign.info table                 yes (falcon-sign.info)
+       SLH-DSA-128s   7856    32                                 FIPS 205, Table 2  NO: PDF fetched, text not extractable
+
+3. Real leanSig parameter sets (copied from the notes; * last-but-one column computed here)
+REAL scheme (from sources/notes/pq-signatures-aggregation.md)  lifetime   v  base    T  pk B  sig B  tries if digits uniform*                                                                 size breakdown
+-------------------------------------------------------------  --------  --  ----  ---  ----  -----  ------------------------  -----------------------------------------------------------------------------
+           leanSig gen-1 (leanSpec PROD, KoalaBear/Poseidon1)      2^32  46     8  200    52   2536                       913                                 path 1,024 + rho 28 + 46 chains 1,472 + 12 SSZ
+              leanSig as in registry post (older Dim64 Base8)      2^32  64     8  375    52   3112  2.3e+18 (so not uniform)  1,024 + 28 + 2,048 = 3,100; +12 SSZ offsets? (inferred); T from discord notes
+                   leanXMSS gen-2 (Keccak-256, 2 x 16 layers)      2^32  58     -  106    32   2404                         -             4 + 2 x 1,200 (16-byte hashes); 'not the definitive parameter set'
+
+4. Why hash-based signatures do not aggregate: 1000 signers
+                    what is sent / checked       bytes on the wire                                   verification                                       basis
+------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
+1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.34 s measured (Python; keygen 0.7 s)            every signature sent and checked
+     1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
+                 1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
+       1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
+    1,400 leanXMSS gen-2, leanVM aggregate    209.4 KiB + bitfield                 proving 0.885 s; verify 4.5 ms                 leanVM README (notes s.3.8)
+

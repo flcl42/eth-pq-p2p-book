@@ -1,0 +1,243 @@
+Fusaka Mainnet Announcement | Ethereum Foundation Blog
+
+EF Blog
+Search
+
+Skip to content
+
+Categories
+
+R&D 
+Research & Development
+
+Events 
+Events
+
+Org 
+Organizational
+
+ESP 
+Ecosystem Support Program
+
+ETH.org 
+Ethereum.org
+
+Sec 
+Security
+
+Protocol 
+Protocol Announcements
+
+Funding 
+Funding Coordination
+
+EcoDev 
+Ecosystem Development
+
+LanguagesSearch
+
+# Fusaka Mainnet Announcement
+## Posted by Protocol Coordination Team on November 6, 2025
+
+Protocol Announcements
+
+Fusaka follows this year's Pectra upgrade <https://blog.ethereum.org/2025/04/23/pectra-mainnet>, representing a major step forward in Ethereum's scaling roadmap that improves L1 performance, increases blob throughput, and enhances user experience.
+
+The Fusaka network upgrade is scheduled to activate on the Ethereum mainnet at slot 13,164,544 (December 3, 2025, 21:49:11 UTC). Fusaka also introduces Blob Parameter Only (BPO) forks to safely scale blob throughput after PeerDAS activation. These are minimal, config-only upgrades that adjust the blob target/max and fee update fraction. See the activation table below for further details.
+
+The Fusaka mainnet client releases are listed below.
+
+## Fusaka Overview
+
+Fusaka's headlining feature is PeerDAS (Peer Data Availability Sampling), which enables significant blob throughput scaling. Fusaka also includes optimizations across the execution layer and consensus layer to scale L1 performance and improve user experience. This post outlines the major improvements. For a more comprehensive overview, see ethereum.org's guide to the upgrade <https://ethereum.org/roadmap/fusaka/>.
+
+### Scale Blobs
+
+PeerDAS
+EIP-7594 <https://eips.ethereum.org/EIPS/eip-7594> introduces PeerDAS, a new networking protocol that allows nodes to verify blob data availability through sampling rather than downloading entire blobs. This is a key step toward scaling blob throughput while maintaining Ethereum's security and decentralization.
+
+Since the Dencun upgrade <https://blog.ethereum.org/2024/02/27/dencun-mainnet-announcement>, layer 2 usage has grown substantially, often reaching the current 9 blob per block limit. PeerDAS allows Ethereum to increase this limit without compromising on security. It does so by using erasure coding to allow nodes to sample portions of blob data while still cryptographically guaranteeing that the full data is available across the network. This creates a path toward higher blob targets outlined in Ethereum's scaling roadmap <https://blog.ethereum.org/2025/04/28/next-chapter>.
+
+This sampling approach directly benefits layer 2 rollups by supporting higher blob throughput without proportionally increasing bandwidth requirements for individual nodes. As blob capacity scales beyond current limits, L2 transaction fees can decrease further while maintaining the security guarantees of data availability on Ethereum L1.
+
+After PeerDAS is activated, Ethereum will use Blob Parameter Only (BPO) forks in order to safely increase blob throughput instead of bundling the blob parameter adjustments with named forks. Fusaka includes two planned BPO parameter adjustments on mainnet starting December 9, 2025. These BPOs will raise the per-block blob target and maximum from 6 & 9 respectively to 10 & 15 in BPO1 and 14 & 21 in BPO2. See the BPO schedule below for further details.
+
+### Scale L1
+
+ModExp Optimization
+EIP-7883 <https://eips.ethereum.org/EIPS/eip-7883> and EIP-7823 <https://eips.ethereum.org/EIPS/eip-7823> work together to optimize the ModExp precompile. EIP-7883 increases gas costs to more accurately reflect computational complexity, including raising minimal gas costs and tripling general cost calculations. EIP-7823 sets upper bounds for ModExp operations. Together, these changes ensure that resource-intensive cryptographic operations are properly priced and support potential future block gas limit increases.
+
+Transaction Gas Limit Cap
+EIP-7825 <https://eips.ethereum.org/EIPS/eip-7825> implements a protocol-level transaction gas limit cap of 16,777,216 gas, preventing individual transactions from consuming excessive block gas and protecting against DoS attacks. This lays the groundwork for parallel transaction processing in the EVM.
+
+Network Protocol Optimization
+EIP-7642 <https://eips.ethereum.org/EIPS/eip-7642> introduces eth/69, which removes pre-merge fields and the receipt Bloom from the networking protocol. This cleanup reduces sync bandwidth requirements, adds an explicit history serving window for nodes to advertise, and simplifies the codebase by removing legacy components that are no longer needed post-merge.
+
+Gas Limit Increase
+EIP-7935 <https://eips.ethereum.org/EIPS/eip-7935> raises Ethereum's default gas limit to 60M, reflecting the gas limit that core developers believe Ethereum L1 can currently safely scale to. This increase enables more L1 execution capacity and has been thoroughly tested across different client combinations to ensure network stability and security.
+
+### Improve UX
+
+secp256r1 Precompile
+EIP-7951 <https://eips.ethereum.org/EIPS/eip-7951> adds native support for the secp256r1 elliptic curve through a new precompiled contract. This enables direct integration with modern secure hardware like Apple Secure Enclave, Android Keystore, and FIDO2/WebAuthn devices, reducing friction for mainstream blockchain adoption through familiar authentication flows.
+
+Count Leading Zeros Opcode
+EIP-7939 <https://eips.ethereum.org/EIPS/eip-7939> introduces the CLZ (Count Leading Zeros) opcode, providing a native, gas-efficient way to perform fundamental bit-counting operations. This addition supports mathematical operations, compression algorithms, and post-quantum signature schemes while reducing ZK proving costs.
+
+## Fusaka Specifications
+
+The complete list of changes introduced in Fusaka can be found in EIP-7607 <https://eips.ethereum.org/EIPS/eip-7607>. The core EIPs include:
+
+- EIP-7594: PeerDAS - Peer Data Availability Sampling <https://eips.ethereum.org/EIPS/eip-7594>
+- EIP-7823: Set upper bounds for MODEXP <https://eips.ethereum.org/EIPS/eip-7823>
+- EIP-7825: Transaction Gas Limit Cap <https://eips.ethereum.org/EIPS/eip-7825>
+- EIP-7883: ModExp Gas Cost Increase <https://eips.ethereum.org/EIPS/eip-7883>
+- EIP-7917: Deterministic proposer lookahead <https://eips.ethereum.org/EIPS/eip-7917>
+- EIP-7918: Blob base fee bounded by execution cost <https://eips.ethereum.org/EIPS/eip-7918>
+- EIP-7934: RLP Execution Block Size Limit <https://eips.ethereum.org/EIPS/eip-7934>
+- EIP-7939: Count leading zeros (CLZ) opcode <https://eips.ethereum.org/EIPS/eip-7939>
+- EIP-7951: Precompile for secp256r1 Curve Support <https://eips.ethereum.org/EIPS/eip-7951>
+
+Additional supporting EIPs:
+
+- EIP-7642: eth/69 - Drop pre-merge fields <https://eips.ethereum.org/EIPS/eip-7642>
+- EIP-7892: Blob Parameter Only Hardforks <https://eips.ethereum.org/EIPS/eip-7892>
+- EIP-7910: eth_config JSON-RPC Method <https://eips.ethereum.org/EIPS/eip-7910>
+- EIP-7935: Set default gas limit to 60M <https://eips.ethereum.org/EIPS/eip-7935>
+
+Full specifications for the execution and consensus layer changes are available in the following releases:
+
+- Execution layer: v2.18.0rc6 <https://github.com/ethereum/execution-specs/releases/tag/v2.18.0rc6>
+- Consensus layer: v1.6.0 <https://github.com/ethereum/consensus-specs/releases/tag/v1.6.0>
+
+Fusaka also introduces changes to the Engine API used for communication between consensus and execution layer nodes. These are specified in the osaka file of the execution-apis repository <https://github.com/ethereum/execution-apis/blob/main/src/engine/osaka.md>.
+
+## Fusaka Activation
+
+The Fusaka network upgrade will activate on the Ethereum mainnet at the start of epoch 411392, happening on December 3, 2025 at 21:49:11 UTC.
+
+It was previously activated on the Hoodi, Holesky, and Sepolia testnets.
+
+### Blob Parameter Only (BPO) Fork Schedule
+
+Following the main Fusaka activation, the network will implement Blob Parameter Only forks to gradually increase blob throughput. BPO1 will increase the per-block blob target to 10 and maximum to 15. BPO2 will further increase the target to 14 and maximum to 21.
+
+#### Mainnet BPO Schedule
+
+ | BPO Fork | Epoch | Date & Time (UTC) | Unix Timestamp
+ | BPO1 | 412672 | 2025-12-09 14:21:11 | 1765290071
+ | BPO2 | 419072 | 2026-01-07 01:01:11 | 1767747671
+
+## Client Releases
+
+The following client releases are suitable for the Fusaka upgrade on the Ethereum mainnet.
+
+### Consensus Layer Releases
+
+When running a validator, both the Consensus Layer Beacon Node and Validator Client must be updated.
+
+ | Name | Version | Link
+ | Grandine | 2.0.0 | Download <https://github.com/grandinetech/grandine/releases/tag/2.0.0>
+ | Lighthouse | 8.0.1 | Download <https://github.com/sigp/lighthouse/releases/tag/v8.0.1>
+ | Lodestar | 1.36.0 | Download <https://github.com/ChainSafe/lodestar/releases/tag/v1.36.0>
+ | Nimbus | 25.11.1 | Download <https://github.com/status-im/nimbus-eth2/releases/tag/v25.11.1>
+ | Prysm | 7.0.0 | Download <https://github.com/OffchainLabs/prysm/releases/tag/v7.0.0>
+ | Teku | 25.11.1 | Download <https://github.com/Consensys/teku/releases/tag/25.11.1>
+
+### Execution Layer Releases
+
+ | Name | Version | Link
+ | Besu | 25.11.0 | Download <https://github.com/hyperledger/besu/releases/tag/25.11.0>
+ | Erigon | 3.3.0 | Download <https://github.com/erigontech/erigon/releases/tag/v3.3.0>
+ | go-ethereum | 1.16.7 | Download <https://github.com/ethereum/go-ethereum/releases/tag/v1.16.7>
+ | Nethermind | 1.35.3 | Download <https://github.com/NethermindEth/nethermind/releases/tag/1.35.3>
+ | Reth | 1.9.3 | Download <https://github.com/paradigmxyz/reth/releases/tag/v1.9.3>
+
+### Tooling
+
+ | Name | Version | Link
+ | mev-boost | 1.10.1 | Download <https://github.com/flashbots/mev-boost/releases/tag/v1.10.1>
+ | commit-boost | 0.9.2 | Download <https://github.com/Commit-Boost/commit-boost-client/releases/tag/v0.9.2>
+
+## FAQ
+
+### How do Ethereum network upgrades work?
+
+Ethereum network upgrades require explicit opt-in from node operators on the network. While client developers come to consensus on what EIPs are included in an upgrade, they are not the ultimate deciders of its adoption.
+
+For the upgrade to go live, validators and non-staking nodes must manually update their software to support the protocol changes being introduced.
+
+If they use an Ethereum client that is not updated to the latest version (listed above), at the fork block, it will disconnect from upgraded peers, leading to a fork on the network. In this scenario, each subset of the network nodes will only stay connected with those who share their (un)upgraded status.
+
+While most Ethereum upgrades are non-contentious and cases leading to forks have been rare, the option for node operators to coordinate on whether to support an upgrade or not is a key feature of Ethereum's governance.
+
+For a more exhaustive overview of Ethereum's governance process, see this talk by Tim Beiko <https://www.youtube.com/watch?v=HoclxIBR2EM>.
+
+### As an Ethereum mainnet user or ETH holder, is there anything I need to do?
+
+In short, no.
+
+If you use an exchange, digital wallet or hardware wallet you do not need to do anything unless you are informed to take additional steps by your exchange or wallet provider.
+
+If you'd like to watch the upgrade go live, you can join the online viewing party <https://www.youtube.com/live/upns65rH7mQ>!
+
+### As a non-staking node operator, what do I need to do?
+
+To be compatible with the upgrade, update your node's execution and consensus layer clients to the versions listed in the table above.
+
+### As a staker, what do I need to do?
+
+To be compatible with the upgrade, update your node's execution and consensus layer clients to the versions listed in the table above. Make sure both your beacon node and validator client are updated.
+
+### As an application or tooling developer, what should I do?
+
+Review the EIPs included in Fusaka <https://eips.ethereum.org/EIPS/eip-7607> to determine if and how they affect your project. The introduction of PeerDAS, secp256r1 support, and the new CLZ opcode offer exciting opportunities for enhanced functionality and performance optimizations. In particular, refer to this post <https://blog.ethereum.org/2025/10/15/fusaka-blob-update> for further info on blob submission changes, and this post <https://blog.ethereum.org/2025/10/21/fusaka-gascap-update> for further info on changes to per-transaction gas limit.
+
+### Why "Fusaka"?
+
+Upgrades to the execution layer follow Devcon city names, and those to the consensus layer use star names. "Fusaka" is the combination of Fulu, a star in the constellation of Cassiopeia, and Osaka, the location of Devcon V.
+
+Previous post
+Next post
+
+### Stay Updated
+
+Subscribe to get email notifications about the topics you care about. Choose from research, events, security updates, and more.
+Subscribe to Newsletter
+
+- 
+- 
+-  <https://github.com/ethereum>
+-  <https://twitter.com/ethereum>
+
+- 
+Ethereum Foundation <https://ethereum.foundation>•
+- 
+Ethereum.org <https://ethereum.org>•
+- 
+ESP <https://esp.ethereum.foundation/en>•
+- 
+Bug Bounty Program <https://ethereum.org/en/bug-bounty>•
+- 
+Do-not-Track <https://ethereumfoundation.matomo.cloud/index.php?module=CoreAdminHome&action=optOut>•
+- 
+Archive
+Categories
+- 
+Research & Development•
+- 
+Events•
+- 
+Organizational•
+- 
+Ecosystem Support Program•
+- 
+Ethereum.org•
+- 
+Security•
+- 
+Protocol Announcements•
+- 
+Funding Coordination•
+- 
+Ecosystem Development

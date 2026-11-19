@@ -1,0 +1,483 @@
+ Lean Consensus Roadmap 
+ Lean Ethereum
+ Lean Consensus R&D Progress 
+ [#overview] Overview [#benchmarks] Benchmarks [#devnets] Devnets [#research-tracks] Research [#client-implementations] Clients [#learning-resources] Learning [#lean-calls] Videos May 2026 
+ Lean Ethereum 
+ Lean Consensus R&D Progress 
+ Track Lean Consensus research & engineering progress across all workstreams
+ Last updated: May 2026 
+ Overview
+ Key Ideas
+ Lean Consensus: A complete redesign of Ethereum's consensus layer — hardened for security, decentralization, and finality in seconds 
+ Lean Cryptography: Hash-based signatures ready for both SNARKs and quantum computers — one simple building block powering everything 
+ Lean Governance: Strategic bundling of protocol upgrades — enabling efficient delivery of complementary technical improvements in one go 
+ Lean Craft: Minimalism, modularity, and formal verification — when we can go the extra mile, we do 
+ Specifications
+ [https://github.com/leanEthereum/leanSpec] 
+ leanSpec
+ Specifications for the Lean Consensus work
+ [https://github.com/leanEthereum/leanSig] 
+ leanSig
+ Post-quantum signature scheme reference implementation
+ [https://github.com/leanEthereum/leanMultisig] 
+ leanMultisig
+ Post-quantum signature aggregation scheme reference implementation
+ [https://github.com/leanEthereum/leanMetrics] 
+ leanMetrics
+ Specifications for Lean Consensus metrics
+ Toolings
+ [https://hive.leanroadmap.org] 
+ Hive
+ Ethereum end-to-end test harness
+ [https://bench.leanroadmap.org] 
+ leanBench
+ Cross-hardware performance tracker
+ [https://observatory.leanroadmap.org] 
+ PQ Observatory
+ Devnet metrics & insights
+ Coordination & Community
+ [https://www.youtube.com/playlist?list=PLJqWcTqh_zKF_Q9HNXBLW_AtktsjToTIu] 
+ PQ Interop Breakout Meetings
+ Re-watch the weekly breakout discussions
+ [https://discord.gg/ZJWqHacjGK] 
+ Eth R&D Discord
+ Join the #post-quantum channel
+ [https://x.com/leanEthereum] 
+ @leanEthereum
+ Follow for updates on X
+ Benchmarks
+ leanSig
+ Hash-based signature scheme
+ Signature Signing & Verification Time
+ Public key size 8 elements for root; 5 for randomiser 
+ 0 bytes 
+ Signature size Compact for hash-based sigs 
+ 0 KiB 
+ Key generation time 10-core MacBook Pro M1; 8 years key lifetime 
+ 0 hours 
+ Signing time (Target) Performance goal 
+ 0 μs 
+ Signing time Single core performance, MacBook Pro M1 
+ ~0 μs 
+ 107% of target 
+ Verification time (Target) Performance goal 
+ 0 μs 
+ Verification time Single core performance, MacBook Pro M1 
+ ~0 μs 
+ 39% of target 🎉 
+ leanMultisig
+ Aggregate signature scheme
+ XMSS Aggregated / Second
+ XMSS aggregated (Target) Performance goal 
+ 0 XMSS/s 
+ XMSS aggregated (M4 Max - Efficient) main branch; optimized for prover efficiency 
+ ~0 /sec 
+ 97% of target 
+ XMSS aggregated (M4 Max - Simple) lean-vm-simple branch; optimized for simplicity 
+ ~0 /sec 
+ 82% of target 
+ XMSS aggregated (i9-12900H) Baseline Intel performance 
+ ~0 /sec 
+ 38% of target 
+ Aggregate size (Target) Performance goal 
+ ~0 KiB 
+ Aggregate size (Efficient) main branch; optimized for prover efficiency 
+ ~0 - 0 KiB 
+ 313 - 391% of target 
+ Aggregate size (Simple) lean-vm-simple branch; optimized for simplicity 
+ ~0 KiB 
+ 234% of target 
+ Devnets
+ pq-devnet-0
+ Completed: Oct 25 
+ Completed 
+ Goals
+ • Create leanSpec framework
+ • Multi-client coordination (no PQ sigs yet)
+ • Interop trials with 4s slots, QUIC, Gossipsub v1.0
+ • Apply modified 3SF-mini as consensus mechanism
+ Results
+ Initial client specs established
+ Ream, Zeam, Qlean clients interop achieved with modified 3SF-mini consensus
+ Clients
+ Ream Zeam Qlean 
+ [https://github.com/leanEthereum/pm/blob/main/breakout-rooms/leanConsensus/pq-interop/pq-devnet-0.md] 
+ High-level specification [https://hackmd.io/@reamlabs/ryYUl04Rle] 
+ Recap by ReamLabs 
+ pq-devnet-1
+ Completed: Dec 25 
+ Completed 
+ Goals
+ • Integrate leanSig signing & verification
+ • Apply basic signature aggregation (by concatenation)
+ • Set baseline performance metrics for PQ signature signing & verification
+ Results
+ leanSig signing & verification integrated in clients
+ Client interop with PQ signing & verification achieved
+ Clients
+ Ream Zeam Qlean Lantern Grandine 
+ [https://github.com/leanEthereum/pm/blob/main/breakout-rooms/leanConsensus/pq-interop/pq-devnet-1.md] 
+ High-level specification [https://hackmd.io/@katya-blockchain-dev/lean-devnet-1-retrospective] 
+ Devnet-1 Retrospective by Katya Ryazantseva 
+ pq-devnet-2
+ Completed: Jan 26 
+ Completed 
+ Goals
+ • Integrate leanMultisig aggregation
+ • Set baseline performance metrics for PQ signature aggregation
+ Results
+ In progress...
+ Clients
+ Ream Zeam Qlean Lantern Grandine ethlambda 
+ [https://github.com/leanEthereum/pm/blob/main/breakout-rooms/leanConsensus/pq-interop/pq-devnet-2.md] 
+ High-level specification 
+ pq-devnet-3
+ Completed: Feb 26 
+ Completed 
+ Goals
+ • Decouple aggregation from block production via separate aggregator role
+ • Establish protocol for propagating aggregated signatures
+ • Create foundation for exploring different aggregation/propagation strategies
+ Results
+ In progress...
+ Clients
+ Ream Zeam Qlean Lantern Grandine ethlambda 
+ [https://github.com/leanEthereum/pm/blob/main/breakout-rooms/leanConsensus/pq-interop/pq-devnet-3.md] 
+ High-level specification 
+ pq-devnet-4
+ Target: Mar 26 
+ Active 
+ Goals
+ • Enable recursive PQ signature aggregation using leanVm
+ • Coalesce multiple aggregates for the same message into one final aggregate
+ • Ensure blocks contain a single aggregate per message instead of multiple aggregates
+ Results
+ In progress...
+ Clients
+ Ream Zeam Qlean Lantern Grandine ethlambda gean Peam 
+ [https://github.com/leanEthereum/pm/blob/main/breakout-rooms/leanConsensus/pq-interop/pq-devnet-4.md] 
+ High-level specification 
+ pq-devnet-5
+ Planned 
+ Goals
+ • Produce one block-level aggregation proof that can cover multiple attestation messages
+ • Leverage proof decomposability so per-message proofs remain recoverable from the block-level proof
+ • Replace 3SF-mini with PQ heartbeat: committee-based voting under Goldfish fork-choice
+ Results
+ In progress...
+ Clients
+ Ream Zeam Qlean Lantern Grandine ethlambda gean Peam 
+ Research Tracks
+ Collapse 
+ Show inactive 
+ Consensus Post-Quantum Signatures Scaling Security 
+ Poseidon Cryptanalysis Initiative
+ Progress 50 % 
+ Comprehensively tests the security of the Poseidon hash function through a multi-faceted approach including competitive bounties, targeted research grants, specialized workshops, academic awards, and advanced hardware testing.
+ Key Milestones
+ Bounties established ($66k already earned)
+ Jan 2025
+ Research grants (three recipients chosen)
+ Feb 2025
+ Workshop on Cryptanalysis of Algebraic Hash Functions at 31st Fast Software Encryption Conference
+ Mar 2025
+ Workshop at Algebraic Hash Cryptanalysis Days
+ May 2025
+ Groebner basis exploratorations
+ Resources
+ [https://www.poseidon-initiative.info/] 
+ EF's Poseidon Cryptanalysis Initiative website [https://eprint.iacr.org/2023/323] 
+ Poseidon2: A Faster Version of the Poseidon Hash Function Mar 2023 paper [https://eprint.iacr.org/2025/937] 
+ Attacking Poseidon via Graeffe-Based Root-Finding over NTT-Friendly Fields May 2025 paper [https://eprint.iacr.org/2025/950] 
+ Breaking Poseidon Challenges with Graeffe Transforms and Complexity Analysis by FFT Lower Bounds May 2025 paper [https://eprint.iacr.org/2025/954] 
+ Poseidon and Neptune: Gröbner Basis Cryptanalysis Exploiting Subspace Trails May 2025 paper 
+ Lead: [https://x.com/Khovr] Dmitry Khovratovich 
+ Post-Quantum Signatures Security 
+ Hash-Based Multi-Signatures
+ Progress 70 % 
+ Develop and analyze hash-based multi-signatures using Winternitz XMSS as a post-quantum replacement for BLS signatures.
+ Key Milestones
+ Paper publication (including proofs) and prototype implementation
+ Jan 2025
+ Efficiency analysis of hash-based signature candidates
+ Mar 2025
+ Exploring further optimizations for hash-based signature candidates
+ Identification of alternatives for post-quantum multi-signatures
+ Fixing parameters such as key lifetime
+ Resources
+ [https://eprint.iacr.org/2025/055] 
+ Hash-Based Multi-Signatures for Post-Quantum Ethereum Jan 2025 paper [https://github.com/ObolNetwork/pqdv/blob/main/doc/main.pdf] 
+ Towards Hash-Based Multi-Signatures for Post-Quantum Distributed Validators Mar 2025 paper [https://eprint.iacr.org/2025/889.pdf] 
+ Follow-up research on Hash-Based Multi-Signatures (Top of the hypercube) May 2025 paper [https://github.com/b-wagn/hash-sig] 
+ Reference implementation in Rust (old) code [https://github.com/leanEthereum/leanSig] 
+ Reference implementation in Rust (actively maintained) code [https://eprint.iacr.org/2026/016] 
+ Aborting Random Oracles: How to Build them, How to Use them Jan 2026 paper 
+ Lead: [https://benedikt-wagner.dev/] Benedikt Wagner 
+ Post-Quantum Signatures Security 
+ Post-Quantum Signature Aggregation with zkVMs
+ Progress 50 % 
+ Explore minimal zero-knowledge virtual machines (zkVMs) specifically optimized for signature aggregation, including various options like Binus M3, SP1, KRU, STU, Jolt, and OpenVM.
+ Key Milestones
+ Benchmark hash in SNARK (Plonky3, STwo, Binius, Hashcaster)
+ Feb 2025
+ Hashcaster exploration work
+ Feb 2025
+ Snarkify hash-based signature aggregation with SP1 & OpenVM
+ Feb 2025
+ Explore GKR style provers
+ Explore WHIR
+ More explorations over binary field techniques
+ Resources
+ [https://hackmd.io/@han/bench-hash-in-snark] 
+ Benchmark Hash in SNARK website [https://hackmd.io/@han/hash-sig-agg] 
+ Hash-based Signature Aggregation website [https://gfenzi.io/papers/whir/] 
+ WHIR Sep 2024 paper [https://hackmd.io/@tcoratger/SyWbmVPckx] 
+ Circuit gadgets Feb 2025 website [https://ethresear.ch/t/post-quantum-signature-aggregation-a-folding-approach/23639] 
+ Post Quantum Signature Aggregation: a Folding Approach Dec 2025 article 
+ Lead: [https://x.com/tcoratger] Thomas Coratger 
+ Post-Quantum Signatures 
+ Formal Verification
+ Progress 40 % 
+ Mathematically prove the security properties of cryptographic proof systems like FRI, STU, and WHIR using the Lean 4 framework, creating structured blueprints that map out theorem dependencies to verify that the zkEVM implementations are correct.
+ Key Milestones
+ zkEVM formal verification project initiation
+ Jan 2025
+ Lean 4 framework implementation
+ Mar 2025
+ FRI proof system specification
+ STIR proof system specification
+ WHIR proof system specification
+ Resources
+ [https://verified-zkevm.org/] 
+ EF's zkEVM Formal Verification Project website [https://github.com/Verified-zkEVM/ArkLib] 
+ Formally Verified SNARKs in Lean code [https://github.com/PatrickMassot/leanblueprint] 
+ Lean blueprints code [https://verified-zkevm.github.io/ArkLib/blueprint/index.html] 
+ ArkLib Lean blueprint website 
+ Lead: [https://x.com/alexanderlhicks] Alex Hicks 
+ Security 
+ P2P Networking
+ Progress 30 % 
+ Modernizes how Ethereum consensus nodes communicate by developing next-generation networking protocols like Gossipsub v2.0 and advanced set reconciliation to enable Lean Consensus's 4-second block times and increased validators from reduced staking requirements (32 ETH to 1 ETH), and while uncompromising on decentralization.
+ Key Milestones
+ Practical Rateless Set Reconciliation research
+ Feb 2024
+ Generalized Gossipsub specification
+ Gossipsub V2 specification
+ Grid Topology research
+ libp2p in C development
+ libp2p in Zig development
+ Resources
+ [https://arxiv.org/abs/2402.02668] 
+ Practical Rateless Set Reconciliation Aug 2024 paper [https://github.com/libp2p/specs/pull/653] 
+ Gossipsub v2.0 specification Dec 2024 specs [https://github.com/libp2p/specs/pull/664] 
+ Generalised Gossipsub specification Mar 2025 specs [https://docs.google.com/presentation/d/1Ws-iPfzzA3N2BCLiMgJGb_LbSiGllK4LCs6CCx3Yswo/edit] 
+ Eth P2P: How Ethereum Talks to Itself Nov 2025 presentation 
+ Lead: [https://x.com/raulvk] Raúl Kripalani 
+ Scaling 
+ Attester-Proposer Separation
+ Progress 20 % 
+ Separates the roles of block proposers and attesters in Ethereum consensus to reduce centralization pressures, enable more efficient MEV handling, and improve overall network decentralization.
+ Key Milestones
+ Exploratory research
+ Resources
+ [https://efdn.notion.site/Attester-Proposer-Separation-Tracker-15bd9895554180c2ac75cb40878ecd33] 
+ Attester-Proposer Separation Tracker website [https://ethresear.ch/t/unbundling-staking-towards-rainbow-staking/18683] 
+ Unbundling Staking: Towards Rainbow Staking Feb 2024 article [https://docs.google.com/presentation/d/1C4Iykpf-zNqCE1TyWxDzzw_A7n52GaUJz01Hw5v-NPo/edit] 
+ Attester-Proposer Separation Seminar Presentation at King's College London Jan 2025 presentation [https://ethresear.ch/t/toward-a-general-model-for-proposer-selection-mechanism-design/21790] 
+ Toward a General Model for Proposer Selection Mechanism Design Feb 2025 article [https://ethresear.ch/t/rainbow-roles-incentives-abps-focilr-as/21826] 
+ Rainbow Roles Incentives: ABPS, FOCIL + AS Feb 2025 article 
+ Lead: TBD 
+ Consensus Scaling 
+ Faster Finality
+ Progress 50 % 
+ Reduces Ethereum finality from ~15 minutes to seconds using 3-slot finality (3SF) — a practical alternative to single-slot finality that balances speed, security, and implementation complexity while integrating with ePBS, FOCIL, and PeerDAS.
+ Key Milestones
+ Exploratory research
+ Resources
+ [https://eprint.iacr.org/2023/280] 
+ A Simple Single Slot Finality Protocol For Ethereum Feb 2023 paper [https://ethresear.ch/t/3-slot-finality-ssf-is-not-about-single-slot/20927] 
+ 3-Slot Finality: SSF Is Not About Single Slot Nov 2024 article [https://ethresear.ch/t/integrating-3sf-with-epbs-focil-and-peerdas/22909] 
+ Integrating 3SF with ePBS, FOCIL, and PeerDAS Aug 2025 article [https://ethresear.ch/t/lmd-ghost-with-256-validators-and-a-fast-following-finality-gadget/22856] 
+ LMD GHOST with ~256 Validators and a Fast-Following Finality Gadget Aug 2025 article 
+ Lead: [https://x.com/barnabemonnot] Barnabé Monnot 
+ Consensus Scaling 
+ Client Implementations
+ Ream
+ Rust 
+ The high-performance Lean Consensus client written in Rust, focusing on delivering the most performant and user-friendly Lean Consensus client.
+ [https://github.com/ReamLabs/ream] 
+ Repository
+ ReamLabs/ream
+ [https://reamlabs.com] 
+ Web [https://twitter.com/reamlabs] 
+ Twitter [https://github.com/reamlabs] 
+ GitHub [https://hackmd.io/@reamlabs] 
+ Docs 
+ Zeam
+ Zig 
+ The Zig-based client team focused on representing Asia in the Ethereum ecosystem, building foundational components and integrating with various ZKVMs.
+ [https://github.com/blockblaz/zeam] 
+ Repository
+ blockblaz/zeam
+ [https://x.com/zeamETH] 
+ Twitter [https://github.com/blockblaz/zeam] 
+ GitHub 
+ Qlean-mini
+ C++ 
+ The blockchain infrastructure team with expertise in networking and C++, notably maintaining a C++ libp2p library previously used in Polkadot.
+ [https://github.com/qdrvm/qlean-mini] 
+ Repository
+ qdrvm/qlean-mini
+ [https://qdrvm.io/] 
+ Web [https://x.com/qdrvm_io] 
+ Twitter [https://github.com/qdrvm] 
+ GitHub 
+ Lantern
+ C 
+ By Pier Two. C-based Ethereum Lean Consensus client. Focused on enabling devices with limited compute to follow the consensus.
+ [https://github.com/Pier-Two/lantern] 
+ Repository
+ Pier-Two/lantern
+ [https://piertwo.com/] 
+ Web [https://x.com/PierTwo_com] 
+ Twitter [https://github.com/Pier-Two] 
+ GitHub 
+ Lighthouse
+ Rust 
+ A Lighthouse fork for Lean Consensus, leveraging the battle-tested Rust codebase.
+ [https://github.com/hopinheimer/lighthouse] 
+ Repository
+ hopinheimer/lighthouse
+ [https://lighthouse.sigmaprime.io/] 
+ Web [https://x.com/sigp_io] 
+ Twitter [https://github.com/sigp] 
+ GitHub 
+ ethlambda
+ Rust 
+ A minimalist and fast Lean Consensus client by LambdaClass, bringing expertise in distributed systems and blockchain infrastructure to deliver a robust and performant implementation.
+ [https://github.com/lambdaclass/ethlambda] 
+ Repository
+ lambdaclass/ethlambda
+ [https://ethlambda.xyz] 
+ Web [https://x.com/ethlambda_lean] 
+ Twitter [https://github.com/lambdaclass] 
+ GitHub 
+ gean
+ Go 
+ A Go consensus client for Lean Ethereum, built around the idea that protocol simplicity is a security property.
+ [https://github.com/geanlabs/gean] 
+ Repository
+ geanlabs/gean
+ [https://geanlabs.com/] 
+ Web [https://x.com/geanclient] 
+ Twitter [https://github.com/geanlabs] 
+ GitHub 
+ Peam
+ Rust 
+ A minimal, high-performance Lean Consensus client focused on clean SSZ, fast hashing, and practical networking.
+ [https://github.com/malik672/Peam] 
+ Repository
+ malik672/Peam
+ [https://github.com/malik672/Peam] 
+ GitHub 
+ Learning Resources
+ General Resources
+ 2025
+ [https://www.youtube.com/watch?v=2E-0DF0tFbc] Next 10 Years of Ethereum by Fede - Devconnect ( Nov 2025 ) 
+ [https://www.youtube.com/watch?v=BWvThjrjTmw] Ethereum (Roadmap) in 30min by Vitalik Buterin - Devconnect ( Nov 2025 ) 
+ [https://x.com/drakefjustin/status/1988626347552288957] leanEthereum 2025 progress recap by Justin Drake ( Nov 2025 ) 
+ [https://x.com/corcoranwill/status/1981729293727043864] lean week 2025 recap by Will Corcoran ( Oct 2025 ) 
+ [https://blog.ethereum.org/2025/07/31/lean-ethereum] lean Ethereum by Justin Drake ( Jul 2025 ) 
+ [https://medium.com/@organmo/future-of-ethereum-1-beam-chain-52492e39af62] Future of Ethereum: Beam Chain by Seungmin Jeon ( Jan 2025 ) 
+ [https://x.com/VitalikButerin/status/1885046277932552697] Twitter post on the beam chain roadmap by Vitalik Buterin ( Jan 2025 ) 
+ 2024
+ [https://youtu.be/jUFVOUq0-fc?si=4ayhCrWKLNiv2q10&t=2936] Ethereum's Three Front War on Bankless Podcast ( Dec 2024 ) 
+ [https://www.youtube.com/watch?v=lRqnFrqpq4k] Keynote: [title redacted] at Devcon SEA ( Nov 2024 ) 
+ [https://www.youtube.com/watch?v=8mJDt8TGebc] Ethereum Roadmap & Beamchain at Bankless Summit ( Nov 2024 ) 
+ [https://www.youtube.com/watch?v=88FDeg5JaUk] Deep Dive into Ethereum's Beam Chain with The Defiant ( Nov 2024 ) 
+ [https://youtu.be/o8n-MCAnxso?si=OQiZl3vrT9ktdzgi&t=2854] Beam chain tldr at Devcon SEA Community-Led Session ( Nov 2024 ) 
+ leanConsensus Calls
+ [https://www.youtube.com/watch?v=sSx6juIu4AI] Lean Call #1: Social Layer Updates February 14, 2025
+ The kickoff call covering social layer progress, funding structures, legal updates, introductions of research specialists and client teams, and coordinator presentations
+ Resources:
+ [https://github.com/ethereum/pm/issues/1327] 
+ Meeting agenda [https://docs.google.com/presentation/d/14Fx1s5cBMNG9LDw5PsMsvq7KV5mSqlf9z3ZMCcOuxkM] 
+ Presentation slides 
+ [https://www.youtube.com/watch?v=sSx6juIu4AI] Watch on YouTube 
+ [https://www.youtube.com/watch?v=BtYb_guRq78] Lean Call #2: Post-Quantum Security February 28, 2025
+ Technical updates on post-quantum cryptography solutions, featuring technical presentations from researchers on signature schemes, hash functions, minimal zkVMs, and formal verification.
+ Resources:
+ [https://github.com/ethereum/pm/issues/1336] 
+ Meeting agenda [https://docs.google.com/presentation/d/1V3utqODaki03C_UqOEuD9sD_sm_rqSq035nMD_qa7Sg] 
+ Introduction slides [https://docs.google.com/presentation/d/1zjXOUuP_Dyiuxb5w35E4n-EWf8UD4x2oKvKlsIxG_-s] 
+ Kakarot Labs' introduction [https://hackmd.io/@tcoratger/B16moU0q1x#/] 
+ Thomas Coratger's slides on zkVM [./resources/beam-calls/status-hash-sig.pdf] 
+ Benedikt Wagner's slides on hash-based multi-signatures [./resources/beam-calls/thbs_beamcall2.pdf] 
+ Alex's slides on post-quantum distributed validators 
+ [https://www.youtube.com/watch?v=BtYb_guRq78] Watch on YouTube 
+ [https://www.youtube.com/watch?v=dJkuwuh2Nrs] Lean Call #3: P2P Networking April 4, 2025
+ Discussion on the latest developments in peer-to-peer networking.
+ Resources:
+ [https://github.com/ethereum/pm/issues/1389] 
+ Meeting agenda [https://docs.google.com/presentation/d/1yavZUvmfnTYzsOuY086AaJgtTMEayANfNBVnmxL1_Kg] 
+ Social Layer Updates [https://docs.google.com/presentation/d/10pRsghxatnjju_8oKAmrhas1t5P_jtiTxUme3w1U7CY] 
+ Hash-based SNARKs w/ Small Proofs [https://docs.google.com/presentation/d/11z8uO3rTHO2dxsNmRqWFqgJgMtRQAzYUq2nNT0UAPdY] 
+ Permissionless Aggregation [https://docs.google.com/presentation/d/1AtsSryG_xiiuhUBRbHjSWAu4YlBPq1x-lulyLhDnYVc] 
+ Generalized Gossipsub [https://docs.google.com/presentation/d/1jDC5pV710PEz_-Flgdt4zGeo8zlzdAszWXaxjprRPiw] 
+ Gossipsub V2 [https://hackmd.io/@kamilsa/rJ7SjSZaye#/] 
+ Grid Topology [https://docs.google.com/presentation/d/1zqBpF-o7qFFuYUPESgK0jIYvVbiD2dlu9X2dpaS1ySQ] 
+ Set Reconciliation [https://docs.google.com/presentation/d/1nDm8wk2psmRIYbh0cb5ye11KmABu-D-kmVv3VuIdZoY] 
+ libp2p in C [https://docs.google.com/presentation/d/1WU0X-7sAKIoNy3gwA32PTtv5X6biRlLwXwsbVBXDUkQ] 
+ libp2p in Zig 
+ [https://www.youtube.com/watch?v=dJkuwuh2Nrs] Watch on YouTube 
+ [https://www.youtube.com/watch?v=M6oRqhjMFQc] Lean Call #4: Exit Queue April 18, 2025
+ Discussion of Ethereum validator exit mechanisms and proposals to improve exit queue flexibility while maintaining protocol security.
+ Resources:
+ [https://github.com/ethereum/pm/issues/1446] 
+ Meeting agenda [https://hackmd.io/@mikeneuder/eli5-ethereum-validator-exits] 
+ Ethereum Validator Exits Overview [https://ethresear.ch/t/adding-flexibility-to-ethereums-exit-queue/22061] 
+ Minslack: Proposal to Add Flexibility to Exit Queue 
+ [https://www.youtube.com/watch?v=M6oRqhjMFQc] Watch on YouTube 
+ [https://youtu.be/5OOzMqCOoKM] Lean Call #5: APS (Attester-Proposer Separation) May 2, 2025
+ Exploration of the Attester-Proposer Separation (APS) concept, its benefits, and potential applications for Lean Consensus.
+ Resources:
+ [https://github.com/ethereum/pm/issues/1447] 
+ Meeting agenda [https://docs.google.com/presentation/d/11udzhHKbmEGKla0kNPnQ0IPLcgX7dFcvTc0sdGTAyXk] 
+ Attester-Proposer Separation Presentation Slides 
+ [https://youtu.be/5OOzMqCOoKM] Watch on YouTube 
+ [https://youtu.be/Eft4K0lGdBo] Lean Call #6: 3SF (Finality) May 16, 2025
+ Discussion on the finality of the 3SF protocol, including its implementation and implications on the network.
+ Resources:
+ [https://github.com/ethereum/pm/issues/1448] 
+ Meeting agenda [https://docs.google.com/presentation/d/1vAIDvB8qwQWgMHEjne73VFiPo8Vq9-7KRb6ni_mU8ag/edit] 
+ 3SF Finality Protocol Updates 
+ [https://youtu.be/Eft4K0lGdBo] Watch on YouTube 
+ [https://www.youtube.com/watch?v=hAIp_JHrr4I] Lean Call #7: PQ Sub-Spec September 5, 2025
+ In-depth discussion on the Post-Quantum (PQ) sub-specification, focusing on its cryptographic aspects and integration into Lean Consensus.
+ Resources:
+ [https://github.com/ethereum/pm/issues/1717] 
+ Meeting agenda [https://docs.google.com/presentation/d/1PpNcAOsoc7nXAeztavFXHMUCOFACy9pdrRUrlVqPRUY/edit?slide=id.p#slide=id.p] 
+ Justin's Introduction Slides [https://docs.google.com/presentation/d/1-rAV0gdy2ZVmqDrmLXmGoMclP2EJsYOoRBxogfq_uQc/edit?slide=id.g37bac8dfc79_0_960#slide=id.g37bac8dfc79_0_960] 
+ PQ Interop Slides [https://docs.google.com/presentation/d/18wU24mrRrkYzO-vtZJEw6R9Apv5Nzxw7cFbrWnnegck/edit?slide=id.p#slide=id.p] 
+ leanSpec Slides [https://docs.google.com/presentation/d/1IUq91Qm8ma7-jDALNkdrO4ostLbh1PFajIB6k_cLEuA/edit?slide=id.p#slide=id.p] 
+ Lean MultiSig Spec Slides [https://docs.google.com/presentation/d/11DV4QPP2ZPYDsqnTeqBILfQYXZi-MxtAcLEe2lFSvNM/edit?slide=id.p#slide=id.p] 
+ Minimal ZKVM for Lean Slides 
+ [https://www.youtube.com/watch?v=hAIp_JHrr4I] Watch on YouTube 
+ Lean Call #8: P2P Sub-Spec
+ TBD
+ Examination of the Peer-to-Peer (P2P) sub-specification, covering its role in facilitating decentralized communication within Lean Consensus.
+ Recording not yet available.
+ Lean Call #9: Rainbow Staking Sub-Spec
+ TBD
+ Introduction to Rainbow Staking, a novel staking mechanism designed to enhance network security and decentralization.
+ Recording not yet available.
+ Lean Call #10: Finality Sub-Spec
+ TBD
+ Delving into the Finality sub-specification, including its technical details and implications for the network's finality
+ Recording not yet available.
+ Lean Call #11: Lean Consensus Spec
+ TBD
+ Lean Consensus specification discussion, covering the overall architecture and core components of Lean Consensus.
+ Recording not yet available.
+ Made with ❤️ by [https://twitter.com/ReamLabs] ReamLabs | Contribute on [https://github.com/ReamLabs/leanroadmap] GitHub 
+ 

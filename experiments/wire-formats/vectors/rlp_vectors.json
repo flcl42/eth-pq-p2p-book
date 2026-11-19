@@ -1,0 +1,26 @@
+{
+  "_source": "Known-answer RLP vectors. Values copied from sources/_clones/leanEthereum_leanSpec/tests/node/networking/enr/test_rlp.py (commit 0b7d33ecbc9ee2435759c92de4da4d08d7faf1c8), which reproduces the ethereum/tests rlptest.json cases and the examples of the Ethereum RLP specification (ethereum.org / Yellow Paper Appendix B). Convention: JSON string = byte string (UTF-8 text), JSON number = unsigned integer (big-endian, no leading zeros), JSON array = list.",
+  "vectors": [
+    {"in": "", "out": "80"},
+    {"in": "dog", "out": "83646f67"},
+    {"in": ["cat", "dog"], "out": "c88363617483646f67"},
+    {"in": [], "out": "c0"},
+    {"in": 0, "out": "80"},
+    {"in": 1, "out": "01"},
+    {"in": 15, "out": "0f"},
+    {"in": 127, "out": "7f"},
+    {"in": 128, "out": "8180"},
+    {"in": 1000, "out": "8203e8"},
+    {"in": 1024, "out": "820400"},
+    {"in": 100000, "out": "830186a0"},
+    {"in": 115792089237316195423570985008687907853269984665640564039457584007913129639936, "out": "a1010000000000000000000000000000000000000000000000000000000000000000"},
+    {"in": "Lorem ipsum dolor sit amet, consectetur adipisicing eli", "out": "b74c6f72656d20697073756d20646f6c6f722073697420616d65742c20636f6e7365637465747572206164697069736963696e6720656c69"},
+    {"in": "Lorem ipsum dolor sit amet, consectetur adipisicing elit", "out": "b8384c6f72656d20697073756d20646f6c6f722073697420616d65742c20636f6e7365637465747572206164697069736963696e6720656c6974"},
+    {"in": ["dog", "god", "cat"], "out": "cc83646f6783676f6483636174"},
+    {"in": ["zw", [4], 1], "out": "c6827a77c10401"},
+    {"in": [[[], []], []], "out": "c4c2c0c0c0"},
+    {"in": [[], [[]], [[], [[]]]], "out": "c7c0c1c0c3c0c1c0"},
+    {"in": ["asdf", "qwer", "zxcv", "asdf", "qwer", "zxcv", "asdf", "qwer", "zxcv", "asdf", "qwer"], "out": "f784617364668471776572847a78637684617364668471776572847a78637684617364668471776572847a78637684617364668471776572"},
+    {"in": [["asdf", "qwer", "zxcv"], ["asdf", "qwer", "zxcv"], ["asdf", "qwer", "zxcv"], ["asdf", "qwer", "zxcv"]], "out": "f840cf84617364668471776572847a786376cf84617364668471776572847a786376cf84617364668471776572847a786376cf84617364668471776572847a786376"}
+  ]
+}

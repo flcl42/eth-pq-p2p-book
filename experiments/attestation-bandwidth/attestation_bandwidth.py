@@ -1,0 +1,276 @@
+"""Attestation pipeline bandwidth calculator (Chapters 21, 28 and 31).
+
+Model
+-----
+An attestation pipeline has up to three network stages per slot:
+
+  1. votes:      every voter of the slot publishes one signed vote on a
+                 topic (one of `subnets` subnets, or one global topic);
+  2. aggregates: `aggregators` per subnet publish one aggregate each on a
+                 global topic that every node reads;
+  3. block:      the next block carries the slot's votes in compressed form.
+
+For each stage the script prints the message count, the unique bytes for the
+whole network, per subnet and for one node, and the node's average and burst
+upload rate. Everything is plain multiplication. Simplifications:
+
+  * "copies" is the number of copies of each message a node uploads (and,
+    symmetrically, receives). Chapter 19 justifies about 4 for a mesh of D = 8.
+  * A node on a subnet carries every message of that subnet. A node reads every
+    message of a global topic.
+  * The burst rate assumes the stage's bytes are spread evenly over a window
+    (for example the 2 s before the attestation deadline). Real traffic is
+    more uneven still.
+  * Lazy gossip (IHAVE), validation time and retransmissions are left out.
+  * Sizes are SSZ bytes plus an optional per-message framing overhead.
+  * "best only" forwarding (PQ-Gasper): a node forwards an aggregate only if it
+    beats the best one seen. If the A aggregates of a committee arrive in random
+    order, the expected number forwarded is the harmonic number H_A (the
+    expected number of records in a random permutation): H_4 = 2.08.
+
+Run `python attestation_bandwidth.py` for all presets, `--design NAME` for one,
+and `--selftest` to check the numbers against Chapters 21 and 31.
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+from dataclasses import dataclass, replace
+
+KIB = 1024
+MBIT = 1e6
+
+
+@dataclass(frozen=True)
+class Design:
+    name: str
+    validators: int          # active validators
+    voters_div: int          # each validator votes once per `voters_div` slots
+    vote_ssz: int            # bytes of one signed vote (SSZ)
+    vote_overhead: int       # gossip framing bytes per vote
+    subnets: int             # vote topics (1 = one global topic)
+    aggregators: int         # aggregators per subnet (0 = no aggregate stage)
+    agg_fixed: int           # aggregate bytes without bitfield and proof
+    proof: int               # proof bytes per aggregate (0 for BLS)
+    agg_overhead: int        # gossip framing bytes per aggregate
+    best_only: bool          # PQ-Gasper "only the best" forwarding rule
+    block_bytes: int         # attestation bytes in the next block
+    slot: float              # slot length, s
+    vote_window: float       # seconds in which most votes travel
+    agg_window: float        # seconds in which aggregates travel
+    nodes: int               # nodes in the network
+    node_subnets: int        # vote subnets a node carries (backbone)
+    copies: float = 4.0      # copies uploaded per message
+    note: str = ""
+
+    @property
+    def voters(self) -> int:
+        return self.validators // self.voters_div
+
+    @property
+    def per_subnet(self) -> float:
+        return self.voters / self.subnets
+
+    @property
+    def agg_bytes(self) -> int:
+        bits = math.ceil((self.per_subnet + 1) / 8)
+        return self.agg_fixed + bits + self.proof + self.agg_overhead
+
+    @property
+    def aggs_forwarded(self) -> float:
+        """Aggregates per subnet that a node receives and forwards."""
+        if self.aggregators == 0:
+            return 0.0
+        if self.best_only:
+            return sum(1 / k for k in range(1, self.aggregators + 1))
+        return float(self.aggregators)
+
+
+def mbit_s(nbytes: float, seconds: float) -> float:
+    return nbytes * 8 / seconds / MBIT
+
+
+def stage_rows(d: Design) -> list[dict]:
+    vote = d.vote_ssz + d.vote_overhead
+    rows = []
+    # Stage 1: votes
+    node_v = min(d.node_subnets, d.subnets) * d.per_subnet * vote * d.copies
+    receivers = min(d.nodes, d.nodes * d.node_subnets / d.subnets)
+    rows.append(dict(
+        stage="1 votes", msgs=d.voters, msgs_subnet=d.per_subnet,
+        size=vote, net=d.voters * vote, subnet=d.per_subnet * vote,
+        node=node_v, avg=mbit_s(node_v, d.slot),
+        burst=mbit_s(node_v, d.vote_window),
+        moved=d.voters * vote * receivers * d.copies))
+    # Stage 2: aggregates on the global topic
+    if d.aggregators:
+        made = d.subnets * d.aggregators
+        seen = d.subnets * d.aggs_forwarded
+        node_a = seen * d.agg_bytes * d.copies
+        rows.append(dict(
+            stage="2 aggregates", msgs=made, msgs_subnet=d.aggregators,
+            size=d.agg_bytes, net=made * d.agg_bytes,
+            subnet=d.aggregators * d.agg_bytes, node=node_a,
+            avg=mbit_s(node_a, d.slot), burst=mbit_s(node_a, d.agg_window),
+            moved=seen * d.agg_bytes * d.nodes * d.copies))
+    # Stage 3: the block (carried once per node inside the block)
+    rows.append(dict(
+        stage="3 block", msgs=1, msgs_subnet=0, size=d.block_bytes,
+        net=d.block_bytes, subnet=0, node=d.block_bytes * d.copies,
+        avg=mbit_s(d.block_bytes * d.copies, d.slot), burst=float("nan"),
+        moved=d.block_bytes * d.nodes * d.copies))
+    return rows
+
+
+def print_design(d: Design) -> None:
+    print(f"\n== {d.name} ==")
+    print(f"validators {d.validators:,}, voters/slot {d.voters:,}, "
+          f"subnets {d.subnets}, per subnet {d.per_subnet:,.0f}, "
+          f"aggregators/subnet {d.aggregators}, slot {d.slot:g} s, "
+          f"copies {d.copies:g}, node carries {d.node_subnets} subnet(s)")
+    if d.note:
+        print(f"note: {d.note}")
+    head = (f"{'stage':<13}{'msgs':>9}{'msg B':>10}{'network MB':>12}"
+            f"{'subnet MB':>11}{'node MB':>9}{'avg Mb/s':>10}"
+            f"{'burst Mb/s':>11}{'moved GB':>10}")
+    print(head)
+    for r in stage_rows(d):
+        burst = "-" if math.isnan(r["burst"]) else f"{r['burst']:.1f}"
+        print(f"{r['stage']:<13}{r['msgs']:>9,.0f}{r['size']:>10,.0f}"
+              f"{r['net'] / 1e6:>12.2f}{r['subnet'] / 1e6:>11.2f}"
+              f"{r['node'] / 1e6:>9.2f}{r['avg']:>10.2f}{burst:>11}"
+              f"{r['moved'] / 1e9:>10.1f}")
+    one = d.per_subnet * (d.vote_ssz + d.vote_overhead) * d.copies
+    print(f"one subnet x {d.copies:g} copies: {one / 1e6:.2f} MB/slot, "
+          f"{mbit_s(one, d.slot):.1f} Mbit/s avg, "
+          f"{mbit_s(one, d.vote_window):.1f} Mbit/s in {d.vote_window:g} s")
+    if d.aggregators:
+        print(f"aggregates forwarded per subnet: {d.aggs_forwarded:.2f}; "
+              f"proof bytes produced per slot: "
+              f"{d.subnets * d.aggregators * d.proof / KIB / KIB:.2f} MiB")
+
+
+# Shared numbers ------------------------------------------------------------
+V_NOV_2026 = 786_795          # active validators, 2026-11-18 (STYLE.md)
+CL_NODES = 8_115              # ProbeLab, 2026-11-17
+XMSS = 2_404                  # XMSS_SIGNATURE_SIZE, branch `pq`
+PQ_GASPER_AGG_FIXED = 2_562   # our SSZ count: sig 2,404 + wrapper + data 128
+
+PRESETS = {
+    "bls": Design(
+        name="BLS today (Fulu, Chapter 21)", validators=V_NOV_2026,
+        voters_div=32, vote_ssz=240, vote_overhead=57, subnets=64,
+        aggregators=16, agg_fixed=444, proof=0, agg_overhead=62,
+        best_only=False, block_bytes=3_310, slot=12, vote_window=4,
+        agg_window=4, nodes=CL_NODES, node_subnets=2,
+        note="framed sizes 297 B and 555 B as in Chapter 21"),
+    "pq-gasper": Design(
+        name="PQ-Gasper (branch pq, Chapter 31)", validators=V_NOV_2026,
+        voters_div=32, vote_ssz=240 - 96 + XMSS, vote_overhead=0,
+        subnets=16, aggregators=4, agg_fixed=PQ_GASPER_AGG_FIXED,
+        proof=209 * KIB, agg_overhead=0, best_only=True,
+        block_bytes=16 * (4 + 128 + 2 + 193) + 303 * KIB, slot=12,
+        vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=2,
+        note="leaf proof 209 KiB, block proof 303 KiB (leanVM, Nov 2026)"),
+    "lean-devnet4": Design(
+        name="lean pq-devnet-4 (8 subnets, 64 validators)", validators=64,
+        voters_div=1, vote_ssz=2_672, vote_overhead=0, subnets=8,
+        aggregators=1, agg_fixed=128 + 8, proof=185 * KIB, agg_overhead=0,
+        best_only=False, block_bytes=230 * KIB, slot=4, vote_window=0.8,
+        agg_window=0.8, nodes=64, node_subnets=1,
+        note="1 validator per node assumed; proof 185 KiB (smallest "
+             "measured, gen-1)"),
+    "lean-limit": Design(
+        name="lean spec limit (4,096 validators, 1 global vote topic)",
+        validators=4_096, voters_div=1, vote_ssz=2_672, vote_overhead=0,
+        subnets=1, aggregators=1, agg_fixed=128 + 8, proof=230 * KIB,
+        agg_overhead=0, best_only=False, block_bytes=230 * KIB, slot=4,
+        vote_window=0.8, agg_window=0.8, nodes=4_096, node_subnets=1),
+    "pq-dc-head": Design(
+        name="PQ-DC head votes (branch pq-dc)", validators=1_024,
+        voters_div=1, vote_ssz=8 + 41 + XMSS, vote_overhead=0, subnets=1,
+        aggregators=0, agg_fixed=0, proof=0, agg_overhead=0,
+        best_only=False, block_bytes=0, slot=12,
+        vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=1,
+        note="1,024 votes on one global topic, no aggregation stage; "
+             "block bytes not computed (HeadVote entries + shared proof)"),
+    "pq-dc-fg": Design(
+        name="PQ-DC finality votes (branch pq-dc)", validators=V_NOV_2026,
+        voters_div=8, vote_ssz=8 + 8 + 81 + XMSS + 8, vote_overhead=0,
+        subnets=16, aggregators=1, agg_fixed=PQ_GASPER_AGG_FIXED,
+        proof=209 * KIB, agg_overhead=0, best_only=False,
+        block_bytes=303 * KIB, slot=12, vote_window=12, agg_window=12,
+        nodes=CL_NODES, node_subnets=2,
+        note="no deadline (window = slot); aggregation is a TODO in the "
+             "branch: 1 aggregate per subnet per slot is OUR placeholder"),
+}
+
+
+def selftest() -> None:
+    def close(a: float, b: float, tol: float = 0.01) -> bool:
+        return abs(a - b) <= tol * abs(b)
+
+    b = {r["stage"]: r for r in stage_rows(PRESETS["bls"])}
+    assert PRESETS["bls"].voters == 24_587
+    assert PRESETS["bls"].agg_bytes == 555                     # Ch21 21.8.1
+    assert close(b["1 votes"]["node"], 912e3)                  # Table 21.3
+    assert close(b["2 aggregates"]["node"], 2_273e3)           # Table 21.3
+    assert close(b["1 votes"]["avg"] + b["2 aggregates"]["avg"], 2.12)
+    assert close(b["1 votes"]["moved"], 7.4e9, 0.02)           # Table 21.4
+    assert close(b["2 aggregates"]["moved"], 18.4e9, 0.02)     # Table 21.4
+    g = PRESETS["pq-gasper"]
+    r = stage_rows(g)[0]
+    assert g.vote_ssz == 2_548
+    assert close(r["net"], 62.7e6) and close(r["subnet"], 3.9e6, 0.02)
+    one = g.per_subnet * g.vote_ssz * g.copies                  # Ch31 31.4.5
+    assert close(one, 15.7e6) and close(mbit_s(one, 12), 10.5)
+    assert close(mbit_s(one, 2), 63)
+    call = replace(g, proof=100 * KIB)                         # PQ-CL call #1
+    assert close(call.subnets * call.aggregators * call.proof / KIB / KIB,
+                 6.25)
+    assert close(g.aggs_forwarded, 2.083, 0.001)
+    h = stage_rows(PRESETS["pq-dc-head"])[0]
+    assert close(h["net"], 2.5e6, 0.02) and close(h["node"], 10.0e6, 0.02)
+    assert close(h["avg"], 6.7)
+    f = stage_rows(PRESETS["pq-dc-fg"])[0]
+    assert close(f["net"], 246e6, 0.01) and close(f["subnet"], 15.4e6)
+    print("selftest passed")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--design", choices=sorted(PRESETS), action="append")
+    p.add_argument("--validators", type=int)
+    p.add_argument("--sig-size", type=int,
+                   help="replace the signature bytes inside the vote")
+    p.add_argument("--subnets", type=int)
+    p.add_argument("--aggregators", type=int)
+    p.add_argument("--proof-kib", type=float)
+    p.add_argument("--copies", type=float)
+    p.add_argument("--slot", type=float)
+    p.add_argument("--selftest", action="store_true")
+    a = p.parse_args()
+    if a.selftest:
+        selftest()
+        return
+    for key in a.design or list(PRESETS):
+        d = PRESETS[key]
+        changes = {}
+        if a.validators:
+            changes["validators"] = a.validators
+        if a.sig_size:
+            old = 96 if key == "bls" else XMSS
+            changes["vote_ssz"] = d.vote_ssz - old + a.sig_size
+        for name in ("subnets", "aggregators", "copies", "slot"):
+            if getattr(a, name) is not None:
+                changes[name] = getattr(a, name)
+        if a.proof_kib is not None:
+            changes["proof"] = int(a.proof_kib * KIB)
+            if d.note:  # the preset's note describes the default proof size
+                changes["note"] = f"leaf proof set to {a.proof_kib:g} KiB on the command line; other sizes as in the preset"
+        print_design(replace(d, **changes))
+
+
+if __name__ == "__main__":
+    main()

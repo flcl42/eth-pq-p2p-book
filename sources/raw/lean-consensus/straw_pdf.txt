@@ -1,0 +1,223 @@
+Execution
+Layer (EL)
+Data
+Layer (DL)
+Consensus
+Layer (CL)
+throughput
+→ performance
+sustainability
+→ hardness
+cryptography
+→ hardness
+latency
+→ performance
+cryptography
+→ hardness
+accessibility
+→ hardness
+fast
+confirmation
+longer termL*Glamsterdam Hegotá I* J* K*
+51% attack
+auto-recovery
+sparse
+blobpool
+cell-level
+deltas
+maintained by EF Architecture
+Justin, Thomas, Toni, Vitalik
+sharded
+mempool
+quick
+slots
+proofs
+of custody
+fast payload 
+broadcast
+real-time
+cl-asm proofs
+secret
+proposers
+strawmap.org by EF Protocol
+tech debt
+reset
+DISCLAIMERS
+→ strawman: work-in-progress rough consensus
+→ EF takes: not authoritative or representative
+→    emoji: uncertainty about ever shipping upgrade
+→ arrows: represent throughlines, not hard dependencies
+cryptography 
+specs in Lean 4
+short-dated
+blob futures
+slotsfinalityrolesspecsproofsquantum
+throughput
+→ performance
+write
+types
+→ hardness
+readquantumfeaturesgasgossipquantumprivacyzkEVMpricingstateISA
+EVM
+→ hardness
+distributed blob 
+reconstruction
+return to
+1M attesters
+decrease
+sample size
+Jan 2027 2027 2028-29 updated
+Nov 2, 2026
+longer termL* (n+6)G* (n+1) H* (n+2) I* (n+3) J* (n+4) K* (n+5)
+north stars
+north stars
+leanDA
+PQ sampling
+decoupled 
+consensus
+128K
+attester cap
+tapered issuance 
+burn
+1 ETH
+includersdistributed
+block building
+attester-proposer
+separationePBS FOCIL
+CL
+onchain
+DL
+onchain
+EL
+onchain
+CL
+offchain
+EL
+offchain
+DL
+offchain
+cross-layer
+north star
+CL
+headliner
+EL
+headliner
+DL
+headliner
+CL
+north star
+DL
+north star
+EL
+north star
+blob
+streaming 
+leanCL
+STF in Lean 4
+gigagas L1
+1 Ggas/sec
+fast L1
+finality in seconds
+teragas L2
+1 Gbyte/sec
+remove blob
+transactions
+more info
+strawmap.org/faq
+SFI
+SFI
+SFI
+3x/year
+gas limit
+EIP
+1-round
+finality
+EIPEIP
+SFI
+2028 2029 2029-30
+slot duration decreases
+announce
+nonce
+EIP
+ethp2p
+unification
+strawmap@ethereum.org
+EIP
+private L1
+shielded transferswormholesleanPCS frames
+encrypted 
+mempool
+EIP
+frame
+transactions
+SFI
+keyed nonces
+& recent roots
+long-dated
+gas futures
+validity-only 
+partial state
+evm-asm 
+canonical guest
+endgame
+state
+mandatory
+1-of-1 proofs
+optional
+proofs
+Glamsterdam
+repricing
+SFI
+payload
+sampling
+EIP
+multidimensional
+pricing
+EIP
+state-asm decentralized state
+native
+rollups
+EIP
+data
+repricing
+CFI
+partitioned
+binary tree
+EIP
+EVMify long-tail
+precompiles
+EIP
+pureth
+purges
+EIP
+BALs
+SFI
+VDF
+randomness
+leanXMSS
+PQ attestations
+CL-enshrined
+shielded pool
+post quantum L1
+hash-based
+data availability increases
+leanSPHINCS
+PQ transactions
+post quantum
+registrations
+leanVM
+PQ proofs
+ephemeral
+keys
+EIP
+EIP
+CFI
+cross-layer
+onchain
+CFI
+EIP
+gas limit increases
+EIP
+transaction 
+assertions
+CFI

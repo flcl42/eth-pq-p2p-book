@@ -1,0 +1,14 @@
+WOTS with checksum, 256-bit digest, n = 32 bytes (pk = 32 B hash of chain ends); sign/verify = mean of 50 messages
+w  base  len1  len2  chains L  sig B  keygen H  sign H  verify H  keygen ms  sign ms  verify ms
+-  ----  ----  ----  --------  -----  --------  ------  --------  ---------  -------  ---------
+2     4   128     5       133   4256       533     330       205        0.5     0.29       0.18
+4    16    64     3        67   2144      1073     559       516        0.7     0.38       0.36
+8   256    32     2        34   1088      8705    4140      4566        5.2     2.50       2.72
+
+Forgery from ONE signature, TOY 32-bit digest: without checksum vs with checksum
+w  chains (no cs)  P(forge)/try  tries  forgery verifies  chains (cs)  cs chains needing backward step  forgery verifies (cs)
+-  --------------  ------------  -----  ----------------  -----------  -------------------------------  ---------------------
+2              16      2.57e-05  84909               yes           19                                2                     no
+4               8      7.93e-04   1460               yes           10                                1                     no
+8               4      1.82e-02     28               yes            6                                1                     no
+

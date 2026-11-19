@@ -1,0 +1,61 @@
+Part 3b. Warm victim table (has seen all N = 10,000 honest nodes, 256 buckets, k = 16):
+free slots per depth, and mined IDs / hashes the attacker needs to fill every bucket down to that depth
+depth j  log-dist  honest  free  attacker IDs (cum.)  hashes (cum.)  hours at 35,000/s
+-------  --------  ------  ----  -------------------  -------------  -----------------
+      0       256      16     0                    0       0.00e+00               0.00
+      1       255      16     0                    0       0.00e+00               0.00
+      2       254      16     0                    0       0.00e+00               0.00
+      3       253      16     0                    0       0.00e+00               0.00
+      4       252      16     0                    0       0.00e+00               0.00
+      5       251      16     0                    0       0.00e+00               0.00
+      6       250      16     0                    0       0.00e+00               0.00
+      7       249      16     0                    0       0.00e+00               0.00
+      8       248      16     0                    0       0.00e+00               0.00
+      9       247       5    11                   11       1.13e+04               0.00
+     10       246       2    14                   25       3.99e+04               0.00
+     11       245       3    13                   38       9.32e+04               0.00
+     12       244       2    14                   52       2.08e+05               0.00
+     13       243       1    15                   67       4.54e+05               0.00
+     14       242       0    16                   83       9.78e+05               0.01
+     15       241       0    16                   99       2.03e+06               0.02
+     16       240       0    16                  115       4.12e+06               0.03
+     17       239       0    16                  131       8.32e+06               0.07
+     18       238       0    16                  147       1.67e+07               0.13
+     20       236       0    16                  179       6.70e+07               0.53
+     22       234       0    16                  211       2.68e+08               2.13
+     24       232       0    16                  243       1.07e+09               8.52
+     26       230       0    16                  275       4.29e+09              34.09
+     28       228       0    16                  307       1.72e+10             136.35
+
+Attacker mines 16 IDs for each of the victim's J farthest buckets and pings (warm table, keep-old, no IP limits, 2 subnets); lying answers from a pool of 65,536 IDs; 10 trials x 20 random lookups
+ J  buckets  IDs mined   hashes  table entries  attacker entries  table share  random-lookup share  lookup(self) share
+--  -------  ---------  -------  -------------  ----------------  -----------  -------------------  ------------------
+17      256        272  4.2e+06        272.100               109        0.401                0.005               0.988
+24      256        384  5.4e+08            384           220.900        0.575                0.000               1.000
+24       17        384  5.4e+08            272           108.900        0.400                0.000               1.000
+
+Part 3c. Restarting victim, N = 10,000 honest; attacker: 2 /24 subnets, 272 mined IDs (17 buckets x 16, ~4.2e+06 hashes = 2 min), pool 65,536; 10 trials x 20 random lookups
+Table measured right after seeding
+                            countermeasures  entries  attacker  table share  lookup-result share  P(lookup all attacker)
+-------------------------------------------  -------  --------  -----------  -------------------  ----------------------
+                                       none  272.600   272.600        1.000                1.000                   1.000
+                  only: keep old live nodes  272.600   268.600        0.985                0.993                   0.955
+ only: seed (self + 3 random lookups) first  272.100       272        1.000                1.000                   1.000
+only: /24 limits 2 per bucket, 10 per table   24.700        20        0.815                0.981                   0.935
+              only: 17 buckets (geth 1.8.0)      272       272        1.000                1.000                   1.000
+         keep-old + seed-first + /24 limits   73.700        20        0.275                0.385                   0.360
+                 all four (geth 1.8.0-like)   73.700        20        0.275                0.385                   0.360
+
+Table measured after 30 further refresh lookups
+                            countermeasures  entries  attacker  table share  lookup-result share  P(lookup all attacker)
+-------------------------------------------  -------  --------  -----------  -------------------  ----------------------
+                                       none  272.600   272.600        1.000                1.000                   1.000
+                  only: keep old live nodes  272.600   268.600        0.985                0.989                   0.930
+ only: seed (self + 3 random lookups) first  272.100       272        1.000                1.000                   1.000
+only: /24 limits 2 per bucket, 10 per table   36.600        20        0.594                0.853                   0.820
+              only: 17 buckets (geth 1.8.0)      272       272        1.000                1.000                   1.000
+         keep-old + seed-first + /24 limits       81        20        0.249                0.303                   0.295
+                 all four (geth 1.8.0-like)       81        20        0.249                0.303                   0.295
+
+
+(run time 18.2 s, seed 1)

@@ -1,0 +1,2838 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani | Bankless</title>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="https://www.bankless.com/assets/img/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://www.bankless.com/assets/img/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="https://www.bankless.com/assets/img/favicon/favicon-16x16.png">
+    <link rel="manifest" href="https://www.bankless.com/assets/img/favicon/site.webmanifest">
+    <link rel="mask-icon" href="https://www.bankless.com/assets/img/favicon/safari-pinned-tab.svg" color="#eb222e">
+    <meta name="msapplication-TileColor" content="#100F0E">
+    <meta name="theme-color" content="#100F0E">
+
+    
+    <meta property="og:title" content="P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani on Bankless" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Bankless" />
+<meta property="og:url" content="https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani" />
+<meta property="og:description" content="The pipes that keep Ethereum alive" />
+<meta name="description" content="The pipes that keep Ethereum alive" />
+<meta property="og:image" content="https://cdn.bankless.com/openGraph/p2p-networking-how-ethereum-talks-to-itself-ral-kripalani-1764096285.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani" />
+<meta name="twitter:description" content="The pipes that keep Ethereum alive" />
+<meta name="twitter:image" content="https://cdn.bankless.com/openGraph/p2p-networking-how-ethereum-talks-to-itself-ral-kripalani-1764096285.png" />
+<meta name="twitter:site" content="@BanklessHQ" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" /><script src="https://www.bankless.com/assets/js/v2/blPlayer.js?v=1787323042" defer></script>
+    <link rel="preconnect" href="https://cdn.bankless.com">
+    
+    
+
+    
+                <link rel="preload" as="font" type="font/woff2" crossorigin
+              href="https://www.bankless.com/assets/fonts/MarlideDisplay_Bold.woff2">
+
+        <link rel="stylesheet" href="https://www.bankless.com/assets/css/v2/bankless.v2.min.css?v=b0d3e8c2">
+
+        <style type="text/css">@font-face {font-family:'Archivo';font-style:normal;font-weight:400;src:url(/cf-fonts/v/archivo/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:400;src:url(/cf-fonts/v/archivo/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:400;src:url(/cf-fonts/v/archivo/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:500;src:url(/cf-fonts/v/archivo/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:500;src:url(/cf-fonts/v/archivo/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:500;src:url(/cf-fonts/v/archivo/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:600;src:url(/cf-fonts/v/archivo/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:600;src:url(/cf-fonts/v/archivo/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:600;src:url(/cf-fonts/v/archivo/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:700;src:url(/cf-fonts/v/archivo/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:700;src:url(/cf-fonts/v/archivo/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:700;src:url(/cf-fonts/v/archivo/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:800;src:url(/cf-fonts/v/archivo/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:800;src:url(/cf-fonts/v/archivo/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Archivo';font-style:normal;font-weight:800;src:url(/cf-fonts/v/archivo/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Newsreader';font-style:normal;font-weight:400;src:url(/cf-fonts/v/newsreader/5.2.10/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Newsreader';font-style:normal;font-weight:400;src:url(/cf-fonts/v/newsreader/5.2.10/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Newsreader';font-style:normal;font-weight:400;src:url(/cf-fonts/v/newsreader/5.2.10/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Newsreader';font-style:normal;font-weight:500;src:url(/cf-fonts/v/newsreader/5.2.10/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Newsreader';font-style:normal;font-weight:500;src:url(/cf-fonts/v/newsreader/5.2.10/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Newsreader';font-style:normal;font-weight:500;src:url(/cf-fonts/v/newsreader/5.2.10/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Newsreader';font-style:italic;font-weight:400;src:url(/cf-fonts/v/newsreader/5.2.10/latin-ext/wght/italic.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Newsreader';font-style:italic;font-weight:400;src:url(/cf-fonts/v/newsreader/5.2.10/vietnamese/wght/italic.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Newsreader';font-style:italic;font-weight:400;src:url(/cf-fonts/v/newsreader/5.2.10/latin/wght/italic.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}</style>
+
+    
+    <link rel="canonical" href="https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani" />
+    <link rel="alternate" hreflang="x-default" href="https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani" />
+    <link rel="alternate" hreflang="en" href="https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani" />
+        
+                    <script src="https://www.bankless.com/assets/js/head.js?v=1787323042"></script>
+        <!-- plausible - privacy friendly and no cookies -->
+        <script defer data-domain="bankless.com" src="https://plausible.io/js/script.tagged-events.js"></script>
+    
+    </head>
+<body class="app blv2-page" id="singleArticle">
+<main id="panel" data-slideout-ignore>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+
+  <symbol id="i-arrow-right" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M13 5l7 7-7 7-1.41-1.41L17.17 13H4v-2h13.17l-5.58-5.59z"/>
+  </symbol>
+
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M8.5 5.5h10v10h-2V8.91l-9.09 9.1-1.42-1.42 9.1-9.09H8.5z"/>
+  </symbol>
+
+  <symbol id="i-bolt" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M13.5 2l-9 12H10l-.5 8 9-12H13l.5-8z"/>
+  </symbol>
+
+  <symbol id="i-bookmark" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M6 2h12a1 1 0 011 1v19l-7-4.2L5 22V3a1 1 0 011-1z"/>
+  </symbol>
+
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/>
+  </symbol>
+
+  <symbol id="i-circle-check" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1.2 14.4l-4.2-4.2L8 10.8l2.8 2.8 5.4-5.4 1.4 1.4z"/>
+  </symbol>
+
+  <symbol id="i-circle-play" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2a10 10 0 100 20 10 10 0 000-20zM9.8 7.8L16.5 12l-6.7 4.2z"/>
+  </symbol>
+
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2a10 10 0 100 20 10 10 0 000-20zm.9 4v6.2l4.4 2.6-.9 1.5-5.4-3.2V6z"/>
+  </symbol>
+
+  <symbol id="i-comment" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M4 3h16a1 1 0 011 1v11a1 1 0 01-1 1H9l-5 4.2V4a1 1 0 011-1z"/>
+  </symbol>
+
+  <symbol id="i-discord" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M19.3 5.6A16.4 16.4 0 0015.2 4.4l-.3.6a12 12 0 00-5.8 0l-.3-.6A16.4 16.4 0 004.7 5.6C2.1 9.4 1.4 13.1 1.7 16.7a16.5 16.5 0 005 2.5l1-1.7a10.8 10.8 0 01-1.7-.8l.4-.3a11.8 11.8 0 0011.2 0l.4.3c-.5.3-1.1.6-1.7.8l1 1.7a16.5 16.5 0 005-2.5c.4-4.2-.7-7.8-2.9-11.1zM8.6 14.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.8 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/>
+  </symbol>
+
+  <symbol id="i-edit" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zm17.7-10.2a1 1 0 000-1.42l-2.33-2.33a1 1 0 00-1.42 0l-1.83 1.83 3.75 3.75z"/>
+  </symbol>
+
+  <symbol id="i-ellipsis" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M6 10a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4z"/>
+  </symbol>
+
+  <symbol id="i-file-code" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zm-3.6 15.4L9 18.8 4.8 14.6 9 10.4l1.4 1.4-2.8 2.8zm3.2 0l-1.4-1.4 2.8-2.8-2.8-2.8L13.6 9l4.2 4.2z"/>
+  </symbol>
+
+  <symbol id="i-ghost" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2a8 8 0 00-8 8v12l3-2 3 2 2-2 2 2 3-2 3 2V10a8 8 0 00-8-8zM9.2 11a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm5.6 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/>
+  </symbol>
+
+  <symbol id="i-heart" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 21S3.8 15.6 3.8 10.2A4.7 4.7 0 0112 6.9a4.7 4.7 0 018.2 3.3C20.2 15.6 12 21 12 21z"/>
+  </symbol>
+
+  <symbol id="i-sack-dollar" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M9 2h6l-1.6 3.2A9 9 0 0121 14a8 8 0 01-8 8h-2a8 8 0 01-8-8 9 9 0 017.6-8.8zm3.9 6.4h-1.8v1.1c-1.3.2-2.2 1-2.2 2.2 0 1.4 1 2 2.6 2.4 1.1.3 1.4.6 1.4 1s-.4.8-1.2.8c-.9 0-1.6-.4-2-1l-1.4 1.2c.6.8 1.5 1.3 2.6 1.4v1.1h1.8v-1.1c1.5-.2 2.4-1.1 2.4-2.4 0-1.4-1-2.1-2.7-2.5-1-.2-1.3-.5-1.3-.9s.4-.7 1.1-.7c.7 0 1.3.3 1.7.8l1.4-1.2c-.5-.7-1.3-1.1-2.4-1.2z"/>
+  </symbol>
+
+  <symbol id="i-sign-out" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M10 17l1.4-1.4L8.8 13H20v-2H8.8l2.6-2.6L10 7l-5 5zM4 4h8V2H4a2 2 0 00-2 2v16a2 2 0 002 2h8v-2H4z"/>
+  </symbol>
+
+  <symbol id="i-sparkles" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M11 2l1.7 4.9L17.6 8.6l-4.9 1.7L11 15.2 9.3 10.3 4.4 8.6l4.9-1.7zm7.5 11l.8 2.4 2.4.8-2.4.8-.8 2.4-.8-2.4-2.4-.8 2.4-.8zM5.5 15l.6 1.7 1.7.6-1.7.6L5.5 20l-.6-1.7-1.7-.6 1.7-.6z"/>
+  </symbol>
+
+  <symbol id="i-spinner" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2a10 10 0 0110 10h-2.5A7.5 7.5 0 0012 4.5z" opacity=".9"/>
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".2"/>
+  </symbol>
+
+  <symbol id="i-times" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/>
+  </symbol>
+
+  <symbol id="i-triangle-exclamation" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2L1 21h22zm1 14.2h-2v2h2zm0-7h-2v5.4h2z"/>
+  </symbol>
+
+  <symbol id="i-search" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 5 1.49-1.5zM10 14a4 4 0 110-8 4 4 0 010 8z"/>
+  </symbol>
+
+  <symbol id="i-chevron-right" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M9 5.4L15.6 12 9 18.6 7.6 17.2 12.8 12 7.6 6.8z"/>
+  </symbol>
+
+  <symbol id="i-chevron-down" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M6.8 8.6L12 13.8l5.2-5.2 1.4 1.4-6.6 6.6-6.6-6.6z"/>
+  </symbol>
+
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 1.8c-4.1 0-9 2.05-9 4.6V22h18v-3.6c0-2.55-4.9-4.6-9-4.6z"/>
+  </symbol>
+
+  <symbol id="i-rss" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M6.2 17.8a2.2 2.2 0 11-4.4 0 2.2 2.2 0 014.4 0zM2 10.6v3.1a8.3 8.3 0 018.3 8.3h3.1C13.4 15.7 8.3 10.6 2 10.6zM2 4v3.1c8.2 0 14.9 6.7 14.9 14.9H20C20 12.1 11.9 4 2 4z"/>
+  </symbol>
+
+  <symbol id="i-youtube" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M23 12s0-3.8-.5-5.6a2.9 2.9 0 00-2-2C18.6 4 12 4 12 4s-6.6 0-8.5.4a2.9 2.9 0 00-2 2C1 8.2 1 12 1 12s0 3.8.5 5.6a2.9 2.9 0 002 2C5.4 20 12 20 12 20s6.6 0 8.5-.4a2.9 2.9 0 002-2C23 15.8 23 12 23 12zM9.8 15.5v-7l6.1 3.5z"/>
+  </symbol>
+
+  <symbol id="i-spotify" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2a10 10 0 100 20 10 10 0 000-20zm4.6 14.4a.8.8 0 01-1.1.3c-3-1.8-6.7-2.2-11.1-1.2a.8.8 0 11-.3-1.5c4.8-1.1 8.9-.6 12.2 1.4.4.2.5.7.3 1zm1.2-2.7a1 1 0 01-1.3.3c-3.4-2.1-8.6-2.7-12.6-1.5a1 1 0 01-.6-1.9c4.6-1.4 10.3-.7 14.2 1.7.5.3.6.9.3 1.4zm.1-2.9C14.1 8.4 7.9 8.2 4.4 9.3a1.2 1.2 0 11-.7-2.3C7.8 5.8 14.6 6 19 8.7a1.2 1.2 0 11-1.2 2.1z"/>
+  </symbol>
+
+  <symbol id="i-apple" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M16.4 12.7c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9s-1.9-.9-3.2-.8c-1.6 0-3.1 1-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.6.8 1.2 1.7 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.7-3.8zM14 5.4c.7-.8 1.1-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/>
+  </symbol>
+
+  <symbol id="i-x-twitter" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M17.5 3h3.1l-6.8 7.8L21.8 21h-6.3l-4.9-6.4L4.9 21H1.8l7.3-8.3L1.5 3h6.4l4.4 5.9zm-1.1 16.1h1.7L7.3 4.8H5.5z"/>
+  </symbol>
+
+  <symbol id="i-instagram" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4 1 .5.4.8.8 1 1.4.2.4.3 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-1 1.4-.4.5-.8.8-1.4 1-.4.2-1 .3-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 01-1.4-1c-.5-.4-.8-.8-1-1.4-.2-.4-.3-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 1-1.4.4-.5.8-.8 1.4-1 .4-.2 1-.3 2.2-.4 1.3-.1 1.7-.1 4.9-.1zm0 3.8a6 6 0 100 12 6 6 0 000-12zm0 9.9a3.9 3.9 0 110-7.8 3.9 3.9 0 010 7.8zm7.6-10.1a1.4 1.4 0 11-2.8 0 1.4 1.4 0 012.8 0z"/>
+  </symbol>
+
+  <symbol id="i-tiktok" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M16.6 2h-3.2v13.2a2.6 2.6 0 11-2.6-2.6c.3 0 .5 0 .7.1V9.4a6 6 0 00-.7 0 5.8 5.8 0 105.8 5.8V8.6a7 7 0 004.1 1.3V6.7a3.9 3.9 0 01-4.1-3.7V2z"/>
+  </symbol>
+
+  <symbol id="i-linkedin" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M20.4 2H3.6A1.6 1.6 0 002 3.6v16.8A1.6 1.6 0 003.6 22h16.8a1.6 1.6 0 001.6-1.6V3.6A1.6 1.6 0 0020.4 2zM8 18.7H5.1V9.4H8v9.3zM6.5 8.1a1.7 1.7 0 110-3.4 1.7 1.7 0 010 3.4zm12.3 10.6h-2.9v-4.5c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4v4.6H9.7V9.4h2.8v1.3h.1a3.1 3.1 0 012.8-1.5c3 0 3.5 2 3.5 4.5v5z"/>
+  </symbol>
+
+  <symbol id="i-wordmark" viewBox="0 0 112 26">
+                        <g clip-path="url(#clip0_18052_15445)">
+                            <path d="M12.5632 12.0915C12.5632 13.6677 12.0192 14.8213 10.9322 15.5525C9.84532 16.2837 8.33591 16.6493 6.40504 16.6493H0.474609V0.917969H6.0515C8.07318 0.917969 9.5224 1.21132 10.397 1.79911C11.2715 2.3869 11.7083 3.3162 11.7083 4.59029C11.7083 5.56775 11.4708 6.36025 10.9957 6.9666C10.5207 7.573 9.77746 7.97802 8.76604 8.18271C10.0894 8.36439 11.0527 8.78144 11.6569 9.43269C12.261 10.0851 12.5632 10.9717 12.5632 12.0926V12.0915ZM8.4574 5.2941C8.4574 4.69537 8.23627 4.28052 7.79627 4.04957C7.35517 3.81861 6.67103 3.70258 5.74391 3.70258H3.69158V7.07827H5.65304C6.60317 7.07827 7.30805 6.9458 7.76891 6.68091C8.2286 6.41603 8.45851 5.95304 8.45851 5.2941H8.4574ZM9.27831 11.808C9.27831 11.103 9.03859 10.605 8.5603 10.3127C8.08085 10.0216 7.18441 9.8749 5.86871 9.8749H3.69048V13.8078H5.32141C6.5758 13.8078 7.44052 13.7476 7.91555 13.6261C8.39064 13.5045 8.73652 13.2998 8.95324 13.012C9.16995 12.7241 9.27831 12.3224 9.27831 11.8069V11.808Z" fill="currentColor"/>
+                            <path d="M13.7324 16.6504L18.9558 0.917969H23.1415L28.3757 16.6504H25.08L24.0302 13.4564H17.9521L16.9254 16.6504H13.7324ZM18.8638 10.6488H23.1174L20.9961 4.14698L18.8638 10.6488Z" fill="currentColor"/>
+                            <path d="M39.341 16.6504L33.5933 5.40794V16.6504H30.4453V0.917969H34.619L39.9671 11.5244V0.917969H43.1261V16.6504H39.3399H39.341Z" fill="currentColor"/>
+                            <path d="M55.0508 16.6504L50.6834 10.0796L49.7257 11.1818V16.6493H46.5098V0.917969H49.7257V7.05636L54.8921 0.917969H58.6445L52.7598 7.69344L59.0655 16.6515H55.0519L55.0508 16.6504Z" fill="currentColor"/>
+                            <path d="M61.1406 16.6504V0.917969H64.3566V13.718H70.9939V16.6504H61.1406Z" fill="currentColor"/>
+                            <path d="M73.0566 16.6504V0.917969H83.3088V3.74856H76.2726V7.10238H82.2031V9.94387H76.2726V13.718H83.3088V16.6504H73.0566Z" fill="currentColor"/>
+                            <path d="M97.6302 12.0911C97.6302 13.6673 97.1115 14.8757 96.0738 15.7174C95.036 16.5592 93.506 16.9795 91.484 16.9795C90.0853 16.9795 88.8705 16.7485 87.8404 16.2866C86.8103 15.8247 85.9717 15.0782 85.3262 14.0471L87.8007 12.16C88.1653 12.6756 88.5113 13.062 88.8384 13.3192C89.1656 13.5764 89.5535 13.7778 90.002 13.9212C90.4511 14.0657 90.9675 14.1368 91.5529 14.1368C92.428 14.1368 93.1093 13.9869 93.5998 13.6881C94.0903 13.3892 94.3353 12.9317 94.3353 12.3187C94.3353 11.9707 94.2503 11.6784 94.0793 11.4431C93.9088 11.2077 93.6517 11.0052 93.3102 10.8345C92.9687 10.6637 92.375 10.4689 91.5314 10.2489C90.7104 10.0289 89.9364 9.80779 89.2109 9.5834C88.4848 9.36012 87.858 9.07002 87.3289 8.71427C86.8004 8.35857 86.3844 7.91085 86.0804 7.37236C85.7758 6.83488 85.6236 6.15625 85.6236 5.33751C85.6236 3.8445 86.1295 2.67987 87.1408 1.84252C88.1521 1.00516 89.6004 0.585938 91.4851 0.585938C94.2139 0.585938 96.146 1.51852 97.2787 3.38259L94.8269 5.29264C94.3938 4.62604 93.9077 4.1488 93.367 3.85983C92.8274 3.57196 92.1847 3.42747 91.4393 3.42747C90.6939 3.42747 90.0876 3.5621 89.6202 3.83137C89.1529 4.10064 88.9184 4.52315 88.9184 5.0989C88.9184 5.60678 89.1612 5.99536 89.6484 6.26351C90.1344 6.53281 90.983 6.80315 92.1913 7.0757C92.86 7.24977 93.5209 7.43802 94.1758 7.6383C94.8291 7.83973 95.4128 8.11774 95.9259 8.4735C96.4396 8.82925 96.8522 9.29551 97.164 9.87129C97.4757 10.447 97.6313 11.1859 97.6313 12.0878L97.6302 12.0911Z" fill="currentColor"/>
+                            <path d="M111.765 12.0911C111.765 13.6673 111.246 14.8757 110.209 15.7174C109.171 16.5592 107.641 16.9795 105.619 16.9795C104.22 16.9795 103.005 16.7485 101.975 16.2866C100.945 15.8247 100.106 15.0782 99.4609 14.0471L101.935 12.16C102.3 12.6756 102.646 13.062 102.973 13.3192C103.3 13.5764 103.688 13.7778 104.137 13.9212C104.585 14.0657 105.102 14.1368 105.688 14.1368C106.562 14.1368 107.244 13.9869 107.735 13.6881C108.225 13.3892 108.47 12.9317 108.47 12.3187C108.47 11.9707 108.385 11.6784 108.214 11.4431C108.044 11.2077 107.786 11.0052 107.444 10.8345C107.103 10.6637 106.51 10.4689 105.666 10.2489C104.845 10.0289 104.071 9.80779 103.346 9.5834C102.62 9.36012 101.993 9.07002 101.464 8.71427C100.935 8.35857 100.519 7.91085 100.215 7.37236C99.9106 6.83488 99.7583 6.15625 99.7583 5.33751C99.7583 3.8445 100.264 2.67987 101.276 1.84252C102.287 1.00516 103.735 0.585938 105.62 0.585938C108.349 0.585938 110.281 1.51852 111.413 3.38259L108.962 5.29264C108.529 4.62604 108.042 4.1488 107.502 3.85983C106.962 3.57196 106.319 3.42747 105.574 3.42747C104.829 3.42747 104.222 3.5621 103.755 3.83137C103.287 4.10064 103.053 4.52315 103.053 5.0989C103.053 5.60678 103.296 5.99536 103.783 6.26351C104.269 6.53281 105.118 6.80315 106.326 7.0757C106.995 7.24977 107.656 7.43802 108.311 7.6383C108.964 7.83973 109.548 8.11774 110.061 8.4735C110.574 8.82925 110.986 9.29551 111.299 9.87129C111.61 10.447 111.766 11.1859 111.766 12.0878L111.765 12.0911Z" fill="currentColor"/>
+                            <path d="M111.751 22.2617H0.462891V25.308H111.751V22.2617Z" fill="#EB212E"/>
+                        </g>
+                        <defs>
+                            <clipPath id="clip0_18052_15445">
+                                <rect width="112" height="24.8276" fill="white" transform="translate(0 0.585938)"/>
+                            </clipPath>
+                        </defs>
+  </symbol>
+
+</svg>
+<div class="blv2-chrome">
+
+    
+        <div class="blv2-promo">
+                                    <style>
+                                .appHeader {
+                                    top:65px;
+                                }
+                                .appWrapper {
+                                    padding-top:150px;
+                                }
+                                .promoBanner {
+                                    width: 100%;
+                                    padding: 20px 10px;
+                                    text-align: center;
+                                    font-weight: 600;
+                                    transition: top 0.3s ease 0s;
+                                    background: #000;
+                                    color: #fff;
+                                    font-size: 14px;
+                                    z-index:9999999;
+                                    position:absolute;
+                                    top:0;
+                                }
+                                .promoBanner a {
+                                    color:#ff4949;
+                                    text-decoration: none;
+                                }
+                                .promoBanner a strong {
+                                    text-decoration: underline;
+                                }
+                                .promoBanner a:hover {
+                                    color:#fff;
+                                }
+                                .promoBanner .learnMore {
+                                    text-decoration: none;
+                                    background: #252525;
+                                    padding: 8px 14px;
+                                    font-size: 12px;
+                                    margin-left: 10px;
+                                    border-radius: 20px;
+                                    color:#fff;
+                                }
+                                .promoBanner .learnMore:hover {
+                                    color:#fff;
+                                }
+                                .promoBanner .learnMore i {
+                                    transition: all 0.3s ease;
+                                    margin-left:2px;
+                                }
+                                .promoBanner .learnMore:hover i {
+                                    transform: translateX(4px);
+                                }
+                                .promoBanner img {
+                                    width: 26px;
+                                    height: 26px;
+                                    margin-right: 2px;
+                                    border-radius: 50%;
+                                    position: relative;
+                                    top: -1px;
+                                }
+                                .promoBanner .fa-times {
+                                    position: absolute;
+                                    right: 35px;
+                                    color: #fff;
+                                    opacity: 0.7;
+                                    font-size: 22px;
+                                    cursor: pointer;
+                                    top: 0;
+                                    bottom: 0;
+                                    height: 22px;
+                                    margin: auto;
+                                }
+                                .promoBanner .fa-times:hover {
+                                    opacity:1;
+                                }
+                                .promoBanner .sponsorTag {
+                                    text-decoration: none;
+                                    background: #252525;
+                                    padding: 3px 8px;
+                                    font-size: 10px;
+                                    margin-left: 2px;
+                                    border-radius: 20px;
+                                    color: #8A8A8A;
+                                    text-transform: uppercase;
+                                    position: relative;
+                                    top: -1px;
+                                }
+                                @media(max-width:800px) {
+                                    .promoBanner {
+                                        font-size:14px;
+                                    }
+                                    .promoBanner .learnMore {
+                                        font-size: 10px;
+                                        margin-left: 7px;
+                                    }
+                                    .promoBanner img {
+                                        width:20px;
+                                        height:20px;
+                                    }
+                                    .promoBanner .learnMore:hover i {
+                                        transform: translateX(2px);
+                                    }
+                                }
+                                .promoBanner .sponsored {
+                                    display:none;
+                                }
+                                @media(max-width:620px) {
+                                    .appHeader {
+                                        top: 82px;
+                                    }
+                                    .promoBanner {
+                                        padding:20px 18px;
+                                    }
+                                    .promoBanner .learnMore {
+                                        display:none;
+                                    }
+                                    .promoBanner .textWrap {
+                                        display: inline-block;
+                                        text-align: left;
+                                        position:relative;
+                                        top:0px;
+                                    }
+                                    .promoBanner .fa-times {
+                                        right:12px;
+                                    }
+                                    .promoBanner .sponsorTag {
+                                        top:-4px;
+                                        display:none;
+                                    }
+                                    .promoBanner .sponsored {
+                                        display: inline-block;
+                                        font-size: 12px;
+                                        background: #252525;
+                                        padding: 3px 8px;
+                                        font-weight: 400;
+                                        border-radius: 20px;
+                                        margin-left: 3px;
+                                    }
+                                    .promoBanner .sponsorLogoImage {
+                                        display:inline-block;
+                                        vertical-align: middle;
+                                        width:32px;
+                                    }
+                                    .promoBanner .sponsorText {
+                                        display: inline-block;
+                                        vertical-align: middle;
+                                        width: calc(100% - 40px);
+                                        padding-left:10px;
+                                        padding-right: 15px;
+                                    }
+                                    .promoBanner img {
+                                        width:32px;
+                                        height:32px;
+                                    }
+                                }
+                            </style>
+                            <div class="globalTopSlot">
+                                <div class="promoBanner">
+                    <span class="textWrap">
+                        <a href="https://www.bankless.com/sponsor/near-1785257427?ref=global-top-banner" target="_blank" class="sponsorLogoImage">
+                            <img src="https://cdn.bankless.com/sponsorSlots/near-token-png1785257937.png?class=ppsmall" class="img" alt="NEAR - Sponsor Image">
+                        </a>
+                        <span class="sponsorText">
+                            <a href="https://www.bankless.com/sponsor/near-1785257427?ref=global-top-banner" target="_blank">NEAR</a>
+                            - Confidential swaps across 35+ chains                            <span class="sponsored">Sponsored</span>
+                        </span>
+                    </span>
+                                    <span class="sponsorTag">
+                        Friend & Sponsor
+                    </span>
+                                    <a href="https://www.bankless.com/sponsor/near-1785257427?ref=global-top-banner" target="_blank" class="learnMore">Learn more <i class="fas fa-arrow-right"></i></a>
+                                    <i class="far fa-times" onclick="hideSponsorSlot()"></i>
+                                </div>
+                                <div style="height:40px"></div>
+                            </div>
+                            <script>
+                                function hideSponsorSlot() {
+
+                                    $(".globalTopSlot").remove();
+                                    $("#returnStatus").load('https://www.bankless.com/ajax?c=sponsor&a=hide-slot&slot=globalTop');
+                                    $(".appHeader").css("top", "0px");
+
+                                }
+                            </script>
+                                </div>
+
+    
+    <header class="blv2-header" id="blv2Header">
+
+        <button type="button"
+                class="blv2-burger"
+                id="blv2Burger"
+                aria-expanded="false"
+                aria-controls="blv2Drawer"
+                aria-label="Menu">
+            <span></span><span></span><span></span>
+                    </button>
+
+        <a href="https://www.bankless.com/" class="blv2-logo" aria-label="Bankless">
+            <svg viewBox="0 0 112 26" role="img" aria-label="Bankless"><use href="#i-wordmark"></use></svg>
+        </a>
+
+        <ul class="blv2-nav">
+                    <li class="hasDropdown">
+            <a href="https://www.bankless.com/podcast" aria-haspopup="true">
+                Podcast                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>            </a>
+            <div class="blv2-drop blv2-drop--wide">
+                                    <a href="https://www.bankless.com/premium-feed">
+                                                    <span class="blv2-drop-ico"><svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg></span>
+                                                <span>
+                            <b>
+                                Premium Feed                                                            </b>
+                                                            <small>Ad free, bonus eps, early access</small>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/guests">
+                                                <span>
+                            <b>
+                                Guests                                                            </b>
+                                                            <small>Browse recent podcast guests</small>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/podcast">
+                                                <span>
+                            <b>
+                                All Episodes                                                            </b>
+                                                            <small>View the complete archive</small>
+                                                    </span>
+                    </a>
+                            </div>
+        </li>
+                    <li class="hasDropdown">
+            <a href="https://www.bankless.com/read" aria-haspopup="true">
+                Analysis                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>            </a>
+            <div class="blv2-drop">
+                                    <a href="https://www.bankless.com/read">
+                                                <span>
+                            <b>
+                                Analysis                                                            </b>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/topic/news">
+                                                <span>
+                            <b>
+                                News                                                            </b>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/topic/ethereum">
+                                                <span>
+                            <b>
+                                Ethereum                                                            </b>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/topic/bitcoin">
+                                                <span>
+                            <b>
+                                Bitcoin                                                            </b>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/topic/defi">
+                                                <span>
+                            <b>
+                                DeFi                                                            </b>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/topic/nfts">
+                                                <span>
+                            <b>
+                                NFTs                                                            </b>
+                                                    </span>
+                    </a>
+                                    <a href="https://www.bankless.com/topic/guides">
+                                                <span>
+                            <b>
+                                Guides                                                            </b>
+                                                    </span>
+                    </a>
+                            </div>
+        </li>
+                        <li><a href="https://www.bankless.com/newsletter">Newsletter</a></li>
+            </ul>
+
+        <div class="blv2-spacer"></div>
+
+        <div class="blv2-actions">
+
+                        <button type="button" class="blv2-search-pill" onclick="openSearch();">
+                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>                <span>Search</span>
+            </button>
+            <button type="button" class="blv2-search-icon" onclick="openSearch();"
+                    aria-label="Search">
+                <svg class="bl-icon bl-icon--lg" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>            </button>
+
+                        <a href="https://www.bankless.com/docs/mcp" class="blv2-mcp">MCP</a>
+
+            
+                                <a href="https://www.bankless.com/account/sign-in" class="blv2-signin"
+                   data-bs-toggle="modal" data-bs-target="#signInStandard"
+                   onclick="if(window.bootstrap){event.preventDefault();}">
+                    Sign In                </a>
+                <a href="https://www.bankless.com/join" class="blv2-cta">
+                    Go Premium                </a>
+
+            
+        </div>
+    </header>
+
+    <div class="blv2-drawer" id="blv2Drawer" hidden>
+
+    <div class="blv2-drawer-top">
+        <a href="https://www.bankless.com/" class="blv2-logo" aria-label="Bankless">
+            <svg viewBox="0 0 112 26" role="img" aria-label="Bankless"><use href="#i-wordmark"></use></svg>
+        </a>
+        <button type="button" class="blv2-drawer-close" data-blv2-drawer-close aria-label="Close menu">
+            <svg class="bl-icon bl-icon--lg" aria-hidden="true" focusable="false"><use href="#i-times"></use></svg>        </button>
+    </div>
+
+                    <div class="blv2-drawer-group">
+            <button type="button"
+                    class="blv2-drawer-toggle"
+                    aria-expanded="false"
+                    aria-controls="blv2DrawerPanel0">
+                Podcast                <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>            </button>
+            <div class="blv2-drawer-panel" id="blv2DrawerPanel0">
+                                    <a href="https://www.bankless.com/premium-feed">Premium Feed</a>
+                                    <a href="https://www.bankless.com/guests">Guests</a>
+                                    <a href="https://www.bankless.com/podcast">All Episodes</a>
+                            </div>
+        </div>
+                    <div class="blv2-drawer-group">
+            <button type="button"
+                    class="blv2-drawer-toggle"
+                    aria-expanded="false"
+                    aria-controls="blv2DrawerPanel1">
+                Analysis                <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>            </button>
+            <div class="blv2-drawer-panel" id="blv2DrawerPanel1">
+                                    <a href="https://www.bankless.com/read">Analysis</a>
+                                    <a href="https://www.bankless.com/topic/news">News</a>
+                                    <a href="https://www.bankless.com/topic/ethereum">Ethereum</a>
+                                    <a href="https://www.bankless.com/topic/bitcoin">Bitcoin</a>
+                                    <a href="https://www.bankless.com/topic/defi">DeFi</a>
+                                    <a href="https://www.bankless.com/topic/nfts">NFTs</a>
+                                    <a href="https://www.bankless.com/topic/guides">Guides</a>
+                            </div>
+        </div>
+                        <div class="blv2-drawer-group">
+                <a href="https://www.bankless.com/newsletter" class="blv2-drawer-toggle">Newsletter</a>
+            </div>
+            
+        <div class="blv2-drawer-group">
+        <a href="https://www.bankless.com/docs/mcp" class="blv2-drawer-toggle">Bankless MCP</a>
+    </div>
+
+    <div class="blv2-drawer-actions">
+                    <a href="https://www.bankless.com/join" class="bl-btn bl-btn--primary bl-btn--block">
+                Go Premium            </a>
+                        <a href="https://www.bankless.com/account/create" class="bl-btn bl-btn--ghost bl-btn--block">
+                Subscribe            </a>
+            <a href="https://www.bankless.com/account/sign-in" class="bl-btn bl-btn--ghost bl-btn--block"
+               data-bs-toggle="modal" data-bs-target="#signInStandard"
+               onclick="if(window.bootstrap){event.preventDefault();}">
+                Sign In            </a>
+            </div>
+
+</div>
+    <div class="blv2-search fullSearch" id="blv2Search" role="dialog" aria-modal="true" aria-label="Search">
+
+    <div class="blv2-search-top">
+        <svg class="bl-icon bl-icon--lg" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>        <input type="text"
+               id="globalSearchInput"
+               class="searchValue"
+               autocomplete="off"
+               placeholder="Search"
+               onkeyup="searchInit();">
+        <button type="button" class="blv2-search-close" onclick="closeSearch();" aria-label="Close search">
+            <svg class="bl-icon bl-icon--lg" aria-hidden="true" focusable="false"><use href="#i-times"></use></svg>        </button>
+    </div>
+
+    <div class="blv2-search-body" id="searchResults">
+        <div class="results"></div>
+    </div>
+
+        <div class="searchLoadingAnimation" style="display:none;">
+        <div class="blv2-search-skel">
+            <span style="width:34%"></span>
+            <span style="width:82%"></span>
+            <span style="width:64%"></span>
+            <span style="width:76%"></span>
+            <span style="width:48%"></span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function sanitizeSearchString(str){
+        str = str.replace(/[^a-z0-9áéíóúñü \.,_-]/gim,"");
+        return str.trim();
+    }
+
+    function searchInit() {
+
+        var loadingHTML = $(".searchLoadingAnimation").html();
+        $("#searchResults .results").html(loadingHTML);
+
+        var searchValue = sanitizeSearchString($('.searchValue').val());
+
+        if(searchValue.length > 1) {
+
+            $(".searchBack").css('display', 'block');
+            $(".search i.fa-times").css('display', 'block');
+
+            $('body').css("overflow", "hidden");
+
+            $(".singleStub").css('opacity', '0');
+            $(".articleWrap").css('opacity', '0');
+
+        } else {
+
+            $(".searchBack").css('display', 'none');
+            $(".search i.fa-times").css('display', 'none');
+
+            $('body').css("overflow", "auto");
+
+            $(".singleStub").css('opacity', '1');
+            $(".articleWrap").css('opacity', '1');
+
+            blSearchTrending();
+
+        }
+
+    }
+
+        var blTrendingLoaded = false;
+
+    function blSearchTrending() {
+        if (blTrendingLoaded) { return; }
+        blTrendingLoaded = true;
+        $("#searchResults .results").load('https://www.bankless.com/api/search/trending-panel');
+    }
+
+    function openSearch() {
+
+        $(".fullSearch").addClass("is-open");
+        document.body.classList.add("blv2-locked");
+        $(".searchValue").focus();
+
+        if (sanitizeSearchString($('.searchValue').val()).length < 2) {
+            blSearchTrending();
+        }
+
+    }
+
+    function closeSearch() {
+
+        $(".fullSearch").removeClass("is-open");
+        document.body.classList.remove("blv2-locked");
+        $("body").css("overflow", "auto");
+
+        if (typeof searchOpen !== 'undefined') {
+            searchOpen = false;
+            $("#sourceSearchInput").val('');
+        }
+
+    }
+
+    function openSearchKeyboardShortcut(e) {
+
+        if (e.code === 'Escape') {
+            closeSearch();
+        }
+
+        const formElements = ['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'];
+        e = e || window.event;
+        if (!formElements.includes(e.target.tagName)) {
+            var currentURL = window.location.href;
+
+            if(!currentURL.includes("quests/")) {
+
+                // open when f is pressed
+                if (e.code === 'KeyF') {
+                    openSearch();
+                }
+
+            }
+        }
+
+    }
+
+    document.addEventListener('keyup', openSearchKeyboardShortcut, false);
+</script>
+
+</div><!--/blv2-chrome-->
+
+    <div class="bl-shell">
+    <div id="article" class="articleMainLoad">
+    <div class="postContentScrollspy" data-article-id="8331">
+
+        <section class="bl-band bl-theatre">
+    <div class="bl-wrap bl-wrap--article">
+
+        <div class="bl-theatre-stage">
+
+                        <div class="bl-player is-locked" id="blPlayer"
+                 data-video-id=""
+                 data-start="0"
+                 data-autoplay="0">
+
+                
+                                        <a href="javascript:;"
+                       data-bs-toggle="modal" data-bs-target="#selectPaymentMethod"                       class="bl-media bl-media--16x9 bl-player-locked">
+                        <img src="https://cdn.bankless.com/posts/full/2025-11-27/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani-featured-image-6925f76b04cc2500010cc5a6.png?class=large"
+                             alt="P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani"
+                             width="1280" height="720" fetchpriority="high" decoding="async">
+                        <span class="bl-locked">
+                            <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg>                            <span class="bl-kicker">Premium-only content</span>
+                                                        <span class="bl-locked-episode">P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani</span>
+                            <span class="bl-locked-title">Upgrade to listen</span>
+                            <span class="bl-btn bl-btn--primary">Go Premium</span>
+
+                                                            <span class="bl-player-signin" data-bl-signin>Sign In</span>
+                                                    </span>
+                    </a>
+
+                
+            </div>
+
+        </div>
+
+
+                <div class="bl-theatre-rail">
+
+            <div class="bl-theatre-meta">
+                                                    <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>                    <span class="bl-meta">00:23:56</span>
+                
+                <span class="bl-sep">&middot;</span>
+                <span class="bl-meta">12 months ago</span>
+
+            </div>
+
+            
+        <div class="bl-platforms" data-slideout-ignore>
+        <span class="bl-kicker">Listen via</span>
+
+        <a class="bl-platform" href="https://www.youtube.com/@Bankless" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg><span>YouTube</span>
+        </a>
+
+        <a class="bl-platform" href="https://open.spotify.com/show/41TNnXSv5ExcQSzEGLlGhy" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-spotify"></use></svg><span>Spotify</span>
+        </a>
+
+        <a class="bl-platform" href="https://podcasts.apple.com/us/podcast/bankless/id1499409058" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-apple"></use></svg><span>Apple Podcasts</span>
+        </a>
+
+                    <a class="bl-platform" href="http://feeds.libsyn.com/247424/rss" target="_blank" rel="noopener">
+                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-rss"></use></svg><span>RSS</span>
+            </a>
+            </div>
+
+
+        </div>
+
+    </div>
+</section>
+
+        <article class="bl-article bl-episode bl-wrap bl-wrap--article">
+
+            <div class="bl-article-head bl-article-head--episode">
+
+    <div class="bl-article-kicker">
+                        <a href="https://www.bankless.com/listen/topic/podcast" class="bl-kicker">Podcast</a>
+                <span class="bl-dash"></span>
+                    </div>
+
+    <h1>P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani</h1>
+
+            <p class="bl-article-deck">The pipes that keep Ethereum alive</p>
+    
+    <div class="bl-byline">
+                                                        <img src="https://www.bankless.com/assets/cdn/authors/2023-07-27/1627710173733.jpg-0801569f97575ca22c00bf98ff781ab0.jpg"
+                         alt="" width="30" height="30" loading="lazy">
+                                <a href="https://www.bankless.com/author/david-hoffman">David Hoffman</a>
+                                        <span class="bl-sep">&middot;</span>
+        
+        <span>Nov 25, 2025</span>
+
+                    <span class="bl-sep">&middot;</span>
+            <span>00:23:56</span>
+        
+        <span class="bl-byline-spacer"></span>
+
+        <div class="bl-interact">
+
+                <div class="item reaction react_heart_8331 " data-post-id="8331">
+                <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg>                <span class="count">0</span>
+            </div>
+            
+    <button type="button"
+            class="bookmarkPost bookmark_8331"
+            data-post-id="8331"
+            aria-label="Bookmarks">
+        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-bookmark"></use></svg>    </button>
+
+    <button type="button"
+            onclick="var w=$('.commentWrap').toggleClass('active'); if(w.hasClass('active')){loadComments();}"
+            aria-label="Comments">
+        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-comment"></use></svg>        <span class="commentCount">0</span>
+    </button>
+
+    <div class="item aiShareWrap">
+    <span class="aiShareBtn">
+        <i class="fa-solid fa-sparkles"></i>
+        AI
+    </span>
+    <div class="aiShareDropdown">
+        <a href="https://chatgpt.com/?q=Read+https%3A%2F%2Fwww.bankless.com%2Fpodcast%2Fp2p-networking-how-ethereum-talks-to-itself-raul-kripalani+and+answer+any+questions+I+may+have" target="_blank" rel="noopener">
+            <span class="aiShareIcon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/></svg>
+            </span>
+            Open in ChatGPT
+        </a>
+        <a href="https://claude.ai/new?q=Read+https%3A%2F%2Fwww.bankless.com%2Fpodcast%2Fp2p-networking-how-ethereum-talks-to-itself-raul-kripalani+and+answer+any+questions+I+may+have" target="_blank" rel="noopener">
+            <span class="aiShareIcon">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="m3.127 10.604 3.135-1.76.053-.153-.053-.085H6.11l-.525-.032-1.791-.048-1.554-.065-1.505-.08-.38-.081L0 7.832l.036-.234.32-.214.455.04 1.009.069 1.513.105 1.097.064 1.626.17h.259l.036-.105-.089-.065-.068-.064-1.566-1.062-1.695-1.121-.887-.646-.48-.327-.243-.306-.104-.67.435-.48.585.04.15.04.593.456 1.267.981 1.654 1.218.242.202.097-.068.012-.049-.109-.181-.9-1.626-.96-1.655-.428-.686-.113-.411a2 2 0 0 1-.068-.484l.496-.674L4.446 0l.662.089.279.242.411.94.666 1.48 1.033 2.014.302.597.162.553.06.17h.105v-.097l.085-1.134.157-1.392.154-1.792.052-.504.25-.605.497-.327.387.186.319.456-.045.294-.19 1.23-.37 1.93-.243 1.29h.142l.161-.16.654-.868 1.097-1.372.484-.545.565-.601.363-.287h.686l.505.751-.226.775-.707.895-.585.759-.839 1.13-.524.904.048.072.125-.012 1.897-.403 1.024-.186 1.223-.21.553.258.06.263-.218.536-1.307.323-1.533.307-2.284.54-.028.02.032.04 1.029.098.44.024h1.077l2.005.15.525.346.315.424-.053.323-.807.411-3.631-.863-.872-.218h-.12v.073l.726.71 1.331 1.202 1.667 1.55.084.383-.214.302-.226-.032-1.464-1.101-.565-.497-1.28-1.077h-.084v.113l.295.432 1.557 2.34.08.718-.112.234-.404.141-.444-.08-.911-1.28-.94-1.44-.759-1.291-.093.053-.448 4.821-.21.246-.484.186-.403-.307-.214-.496.214-.98.258-1.28.21-1.016.19-1.263.112-.42-.008-.028-.092.012-.953 1.307-1.448 1.957-1.146 1.227-.274.109-.477-.247.045-.44.266-.39 1.586-2.018.956-1.25.617-.723-.004-.105h-.036l-4.212 2.736-.75.096-.324-.302.04-.496.154-.162 1.267-.871z"/></svg>
+            </span>
+            Open in Claude
+        </a>
+        <a href="https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani.md" target="_blank" rel="noopener">
+            <span class="aiShareIcon">
+                <i class="fa-light fa-file-code" style="margin-left:4px;"></i>
+            </span>
+            View as Markdown
+        </a>
+    </div>
+</div>
+
+    
+</div>
+    </div>
+
+</div>
+
+    <div class="bl-guestline bl-rule-t bl-rule-b">
+        <div class="bl-grid bl-grid--6">
+                            <a href="https://www.bankless.com/profile/ethereum" class="bl-guest">
+    <span class="bl-media bl-media--1x1">
+                    <img src="https://cdn.bankless.com/stubs/tp1gh9tm-400x400-jpg1711558443.jpg?class=medium"
+                 alt="Ethereum"
+                 width="200" height="200" loading="lazy" decoding="async">
+            </span>
+    <span class="bl-guest-name">Ethereum</span>
+            <span class="bl-meta">L1</span>
+    </a>
+                            <a href="https://www.bankless.com/profile/ral-kripalani" class="bl-guest">
+    <span class="bl-media bl-media--1x1">
+                    <img src="https://cdn.bankless.com/stubs/ral-kripalani5888656-icon.png?class=medium"
+                 alt="Raúl Kripalani"
+                 width="200" height="200" loading="lazy" decoding="async">
+            </span>
+    <span class="bl-guest-name">Raúl Kripalani</span>
+    </a>
+                    </div>
+    </div>
+
+            <section class="bl-queue bl-rule-t" aria-label="Up next">
+
+    <div class="bl-sechead bl-queue-head">
+        <h2 class="bl-h2 bl-queue-title">Up next</h2>
+                <a href="https://www.bankless.com/podcast#filterSection" class="bl-more">All episodes</a>
+    </div>
+
+        <div class="bl-queue-list bl-scroller" data-slideout-ignore>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/ethereums-next-5-years-tomasz-k-stanczak?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-27/ethereums-next-5-years-tomasz-k-stanczak-featured-image-6925dc3604cc2500010cc2fc.png?class=thumb"
+                     alt="Ethereum&#039;s Next 5 Years | Tomasz K. Stańczak"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">00:24:14</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                                    <span class="bl-chip">Premium</span>
+                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">Ethereum's Next 5 Years | Tomasz K. Stańczak</h3>
+
+                            <span class="bl-meta">Ethereum, L1 &middot; Tomasz K. Stanczak</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/do-we-need-another-l1-inside-monads-parallel-evm-with-co-founder-keone-hon?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-26/do-we-need-another-l1-inside-monads-parallel-evm-with-co-founder-keone-hon-featured-image-6924827625f1f00001cdb213.jpg?class=thumb"
+                     alt="Do We Need Another L1? - Inside Monad’s Parallel EVM with Co-Founder Keone Hon"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">01:22:24</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">Do We Need Another L1? - Inside Monad’s Parallel EVM with Co-Founder Keone Hon</h3>
+
+                            <span class="bl-meta">Keone Hon &middot; Monad, L1</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/a-network-theory-of-money-luca-prosperi?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-26/a-network-theory-of-money-luca-prosperi-featured-image-69252fc825f1f00001d1bb2f.png?class=thumb"
+                     alt="A Network Theory of Money | Luca Prosperi"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">00:18:33</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                                    <span class="bl-chip">Premium</span>
+                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">A Network Theory of Money | Luca Prosperi</h3>
+
+                            <span class="bl-meta">Luca Prosperi</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/scaling-ethereum-2026-why-how-ansgar-dietrichs?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-26/scaling-ethereum-2026-why-how-ansgar-dietrichs-featured-image-692521b725f1f00001d1b550.png?class=thumb"
+                     alt="Scaling Ethereum 2026: Why &amp; How? | Ansgar Dietrichs"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">00:23:57</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                                    <span class="bl-chip">Premium</span>
+                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">Scaling Ethereum 2026: Why & How? | Ansgar Dietrichs</h3>
+
+                            <span class="bl-meta">Ansgar &middot; Ethereum, L1</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/ethereums-defi-centric-strategy-dankrad-feist?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-26/ethereums-defi-centric-strategy-dankrad-feist-featured-image-6924f64825f1f00001d1a0c7.png?class=thumb"
+                     alt="Ethereum&#039;s DeFi Centric Strategy | Dankrad Feist"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">00:17:27</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                                    <span class="bl-chip">Premium</span>
+                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">Ethereum's DeFi Centric Strategy | Dankrad Feist</h3>
+
+                            <span class="bl-meta">Dankrad Feist &middot; Ethereum, L1</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/how-ethereum-changed-argentina-mariano-conti?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-25/how-ethereum-changed-argentina-mariano-conti-featured-image-6924dbd325f1f00001d19aa2.png?class=thumb"
+                     alt="How Ethereum Changed Argentina | Mariano Conti"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">00:19:04</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                                    <span class="bl-chip">Premium</span>
+                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">How Ethereum Changed Argentina | Mariano Conti</h3>
+
+                            <span class="bl-meta">Ethereum, L1 &middot; Mariano Conti</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/the-real-crypto-cycle-what-happens-when-global-liquidity-peaks-michael-howell?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-25/the-real-crypto-cycle-what-happens-when-global-liquidity-peaks-michael-howell-featured-image-6921c7f125f1f00001c06847.jpg?class=thumb"
+                     alt="The Real Crypto Cycle: What Happens When Global Liquidity Peaks | Michael Howell"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">01:17:07</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">The Real Crypto Cycle: What Happens When Global Liquidity Peaks | Michael Howell</h3>
+
+                            <span class="bl-meta">Bitcoin, L1 &middot; Michael Howell</span>
+                    </span>
+
+    </a>
+</article>
+                    <article class="bl-card bl-queue-item">
+    <a href="https://www.bankless.com/podcast/wru-nov-1-2025?play=1" class="bl-card-link">
+
+        <span class="bl-media bl-media--16x9">
+                            <img src="https://cdn.bankless.com/posts/full/2025-11-24/wru-nov-1-2025-featured-image-691ff62425f1f00001bc2099.jpg?class=thumb"
+                     alt="Is It All Over? What The Markets Are Saying For 2026"
+                     width="320" height="180" loading="lazy" decoding="async">
+                                    <span class="bl-play bl-play--sm"></span>
+                            <span class="bl-duration">01:05:45</span>
+                    </span>
+
+        <span class="bl-card-body">
+            <span class="bl-card-kickers">
+                <span class="bl-kicker">Podcast</span>                            </span>
+
+            <h3 class="bl-h3 bl-queue-item-title bl-clamp-2">Is It All Over? What The Markets Are Saying For 2026</h3>
+
+                            <span class="bl-meta">Bitcoin, L1 &middot; Ethereum, L1</span>
+                    </span>
+
+    </a>
+</article>
+            </div>
+
+</section>
+
+            <div class="bl-article-grid bl-article-grid--episode">
+
+                <div class="bl-article-main">
+                    <div class="bl-gate">
+
+    <div class="bl-gate-body">
+        <span class="bl-kicker">Premium</span>
+        <h3>Listen to the full episode</h3>
+        <p>Premium members get every episode in full — ad-free, with early access and the private feed.</p>
+
+                    <ul class="bl-gate-list">
+                                    <li><svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-circle-check"></use></svg><span>Support the Bankless Movement</span></li>
+                                    <li><svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-circle-check"></use></svg><span>Premium Feed: Ad Free & Bonus Content</span></li>
+                                    <li><svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-circle-check"></use></svg><span>Daily Market Analysis & Research</span></li>
+                                    <li><svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-circle-check"></use></svg><span>Bankless MCP for your AI assistant</span></li>
+                            </ul>
+            </div>
+
+    <div class="bl-gate-actions">
+                <a href="https://www.bankless.com/join" class="bl-btn bl-btn--primary bl-btn--lg">
+            Go Premium        </a>
+                                <a href="#" class="bl-btn bl-btn--quiet" data-bs-toggle="modal" data-bs-target="#signInStandard">
+                Already a member? Sign in            </a>
+            </div>
+
+</div>
+                                        <div class="bl-authorbio">
+
+            <img src="https://www.bankless.com/assets/cdn/authors/2023-07-27/1627710173733.jpg-0801569f97575ca22c00bf98ff781ab0.jpg"
+             alt="" width="56" height="56" loading="lazy">
+    
+    <div>
+        <h3>
+            <a href="https://www.bankless.com/author/david-hoffman">David Hoffman</a>
+        </h3>
+
+        <div class="bl-meta" style="margin-top:4px">
+            1517 posts        </div>
+
+                    <p>Co-owner at Bankless. Optimistic storyteller of frontier technology.</p>
+        
+                    <div class="bl-social" style="margin-top:14px">
+                                    <a href="https://twitter.com/TrustlessState"
+                       target="_blank" rel="noopener" aria-label="X"><svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-x-twitter"></use></svg></a>
+                                                    <a href="https://www.linkedin.com/in/david-hoffman-326945160/"
+                       target="_blank" rel="noopener" aria-label="LinkedIn"><svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg></a>
+                            </div>
+            </div>
+
+</div>
+                </div>
+
+                <aside class="bl-aside bl-aside--episode">
+
+
+    
+    <div class="bl-aside-mod bl-platforms bl-platforms--stack">
+        <span class="bl-meta">Listen via</span>
+
+        <a class="bl-platform" href="https://open.spotify.com/show/41TNnXSv5ExcQSzEGLlGhy" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-spotify"></use></svg><span>Listen on <strong>Spotify</strong></span>
+        </a>
+
+        <a class="bl-platform" href="https://podcasts.apple.com/us/podcast/bankless/id1499409058" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-apple"></use></svg><span>Listen on <strong>Apple Podcasts</strong></span>
+        </a>
+
+        <a class="bl-platform" href="https://www.youtube.com/@Bankless" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg><span>Watch on <strong>YouTube</strong></span>
+        </a>
+
+                    <a class="bl-platform" href="http://feeds.libsyn.com/247424/rss" target="_blank" rel="noopener">
+                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-rss"></use></svg><span>Subscribe via <strong>RSS</strong></span>
+            </a>
+        
+        <a class="bl-platform" href="https://pod.link/1499409058" target="_blank" rel="noopener">
+            <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg><span>View <strong>more</strong></span>
+        </a>
+    </div>
+
+
+    
+            <div class="bl-aside-mod">
+            <span class="bl-meta">More episodes</span>
+                            <a href="https://www.bankless.com/podcast/ethereums-next-5-years-tomasz-k-stanczak" class="bl-aside-link">Ethereum's Next 5 Years | Tomasz K. Stańczak</a>
+                            <a href="https://www.bankless.com/podcast/do-we-need-another-l1-inside-monads-parallel-evm-with-co-founder-keone-hon" class="bl-aside-link">Do We Need Another L1? - Inside Monad’s Parallel EVM with Co-Founder Keone Hon</a>
+                            <a href="https://www.bankless.com/podcast/a-network-theory-of-money-luca-prosperi" class="bl-aside-link">A Network Theory of Money | Luca Prosperi</a>
+                    </div>
+    
+
+</aside>
+
+
+            </div>
+
+        </article>
+
+        
+    </div>
+
+    <div class="articleFooter bl-wrap bl-wrap--article bl-episode-footer">
+                <div class="bl-sechead">
+            <h2 class="bl-h2">More episodes</h2>
+            <a href="https://www.bankless.com/podcast#filterSection" class="bl-more">Explore all episodes</a>
+        </div>
+        <div class="bl-readnext">
+
+    <div class="bl-sechead">
+        <h2 class="bl-h2">Read next</h2>
+        <a href="https://www.bankless.com/read" class="bl-more">See all</a>
+    </div>
+
+    <div class="bl-grid bl-grid--3">
+                    <a href="https://www.bankless.com/podcast/ethereums-next-5-years-tomasz-k-stanczak" class="bl-readnext-card">
+                                    <span class="bl-media bl-media--16x9">
+                        <img src="https://cdn.bankless.com/posts/full/2025-11-27/ethereums-next-5-years-tomasz-k-stanczak-featured-image-6925dc3604cc2500010cc2fc.png?class=medium"
+                             alt="" width="480" height="270" loading="lazy" decoding="async">
+                    </span>
+                                <h3 class="bl-h3" style="margin-top:16px">Ethereum's Next 5 Years | Tomasz K. Stańczak</h3>
+                <div class="bl-meta" style="margin-top:12px">
+                    12 months ago                </div>
+            </a>
+                    <a href="https://www.bankless.com/podcast/do-we-need-another-l1-inside-monads-parallel-evm-with-co-founder-keone-hon" class="bl-readnext-card">
+                                    <span class="bl-media bl-media--16x9">
+                        <img src="https://cdn.bankless.com/posts/full/2025-11-26/do-we-need-another-l1-inside-monads-parallel-evm-with-co-founder-keone-hon-featured-image-6924827625f1f00001cdb213.jpg?class=medium"
+                             alt="" width="480" height="270" loading="lazy" decoding="async">
+                    </span>
+                                <h3 class="bl-h3" style="margin-top:16px">Do We Need Another L1? - Inside Monad’s Parallel EVM with Co-Founder Keone Hon</h3>
+                <div class="bl-meta" style="margin-top:12px">
+                    12 months ago                </div>
+            </a>
+                    <a href="https://www.bankless.com/podcast/a-network-theory-of-money-luca-prosperi" class="bl-readnext-card">
+                                    <span class="bl-media bl-media--16x9">
+                        <img src="https://cdn.bankless.com/posts/full/2025-11-26/a-network-theory-of-money-luca-prosperi-featured-image-69252fc825f1f00001d1bb2f.png?class=medium"
+                             alt="" width="480" height="270" loading="lazy" decoding="async">
+                    </span>
+                                <h3 class="bl-h3" style="margin-top:16px">A Network Theory of Money | Luca Prosperi</h3>
+                <div class="bl-meta" style="margin-top:12px">
+                    12 months ago                </div>
+            </a>
+            </div>
+
+</div>
+    </div>
+
+</div>
+
+    <script>
+        setInterval(function(){
+            $("#returnStatus").load('https://www.bankless.com/api/postTime/track?id=8331');
+        }, 60000);
+    </script>
+
+
+    <div class="commentWrap article">
+        <div class="top">
+            <div class="title">
+            <span>
+                                    No Responses
+                                </span>
+                                <button type="button" class="commentWrapClose" aria-label="Close" onclick="$('.commentWrap.article').removeClass('active'); $('.commentWrap.article .compose').removeClass('active');"><svg class="bl-icon bl-icon--lg" aria-hidden="true" focusable="false"><use href="#i-times"></use></svg></button>
+            </div>
+
+                            <script>
+
+                    function showCommentModal() {
+
+                        $("#returnComment").load('https://www.bankless.com/api/postComment/get-comment-modal');
+
+                    }
+                </script>
+
+                <div class="compose disabled" onclick="showCommentModal();">
+                    <textarea name="comment" disabled placeholder="What are your thoughts?"></textarea>
+                </div>
+            
+        </div>
+
+        <div class="commentsList">
+
+
+
+        </div>
+
+        <script>
+            function loadComments() {
+
+                $(".commentsList").load('https://www.bankless.com/api/postComment/render-comments?postID=8331');
+
+            }
+
+            $('#article .contents a').each(function() {
+                var a = new RegExp('/' + window.location.host + '/');
+                if (!a.test(this.href) && $(this).attr("class") != "stubHighlight") {
+                    $(this).attr("target","_blank");
+                }
+            });
+        </script>
+
+
+
+    </div>
+
+    <div id="returnComment"></div>
+    
+        
+
+
+    <script>
+    $( document ).ready(function() {
+    const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]');
+        const popoverList = [...popoverTriggerList].map(popoverTriggerEl => new bootstrap.Popover(popoverTriggerEl));
+});
+
+        function renderQuest(id, slug) {
+            var signInStandardQuests = new bootstrap.Modal(document.getElementById('signInStandard'));
+            signInStandardQuests.show();
+        }
+
+        function renderQuestMobile(id) {
+            var signInStandardQuests = new bootstrap.Modal(document.getElementById('signInStandard'));
+            signInStandardQuests.show();
+        }
+                </script>
+
+<script>
+
+ var currentArticle = 0;
+    function checkActiveArticle() {
+        var fromTopArticle = $(window).scrollTop();
+
+        var newArticle = null;
+
+        $('.postContentScrollspy').each(function() {
+            var sectionOffsetArticle = $(this).offset();
+            if (sectionOffsetArticle.top <= fromTopArticle) {
+                newArticle = $(this).data("article-id");
+            }
+        });
+
+        if (newArticle !== null && currentArticle !== newArticle) {
+            currentArticle = newArticle;
+            $(".postSidebar").load('https://www.bankless.com/api/post/load-sidebar?id='+currentArticle);
+        }
+    }
+
+</script>
+<style>
+    .appHeader {
+        z-index: 9999;
+    }
+    #citizenGate {
+        height: 635px;
+        position: fixed;
+        bottom: 0;
+        background: #fff;
+        width: 100%;
+        left: 0;
+        z-index: 999;
+        transition: all 1.2s ease;
+        bottom:-9999px;
+    }
+    #citizenGate.active {
+        bottom:0;
+    }
+    @media(min-height:900px) {
+        #citizenGate {
+            height: calc(100vh - 300px);
+        }
+    }
+    #citizenGate:before {
+        content: " ";
+        background: rgb(255,255,255);
+        background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 46%);
+        width: 100%;
+        height: 220px;
+        display: block;
+        position: absolute;
+        top: -219px;
+    }
+    #citizenGate .wrap {
+        max-width: 660px;
+        position: absolute;
+        left: 0;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        margin: auto;
+        height: 550px;
+        margin-top:0;
+    }
+    #citizenGate .titleIcon {
+        display: block;
+        width: 80px;
+        height: 80px;
+        margin: auto;
+        margin-bottom: 20px;
+        background: #f2f2f2;
+        border-radius: 50%;
+        text-align: center;
+        position: relative;
+    }
+    #citizenGate .title {
+        font-weight: bold;
+        text-align: center;
+        font-family: 'mint_groteskheavy';
+        font-size: 35px;
+        line-height: 39px;
+    }
+    #citizenGate .desc {
+        text-align: center;
+        font-size: 18px;
+        font-weight: 600;
+        color: #a9a9a9;
+        max-width: 484px;
+        margin: auto;
+        margin-top: -32px;
+        line-height: 24px;
+    }
+    #citizenGate .upsellPoints {
+        margin: auto;
+        margin-top: 17px;
+        max-width: 470px;
+        margin-bottom: -7px;
+    }
+    #citizenGate .upsellPoints p {
+        font-size:12px;
+        color:#000;
+        margin-bottom:7px;
+    }
+    #citizenGate .upsellPoints p i {
+        color: #21EB5A;
+        margin-right: 4px;
+        font-size: 127%;
+        position: relative;
+        top: 2px;
+    }
+    #citizenGate .desc.normal {
+        color:#000;
+        margin-top:20px;
+    }
+    #citizenGate .desc.normal span {
+        color:#E82535;
+        display:block;
+    }
+    #citizenGate .cta {
+        background: #E82535;
+        color: #fff;
+        text-align: center;
+        display: inline-block;
+        border: 0;
+        border-radius: 100px;
+        padding: 17px 42px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        margin: auto;
+        display: block;
+        width: 260px;
+        margin-top: 29px;
+    }
+    #citizenGate .cta:hover {
+        opacity:0.7;
+    }
+    #citizenGate .existing {
+        text-align: center;
+        font-size: 16px;
+        font-weight: 400;
+        color: #a9a9a9;
+        margin-top: 16px;
+    }
+    #citizenGate .existing a {
+        color:#E82535;
+    }
+    #citizenGate .existing a:hover {
+        color:#000;
+    }
+    .freeSignUpSmall {
+        display:none;
+    }
+    .articleSide {
+        margin-bottom:30px;
+    }
+    @media(max-width:700px) {
+        #citizenGate .title br {
+            display:none;
+        }
+        #citizenGate .upsellPoints .col-6 {
+            width:100%;
+        }
+        #citizenGate .upsellPoints {
+            max-width:222px;
+        }
+        #citizenGate:before {
+            display:none;
+        }
+        #citizenGate {
+            height: 100vh;
+            overflow: auto;
+            padding-top: 35px;
+        }
+        #citizenGate .wrap {
+            position: Relative;
+            padding-top: 31px;
+        }
+        #citizenGate .title {
+            font-size: 26px;
+            line-height: 26px;
+            margin-top: -10px;
+        }
+        #citizenGate .desc {
+            font-size:16px;
+            line-height:21px;
+        }
+    }
+</style>
+
+
+<div id="citizenGate">
+
+    <div class="wrap">
+
+        <div class="titleIcon" style="background:none;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="0.5" y="0.5" width="63" height="63" rx="8" fill="black"/>
+                <path d="M41.4835 31.517C41.4835 33.9892 40.6303 35.7987 38.9255 36.9455C37.2207 38.0923 34.8533 38.6657 31.8249 38.6657H22.5234V13.9922H31.2704C34.4413 13.9922 36.7143 14.4523 38.086 15.3742C39.4577 16.2961 40.1427 17.7536 40.1427 19.752C40.1427 21.285 39.7701 22.528 39.0251 23.4791C38.28 24.4302 37.1143 25.0654 35.528 25.3864C37.6036 25.6714 39.1143 26.3255 40.062 27.347C41.0097 28.3702 41.4835 29.7608 41.4835 31.5187V31.517ZM35.0439 20.8559C35.0439 19.9168 34.6971 19.2661 34.0069 18.9039C33.3151 18.5416 32.2421 18.3597 30.788 18.3597H27.569V23.6542H30.6455C32.1357 23.6542 33.2413 23.4465 33.964 23.031C34.6851 22.6155 35.0456 21.8893 35.0456 20.8559H35.0439ZM36.3314 31.0724C36.3314 29.9668 35.9555 29.1856 35.2052 28.7273C34.4533 28.2706 33.0473 28.0406 30.9837 28.0406H27.5673V34.2089H30.1253C32.0927 34.2089 33.449 34.1145 34.1941 33.9239C34.9391 33.7334 35.4816 33.4123 35.8216 32.9608C36.1615 32.5093 36.3314 31.8793 36.3314 31.0707V31.0724Z" fill="white"/>
+                <path d="M41.2299 45.2266H22.7656V50.0088H41.2299V45.2266Z" fill="#E82535"/>
+            </svg>
+
+        </div>
+
+        <div class="title mint">
+            Get the Full <br />Bankless Experience        </div>
+
+        <p class="desc">
+            Get exclusive access to this content, token insights, and airdrop insider access!        </p>
+
+        <div class="upsellPoints">
+            <div class="row">
+                <div class="col-6">
+                                            <p>
+                            <i class="fa-solid fa-check"></i>
+                            Support Crypto-Native Media!                        </p>
+                                                <p>
+                            <i class="fa-solid fa-check"></i>
+                            100+ Airdrop Hunter Guides                        </p>
+                                                <p>
+                            <i class="fa-solid fa-check"></i>
+                            Exclusive Newsletter Analysis                        </p>
+                                                <p>
+                            <i class="fa-solid fa-check"></i>
+                            Daily Token Hub Ratings                        </p>
+                                        </div>
+                <div class="col-6">
+                                            <p>
+                            <i class="fa-solid fa-check"></i>
+                            Private Discord w/ Bankless team                        </p>
+                                                <p>
+                            <i class="fa-solid fa-check"></i>
+                            Exclusive Alpha                        </p>
+                                                <p>
+                            <i class="fa-solid fa-check"></i>
+                            Bonus Citizen-Only Episodes                        </p>
+                                                <p>
+                            <i class="fa-solid fa-check"></i>
+                            Support Crypto-Native Media!                        </p>
+                                        </div>
+            </div>
+        </div>
+
+        <p class="desc normal">
+                        PLUS $1,347+ of value in Premium Deals! <span>Premium awaits!</span>        </p>
+
+
+        <a href="https://www.bankless.com/join" class="cta">
+            Upgrade to Premium        </a>
+
+                    <p class="existing">
+                Already premium?                <a href="javascript:;" data-bs-toggle="modal" data-bs-target="#signInStandard">
+                    Sign In                </a>
+            </p>
+            
+    </div>
+</div>
+
+<script>
+    $(window).scroll(function() {
+        if ($(".citizenGateToggle")[0]) {
+            var top_of_element = $(".citizenGateToggle").offset().top-300;
+            var bottom_of_screen = $(window).scrollTop() + $(window).innerHeight();
+
+            if ((bottom_of_screen > top_of_element)){
+                $("#citizenGate").addClass("active");
+            } else {
+                $("#citizenGate").removeClass("active");
+            }
+        }
+    });
+</script>
+<div class="modal fade subscription" id="subscription" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="body">
+
+                    <div class="row">
+                        <div class="col-6">
+                            <img src="https://www.bankless.com/assets/cdn/profileImg/default.png" class="profilePic" />
+                            <div class="title">
+                                My membership
+                            </div>
+                            <div class="memberBadge">
+                                Free Member
+                            </div>
+                            <div class="note">
+                                $0/month
+                            </div>
+                        </div>
+                        <div class="col-6 includes">
+                            <div class="title left">
+                                Includes
+                            </div>
+
+                            <div class="list">
+                                <div class="item">
+                                    <i class="fa-regular fa-check"></i>
+                                    Daily briefs in your inbox
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Exclusive episodes & articles
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Bankless Nation on Discord
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Fully ad-free experience
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Allowlist Badges
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Comment on posts
+                                </div>
+                            </div>
+
+                            <br />
+
+                            <div class="title left">
+                                Products
+                            </div>
+
+
+                            <div class="list">
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Airdrop Hunter
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Yield Hunter
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    ICO Watch
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Claimables
+                                </div>
+                                <div class="item inactive">
+                                    <i class="fa-regular fa-check"></i>
+                                    Crypto Journey
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <br />
+
+                    <a href="https://www.bankless.com/join" class="action red">
+                        Unlock all above benefits with Bankless Premium
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                    <a href="javascript:;" class="action" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#deleteAccount">
+                        Delete my account
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                </div>
+                <div class="bottom" data-bs-dismiss="modal">
+                    <span>Close</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="selectPaymentMethod" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" data-slideout-ignore>
+            <div class="mobileClose" data-bs-dismiss="modal">
+                <i class="far fa-times" aria-hidden="true"></i>
+            </div>
+            <div class="modal-body">
+                <div class="body">
+
+                    <div class="titleIcon" style="background:none;">
+                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="0.5" y="0.5" width="63" height="63" rx="8" fill="black"/>
+                            <path d="M41.4835 31.517C41.4835 33.9892 40.6303 35.7987 38.9255 36.9455C37.2207 38.0923 34.8533 38.6657 31.8249 38.6657H22.5234V13.9922H31.2704C34.4413 13.9922 36.7143 14.4523 38.086 15.3742C39.4577 16.2961 40.1427 17.7536 40.1427 19.752C40.1427 21.285 39.7701 22.528 39.0251 23.4791C38.28 24.4302 37.1143 25.0654 35.528 25.3864C37.6036 25.6714 39.1143 26.3255 40.062 27.347C41.0097 28.3702 41.4835 29.7608 41.4835 31.5187V31.517ZM35.0439 20.8559C35.0439 19.9168 34.6971 19.2661 34.0069 18.9039C33.3151 18.5416 32.2421 18.3597 30.788 18.3597H27.569V23.6542H30.6455C32.1357 23.6542 33.2413 23.4465 33.964 23.031C34.6851 22.6155 35.0456 21.8893 35.0456 20.8559H35.0439ZM36.3314 31.0724C36.3314 29.9668 35.9555 29.1856 35.2052 28.7273C34.4533 28.2706 33.0473 28.0406 30.9837 28.0406H27.5673V34.2089H30.1253C32.0927 34.2089 33.449 34.1145 34.1941 33.9239C34.9391 33.7334 35.4816 33.4123 35.8216 32.9608C36.1615 32.5093 36.3314 31.8793 36.3314 31.0707V31.0724Z" fill="white"/>
+                            <path d="M41.2299 45.2266H22.7656V50.0088H41.2299V45.2266Z" fill="#E82535"/>
+                        </svg>
+
+                    </div>
+
+                    <div class="subBody">
+                        <div class="title mint">
+                            Upgrade to Bankless Premium
+                        </div>
+
+                        <p class="desc">
+                                                        Plus $1,347+ of value in Premium Perks!
+                        </p>
+
+                        <div class="upsellPoints">
+                            <div class="row">
+                                
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Ad-Free Podcast Feed                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            100+ Airdrop Hunter Guides                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Exclusive Newsletter Analysis                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Daily Token Hub Ratings                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Private Discord w/ Bankless team                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Exclusive Alpha                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Bonus Citizen-Only Episodes                                        </p>
+                                    </div>
+                                    
+                                    <div class="col-6">
+                                        <p>
+                                            <i class="fa-solid fa-check"></i>
+                                            Support Crypto-Native Media!                                        </p>
+                                    </div>
+                                                                </div>
+                        </div>
+                    </div>
+
+                    <div class="pricePoints">
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="pricePoint monthly" onclick="setSubMonthly();">
+                                    <span class="indicator">
+                                        <i class="fa-solid fa-check"></i>
+                                    </span>
+                                    <span class="title">Monthly</span>
+                                                                            <span class="price">
+                                            $25
+                                        </span>
+                                                                        </label>
+                            </div>
+                            <div class="col-6">
+                                <label class="pricePoint annual" onclick="setSubAnnual();">
+                                    <span class="indicator">
+                                        <i class="fa-solid fa-check"></i>
+                                    </span>
+                                    <span class="title">Yearly</span>
+                                                                            <span class="price">
+                                            <span><s>$300</s></span>
+                                            $200
+                                        </span>
+                                        <span class="savings">
+                                            Save 30%
+                                        </span>
+                                                                        </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <script>
+                        function setSubAnnual() {
+
+                            $(".pricePoint.monthly").removeClass("active");
+                            $(".pricePoint.annual").addClass("active");
+
+                            $(".payForm.monthly").css('display', 'none');
+                            $(".payForm.annual").css('display', 'block');
+
+                                                        $(".pricePoint.annual .title").html('Yearly');
+                            $(".pricePoint.annual .price").html('<span><s>$300</s></span>$240');
+                            $(".pricePoint.annual .savings").html('Save $6.25 a month');
+                            
+                            $(".payForm #subTermFiat").val("1");
+                            $(".payForm #subTermCoinbase").val("1");
+
+                        }
+
+                        function setSub2Annual() {
+
+                            $(".pricePoint.monthly").removeClass("active");
+                            $(".pricePoint.annual").addClass("active");
+
+                            $(".payForm.monthly").css('display', 'none');
+                            $(".payForm.annual").css('display', 'block');
+
+                                                        $(".pricePoint.annual .title").html('2 Years');
+                            $(".pricePoint.annual .price").html('<span><s>$500</s></span>$370');
+                            $(".pricePoint.annual .savings").html('');
+                            
+                            $(".payForm #subTermFiat").val("2");
+                            $(".payForm #subTermCoinbase").val("2");
+
+                        }
+
+                        function setSubMonthly() {
+
+                            $(".pricePoint.annual").removeClass("active");
+                            $(".pricePoint.monthly").addClass("active");
+
+                            $(".payForm.annual").css('display', 'none');
+                            $(".payForm.monthly").css('display', 'block');
+
+                        }
+                    </script>
+
+                    <div class="payForm annual">
+
+                        <form name="payFiatAnnual" data-vl-campaign-id="120746"
+                              data-vl-container="join-stage"
+                              data-vl-action="join-stage#join">
+                            <input type="hidden" name="term" id="term" value="annual" />
+                            <input type="hidden" name="subTerm" id="subTermFiat" value="1" />
+
+                            
+                                                            <div class="form-group">
+                                    <label>Create an account</label>
+                                    <input type="email" placeholder="Email address" name="email" class="form-control" onkeyup="$('#emailCoinbase').val($(this).val());" style="margin-bottom:-27px;" />
+                                </div>
+
+                                <input type="hidden" name="firstname" />
+
+                                <p class="terms" style="max-width:100%;">
+                                    <label>
+                                        <input type="checkbox" name="terms" value="1" style="margin-right:3px;" />
+                                        By joining, I agree to the Bankless <a href="https://www.bankless.com/terms" target="_blank">Terms</a> and <a href="https://www.bankless.com/privacy" target="_blank">Privacy</a> statements
+                                    </label>
+                                </p>
+
+                                
+
+                            <button type="submit" class="submit slim">
+                                <span class="textContainer">
+                                    Pay with <i class="fa-brands fa-stripe"></i>
+                                </span>
+                            </button>
+                        </form>
+                                <script type="text/javascript">
+            $("form[name='payFiatAnnual']").submit(function(e) {
+                e.preventDefault();
+                $( "#returnStatus" ).empty();
+
+                if(typeof loadingBtnText_payFiatAnnual !== "undefined" && typeof loadingBtnTextOriginal_payFiatAnnual !== "undefined") {
+                    if($("form[name='payFiatAnnual'] button[type='submit']").length) {
+                        $("form[name='payFiatAnnual'] button[type='submit']").html(loadingBtnText_payFiatAnnual);
+                    } else {
+                        if($("form[name='payFiatAnnual'] button[type='button']").length) {
+                            $("form[name='payFiatAnnual'] button[type='button']").html(loadingBtnText_payFiatAnnual);
+                        }
+                    }
+                }
+
+                grecaptcha.ready(() => {
+                    grecaptcha.execute('6LciwRQpAAAAAGzl-p83yuqHPtZJ-FZfVlmzs0D-', { action: 'contact' }).then(token => {
+                        $(".recaptchaTokenInput").val(token);
+
+                        var formData = new FormData($(this)[0]);
+
+                        $.ajax({
+                            url: "https://www.bankless.com/api/stripe/account-subscribe-form",
+                            type: "POST",
+                            data: formData,
+                            async: true,
+                            success: function (msg) {
+                                $('#returnStatus').append(msg);
+
+                                if(typeof loadingBtnText_payFiatAnnual !== "undefined" && typeof loadingBtnTextOriginal_payFiatAnnual !== "undefined") {
+                                    if($("form[name='payFiatAnnual'] button[type='submit']").length) {
+                                        $("form[name='payFiatAnnual'] button[type='submit']").html(loadingBtnTextOriginal_payFiatAnnual);
+                                    } else {
+                                        if($("form[name='payFiatAnnual'] button[type='button']").length) {
+                                            $("form[name='payFiatAnnual'] button[type='button']").html(loadingBtnTextOriginal_payFiatAnnual);
+                                        }
+                                    }
+                                }
+
+                            },
+                            cache: false,
+                            contentType: false,
+                            processData: false
+                        });
+
+                    });
+                });
+
+
+            });
+            $("form[name='payFiatAnnual']").append('<input type="hidden" name="recaptchaResponse" class="recaptchaTokenInput" value="" />');
+        </script>
+        
+                        <form name="payCrypto" id="payCryptoAnnual">
+                            <input type="hidden" name="subTerm" id="subTermCoinbase" value="1" />
+                            <input type="hidden" name="email" id="emailCoinbase" value="" />
+                            <a href="javascript:;" class="payCrypto" onclick="$('#payCryptoAnnual').submit();">Pay with crypto</a>
+                            <input type="hidden" name="firstname" />
+                                                    </form>
+
+
+                                <script type="text/javascript">
+            $("form[name='payCrypto']").submit(function(e) {
+                e.preventDefault();
+                $( "#returnStatus" ).empty();
+
+                if(typeof loadingBtnText_payCrypto !== "undefined" && typeof loadingBtnTextOriginal_payCrypto !== "undefined") {
+                    if($("form[name='payCrypto'] button[type='submit']").length) {
+                        $("form[name='payCrypto'] button[type='submit']").html(loadingBtnText_payCrypto);
+                    } else {
+                        if($("form[name='payCrypto'] button[type='button']").length) {
+                            $("form[name='payCrypto'] button[type='button']").html(loadingBtnText_payCrypto);
+                        }
+                    }
+                }
+
+                grecaptcha.ready(() => {
+                    grecaptcha.execute('6LciwRQpAAAAAGzl-p83yuqHPtZJ-FZfVlmzs0D-', { action: 'contact' }).then(token => {
+                        $(".recaptchaTokenInput").val(token);
+
+                        var formData = new FormData($(this)[0]);
+
+                        $.ajax({
+                            url: "https://www.bankless.com/api/coinbase/account-subscribe-form",
+                            type: "POST",
+                            data: formData,
+                            async: true,
+                            success: function (msg) {
+                                $('#returnStatus').append(msg);
+
+                                if(typeof loadingBtnText_payCrypto !== "undefined" && typeof loadingBtnTextOriginal_payCrypto !== "undefined") {
+                                    if($("form[name='payCrypto'] button[type='submit']").length) {
+                                        $("form[name='payCrypto'] button[type='submit']").html(loadingBtnTextOriginal_payCrypto);
+                                    } else {
+                                        if($("form[name='payCrypto'] button[type='button']").length) {
+                                            $("form[name='payCrypto'] button[type='button']").html(loadingBtnTextOriginal_payCrypto);
+                                        }
+                                    }
+                                }
+
+                            },
+                            cache: false,
+                            contentType: false,
+                            processData: false
+                        });
+
+                    });
+                });
+
+
+            });
+            $("form[name='payCrypto']").append('<input type="hidden" name="recaptchaResponse" class="recaptchaTokenInput" value="" />');
+        </script>
+        
+                    </div>
+
+                    <div class="payForm monthly">
+
+                        <form name="payFiatMonthly" data-vl-campaign-id="120746"
+                              data-vl-container="join-stage"
+                              data-vl-action="join-stage#join">
+                            <input type="hidden" name="term" id="term" value="monthly" />
+                            
+                                                            <div class="form-group">
+                                    <label>Create an account</label>
+                                    <input type="email" placeholder="Email address" name="email" class="form-control" style="margin-bottom:-27px;" />
+                                </div>
+
+                                <input type="hidden" name="firstname" />
+
+                                <p class="terms" style="max-width:100%;">
+                                    <label>
+                                        <input type="checkbox" name="terms" value="1" style="margin-right:3px;" />
+                                        By joining, I agree to the Bankless <a href="https://www.bankless.com/terms" target="_blank">Terms</a> and <a href="https://www.bankless.com/privacy" target="_blank">Privacy</a> statements
+                                    </label>
+                                </p>
+                                
+
+                            <button type="submit" class="submit slim">
+                                <span class="textContainer">
+                                    Pay with <i class="fa-brands fa-stripe"></i>
+                                </span>
+                            </button>
+                        </form>
+                                <script type="text/javascript">
+            $("form[name='payFiatMonthly']").submit(function(e) {
+                e.preventDefault();
+                $( "#returnStatus" ).empty();
+
+                if(typeof loadingBtnText_payFiatMonthly !== "undefined" && typeof loadingBtnTextOriginal_payFiatMonthly !== "undefined") {
+                    if($("form[name='payFiatMonthly'] button[type='submit']").length) {
+                        $("form[name='payFiatMonthly'] button[type='submit']").html(loadingBtnText_payFiatMonthly);
+                    } else {
+                        if($("form[name='payFiatMonthly'] button[type='button']").length) {
+                            $("form[name='payFiatMonthly'] button[type='button']").html(loadingBtnText_payFiatMonthly);
+                        }
+                    }
+                }
+
+                grecaptcha.ready(() => {
+                    grecaptcha.execute('6LciwRQpAAAAAGzl-p83yuqHPtZJ-FZfVlmzs0D-', { action: 'contact' }).then(token => {
+                        $(".recaptchaTokenInput").val(token);
+
+                        var formData = new FormData($(this)[0]);
+
+                        $.ajax({
+                            url: "https://www.bankless.com/api/stripe/account-subscribe-form",
+                            type: "POST",
+                            data: formData,
+                            async: true,
+                            success: function (msg) {
+                                $('#returnStatus').append(msg);
+
+                                if(typeof loadingBtnText_payFiatMonthly !== "undefined" && typeof loadingBtnTextOriginal_payFiatMonthly !== "undefined") {
+                                    if($("form[name='payFiatMonthly'] button[type='submit']").length) {
+                                        $("form[name='payFiatMonthly'] button[type='submit']").html(loadingBtnTextOriginal_payFiatMonthly);
+                                    } else {
+                                        if($("form[name='payFiatMonthly'] button[type='button']").length) {
+                                            $("form[name='payFiatMonthly'] button[type='button']").html(loadingBtnTextOriginal_payFiatMonthly);
+                                        }
+                                    }
+                                }
+
+                            },
+                            cache: false,
+                            contentType: false,
+                            processData: false
+                        });
+
+                    });
+                });
+
+
+            });
+            $("form[name='payFiatMonthly']").append('<input type="hidden" name="recaptchaResponse" class="recaptchaTokenInput" value="" />');
+        </script>
+        
+                    </div>
+
+
+
+
+
+                </div>
+                <div class="bottom" data-bs-dismiss="modal">
+                    <span style="opacity:0.5;">
+                       Cancel
+                   </span>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteAccount" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="body">
+
+                    <div class="titleIcon">
+                        <i class="fal fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="title">
+                        Are you sure you want to delete your account?
+                        <div class="desc">This will remove your email address(es), wallets, and any other activity on bankless.com. This cannot be undone!</div>
+                    </div>
+
+                </div>
+                <div class="bottom dual">
+                    <div class="row">
+                        <div class="col-6">
+                            <span data-bs-dismiss="modal">
+                                Cancel
+                            </span>
+                        </div>
+                        <div class="col-6">
+                            <span onclick="parent.location='https://www.bankless.com/api/accountEdit/delete-account'" style="opacity:0.7;">
+                                Delete account
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+       <script type="application/ld+json">
+{"@context":"https://schema.org","@type":"NewsArticle","@id":"https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani#newsarticle","url":"https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani","inLanguage":"en","articleSection":["Markets","Finance","Crypto","DeFi"],"mainEntityOfPage":{"@type":"WebPage","@id":"https://www.bankless.com/podcast/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani"},"headline":"P2P Networking: How Ethereum Talks To Itself | Raúl Kripalani","description":"The pipes that keep Ethereum alive","image":{"@type":"ImageObject","url":"https://cdn.bankless.com/posts/full/2025-11-27/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani-featured-image-6925f76b04cc2500010cc5a6.png"},"thumbnailUrl":"https://cdn.bankless.com/posts/full/2025-11-27/p2p-networking-how-ethereum-talks-to-itself-raul-kripalani-featured-image-6925f76b04cc2500010cc5a6.png?class=medium","datePublished":"2025-11-25T13:43:00-05:00","dateModified":"2025-11-25T13:43:00-05:00","isAccessibleForFree":true,"author":[{"@type":"Person","name":"David Hoffman","url":"https://www.bankless.com/author/david-hoffman","description":"Co-owner at Bankless. Optimistic storyteller of frontier technology.","image":{"@type":"ImageObject","url":"https://www.bankless.com/assets/cdn/authors/2023-07-27/1627710173733.jpg-0801569f97575ca22c00bf98ff781ab0.jpg"},"memberOf":{"@type":"NewsMediaOrganization","name":"Bankless","url":"https://www.bankless.com"}}],"publisher":{"@type":"NewsMediaOrganization","name":"Bankless","url":"https://www.bankless.com","logo":{"@type":"ImageObject","url":"https://banklesspublic.b-cdn.net/banklessB.png","width":400,"height":400}}}</script>
+
+        </div><!--/bl-shell-->
+
+<div id="returnStatus"></div>
+<div id="returnConnectWallet"></div>
+<div id="returnReacts"></div>
+
+<div class="blv2-chrome">
+<footer class="blv2-footer">
+    <div class="blv2-footer-wrap">
+
+        
+        <div class="blv2-footer-cols">
+
+            <div class="blv2-footer-brand">
+                <svg viewBox="0 0 112 26" role="img" aria-label="Bankless"><use href="#i-wordmark"></use></svg>
+
+                                <div class="blv2-footer-legal"><p><strong>Not financial or tax advice.</strong> Bankless content is strictly educational and is not investment advice or a solicitation to buy or sell any assets or to make any financial decisions. This newsletter is not tax advice. Talk to your accountant. Do your own research.</p><p><strong>Disclosure.</strong> From time-to-time we may add links in this newsletter to products we use. We may receive commission if you make a purchase through one of these links. Additionally, the Bankless team hold crypto assets. See our investment <a href="https://www.bankless.com/disclosures" target="_blank">disclosures here</a>.</p><p>This site is protected by reCAPTCHA.</p></div>
+
+                <div class="blv2-social" style="margin-top:24px">
+                    <a href="https://x.com/BanklessHQ" target="_blank" rel="noopener" aria-label="X">
+                        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-x-twitter"></use></svg></a>
+                    <a href="https://www.instagram.com/banklesshq/" target="_blank" rel="noopener" aria-label="Instagram">
+                        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-instagram"></use></svg></a>
+                    <a href="https://www.tiktok.com/@banklesshq" target="_blank" rel="noopener" aria-label="TikTok">
+                        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-tiktok"></use></svg></a>
+                    <a href="https://www.youtube.com/@Bankless" target="_blank" rel="noopener" aria-label="YouTube">
+                        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg></a>
+                    <a href="https://open.spotify.com/show/4Lv1foaUUOKfKQ8bXvzWfR" target="_blank" rel="noopener" aria-label="Spotify">
+                        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-spotify"></use></svg></a>
+                    <a href="https://podcasts.apple.com/us/podcast/bankless/id1499409058" target="_blank" rel="noopener" aria-label="Apple Podcasts">
+                        <svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-apple"></use></svg></a>
+                                            <a href="https://www.bankless.com/rss/feed" aria-label="RSS"><svg class="bl-icon" aria-hidden="true" focusable="false"><use href="#i-rss"></use></svg></a>
+                                    </div>
+            </div>
+
+            
+                                <nav class="blv2-footer-nav" aria-label="Go Bankless">
+                    <h3>Go Bankless</h3>
+                    <div class="blv2-footer-navgrid">
+                                                                                <a href="https://www.bankless.com/podcast">
+                                <span>Bankless Podcast</span>
+                                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>                            </a>
+                                                                                <a href="https://www.bankless.com/join">
+                                <span>Go Premium</span>
+                                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>                            </a>
+                                                                                <a href="/cdn-cgi/l/email-protection#7e0d0e11100d110c0d3e1c1f1015121b0d0d501d1113">
+                                <span>Advertise With Us</span>
+                                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>                            </a>
+                                                                                <a href="https://www.bankless.com/terms">
+                                <span>Terms &amp; Privacy</span>
+                                <svg class="bl-icon bl-icon--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"></use></svg>                            </a>
+                                            </div>
+                </nav>
+
+            
+        </div>
+
+        <div class="blv2-footer-bottom">
+            <span>&copy; 2026 Bankless, LLC</span>
+
+            <span class="blv2-footer-legal">
+                                <a href="https://www.bankless.com/rss/feed">RSS</a>
+
+                                <span class="blv2-footer-recaptcha">
+                    This site is protected by reCAPTCHA and the Google
+                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
+                    <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.
+                </span>
+            </span>
+
+                    </div>
+
+    </div>
+</footer>
+</div><!--/blv2-chrome-->
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="https://www.bankless.com/assets/js/v2/chrome.js?v=1787323042" defer></script>
+
+
+</main>
+
+<script src="https://www.bankless.com/assets/js/global.js?v=1.08"></script>
+<script>
+    new WOW().init();
+
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+</script>
+
+<script>
+    $(document).ready(function() {
+        function setSameHeight() {
+            var box1height = $('.heightAsWidth').width();
+            $('.heightAsWidth').height(box1height)
+        }
+
+        setSameHeight();
+
+        $(window).resize(function() {
+            setSameHeight();
+        });
+    });
+
+    function setCookie(name,value,days) {
+        var expires = "";
+        if (days) {
+            var date = new Date();
+            date.setTime(date.getTime() + (days*24*60*60*1000));
+            expires = "; expires=" + date.toUTCString();
+        }
+        document.cookie = name + "=" + (value || "")  + expires + "; path=/";
+    }
+    function getCookie(name) {
+        var nameEQ = name + "=";
+        var ca = document.cookie.split(';');
+        for(var i=0;i < ca.length;i++) {
+            var c = ca[i];
+            while (c.charAt(0)==' ') c = c.substring(1,c.length);
+            if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
+        }
+        return null;
+    }
+    function eraseCookie(name) {
+        document.cookie = name +'=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+    }
+
+        function toggleDarkMode() {
+
+        setCookie('isDark','1',999);
+
+        if ($('link[title=darkMode]').length === 0) {
+
+            var head = document.getElementsByTagName('head')[0];
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.type = 'text/css';
+            link.title = 'darkMode';
+            link.href = 'https://www.bankless.com/assets/css/dark.min.css?v=4.07';
+            head.appendChild(link);
+
+        }
+    }
+
+    var isDark2 = getCookie('isDark');
+    var darkPrefOverridden = getCookie('darkPrefOverridden'); // if user over ridden, then we dont force dark mode if system prefs is set to dark
+
+    
+    
+</script>
+
+<div class="modal fade" id="signInStandard" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="body">
+                    <div class="title">
+                        Sign in to Bankless                    </div>
+
+                    <br />
+                    <br />
+
+                    <style>
+                        .modal .submit.sub {
+                            background: none;
+                            padding: 13px 32px;
+                            border: 1px solid #999;
+                            color: #3C4043;
+                            margin: auto;
+                            margin-bottom: 23px;
+                            max-width: 300px;
+                            font-weight: 600;
+                        }
+                        .modal .submit.sub:hover {
+                            border: 1px solid #000;
+                            color:#000;
+                        }
+                        .modal .submit.sub svg {
+                            position: relative;
+                            top: -1.5px;
+                            margin-right: 9px;
+                        }
+                    </style>
+
+                    <form name="signIn">
+                        <input type="email" class="form-control" name="email" placeholder="Email" />
+
+                        <input type="password" class="form-control passwordSignIn" name="password" placeholder="Password" style="display:none;" />
+
+                        <input type="hidden" name="reload" value="true" />
+                        <input type="hidden" name="useMagic" id="loginMagicValue" value="true" />
+
+                        <button type="submit" class="submit loginSubmitBtn">
+                            Email sign in details                        </button>
+
+                        <p class="terms">
+
+                            <span class="usePasswordLink" style="display:none;">
+                                <a href="javascript:;" onclick="usePasswordSignIn();" style="text-decoration:none !important;">
+                                    Use password instead                                </a>
+                            </span>
+
+                            <span class="useEmailLink" onclick="useLinkSignIn();" style="display:none;">
+                                <a href="javascript:;" style="text-decoration:none !important;">
+                                    Login with an email link                                </a>
+                            </span>
+
+                            <span class="forgotPasswordLink" style="display:none;">
+                                <a href="https://www.bankless.com/account/sign-in/reset">
+                                    Forgot password?                                </a>
+                            </span>
+
+                        </p>
+
+                        
+
+
+                    </form>
+
+                    <script type="text/javascript">
+                        $("form[name='signIn']").submit(function(e) {
+                            e.preventDefault();
+                            $( "#returnStatus" ).empty();
+
+                            var loginBtnText = $(".loginSubmitBtn").html();
+                            $(".loginSubmitBtn").html('<i class="fa fa-spin fa-spinner" style="margin-right:3px;"></i> Signing in...');
+
+                            grecaptcha.ready(() => {
+                                grecaptcha.execute('6LciwRQpAAAAAGzl-p83yuqHPtZJ-FZfVlmzs0D-', { action: 'contact' }).then(token => {
+                                    $(".recaptchaTokenInput").val(token);
+
+                                    var formData = new FormData($(this)[0]);
+
+                                    $.ajax({
+                                        url: "https://www.bankless.com/api/account/sign-in-magic-link",
+                                        type: "POST",
+                                        data: formData,
+                                        async: true,
+                                        success: function (msg) {
+                                            $('#returnStatus').append(msg);
+                                            $(".loginSubmitBtn").html(loginBtnText);
+                                        },
+                                        cache: false,
+                                        contentType: false,
+                                        processData: false
+                                    });
+
+                                });
+                            });
+
+
+                        });
+                        $("form[name='signIn']").append('<input type="hidden" name="recaptchaResponse" class="recaptchaTokenInput" value="" />');
+                    </script>
+
+                    <div class="logInRule">
+                        <span>
+                            or                        </span>
+                    </div>
+
+
+
+                    <a href="https://www.bankless.com/api/accountGoogle/sign-in" class="submit sub">
+                        <svg width="21" height="20" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M20.0999 10.2271C20.0999 9.51798 20.0363 8.83617 19.9181 8.18164H10.5V12.0498H15.8818C15.65 13.2997 14.9454 14.3588 13.8863 15.0679V17.5769H17.1181C19.009 15.836 20.0999 13.2725 20.0999 10.2271Z" fill="#4285F4"/>
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M10.4988 19.9998C13.1988 19.9998 15.4624 19.1043 17.1169 17.5771L13.8851 15.068C12.9897 15.668 11.8442 16.0226 10.4988 16.0226C7.89427 16.0226 5.68974 14.2635 4.90339 11.8999H1.5625V14.4908C3.20794 17.7589 6.58974 19.9998 10.4988 19.9998Z" fill="#34A853"/>
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M4.90451 11.8996C4.70452 11.2996 4.59088 10.6587 4.59088 9.99962C4.59088 9.34054 4.70452 8.69964 4.90451 8.09965V5.50879H1.56363C0.886361 6.85876 0.5 8.38601 0.5 9.99962C0.5 11.6132 0.886361 13.1405 1.56363 14.4904L4.90451 11.8996Z" fill="#FBBC05"/>
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M10.4988 3.9772C11.967 3.9772 13.2851 4.48174 14.3215 5.47263L17.1897 2.6045C15.4579 0.990891 13.1942 0 10.4988 0C6.58974 0 3.20794 2.24087 1.5625 5.50899L4.90338 8.09985C5.68974 5.73626 7.89427 3.9772 10.4988 3.9772Z" fill="#EA4335"/>
+                        </svg>
+                        Sign in with Google                    </a>
+
+                    <a href="https://www.bankless.com/api/accountDiscord/sign-in" class="submit sub">
+                        <i class="fa-brands fa-discord" style="margin-right:9px;color:rgb(88, 101, 242);"></i>
+                        Sign in with Discord                    </a>
+
+                
+
+
+                    <p class="terms">
+                        New to Bankless? <a href="https://www.bankless.com/account/create">Join</a>
+
+                        <br />
+
+                        I agree to the Bankless <a href='https://www.bankless.com/terms' target='_blank'>Terms</a> and <a href='https://www.bankless.com/privacy' target='_blank'>Privacy</a> statements                    </p>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function usePasswordSignIn() {
+
+        $(".forgotPasswordLink").css('display', 'block');
+        $(".passwordSignIn").css('display', 'block');
+        $(".useEmailLink").css('display', 'block');
+        $(".usePasswordLink").css('display', 'none');
+        $(".loginSubmitBtn").html('Sign in');
+
+        $("#loginMagicValue").val("false");
+
+    }
+
+    function useLinkSignIn() {
+
+        $(".forgotPasswordLink").css('display', 'none');
+        $(".passwordSignIn").css('display', 'none');
+        $(".useEmailLink").css('display', 'none');
+        $(".usePasswordLink").css('display', 'block');
+        $(".loginSubmitBtn").html('Email sign in details');
+
+        $("#loginMagicValue").val("true");
+
+    }
+    </script>
+
+<div class="modal fade" id="signUpStandard" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="body">
+                    <div class="title">
+                        Sign up to Bankless                    </div>
+
+                    <br />
+                    <br />
+
+                    <style>
+                        .modal .submit.sub {
+                            background: none;
+                            padding: 13px 32px;
+                            border: 1px solid #999;
+                            color: #3C4043;
+                            margin: auto;
+                            margin-bottom: 23px;
+                            max-width: 300px;
+                            font-weight: 600;
+                        }
+                        .modal .submit.sub:hover {
+                            border: 1px solid #000;
+                            color:#000;
+                        }
+                        .modal .submit.sub svg {
+                            position: relative;
+                            top: -1.5px;
+                            margin-right: 9px;
+                        }
+                    </style>
+
+                    <form name="signUpStandard">
+                        <input type="email" class="form-control" name="email" placeholder="Email" />
+
+                        <p class="terms" style="margin-top: -10px;
+    margin-bottom: 21px;">
+                            <label>
+                                <input type="checkbox" name="terms" value="1" style="position:relative;top:1px;margin-right:3px;">
+                                I agree to the Bankless <a href='https://www.bankless.com/terms' target='_blank'>Terms</a> and <a href='https://www.bankless.com/privacy' target='_blank'>Privacy</a> statements                            </label>
+                        </p>
+
+
+                        <button type="submit" class="submit signUpSubmitBtn">
+                            Email sign up details                        </button>
+
+                    </form>
+
+                    <script type="text/javascript">
+                        $("form[name='signUpStandard']").submit(function(e) {
+                            e.preventDefault();
+                            $( "#returnStatus" ).empty();
+
+                            var loginBtnText = $(".signUpSubmitBtn").html();
+                            $(".signUpSubmitBtn").html('<i class="fa fa-spin fa-spinner" style="margin-right:3px;"></i> Creating...');
+
+                            grecaptcha.ready(() => {
+                                grecaptcha.execute('6LciwRQpAAAAAGzl-p83yuqHPtZJ-FZfVlmzs0D-', { action: 'contact' }).then(token => {
+                                    $(".recaptchaTokenInput").val(token);
+
+                                    var formData = new FormData($(this)[0]);
+
+                                    $.ajax({
+                                        url: "https://www.bankless.com/api/account/create-account-primary?logRef=true",
+                                        type: "POST",
+                                        data: formData,
+                                        async: true,
+                                        success: function (msg) {
+                                            $('#returnStatus').append(msg);
+                                            $(".signUpSubmitBtn").html(loginBtnText);
+                                        },
+                                        cache: false,
+                                        contentType: false,
+                                        processData: false
+                                    });
+
+                                });
+                            });
+
+
+                        });
+                        $("form[name='signUpStandard']").append('<input type="hidden" name="recaptchaResponse" class="recaptchaTokenInput" value="" />');
+                    </script>
+
+                    <br />
+                    <br />
+
+
+
+                    <a href="https://www.bankless.com/api/accountGoogle/sign-in" class="submit sub">
+                        <svg width="21" height="20" viewBox="0 0 21 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M20.0999 10.2271C20.0999 9.51798 20.0363 8.83617 19.9181 8.18164H10.5V12.0498H15.8818C15.65 13.2997 14.9454 14.3588 13.8863 15.0679V17.5769H17.1181C19.009 15.836 20.0999 13.2725 20.0999 10.2271Z" fill="#4285F4"/>
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M10.4988 19.9998C13.1988 19.9998 15.4624 19.1043 17.1169 17.5771L13.8851 15.068C12.9897 15.668 11.8442 16.0226 10.4988 16.0226C7.89427 16.0226 5.68974 14.2635 4.90339 11.8999H1.5625V14.4908C3.20794 17.7589 6.58974 19.9998 10.4988 19.9998Z" fill="#34A853"/>
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M4.90451 11.8996C4.70452 11.2996 4.59088 10.6587 4.59088 9.99962C4.59088 9.34054 4.70452 8.69964 4.90451 8.09965V5.50879H1.56363C0.886361 6.85876 0.5 8.38601 0.5 9.99962C0.5 11.6132 0.886361 13.1405 1.56363 14.4904L4.90451 11.8996Z" fill="#FBBC05"/>
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M10.4988 3.9772C11.967 3.9772 13.2851 4.48174 14.3215 5.47263L17.1897 2.6045C15.4579 0.990891 13.1942 0 10.4988 0C6.58974 0 3.20794 2.24087 1.5625 5.50899L4.90338 8.09985C5.68974 5.73626 7.89427 3.9772 10.4988 3.9772Z" fill="#EA4335"/>
+                        </svg>
+                        Sign up with Google                    </a>
+
+                    <a href="https://www.bankless.com/api/accountDiscord/sign-in" class="submit sub">
+                        <i class="fa-brands fa-discord" style="margin-right:9px;color:rgb(88, 101, 242);"></i>
+                        Sign up with Discord                    </a>
+
+
+                    <p class="terms">
+                        Already have an account? <a href="javascript:;" data-dismiss="modal" data-bs-toggle="modal" data-bs-target="#signInStandard">Sign In</a>
+                    </p>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    <script src="https://www.google.com/recaptcha/api.js?render=6LciwRQpAAAAAGzl-p83yuqHPtZJ-FZfVlmzs0D-"></script>
+
+    <style>
+        #cookies-eu-banner {
+            position: fixed;
+            z-index: 9999999999;
+            border-radius: 6px;
+            background: #fff;
+            padding: 15px;
+            max-width: 300px;
+            right: 10px;
+            bottom: 10px;
+            -moz-box-shadow: 0 0 3px #ccc;
+            -webkit-box-shadow: 0 0 3px #ccc;
+            box-shadow: 0 0 3px #ccc;
+            font-size: 12px;
+            color:#000000;
+        }
+        #cookies-eu-banner a {
+            color:#000000;
+            text-decoration: underline;
+        }
+        #cookies-eu-banner button {
+            background: #eaeaea;
+            color: #8f8f8f;
+            padding: 5px 10px;
+            display: inline-block;
+            border-radius: 4px;
+            border: 0;
+            float: right;
+            margin-left: 4px;
+            font-weight: 600;
+            margin-top:9px;
+            font-size: 12px;
+        }
+        #cookies-eu-banner button:hover {
+            opacity:0.8;
+        }
+        #cookies-eu-banner button#cookies-eu-accept {
+            background: #e82636;
+            color: #fff;
+        }
+            </style>
+    <div id="cookies-eu-banner" style="display:none;">
+        By continuing to use Bankless.com, you accept the use of cookies and our
+        <a href="https://www.bankless.com/privacy" target="_blank" id="cookies-eu-more">Privacy Policy</a>        <br />
+        <button id="cookies-eu-accept">Accept</button>
+        <button id="cookies-eu-reject">Reject</button>
+    </div>
+
+    <script src="https://www.bankless.com/assets/js/cookiebanner.min.js"></script>
+    <script>
+        new CookiesEuBanner(function () {
+
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+                    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','GTM-WHD3KTV');
+
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];
+                s.parentNode.insertBefore(t,s)}(window, document,'script',
+                'https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', '3456552317929870');
+            fbq('track', 'PageView');
+
+            !function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
+            },s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
+                a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
+            twq('config','o55z4');
+
+            !function (w, d, t) {
+                w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++
+                )ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=i+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+
+                ttq.load('CBL6F5JC77U0CJTADOAG');
+                ttq.page();
+            }(window, document, 'ttq');
+
+            (function(e,t,o,n,p,r,i){e.visitorGlobalObjectAlias=n;e[e.visitorGlobalObjectAlias]=e[e.visitorGlobalObjectAlias]||function(){(e[e.visitorGlobalObjectAlias].q=e[e.visitorGlobalObjectAlias].q||[]).push(arguments)};e[e.visitorGlobalObjectAlias].l=(new Date).getTime();r=t.createElement("script");r.src=o;r.async=true;i=t.getElementsByTagName("script")[0];i.parentNode.insertBefore(r,i)})(window,document,"https://diffuser-cdn.app-us1.com/diffuser/diffuser.js","vgo");
+            vgo('setAccount', '651933425');
+            vgo('setTrackByDefault', true);
+
+            vgo('process');
+
+        });
+    </script>
+<style>
+#link-progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .15s}#link-progress .bar {height: 100%;width: 100%;
+  background: linear-gradient(90deg,#FF3B30 0%,#FF6B6B 50%,#FF3B30 100%);
+            background-size: 200% 100%;transform: scaleX(0);transform-origin: left;transition: transform .25s ease;animation: banklessGradient 2s linear infinite;}
+@keyframes banklessGradient{0%{background-position:0 50%}100%{background-position:200% 50%}}#link-progress.active{opacity:1}#link-progress.active .bar{transform:scaleX(.55)}#link-progress.busy .bar{transform:scaleX(.85)}#link-progress.done .bar{transform:scaleX(1)}@media (prefers-reduced-motion:reduce){#link-progress,#link-progress .bar{transition:none}}
+</style>
+<div id="link-progress" aria-hidden="true"><div class="bar"></div></div>
+<script>
+(()=>{const t=document.getElementById("link-progress"),e=t.querySelector(".bar");let s,n=!1;function r(){clearTimeout(s),t.classList.remove("done","busy"),t.classList.add("active"),e.style.transition="none",e.style.transform="scaleX(0)",requestAnimationFrame((()=>{e.offsetHeight,e.style.transition="",e.style.transform="",t.classList.add("active")})),n=!0,setTimeout((()=>{n&&t.classList.add("busy")}),200)}function i(){n=!1,t.classList.add("done"),s=setTimeout((()=>{t.classList.remove("active","busy","done"),e.style.transform="scaleX(0)",t.style.opacity=""}),200)}document.addEventListener("click",(t=>{(function(t){if(t.defaultPrevented)return!1;if(0!==t.button)return!1;if(t.metaKey||t.ctrlKey||t.shiftKey||t.altKey)return!1;const e=t.target.closest("a[href]");if(!e)return!1;const s=e.getAttribute("href");return!(!s||s.startsWith("#"))&&(!e.hasAttribute("download")&&((!e.target||"_self"===e.target)&&new URL(e.href,location.href).origin===location.origin))})(t)&&r()}),!0),window.addEventListener("beforeunload",(()=>{t.classList.add("active","busy")})),window.addEventListener("pageshow",(()=>i())),window.LinkProgress={start:r,done:i}})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').then(function(reg) {
+        window.swRegistration = reg;
+        initPushSubscription(reg);
+    }).catch(function() {});
+}
+window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    window.deferredPWAPrompt = e;
+});
+
+function initPushSubscription(reg) {
+    if (!('PushManager' in window)) return;
+
+    var permission = Notification.permission;
+
+    if (permission === 'granted') {
+        // Already granted — subscribe silently (handles re-subscribe after cache clear)
+        subscribeToPush(reg);
+    } else if (permission === 'default') {
+        // Not yet asked — show opt-in banner after delay (if not dismissed)
+        var dismissed = getCookie('push_dismissed');
+        if (!dismissed) {
+            setTimeout(function() {
+                document.getElementById('push-opt-in-banner').style.display = 'block';
+            }, 5000);
+        }
+    }
+    // If 'denied', do nothing
+}
+
+function enablePushNotifications() {
+    document.getElementById('push-opt-in-banner').style.display = 'none';
+
+    Notification.requestPermission().then(function(permission) {
+        if (permission === 'granted' && window.swRegistration) {
+            subscribeToPush(window.swRegistration);
+        }
+    });
+}
+
+function subscribeToPush(reg) {
+    // Fetch VAPID public key from server
+    fetch('/api/push/get-vapid-key')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (!data.publicKey) return;
+
+            var vapidKey = urlBase64ToUint8Array(data.publicKey);
+
+            reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: vapidKey
+            }).then(function(subscription) {
+                // Send subscription to server
+                var subJson = subscription.toJSON();
+                fetch('/api/push/subscribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        endpoint: subJson.endpoint,
+                        keys: {
+                            p256dh: subJson.keys.p256dh,
+                            auth: subJson.keys.auth
+                        }
+                    })
+                });
+            }).catch(function(err) {
+                console.error('Push subscription failed:', err);
+            });
+        });
+}
+
+function dismissPushBanner() {
+    document.getElementById('push-opt-in-banner').style.display = 'none';
+    setCookie('push_dismissed', '1', 30);
+}
+
+// Convert base64url VAPID key to Uint8Array for PushManager
+function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = window.atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
+</script>
+
+<!-- Push Notification Opt-in Banner -->
+<div id="push-opt-in-banner" style="display:none;">
+    <div class="push-opt-inner">
+                <span class="push-opt-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+        </span>
+        <span class="push-opt-text">
+            <strong>Bankless, uninterrupted</strong>
+            <span>Get notified when we publish</span>
+        </span>
+        <button type="button" class="push-opt-enable" onclick="enablePushNotifications()">Enable</button>
+        <button type="button" class="push-opt-close" onclick="dismissPushBanner()" aria-label="Dismiss">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+    </div>
+</div>
+<style>
+#push-opt-in-banner{position:fixed;bottom:0;left:0;right:0;z-index:9999999998;
+  background:var(--bl-surface,#171614);border-top:1px solid var(--bl-rule,#2A2825);
+  padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
+  font-family:var(--bl-sans,system-ui,sans-serif)}
+#push-opt-in-banner .push-opt-inner{display:flex;align-items:center;max-width:560px;margin:0 auto;gap:14px}
+#push-opt-in-banner .push-opt-icon{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--bl-rule-strong,#3A362F);background:var(--bl-card,#1B1917);color:var(--bl-accent-lt,#FF5661)}
+#push-opt-in-banner .push-opt-text{flex:1;min-width:0;font-size:13px;line-height:1.4;color:var(--bl-mute-2,#9A948A)}
+#push-opt-in-banner .push-opt-text strong{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--bl-fg,#F5F2EC)}
+#push-opt-in-banner .push-opt-enable{flex-shrink:0;background:var(--bl-accent,#eb222e);color:var(--bl-on-accent,#fff);
+  border:0;border-radius:var(--bl-radius-btn,2px);padding:10px 18px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#push-opt-in-banner .push-opt-enable:hover{background:#ff2f3b}
+#push-opt-in-banner .push-opt-close{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;padding:0;background:none;border:0;color:var(--bl-mute-3,#6E685E);cursor:pointer}
+#push-opt-in-banner .push-opt-close:hover{color:var(--bl-fg,#F5F2EC)}
+@media(max-width:479px){
+  #push-opt-in-banner .push-opt-inner{gap:10px}
+  #push-opt-in-banner .push-opt-icon{display:none}
+}
+</style>
+
+<!-- iOS PWA Install Banner -->
+<div id="pwa-install-banner" style="display:none;">
+    <div class="pwa-install-inner">
+        <img src="https://www.bankless.com/assets/img/favicon/apple-touch-icon.png" alt="" class="pwa-install-icon" width="40" height="40" />
+        <div class="pwa-install-text">
+            <strong>Get the Bankless App</strong>
+            <span>Tap <svg class="pwa-install-share" style="display:inline-block;width:15px;height:15px;vertical-align:-2px" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> then <b>Add to Home Screen</b></span>
+        </div>
+        <button class="pwa-install-close" onclick="dismissPWABanner()" aria-label="Dismiss">&times;</button>
+    </div>
+</div>
+<style>
+#pwa-install-banner{position:fixed;bottom:0;left:0;right:0;z-index:9999999998;
+  background:var(--bl-surface,#171614);border-top:1px solid var(--bl-rule,#2A2825);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
+  font-family:var(--bl-sans,system-ui,sans-serif)}
+#pwa-install-banner .pwa-install-inner{display:flex;align-items:center;max-width:560px;margin:0 auto;gap:12px}
+#pwa-install-banner .pwa-install-icon{width:40px;height:40px;flex:none;border-radius:9px}
+#pwa-install-banner .pwa-install-text{flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--bl-mute-2,#9A948A)}
+#pwa-install-banner .pwa-install-text strong{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--bl-fg,#F5F2EC)}
+#pwa-install-banner .pwa-install-text b{font-weight:600;color:var(--bl-mute-1,#C9C3B8)}
+/* Overrides the reset so the glyph flows with the sentence again. */
+#pwa-install-banner .pwa-install-share{display:inline-block;width:15px;height:15px;vertical-align:-2px}
+#pwa-install-banner .pwa-install-close{flex:none;display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;padding:0;background:none;border:0;font-size:22px;line-height:1;
+  color:var(--bl-mute-3,#6E685E);cursor:pointer}
+#pwa-install-banner .pwa-install-close:hover{color:var(--bl-fg,#F5F2EC)}
+@media(max-width:359px){
+  #pwa-install-banner .pwa-install-icon{display:none}
+}
+</style>
+<script>
+(function() {
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    var dismissed = getCookie('pwa_dismissed');
+
+    if (isIOS && !isStandalone && !dismissed) {
+        setTimeout(function() {
+            document.getElementById('pwa-install-banner').style.display = 'block';
+        }, 3000);
+    }
+})();
+
+function dismissPWABanner() {
+    document.getElementById('pwa-install-banner').style.display = 'none';
+    setCookie('pwa_dismissed', '1', 30);
+}
+</script>
+</body>
+</html>

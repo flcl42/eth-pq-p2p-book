@@ -1,0 +1,70 @@
+
+== integer 0: 1 bytes
+  off  [prefix] payload bytes   meaning
+    0  [80]                       empty (= int 0)  (short string, prefix 0x80 = 0x80+0)
+
+== integer 15: 1 bytes
+  off  [prefix] payload bytes   meaning
+    0  0f                         int 15  (byte < 0x80 is its own encoding)
+
+== integer 127: 1 bytes
+  off  [prefix] payload bytes   meaning
+    0  7f                         int 127  (byte < 0x80 is its own encoding)
+
+== integer 128: 2 bytes
+  off  [prefix] payload bytes   meaning
+    0  [81] 80                    int 128  (short string, prefix 0x81 = 0x80+1)
+
+== integer 1024: 3 bytes
+  off  [prefix] payload bytes   meaning
+    0  [82] 04 00                 int 1024 (0x0400)  (short string, prefix 0x82 = 0x80+2)
+
+== 55-byte string (last short string): 56 bytes
+  off  [prefix] payload bytes   meaning
+    0  [b7] 4c 6f 72 65 6d ..     "Lorem ipsum dolor sit amet, consectetur adipisicing eli"  (short string, prefix 0xb7 = 0x80+55)
+
+== 56-byte string (first long string): 58 bytes
+  off  [prefix] payload bytes   meaning
+    0  [b8 38] 4c 6f 72 65 6d ..  "Lorem ipsum dolor sit amet, consectetur adipisicing elit"  (long string, prefix 0xb8 = 0xb7+1 length bytes, length 56)
+
+== nested list [[], [[]], [[], [[]]]]: 8 bytes
+  off  [prefix] payload bytes   meaning
+    0  c7                         list (short list, 0xc7 = 0xc0+7 B payload)
+    1  c0                           list (short list, 0xc0 = 0xc0+0 B payload)
+    2  c1                           list (short list, 0xc1 = 0xc0+1 B payload)
+    3  c0                             list (short list, 0xc0 = 0xc0+0 B payload)
+    4  c3                           list (short list, 0xc3 = 0xc0+3 B payload)
+    5  c0                             list (short list, 0xc0 = 0xc0+0 B payload)
+    6  c1                             list (short list, 0xc1 = 0xc0+1 B payload)
+    7  c0                               list (short list, 0xc0 = 0xc0+0 B payload)
+
+== devp2p Hello-like list: 129 bytes
+  off  [prefix] payload bytes   meaning
+    0  f8 7f                      Hello: list (long list, 0xf8 = 0xf7+1 length bytes, length 127 B payload)
+    2  05                           protocolVersion: int 5  (byte < 0x80 is its own encoding)
+    3  [a6] 47 65 74 68 2f ..       clientId: "Geth/v1.16.0-stable/linux-amd64/go1.24"  (short string, prefix 0xa6 = 0x80+38)
+   42  d3                           capabilities: list (short list, 0xd3 = 0xc0+19 B payload)
+   43  c5                             cap: list (short list, 0xc5 = 0xc0+5 B payload)
+   44  [83] 65 74 68                    name: "eth"  (short string, prefix 0x83 = 0x80+3)
+   48  44                               version: int 68  (byte < 0x80 is its own encoding)
+   49  c5                             cap: list (short list, 0xc5 = 0xc0+5 B payload)
+   50  [83] 65 74 68                    name: "eth"  (short string, prefix 0x83 = 0x80+3)
+   54  45                               version: int 69  (byte < 0x80 is its own encoding)
+   55  c6                             cap: list (short list, 0xc6 = 0xc0+6 B payload)
+   56  [84] 73 6e 61 70                 name: "snap"  (short string, prefix 0x84 = 0x80+4)
+   61  01                               version: int 1  (byte < 0x80 is its own encoding)
+   62  [80]                         listenPort (0 = unused): empty (= int 0)  (short string, prefix 0x80 = 0x80+0)
+   63  [b8 40] 00 01 02 03 04 ..    nodeKey (secp256k1 pubkey x||y): 64 bytes  (long string, prefix 0xb8 = 0xb7+1 length bytes, length 64)
+
+== eth/69 Status-like list (placeholder head): 83 bytes
+  off  [prefix] payload bytes   meaning
+    0  f8 51                      Status: list (long list, 0xf8 = 0xf7+1 length bytes, length 81 B payload)
+    2  45                           version: int 69  (byte < 0x80 is its own encoding)
+    3  01                           networkid: int 1  (byte < 0x80 is its own encoding)
+    4  [a0] d4 e5 67 40 f8 ..       genesis: 32 bytes  (short string, prefix 0xa0 = 0x80+32)
+   37  c6                           forkid: list (short list, 0xc6 = 0xc0+6 B payload)
+   38  [84] 07 c9 46 2e               fork-hash: int 130631214 (0x07c9462e)  (short string, prefix 0x84 = 0x80+4)
+   43  [80]                           fork-next: empty (= int 0)  (short string, prefix 0x80 = 0x80+0)
+   44  [80]                         earliest: empty (= int 0)  (short string, prefix 0x80 = 0x80+0)
+   45  [84] 01 6b 28 c0             latest: int 23800000 (0x016b28c0)  (short string, prefix 0x84 = 0x80+4)
+   50  [a0] aa aa aa aa aa ..       latestHash: 32 bytes  (short string, prefix 0xa0 = 0x80+32)

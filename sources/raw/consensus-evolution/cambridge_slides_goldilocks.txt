@@ -1,0 +1,511 @@
+FAST FINALITY · DESIGN DISCUSSION
+
+Goldilocks
+
+Goldfish with locks, composed with a finality gadget.
+
+                                                   
+
+finalized (FG) · confirmed and locked (AC) · head
+THE COMMON STRUCTURE
+
+Decoupled consensus: two independent voting processes
+
+round 1 · 8 slots                 round 2 · 8 slots                                                    round 3 · 8 slots
+                   Slot: a committee votes in every slot
+
+                                                            Round: all validators vote once per round
+
+2
+AVAILABLE CHAIN · DC WITH SG                                  round r - 1                    round r (in progress)
+                                                                                                                     head
+SG + Goldfish
+
+                          round r - 2
+
+                                       SG anchor
+
+   SG votes, aggregated: whole validator set, once per round  Goldfish vote: slot committee  head walk
+
+3
+AVAILABLE CHAIN · GOLDILOCKS
+
+Goldfish + locks
+
+                                                        anchor head
+
+   live lock  Goldfish vote: slot committee  head walk
+
+4
+ASYNCHRONY RESILIENCE WITH SG AND WITH LOCKS
+
+How/when do we get stabilization?
+
+                              Goldfish: fast confirmation, no asynchrony resilience
+
+DC with SG: 1 round
+
+                     SG + FG  SG + FG                                                SG + FG
+
+                     Goldfish + locks: fast confirmation that survives bounded asynchrony
+
+Goldilocks: 1 slot
+
+                     FG only  FG only                                                FG only
+
+Stabilization moves from the round layer to the committee layer. The round layer keeps only one job: finality.
+
+5
+SG VS GOLDILOCKS                                                             Goldilocks
+                                                                             1 slot (full participation), k slots (low participation)
+Why Goldilocks
+                                                                             FG only, one per height: no progress => no new
+                                               DC with stabilization gadget  attestations
+ Latency to asynchrony resilience 1 round                                    blocks and current committee votes only: network
+                                                                             attestations are safe to drop
+Attestations        FG + SG, one per round                                   Low: two simple unlocking triggers (expiry or
+                                                                             majority against the lock)
+Fork choice inputs  blocks, committee votes and attestations: must           needs PQ committees only
+Healing cost        process old attestations                                 guarantees from committees only
+PQ available chain  High complexity and extra latency in each round
+Low participation   (grades mechanism for SG)
+                    needs PQ attestations (full validator set)
+
+                    guarantees from the whole validator set
+
+6
+GOLDILOCKS · LOCKING                                                 Slow: k confirmations in a row
+
+Two ways to lock                                                     slot s - 3  slot s - 2  slot s - 1  slot s
+
+  Fast: half of one committee
+
+                                  committee of slot s, n = 8
+
+                                                               n/2
+
+   A  B                                                                          B
+
+   The confirmation update of slot s sees at least n/2 of the whole               k consecutive confirmations extend B (here k = 4)
+   committee on B.                                                   Few voters are awake, so no slot has n/2 on B. But every slot confirms a
+                                                                     chain through B. Lock B.
+
+7
+GOLDILOCKS · UNLOCKING                                                                 Slow: expiry in k slots
+
+Two ways to unlock
+
+  Fast: half of one committee against
+
+               lock steps back
+
+                                              B                                                                                              expires
+
+                A                                                                         lock on B
+
+                                              C                                        s  s + 1      s + 2      s + 3                 s + 4  s + 5
+
+                                                                        n/2 against B     deadline = k slots after the lock (here k = 4)
+   Before each vote, a lock moves back to the deepest ancestor with fewer
+   than n/2 opponents.                                                                 All locks expire after k slots if not renewed
+
+8
+GOLDILOCKS · HEALING
+
+No conflicting live locks after GST
+
+   The newer lock is slow                                                                                  The newer lock is fast
+
+   GST      same slot                                                                                                                                 GST  unlocked
+                                                                                                                                                                        older · fast
+                       older · fast
+                                                                                                                                                                        older · slow
+                       older · slow
+                                                                                                                                                           newer · fast
+                           newer · slow                                                                                                                      n/2 of the committee: they oppose the
+                                                                                                                                                            older lock
+
+                                                     more than half for one block: no majority left for a  At least n/2 of the committee voted for it. They oppose any conflicting
+                                                     conflicting one                                       lock, which is unlocked, even one from before GST.
+
+   The formation windows of the two locks must overlap. With the
+   time-shifted quorum (TSQ), honest validators cannot confirm two
+   conflicting blocks in the same slot after GST.
+
+   forming  locked until expiry          cut short by unlock                                               formed before GST  formed after GST
+
+9
+GOLDILOCKS · HEALING
+
+Conflicting locks can form
+
+before GST            GST  GST + L  GST + L  GST + 2L  after GST + 2L
+
+                                                                                                                                                                          1
+                                                                                             B
+
+                                                                                                                                                                          2
+                                                                                            B
+
+Before GST, nodes saw different votes. Group 1 locked B, group 2 locked B, and each group walks from its own lock. Green: both
+groups follow it.
+
+10
+GOLDILOCKS · HEALING
+
+No new conflicting locks, but old ones still alive
+
+before GST            GST  GST + L  GST + L  GST + 2L     after GST + 2L
+
+                                                       1
+
+                      B             C · old window
+
+                                                                                                                                                                                           2
+                                                                                            B
+
+After GST, new locks never stay in conflict (slide 9). But B and B are still live. Group 1 also locks C, partly from confirmations before
+GST.
+
+11
+GOLDILOCKS · HEALING
+
+Compatible locks, but not every lock is followed by votes
+
+    before GST        GST  GST + L  GST + L  GST + 2L  after GST + 2L
+
+                                                       3 votes
+
+                                       C · old window
+
+                                                                1
+
+                      B             D
+
+                                                                2
+
+                                                                                                                                                                                               5 votes
+
+                                                                                            B
+
+B and B have expired: no live locks conflict. D, from a synchronous window, is followed by everyone. More Goldfish votes are on the
+lower branch, so group 2 follows them past D; group 1 stays on C, held by its lock until it expires.
+
+12
+GOLDILOCKS · HEALING
+
+Every live lock is followed by everyone
+
+before GST            GST  GST + L  GST + L  GST + 2L  after GST + 2L
+
+                                    D  C
+
+                                                                       12
+
+C has expired, so group 1 is free to follow the votes and joins group 2. Every live lock is fully from after GST, so every honest head
+extends it. The next honest proposal is confirmed by all
+
+13
+GOLDILOCKS · HEALING
+
+Bad locks drain away within 2L
+
+                   conflicting locks                                   All locks compatible,        all locks followed
+             B · fast                                          some locks not followed by votes
+
+             B · fast, conflicts with B
+
+                                            C · slow
+
+                                                               slow
+
+                                      fast
+
+             GST                            GST + L                                  GST + 2L       healed
+
+    forming         live                    formed before GST  formed across GST  formed after GST
+
+1 No new conflicting locks after GST        2 Locks formed fully after GST are                   3 Conflicting locks expire by GST + L,
+                                               followed by everyone                                unfollowed ones by GST + 2L  healed
+
+14
+FULL ARCHITECTURE WITH FINALITY GADGET
+
+Finality Gadget <> Available Chain
+INTERFACE
+
+Finality Gadget <> Available Chain
+
+    Finality gadget (FG)                        FG -> AC: fork-choice constraints  Available chain (AC)
+
+    block tree and the chain state  of each  (block tree, fc root, viable heads)   Goldfish votes, locks, saved confirmations
+    block                                                                          no block store of its own
+    F, J, h_max, attestation pool                   AC -> FG: attestation targets  runs fork-choice for proposals, voting,
+    accepts blocks · attests                                                       confirming
+                                                          (fg_confirmed, head)
+
+                                                                                        
+
+    finalized · from the FG                      confirmed · locked                head · from the AC
+
+16
+FG  AC · THE FORK-CHOICE CONSTRAINTS
+
+Tree rooted at F, fork-choice root, viable heads
+
+       height  h_max - 2                             height h_max - 1               height h_max
+
+    F                                                fc_root = J
+
+               pruned                   not viable   viable_heads  not in the tree
+
+    F: root of the tree  tree: blocks that extend F
+
+17
+AC · CONSTRAINED FORK CHOICE ON THE UNFINALIZED TREE
+
+Locks give the anchor, votes give the walk
+
+                  height  h_max - 2                   height h_max - 1           height h_max
+
+                                                                                 anchor        head
+
+               F                                      fc_root
+
+    live lock     Goldfish vote of slot s (8 voters)  head walk from the anchor
+
+18
+AC  FG: ATTESTATION TARGETS FOR FG
+
+Two blocks: fg_confirmed and head
+
+       height  h_max - 2               height h_max - 1              height h_max
+
+                                                                     fg_confirmed  head
+
+    F                               J
+
+fg_confirmed: the deepest block that the latest confirmation update  head: the output of the fork choice that we just ran.
+fast locked. Half of the committee or more voted for it.
+
+19
+AC  FG · ON THE CANONICAL CHAIN
+
+What the FG reads from fg_confirmed and head
+
+   height  h_max - 2                height h_max - 1                                   height h_max
+                                                                             h, T_h
+
+F                                J                                           T_h fg_confirmed        head
+
+   Height pair, from the state of fg_confirmed                                                     h_j, J
+
+   (h, T_h, timeout = true/false)                                            Finality pair, from the state of head
+
+   T_h is the first block of the height. Whether we vote for timeout or not  (h_j, J)
+   depends on if we previously voted for a conflicting target
+                                                                             The latest justification on the head chain. Vote to finalize it.
+20
+THE FG SIDE
+
+Attestations are pure finality votes
+
+  (validator, h, T, timeout, h_f, T_f)
+
+On chain, in the state transition        Effect
+2/3 target votes for (h, T)              justify T, advance the height
+2/3 targets + timeouts, after a delay    advance the height, no justification
+2/3 finality votes for a pending (j, T)  finalize T
+
+No rounds in attestations. Only need to vote once "per height per chain": only vote again if we reorg to a different T_h, in
+which case you vote with (h, T_h, timeout)
+
+21
+TWO CONSEQUENCES
+
+1 · Network attestations do not influence the fork choice
+
+attestations  block  state transition   F, J, h_max              FG  AC
+
+                                                     constrained block tree
+
+If you can keep up with blocks and      blocks       Goldfish votes          AC fork choice                          head
+Goldfish votes, you never fall behind!                     locks
+
+2 · When finality stalls, attestation traffic dies down by itself
+
+  No height progress means no new target, so a validator whose vote landed is done. A backoff with no backoff rule:
+  bandwidth goes to propagating and aggregating the current votes, not to sending new ones.
+
+22
+HEALING WITH THE FG
+
+Fast locks make FG targets safe
+
+                                                                                           GST
+
+    K · unlocked
+
+                                                                                                           h, T_h
+
+                                                                                                                                                12
+
+                                                                                                FG target          fg_confirmed · fast lock
+                                                                                                                    n/2 of the committee: they
+                                                                                                                   unlock K
+
+After GST a fast lock unlocks every conflicting lock, and every honest head keeps it. A target read from its state is never dropped later,
+so it cannot set up an FG reorg.
+
+23
+HEALING WITH THE FG
+
+The FG falls in line above the old heights
+
+           GST                                                                                                 healed
+                heights  H + 1: honest votes all from after GST
+    H + 3
+
+    H + 2                                  reset: first honest attestation at H
+    H + 1                                                       + 1
+
+    H
+
+    H - 1            J revealed  contest   rise                  heights  H: old evidence can still appear
+    H - 2
+                     at most three attempts per height
+
+                                                                 the AC heals by itself: 2L + honest proposer
+
+1 At most two frame changes per height:    2 Targets come from fast locks: new   3 From the first honest attestation at H + 1,
+  each height rises within three attempts    justifications agree with the AC      the FG follows the AC; the AC heals 2L +
+                                                                                   one honest proposal later
+
+24
+HEALING WITH THE FG
+
+J = fc root only if no conflicting branch at hmax
+
+    Our branch still at h_max - 1                                        h_max  Our branch already at h_max                                 h_max
+
+                                                     h_max - 1                                                                   h_max - 1
+                                               J                    root J                                                 J
+
+         F                                                                                                                                         not viable
+
+    A J revealed late becomes the root and pulls us there. Once                      F
+    revealed, that J is spent.                                                                                                                                                       
+
+                                                                                                                                                             contest  root F
+
+                                                                                Our branch contests J, so the root falls back to F. No reorg from J
+                                                                                being revealed.
+
+25
+HEALING WITH THE FG
+
+Two frame changes at most, then the height rises
+
+    1 · Before J                                 2 · J revealed                                     3 · Contest
+
+                  h_max - 1  h_max                                                h_max - 1  h_max                    h_max - 1         h_max
+                                                                            J                                    J
+
+     F                                                                         root                  F
+
+    root                                             F                                              root
+
+    No J at h_max - 1 yet. Root F; height floor  Root J. Branches against J drop out. If            A block at h_max not on J. Root F; height
+    h_max - 1. If nothing changes, the height    nothing else changes, the height rises.            floor h_max. Nothing can change any more:
+    rises.                                                                                          the height rises.
+
+    viable        dropped by the frame           not seen yet   height floor: must reach it                      root fork-choice root
+
+One J per height, and a contest never goes away: every height rises within three attempts.
+
+26
+HEALING WITH THE FG
+
+From height H + 1 on, the FG follows the AC
+
+    heights  H · old evidence                                              heights  H + 1 · votes from after GST
+
+                                                          H  H + 1  H + 2             H + 3
+
+                old branch
+
+                                           J
+
+    F one entry per height
+
+                                                                                                                             
+
+                                              C*: fg_confirmed of the first honest vote at H + 1, a fast lock
+
+H: the highest height that honest nodes reach shortly after GST. Evidence from before GST stays at H or below.
+
+1 h_max = H + 1: an old J is either below  2 h_max  H + 2: an old J is too low to be  3 New justifications name one entry per
+  C*, or C* contests it. C* stays            the fork-choice root                       height, on C*'s chain
+
+27
+HEALING WITH THE FG
+
+After the reset, the AC heals by itself
+
+             GST                       reset                                          reset + 2L                    healed
+
+                                                                                                                    only locks formed after the reset are left
+
+                                                                                                                    the next honest proposal gets every
+                                                                                                                    honest vote: every available chain ends at
+                                                                                                                    it
+
+    forming       locked until expiry                                      2L                                    G  formed after the reset
+                                              formed before GST                formed before the reset
+
+1 From the reset on, the FG follows the AC 2 Locks formed after the reset are                     3 Older locks expire by reset + 2L; the next
+                                                                followed by everyone                honest proposal heals  reset + 2L + G
+
+28
+BACKUP · HEALING
+
+Why the AC still needs 2L after the reset
+
+    A fast lock on C                                                           First honest proposal after old locks expire
+
+          F                                old lock on D  x's available chain                                   D  fresh P
+                                                          y's available chain                                                    available chain of
+                         C · fast lock  D                                      F                                                 x and y
+
+                                        D                                                   C · fast lock                              all honest
+
+                                                                                                                D
+
+    C is below both tips, and an available chain never moves back to an        No old tip extends a fresh block, and every honest validator votes
+    ancestor: x and y still disagree. The old lock on D also holds x's         for P: every available chain now ends at P.
+    head there.
+
+29
+BACKUP · FG FRAME
+
+Why a contest raises the height floor
+
+    Height floor stays at h_max - 1                   h_max                                         Height floor rises to h_max                                h_max
+
+                                           h_max - 1                                                                                       h_max - 1
+                                  J                                                                                               J
+
+         F                                                                                          F                                                          
+
+                                                                                           contest                                                    contest
+
+                                                                   stuck: 5 votes, quorum 6                                                                        dropped
+                                                                                                                                           all 9 can vote at h_max
+                                                5 can vote for Z at h_max - 1
+                                                4 made a finality vote for J: blocked there         Branches at h_max need no more votes at h_max - 1. The finality
+                                                                                                    votes for J block nothing.
+    The head can sit on Z, which still needs a quorum at h_max - 1.
+    Validators that made a finality vote for J vote for nothing else there.
+
+30
+

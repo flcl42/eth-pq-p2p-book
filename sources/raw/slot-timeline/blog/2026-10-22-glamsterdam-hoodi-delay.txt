@@ -1,0 +1,141 @@
+Glamsterdam on Hoodi Postponed | Ethereum Foundation Blog
+
+EF Blog
+Search
+
+Skip to content
+
+Categories
+
+R&D 
+Research & Development
+
+Events 
+Events
+
+Org 
+Organizational
+
+ESP 
+Ecosystem Support Program
+
+ETH.org 
+Ethereum.org
+
+Sec 
+Security
+
+Protocol 
+Protocol Announcements
+
+Funding 
+Funding Coordination
+
+EcoDev 
+Ecosystem Development
+
+LanguagesSearch
+
+# Glamsterdam on Hoodi Postponed
+## Posted by Ethereum Foundation Protocol Cluster on October 22, 2026
+
+Protocol Announcements
+
+The Glamsterdam upgrade on Hoodi, previously scheduled for October 26, 2026 at 17:42:48 UTC (epoch 132,352), has been postponed. A new activation date has not been set.
+
+This update supersedes the schedule and activation instructions in the Hoodi testnet announcement.
+
+## What Has Changed?
+
+Core developers decided on ACDE #248 <https://github.com/ethereum/pm/issues/2267> to delay the previously scheduled Glamsterdam network upgrade on the Hoodi testnet to allow for further investigation of interactions of EIP-8037 with mainnet smart contracts.
+
+The delay removes the scheduled Amsterdam execution layer activation and Gloas consensus layer activation. It also removes the gas-limit schedule that would have raised Hoodi's gas limit to 200M at the same epoch.
+
+This rolls back the configuration for a future upgrade; it does not revert Hoodi's chain history. The October 26 activation is no longer scheduled, and there is no replacement activation epoch or timestamp in the updated configuration. The scheduling of the replacement upgrade will be announced at a later date.
+
+## Hoodi Node and Validator Operators
+
+If you operate a Hoodi node or validator, check both your execution and consensus layer clients for instructions reflecting the postponed activation before October 26. Software or custom network configurations that still schedule Glamsterdam at the old activation time need to be updated to match the revised Hoodi configuration.
+
+Do not treat the client release tables in the earlier announcement as confirmation that those versions incorporate this postponement. Follow your client team's release notes and instructions for the revised Hoodi schedule. Validator operators should also review any instructions for their validator client and builder infrastructure.
+
+## Client Releases
+
+New client releases incorporating the postponed Hoodi activation will be listed below as they are confirmed. Update both your execution and consensus layer clients to releases whose notes explicitly confirm that the October 26 Glamsterdam activation on Hoodi has been removed.
+
+Please check back with this post as relevant client releases will be linked as they are released.
+
+### Consensus Layer Hoodi Releases
+
+When running a validator, both the Consensus Layer Beacon Node and Validator Client must be updated.
+
+ | Name | Version | Link
+ | Grandine | v3.0.0-rc.2 | Download <https://github.com/grandinetech/grandine/releases/tag/3.0.0-rc.2>
+ | Lighthouse | v8.3.2 | Download <https://github.com/sigp/lighthouse/releases/tag/v8.3.2>
+ | Lodestar | v1.50.1 | Download <https://github.com/ChainSafe/lodestar/releases/tag/v1.50.1>
+ | Nimbus | v26.10.2 | Download <https://github.com/status-im/nimbus-eth2/releases/tag/v26.10.2>
+ | Prysm | v7.3.1 | Download <https://github.com/OffchainLabs/prysm/releases/tag/v7.3.1>
+ | Teku | 26.10.2 | Download <https://github.com/Consensys-Incorporated/teku/releases/tag/26.10.2>
+
+### Execution Layer Hoodi Releases
+
+ | Name | Version | Link
+ | Besu | 26.10.1 | Download <https://github.com/besu-eth/besu/releases/tag/26.10.1>
+ | Ethrex | v30.0.1 | Download <https://github.com/lambdaclass/ethrex/releases/tag/v30.0.1>
+ | Erigon | v3.8.1 | Download <https://github.com/erigontech/erigon/releases/tag/v3.8.1>
+ | go-ethereum | v1.17.10 | Download <https://github.com/ethereum/go-ethereum/releases/tag/v1.17.10>
+ | Nethermind | 2.2.1 | Download <https://github.com/NethermindEth/nethermind/releases/tag/2.2.1>
+ | Reth | v2.8.1 | Download <https://github.com/paradigmxyz/reth/releases/tag/v2.8.1>
+
+Builder and validator tooling guidance will be added as it is confirmed for the postponed Hoodi activation. Operators using external block-building infrastructure should follow their tooling provider's instructions.
+
+## Application Developers and Mainnet Users
+
+Do not plan Hoodi testing around an October 26 Glamsterdam activation. A revised Hoodi activation schedule will be announced separately.
+
+This announcement concerns Hoodi. It does not set a Glamsterdam mainnet activation date, and no action is required from Ethereum mainnet users or ETH holders as a result of this update.
+
+Previous post
+Next post
+
+### Stay Updated
+
+Subscribe to get email notifications about the topics you care about. Choose from research, events, security updates, and more.
+Subscribe to Newsletter
+
+- 
+- 
+-  <https://github.com/ethereum>
+-  <https://twitter.com/ethereum>
+
+- 
+Ethereum Foundation <https://ethereum.foundation>•
+- 
+Ethereum.org <https://ethereum.org>•
+- 
+ESP <https://esp.ethereum.foundation/en>•
+- 
+Bug Bounty Program <https://ethereum.org/en/bug-bounty>•
+- 
+Do-not-Track <https://ethereumfoundation.matomo.cloud/index.php?module=CoreAdminHome&action=optOut>•
+- 
+Archive
+Categories
+- 
+Research & Development•
+- 
+Events•
+- 
+Organizational•
+- 
+Ecosystem Support Program•
+- 
+Ethereum.org•
+- 
+Security•
+- 
+Protocol Announcements•
+- 
+Funding Coordination•
+- 
+Ecosystem Development

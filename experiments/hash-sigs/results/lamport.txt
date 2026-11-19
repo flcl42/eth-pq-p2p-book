@@ -1,0 +1,24 @@
+Lamport sizes and hash calls (sign = 1 hash for the digest, it only reveals stored secrets; keygen includes 512 PRF calls)
+                        scheme  sig B  pk B (all hashes)  pk B (hashed)  keygen H  sign H  verify H
+------------------------------  -----  -----------------  -------------  --------  ------  --------
+Lamport (256-bit digest, n=32)   8192              16384             32      1024       1       257
+
+Key reuse, full 256-bit digest: attacker tries messages until the digest fits (cap 2097152 tries)
+sigs seen  both known  fixed bits f  P(random msg forgeable)    tries  seconds  forgery verifies
+---------  ----------  ------------  -----------------------  -------  -------  ----------------
+        1           0           256                   2^-256  skipped        -   infeasible here
+        2         133           123                   2^-123  skipped        -   infeasible here
+        3         193            63                    2^-63  skipped        -   infeasible here
+        4         226            30                    2^-30  skipped        -   infeasible here
+        5         244            12                    2^-12     8584     0.13               yes
+        6         251             5                     2^-5       22     0.00               yes
+        7         253             3                     2^-3        5     0.00               yes
+        8         255             1                     2^-1        4     0.00               yes
+
+Key reuse, TOY 24-bit digest: two signatures already make forgery practical
+sigs seen  both known  fixed bits f  P(random msg forgeable)    tries  seconds  forgery verifies
+---------  ----------  ------------  -----------------------  -------  -------  ----------------
+        1           0            24                    2^-24  skipped        -   infeasible here
+        2           8            16                    2^-16   195070     0.42               yes
+        3          19             5                     2^-5       41     0.00               yes
+

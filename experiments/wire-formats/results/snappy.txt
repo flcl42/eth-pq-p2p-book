@@ -1,0 +1,31 @@
+== Gossip: SingleAttestation as a snappy BLOCK (240 B SSZ -> 231 B)
+  topic /eth2/8c9f62fe/beacon_attestation_17/ssz_snappy
+     0  f0 01                            varint: uncompressed length 240
+     2  04 05 00                         literal, 2 B
+     5  16 01 00                         copy 6 B from 1 B back
+     8  08 87 d6 12                      literal, 3 B
+    12  12 09 00                         copy 5 B from 9 B back
+    15  08 20 14 cd                      literal, 3 B
+    19  12 08 00                         copy 5 B from 8 B back
+    22  1e 05 00                         copy 8 B from 5 B back
+    25  88 9f 2e 6d 33 a3 71 7e e8 26 .. literal, 35 B
+    61  12 2b 00                         copy 5 B from 43 B back
+    64  80 41 cf 67 94 ba 42 00 b8 39 .. literal, 33 B
+    98  1a 28 00                         copy 7 B from 40 B back
+   101  f0 7f 34 a0 40 05 bc af 20 6e .. literal, 128 B
+  message-id = SHA256(MESSAGE_DOMAIN_VALID_SNAPPY || le64(len(topic)) || topic || ssz)[:20] (Altair+)
+             = 31dbd7550e0d1f8885bf99c55b428390a51090d6
+
+== Req/resp response chunk for Status: result + varint + snappy FRAMES (112 B on the wire)
+     0  00                               result code 0 = success
+     1  5c                               varint: SSZ length 92
+     2  ff 06 00 00 73 4e 61 50 70 59    stream identifier: type ff, length 6, "sNaPpY"
+    12  01 60 00 00 97 7c 27 3d          uncompressed chunk: type 01, length 96, masked CRC32C 3d277c97
+
+== Compression on typical payloads (this simple compressor)
+  payload                                            raw   block  framed
+  StatusV2 (92 B, mostly hashes)                      92      92     110
+  SingleAttestation (240 B)                          240     231     249
+  Attestation (299 B, bitlist + sparse sig)          299     147     165
+  4096 zero bytes (empty block fields)              4096     196     214
+  4096 random bytes (hashes, signatures, blobs)     4096    4101    4114

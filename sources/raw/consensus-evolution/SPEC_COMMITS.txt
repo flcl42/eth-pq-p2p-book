@@ -1,0 +1,1 @@
+pq branch ee867e91 2026-11-17; pq-dc branch bde2349e 2026-11-17 (terence: Replace PQ-Gasper with decoupled consensus in the PQ specs); eip8453 from dc-optimistic-confirmation 259b6c73 2026-11-08; source https://github.com/ethereum/consensus-specs

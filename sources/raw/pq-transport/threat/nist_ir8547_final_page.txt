@@ -1,0 +1,153 @@
+ 
+ IR 8547, Transition to Post-Quantum Cryptography Standards | CSRC 
+ You are viewing this page in an unauthorized frame window. 
+ This is a potential security issue, you are being redirected to [https://csrc.nist.gov] https://csrc.nist.gov .
+ You have JavaScript disabled. This site requires JavaScript to be enabled for complete site functionality.
+ An official website of the United States government
+ Here’s how you know
+ Here’s how you know 
+ Official websites use .gov 
+A
+ .gov website belongs to an official government
+ organization in the United States.
+ Secure .gov websites use HTTPS 
+A
+ lock (
+ Lock 
+ Locked padlock icon 
+ ) or https:// means you’ve safely connected to
+ the .gov website. Share sensitive information only on official,
+ secure websites.
+ [https://www.nist.gov] 
+ Search 
+ Search 
+ [#] 
+ CSRC MENU 
+ Search 
+ Search 
+ [/projects] Projects 
+ [/publications] 
+ Publications
+ Expand or Collapse 
+ [/publications/drafts-open-for-comment] Drafts for Public Comment 
+ [/publications/draft-pubs] All Public Drafts 
+ [/publications/final-pubs] Final Pubs 
+ [/publications/fips] FIPS (standards) 
+ [/publications/sp] Special Publications (SP s ) 
+ [/publications/ir] IR (interagency/internal reports) 
+ [/publications/cswp] CSWP (cybersecurity white papers) 
+ [/publications/itl-bulletin] ITL Bulletins 
+ [/publications/project-description] Project Descriptions 
+ [/publications/journal-article] Journal Articles 
+ [/publications/conference-paper] Conference Papers 
+ [/publications/book] Books 
+ [/topics] 
+ Topics
+ Expand or Collapse 
+ [/Topics/Security-and-Privacy] Security & Privacy 
+ [/Topics/Applications] Applications 
+ [/Topics/Technologies] Technologies 
+ [/Topics/Sectors] Sectors 
+ [/Topics/Laws-and-Regulations] Laws & Regulations 
+ [/Topics/Activities-and-Products] Activities & Products 
+ [/news] News & Updates 
+ [/events] Events 
+ [/glossary] Glossary 
+ [/faq] FAQ 
+ [/about] 
+ About CSRC
+ Expand or Collapse 
+ [/Groups/Computer-Security-Division] Computer Security Division 
+ [/Groups/Computer-Security-Division/Cryptographic-Technology] Cryptographic Technology 
+ [/Groups/Computer-Security-Division/software-security-group] Software Security Group 
+ [/Groups/Computer-Security-Division/hardware-security-group] Hardware Security Group 
+ [/Groups/Computer-Security-Division/Security-Engineering-and-Risk-Management] Security Engineering and Risk Management 
+ [/Groups/Applied-Cybersecurity-Division] Applied Cybersecurity Division 
+ [/Groups/Applied-Cybersecurity-Division/Cybersecurity-and-Privacy-Applications] Cybersecurity and Privacy Applications 
+ [/Groups/Applied-Cybersecurity-Division/National-Cybersecurity-Center-of-Excellence] National Cybersecurity Center of Excellence (NCCoE) 
+ [https://www.nist.gov/nice/] National Initiative for Cybersecurity Education (NICE) 
+ [/contact] 
+ Contact Us
+ [https://www.nist.gov/itl] Information Technology Laboratory 
+ [/] Computer Security Resource Center 
+ [/] 
+ [/] 
+ [/publications] Publications 
+ NIST IR 8547
+ Transition to Post-Quantum Cryptography Standards
+ [https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fcsrc.nist.gov%2Fpubs%2Fir%2F8547%2Ffinal] Share to Facebook 
+ [https://x.com/share?url=https%3A%2F%2Fcsrc.nist.gov%2Fpubs%2Fir%2F8547%2Ffinal] Share to X 
+ [https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Fcsrc.nist.gov%2Fpubs%2Fir%2F8547%2Ffinal&source=csrc.nist.gov] Share to LinkedIn 
+ [/cdn-cgi/l/email-protection#d9e6aaacbbb3bcbaade4baaaabbaf7b7b0aaadf7beb6afffb8b4a9e2bbb6bda0e49ab1bcbab2f9b6acadf9adb1b0aaf9aab0adbcf9b1adada9aae3f6f6baaaabbaf7b7b0aaadf7beb6aff6a9acbbaaf6b0abf6e1ecedeef6bfb0b7b8b5] Share ia Email 
+ [#pubs-documentation] Documentation 
+ [#pubs-topics] Topics 
+ Date Published: October 2026 
+ Author(s)
+ Dustin Moody (NIST) , Ray Perlner (NIST) , Andrew Regenscheid (NIST) , Angela Robinson (NIST) , David Cooper (NIST) 
+ Abstract
+ This report describes NIST’s approach to transitioning from quantum-vulnerable cryptographic algorithms to post-quantum digital signature algorithms and key-establishment schemes. It identifies existing quantum-vulnerable cryptographic standards and the quantum-resistant standards to which information technology products and services will need to transition. It is intended to foster engagement with industry, standards organizations, and relevant agencies to facilitate and accelerate the adoption of post-quantum cryptography. It also supports the implementation of Executive Order 14412 and OMB Memorandum M-26-15, which direct federal agencies to prioritize the migration of their most sensitive systems to post-quantum cryptography.
+ This report describes NIST’s approach to transitioning from quantum-vulnerable cryptographic algorithms to post-quantum digital signature algorithms and key-establishment schemes. It identifies existing quantum-vulnerable cryptographic standards and the quantum-resistant standards to which...
+ [#pubs-abstract-header] See full abstract 
+ This report describes NIST’s approach to transitioning from quantum-vulnerable cryptographic algorithms to post-quantum digital signature algorithms and key-establishment schemes. It identifies existing quantum-vulnerable cryptographic standards and the quantum-resistant standards to which information technology products and services will need to transition. It is intended to foster engagement with industry, standards organizations, and relevant agencies to facilitate and accelerate the adoption of post-quantum cryptography. It also supports the implementation of Executive Order 14412 and OMB Memorandum M-26-15, which direct federal agencies to prioritize the migration of their most sensitive systems to post-quantum cryptography.
+ [#pubs-abstract-header] Hide full abstract 
+ Keywords
+ cryptography ; post-quantum cryptography ; quantum computing ; public-key cryptography 
+ Control Families
+ None selected 
+ Documentation
+ Publication: 
+ [https://doi.org/10.6028/NIST.IR.8547] 
+ https://doi.org/10.6028/NIST.IR.8547
+ [https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf] 
+ Download URL
+ Supplemental Material: 
+ [https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography] NIST news article 
+ [/projects/post-quantum-cryptography] 
+ Post-Quantum Cryptography
+ Document History: 
+ 11/12/24: [/pubs/ir/8547/ipd] IR 8547 (Draft) 
+ 10/27/26: IR 8547 (Final) 
+ Topics
+ Security and Privacy 
+ [/topics/security-and-privacy/cryptography/post-quantum-cryptography] post-quantum cryptography 
+ Laws and Regulations 
+ [/topics/laws-and-regulations/executive-documents/executive-order-14412] Executive Order 14412 , [/topics/laws-and-regulations/executive-documents/omb-m-26-15] OMB M-26-15 
+ [https://www.nist.gov] 
+ HEADQUARTERS 
+ 100 Bureau Drive
+ Gaithersburg, MD 20899
+ [https://x.com/NISTCyber] 
+ X (link is external) 
+ [https://www.facebook.com/NIST] 
+ facebook (link is external) 
+ [https://www.linkedin.com/company/nist] 
+ linkedin (link is external) 
+ [https://www.instagram.com/usnistgov/] 
+ instagram 
+ (link is external) 
+ [https://www.youtube.com/user/USNISTGOV] 
+ youtube (link is external) 
+ [https://www.nist.gov/news-events/nist-rss-feeds] 
+ rss 
+ [https://public.govdelivery.com/accounts/USNIST/subscriber/new?qsp=USNIST_3] 
+ govdelivery (link is external) 
+ Want updates about CSRC and our publications?
+ [https://public.govdelivery.com/accounts/USNIST/subscriber/new?qsp=USNIST_3] Subscribe 
+ [https://www.nist.gov] 
+ [/about/contact] Contact Us |
+ [https://www.nist.gov/about-nist/visit] Our Other Offices 
+ Send inquiries to [/cdn-cgi/l/email-protection#6407171607490d0a15110d161d240a0d17104a030b125b1711060e0107105927373627442d0a15110d161d] [email protected] 
+ [https://www.nist.gov/privacy-policy] Site Privacy 
+ [https://www.nist.gov/oism/accessibility] Accessibility 
+ [https://www.nist.gov/privacy] Privacy Program 
+ [https://www.nist.gov/oism/copyrights] Copyrights 
+ [https://www.commerce.gov/vulnerability-disclosure-policy] Vulnerability Disclosure 
+ [https://www.nist.gov/no-fear-act-policy] No Fear Act Policy 
+ [https://www.nist.gov/foia] FOIA 
+ [https://www.nist.gov/environmental-policy-statement] Environmental Policy 
+ [https://www.nist.gov/summary-report-scientific-integrity] Scientific Integrity 
+ [https://www.nist.gov/nist-information-quality-standards] Information Quality Standards 
+ [https://www.commerce.gov/] Commerce.gov 
+ [https://www.science.gov/] Science.gov 
+ [https://www.usa.gov/] USA.gov 
+ [https://vote.gov/] Vote.gov 

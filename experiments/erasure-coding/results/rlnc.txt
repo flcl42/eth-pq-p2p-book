@@ -1,0 +1,44 @@
+=== Part 3a: are k random combinations already decodable? ===
+  field   k  trials  P(dec@k) sim   exact  mean extra sim  exact  P(extra>=3) sim  max extra
+-------  --  ------  ------------  ------  --------------  -----  ---------------  ---------
+  GF(2)   8    2000        0.2975  0.2899           1.595  1.603           0.2330         12
+  GF(2)  16    2000        0.2820  0.2888           1.642  1.607           0.2355         14
+  GF(2)  32    2000        0.2890  0.2888           1.649  1.607           0.2345         11
+  GF(2)  64    2000        0.2835  0.2888           1.635  1.607           0.2305         13
+GF(2^8)   8    2000        0.9965  0.9961           0.004  0.004           0.0000          1
+GF(2^8)  16    2000        0.9930  0.9961           0.007  0.004           0.0000          1
+GF(2^8)  32    2000        0.9940  0.9961           0.006  0.004           0.0000          1
+GF(2^8)  64    2000        0.9950  0.9961           0.005  0.004           0.0000          1
+
+Round trip: 4096 random bytes, k = 16 chunks of 256 bytes
+  GF(2^8): decoded after 16 chunks, payload identical: True
+  GF(2): decoded after 17 chunks, payload identical: True
+
+=== Part 3b: relays that hold r = 6 < k = 16 chunks; 3 relays, source offline ===
+                               scheme  P(decode)  mean pulls  p95 pulls
+-------------------------------------  ---------  ----------  ---------
+RS n=2k, relay forwards stored symbol      0.295        53.3         92
+    RLNC, relay forwards stored chunk      1.000        35.9         51
+     RLNC, relay RE-CODES (fresh mix)      1.000        18.9         26
+(pulls counted only for trials that decoded within 400 pulls; 1000 trials)
+
+=== Part 3b: relays that hold r = 6 < k = 16 chunks; 4 relays, source offline ===
+                               scheme  P(decode)  mean pulls  p95 pulls
+-------------------------------------  ---------  ----------  ---------
+RS n=2k, relay forwards stored symbol      0.963        43.8         78
+    RLNC, relay forwards stored chunk      1.000        25.3         33
+     RLNC, relay RE-CODES (fresh mix)      1.000        16.7         19
+(pulls counted only for trials that decoded within 400 pulls; 1000 trials)
+
+Example (k = 6, relay holds r = 3 coefficient vectors, hex):
+  held[0] = f3 b0 57 d3 f6 0e
+  held[1] = a0 62 3c 99 e0 5e
+  held[2] = 74 2c 02 eb 9f 04
+  new = 07*held[0] + 01*held[1] + c8*held[2] = 10 64 09 79 a8 73
+
+=== Part 3c: speed of this Python/numpy toy, 1 MiB message, k = 32 ===
+  field  encode s/MiB  encode MiB/s  decode s/MiB  decode MiB/s
+-------  ------------  ------------  ------------  ------------
+GF(2^8)         0.094          10.6         0.082          12.3
+  GF(2)         0.027          36.4         0.032          31.6
+(Machine-dependent. Real SIMD implementations are orders of magnitude faster.)
