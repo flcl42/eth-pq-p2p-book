@@ -48,7 +48,7 @@ November 2026.
 ## Part V - The post-quantum era
 
 - [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 14,546 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 31,974 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 32,521 words
 - [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 13,025 words
 - [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 19,914 words
 - [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 12,593 words
@@ -81,5 +81,5 @@ November 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 758,456. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 45. Words in chapters: 759,003. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

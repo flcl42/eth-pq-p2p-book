@@ -40,6 +40,8 @@ We build the scheme in steps. Each step repairs a defect of the previous one, an
 bytes of the signature come from. After the Merkle tree the road splits, because the tree brings the state with it.
 One road keeps the state and ties it to the protocol clock: that is Ethereum's validator signature. The other road
 removes the state, and pays for it in bytes: that is the stateless family, SPHINCS+ and the NIST standard SLH-DSA.
+If a step stays unclear, the last part of "Sources and further reading" lists other texts that explain the same
+steps in another way.
 
 ```mermaid
 flowchart TD
@@ -2750,3 +2752,44 @@ Discussions
 
 - Eth R&D Discord `#post-quantum` (archive in `sources/discord/archive/post-quantum.md`): 2025-08-13/14 key storage
   and lifetime, 2025-08-19/20 signature encoding, 2025-08-21 leaf index and the second key.
+
+Other explanations of the same ground
+
+These texts are not sources of this chapter. They explain parts of it in another way, and a second explanation often
+helps. Each was opened on 3 December 2026 to see what it covers and where it stops.
+
+- Matthew Green, "Hash-based Signatures: An illustrated Primer" (blog *A Few Thoughts on Cryptographic Engineering*,
+  7 April 2018): Lamport signatures, Merkle trees and Winternitz chains with pictures; a second view of Sections 26.2,
+  26.3 and 26.5. It was written before FIPS 205, does not name XMSS, and names SPHINCS only in passing.
+  https://blog.cryptographyengineering.com/2018/04/07/hash-based-signatures-an-illustrated-primer/
+- David Wong, "Hash-Based Signatures", Parts I to IV (cryptologie.net, 4 to 8 December 2015): one-time signatures
+  (Lamport, WOTS, WOTS+), few-time signatures (HORS), many-time signatures (Merkle trees), then XMSS and SPHINCS.
+  Short and plain. Part IV is older than SPHINCS+, so read Section 26.10 for what changed after it.
+  https://cryptologie.net/posts/hash-based-signatures-part-i-one-time-signatures-ots/ (Part I) and
+  https://cryptologie.net/posts/hash-based-signatures-part-iv-xmss-and-sphincs/ (Part IV)
+- Bartosz Naskręcki, "Chapter 47: Hash-Based Signatures - From Lamport to SLH-DSA", in *Post-Quantum Cryptography -
+  UAM Course Companion* (2026): the same ladder from Lamport to SLH-DSA in about 5,000 words, with Python code, a
+  demonstration of key reuse and exercises. The page says that it was written together with an AI model. The two
+  SLH-DSA sizes that we compared with FIPS 205 (7,856 and 17,088 bytes) are right; check other numbers before you
+  use them.
+  https://bnaskrecki.faculty.wmi.amu.edu.pl/phys-crypto/book/w6_hash_based/ch47_hash_signatures.html
+- LambdaClass, "Ethereum Signature Schemes Explained: ECDSA, BLS, XMSS, and Post-Quantum leanSig with Rust Code
+  Examples" (9 February 2026): Ethereum's three generations of signatures in one text with Rust code: ECDSA and the
+  reuse of a nonce, BLS and aggregation, WOTS+ and XMSS with the attack on a reused key, then leanSig and
+  leanMultisig. A good first reading before Chapters 2 and 21 and this chapter. It does not explain the stateless
+  schemes, and its figures (a signature of about 2.5 to 3 kB, an aggregate proof of about 100 KB) are those of early
+  2026.
+  https://blog.lambdaclass.com/ethereum-signature-schemes-explained-ecdsa-bls-xmss-and-post-quantum-leansig-with-rust-code-examples/
+- Maja Lie, Ben Marsh, "Domain Specific Post Quantum Signatures for Blockchains" (arXiv 2609.24689, 21 September
+  2026): not a text for learning the schemes, but a wider view of the question of Section 26.12. It states what a
+  blockchain needs from a signature for transactions and for quorum certificates, and judges thirteen schemes and
+  families against these needs, with Bitcoin, Ethereum and a fast BFT chain as cases. Read its Sections 5.2 (SLH-DSA),
+  5.13 (Ethereum's hash-based multi-signatures) and 7.2 (Ethereum). Its sizes are rough: "2 to 5 KB" for a vote
+  agrees with this chapter, but "tens of kilobytes" for an aggregate is far below the leanVM proofs of Chapter 27
+  (about 200 to 300 KiB).
+  https://arxiv.org/abs/2609.24689
+- "From Aggregate Signatures to Aggregate Proofs: A Survey of Ethereum's Post-Quantum Consensus" (26 August 2026),
+  a source of Chapter 27: the closest outside text to Chapters 25 to 28 as a whole, in about 7,800 words: why BLS
+  must go, the routes that were considered, leanVM, the devnets 0 to 5 and the criticism. It ends in August 2026 and
+  does not treat the network: subnets, PQ-Gasper against PQ-DC and the broadcast designs are not in it.
+  https://hackmd.io/@goatresearch/H1G2tOCwGx

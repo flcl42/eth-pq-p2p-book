@@ -14,6 +14,11 @@ draws them: in the colours of the page's theme, again when the reader switches t
 comes near the visible part of the page (the one-page copy of the book has hundreds). A click on a diagram that was
 shrunk to fit the column shows it in full size. Without JavaScript the reader sees the source of the diagram.
 
+The site has no outline, so every page with at least two `## ` sections gets a list of links to them just before the
+first one, and `BOOK.md` gets the same list inside every chapter. Each section heading is preceded by an explicit
+`<div id="sec-...">` anchor, because the ids that the site computes for headings are not stable enough to link to.
+The sources in `book/` are not changed.
+
 Markdown files that an earlier export left in the target directory are deleted first.
 """
 from __future__ import annotations
@@ -30,6 +35,8 @@ MERMAID = "11.17.2"  # keep in step with tools/check_diagrams.py, which renders 
 
 MD_LINK = re.compile(r"\]\(([^)\s/:#]+)\.md\)")
 MERMAID_BLOCK = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
+SECTION_NUMBER = re.compile(r"^([0-9]+|[A-G])\.([0-9]+)\b")
+CHAPTER_HEADING = re.compile(r"^(?:Chapter ([0-9]+)|Appendix ([A-G]))\.")
 REPO_PATHS = re.compile(r"^Experiments: `\.\./experiments/`\..*$", re.M)
 
 INDEX = """<!doctype html>
@@ -130,6 +137,89 @@ def with_diagrams(text: str) -> str:
     return f"{text.rstrip()}\n\n{DRAW}" if count else text
 
 
+def section_headings(lines: list[str]) -> list[int]:
+    """Return the indexes of the lines that start a second-level heading, ignoring fenced code blocks."""
+    found, fenced = [], False
+    for i, line in enumerate(lines):
+        if line.lstrip(" ").startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.startswith("## ") and line[3:].strip():
+            found.append(i)
+    return found
+
+
+def section_id(heading: str, key: str, used: set[str]) -> str:
+    """Make an id that is unique in `used`: from the section number if there is one, else from the heading text."""
+    number = SECTION_NUMBER.match(heading)
+    if number:
+        base = f"sec-{number.group(1)}-{number.group(2)}"
+    else:
+        base = f"sec-{key}-{re.sub('[^a-z0-9]+', '-', heading.lower()).strip('-') or 'x'}"
+    name, n = base, 2
+    while name in used:
+        name, n = f"{base}-{n}", n + 1
+    used.add(name)
+    return name
+
+
+def section_list(headings: list[str], ids: list[str]) -> list[str]:
+    """Write the links to the sections: a bullet list, or one line when the headings are very short."""
+    links = [f"[{h}](#{i})" for h, i in zip(headings, ids)]
+    if sum(map(len, headings)) / len(headings) < 6:
+        return ["**Sections:** " + " · ".join(links)]
+    return ["**Sections**", ""] + [f"- {link}" for link in links]
+
+
+def with_sections(text: str, key: str, used: set[str]) -> str:
+    """Put an anchor before every `## ` heading of one page, and the list of links before the first one."""
+    lines = text.split("\n")
+    at = section_headings(lines)
+    if len(at) < 2:
+        return text
+    headings = [lines[i][3:].strip() for i in at]
+    ids = [section_id(h, key, used) for h in headings]
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        if i in at:
+            if out and out[-1].strip():
+                out.append("")
+            if i == at[0]:
+                out += section_list(headings, ids) + [""]
+            out += [f'<div id="{ids[at.index(i)]}"></div>', ""]
+        out.append(line)
+    return "\n".join(out)
+
+
+def page_key(heading: str, number: int) -> str:
+    """Name a part of BOOK.md for the ids: the chapter number or appendix letter, else `p<number>`."""
+    found = CHAPTER_HEADING.match(heading)
+    if found:
+        return found.group(2) or found.group(1).zfill(2)
+    return "00" if heading.startswith("Preface") else f"p{number}"
+
+
+def book_with_sections(text: str) -> str:
+    """Add the section anchors and lists to the preface, every chapter and every appendix of the one-file book.
+
+    A part starts at the `# ` title of a chapter, an appendix or the preface. Other first-level headings (the two
+    parts of the chapter on open problems) stay inside their chapter, as on the chapter's own page.
+    """
+    lines, fenced, starts = text.split("\n"), False, []
+    for i, line in enumerate(lines):
+        if line.lstrip(" ").startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.startswith("# ") and (CHAPTER_HEADING.match(line[2:]) or line.startswith("# Preface")):
+            starts.append(i)
+    bounds = sorted({0, *starts, len(lines)})
+    used: set[str] = set()
+    parts = []
+    for n, (a, b) in enumerate(zip(bounds, bounds[1:]), 1):
+        part = lines[a:b]
+        heading = part[0][2:].strip() if part[0].startswith("# ") else ""
+        parts.append(with_sections("\n".join(part), page_key(heading, n), used))
+    return "\n".join(parts)
+
+
 def write(path: Path, text: str) -> None:
     path.write_text(with_diagrams(text).rstrip() + "\n", encoding="utf-8", newline="\n")
 
@@ -152,10 +242,12 @@ def main() -> None:
             links.append(f"[{title_of(pages[i + 1])} →]({pages[i + 1].stem}/)")
         nav = " · ".join(links)
         body = for_site(path.read_text(encoding="utf-8")).rstrip()
+        body = with_sections(body, path.name.split("-")[0], set())
         write(target / path.name, f"{nav}\n\n{body}\n\n---\n\n{nav}")
 
     write(target / "contents.md", for_site((BOOK / "README.md").read_text(encoding="utf-8")))
-    write(target / "BOOK.md", f"{contents}\n\n" + for_site((BOOK / "BOOK.md").read_text(encoding="utf-8")))
+    write(target / "BOOK.md", f"{contents}\n\n" + book_with_sections(
+        for_site((BOOK / "BOOK.md").read_text(encoding="utf-8"))))
     write(target / "index.html", INDEX.format(title=title_of(BOOK / "README.md")))
     print(f"exported {len(pages) + 2} pages to {target}")
 
