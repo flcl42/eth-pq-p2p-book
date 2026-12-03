@@ -238,7 +238,7 @@ def main() -> None:
     (BOOK / "F-sources.md").write_text(build_sources(chs), encoding="utf-8")
 
     appendices = sorted(BOOK.glob("[A-G]-*.md"))
-    toc = ["# Ethereum's PQ P2P for Cavemen\n",
+    toc = ["# Ethereum's PQ P2P\n",
            "*Ethereum networking, from devp2p to the post-quantum era.* How the execution and consensus networks work,",
            "why they were built this way, and what changes when elliptic curves stop being safe. State of the world:",
            "November 2026.\n"]

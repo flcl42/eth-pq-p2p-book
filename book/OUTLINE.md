@@ -1,8 +1,8 @@
 # Book plan
 
-**Title:** *Ethereum's PQ P2P for Cavemen.* Subtitle: *Ethereum networking, from devp2p to the post-quantum era - how
-the execution and consensus networks work, why they were built this way, and what changes when elliptic curves stop
-being safe.*
+**Title:** *Ethereum's PQ P2P.* Subtitle: *Ethereum networking, from devp2p to the post-quantum era - how the
+execution and consensus networks work, why they were built this way, and what changes when elliptic curves stop being
+safe.*
 
 Read `book/STYLE.md` first. This file fixes the chapter numbers, file names, scope and the design decisions each
 chapter must explain. Facts come from `sources/notes/*.md` and the primary sources, never from this outline: where the

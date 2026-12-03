@@ -1,4 +1,4 @@
-# Ethereum's PQ P2P for Cavemen
+# Ethereum's PQ P2P
 
 *Ethereum networking, from devp2p to the post-quantum era.* A book about how Ethereum's execution-layer and
 consensus-layer networks work, why they were built this way, and what changes when elliptic-curve cryptography stops

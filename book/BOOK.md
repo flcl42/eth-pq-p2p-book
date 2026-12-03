@@ -1,4 +1,4 @@
-# Ethereum's PQ P2P for Cavemen
+# Ethereum's PQ P2P
 
 *Ethereum networking, from devp2p to the post-quantum era.* How the execution and consensus networks work,
 why they were built this way, and what changes when elliptic curves stop being safe. State of the world:
@@ -7,7 +7,7 @@ November 2026.
 
 ## Orientation
 
-- [Preface: how to use this book](00-preface.md) - 2,157 words
+- [Preface: how to use this book](00-preface.md) - 2,146 words
 - [Chapter 1. The map: two networks, one chain](01-the-map.md) - 6,853 words
 
 ## Part I - Foundations
@@ -81,7 +81,7 @@ November 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 759,003. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 45. Words in chapters: 758,992. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.
 
 
@@ -106,9 +106,8 @@ something else?* Every design in a running network is the answer to a problem un
 considered other answers and rejected them. If you know the problem, the constraints and the rejected answers, you
 can judge the next proposal yourself. That is the skill the book tries to give you.
 
-The title is partly a joke and partly a promise. *PQ* means post-quantum and *P2P* means peer-to-peer. *For Cavemen*
-describes the method, not the reader: the book assumes very little, begins every topic with the simplest idea that
-could work, and uses plain words.
+In the title, *PQ* means post-quantum and *P2P* means peer-to-peer. The method is simple: the book assumes very
+little, begins every topic with the simplest idea that could work, and uses plain words.
 
 ## Who it is for
 

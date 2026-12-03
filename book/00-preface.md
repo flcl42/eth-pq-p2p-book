@@ -17,9 +17,8 @@ something else?* Every design in a running network is the answer to a problem un
 considered other answers and rejected them. If you know the problem, the constraints and the rejected answers, you
 can judge the next proposal yourself. That is the skill the book tries to give you.
 
-The title is partly a joke and partly a promise. *PQ* means post-quantum and *P2P* means peer-to-peer. *For Cavemen*
-describes the method, not the reader: the book assumes very little, begins every topic with the simplest idea that
-could work, and uses plain words.
+In the title, *PQ* means post-quantum and *P2P* means peer-to-peer. The method is simple: the book assumes very
+little, begins every topic with the simplest idea that could work, and uses plain words.
 
 ## Who it is for
 
