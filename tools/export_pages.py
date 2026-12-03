@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 BOOK = Path(__file__).resolve().parent.parent / "book"
-REPOSITORY = "https://github.com/flcl42/cavemen-eth-pq-p2p"
+REPOSITORY = "https://github.com/flcl42/eth-pq-p2p-book"
 
 MERMAID = "11.17.2"  # keep in step with tools/check_diagrams.py, which renders the diagrams with the same version
 
