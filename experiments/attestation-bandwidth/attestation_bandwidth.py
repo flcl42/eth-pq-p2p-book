@@ -23,10 +23,18 @@ upload rate. Everything is plain multiplication. Simplifications:
     more uneven still.
   * Lazy gossip (IHAVE), validation time and retransmissions are left out.
   * Sizes are SSZ bytes plus an optional per-message framing overhead.
-  * "best only" forwarding (PQ-Gasper): a node forwards an aggregate only if it
-    beats the best one seen. If the A aggregates of a committee arrive in random
-    order, the expected number forwarded is the harmonic number H_A (the
-    expected number of records in a random permutation): H_4 = 2.08.
+  * Aggregate forwarding. Under the superset rule (today's rule, and the rule
+    of the PQ-Gasper branch `pq` since commit 98814e4 of 2026-11-18) a node
+    forwards every aggregate that adds a vote. The script counts all A
+    aggregates of a committee as forwarded: the upper bound, reached when each
+    aggregator adds at least one vote. `--forwarded N` sets a smaller number,
+    for example 1 when every later aggregator of a staggered committee skips its
+    redundant aggregate (`pq` commit 4595f0f, 2026-11-19).
+  * `--best-only` models the abandoned PQ-Gasper rule of 2026-11-17/18 (a node
+    forwards an aggregate only if it beats the best one seen). If the A
+    aggregates of a committee arrive in random order, the expected number
+    forwarded is the harmonic number H_A (the expected number of records in a
+    random permutation): H_4 = 2.08.
 
 Run `python attestation_bandwidth.py` for all presets, `--design NAME` for one,
 and `--selftest` to check the numbers against Chapters 21 and 31.
@@ -54,7 +62,7 @@ class Design:
     agg_fixed: int           # aggregate bytes without bitfield and proof
     proof: int               # proof bytes per aggregate (0 for BLS)
     agg_overhead: int        # gossip framing bytes per aggregate
-    best_only: bool          # PQ-Gasper "only the best" forwarding rule
+    best_only: bool          # abandoned PQ-Gasper "only the best" rule
     block_bytes: int         # attestation bytes in the next block
     slot: float              # slot length, s
     vote_window: float       # seconds in which most votes travel
@@ -62,6 +70,7 @@ class Design:
     nodes: int               # nodes in the network
     node_subnets: int        # vote subnets a node carries (backbone)
     copies: float = 4.0      # copies uploaded per message
+    forwarded: float = 0.0   # aggregates forwarded per committee (0 = auto)
     note: str = ""
 
     @property
@@ -82,6 +91,8 @@ class Design:
         """Aggregates per subnet that a node receives and forwards."""
         if self.aggregators == 0:
             return 0.0
+        if self.forwarded:
+            return min(self.forwarded, float(self.aggregators))
         if self.best_only:
             return sum(1 / k for k in range(1, self.aggregators + 1))
         return float(self.aggregators)
@@ -169,10 +180,12 @@ PRESETS = {
         name="PQ-Gasper (branch pq, Chapter 31)", validators=V_NOV_2026,
         voters_div=32, vote_ssz=240 - 96 + XMSS, vote_overhead=0,
         subnets=16, aggregators=4, agg_fixed=PQ_GASPER_AGG_FIXED,
-        proof=209 * KIB, agg_overhead=0, best_only=True,
+        proof=209 * KIB, agg_overhead=0, best_only=False,
         block_bytes=16 * (4 + 128 + 2 + 193) + 303 * KIB, slot=12,
         vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=2,
-        note="leaf proof 209 KiB, block proof 303 KiB (leanVM, Nov 2026)"),
+        note="superset rule, all 4 aggregates per committee forwarded "
+             "(upper bound); leaf proof 209 KiB, block proof 303 KiB "
+             "(leanVM 29077b733, 2026-11-17)"),
     "lean-devnet4": Design(
         name="lean pq-devnet-4 (8 subnets, 64 validators)", validators=64,
         voters_div=1, vote_ssz=2_672, vote_overhead=0, subnets=8,
@@ -229,7 +242,9 @@ def selftest() -> None:
     call = replace(g, proof=100 * KIB)                         # PQ-CL call #1
     assert close(call.subnets * call.aggregators * call.proof / KIB / KIB,
                  6.25)
-    assert close(g.aggs_forwarded, 2.083, 0.001)
+    assert g.aggs_forwarded == 4.0                             # superset rule
+    assert close(replace(g, best_only=True).aggs_forwarded, 2.083, 0.001)
+    assert replace(g, forwarded=1).aggs_forwarded == 1.0
     h = stage_rows(PRESETS["pq-dc-head"])[0]
     assert close(h["net"], 2.5e6, 0.02) and close(h["node"], 10.0e6, 0.02)
     assert close(h["avg"], 6.7)
@@ -249,6 +264,10 @@ def main() -> None:
     p.add_argument("--proof-kib", type=float)
     p.add_argument("--copies", type=float)
     p.add_argument("--slot", type=float)
+    p.add_argument("--forwarded", type=float,
+                   help="aggregates forwarded per committee (default: all)")
+    p.add_argument("--best-only", action="store_true",
+                   help="model the abandoned PQ-Gasper 'only the best' rule")
     p.add_argument("--selftest", action="store_true")
     a = p.parse_args()
     if a.selftest:
@@ -262,13 +281,22 @@ def main() -> None:
         if a.sig_size:
             old = 96 if key == "bls" else XMSS
             changes["vote_ssz"] = d.vote_ssz - old + a.sig_size
-        for name in ("subnets", "aggregators", "copies", "slot"):
+        if a.best_only:
+            changes["best_only"] = True
+        for name in ("subnets", "aggregators", "copies", "slot", "forwarded"):
             if getattr(a, name) is not None:
                 changes[name] = getattr(a, name)
         if a.proof_kib is not None:
             changes["proof"] = int(a.proof_kib * KIB)
             if d.note:  # the preset's note describes the default proof size
                 changes["note"] = f"leaf proof set to {a.proof_kib:g} KiB on the command line; other sizes as in the preset"
+        if key == "pq-gasper" and (a.best_only or a.forwarded is not None):
+            # the preset's note describes the default forwarding (all 4)
+            rule = ("abandoned 'only the best' rule (H_A per committee)"
+                    if a.best_only and a.forwarded is None else
+                    f"{a.forwarded:g} aggregate(s) per committee forwarded")
+            changes["note"] = (f"{rule}, set on the command line; "
+                               "other values as in the preset")
         print_design(replace(d, **changes))
 
 

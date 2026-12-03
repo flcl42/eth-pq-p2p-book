@@ -12,7 +12,7 @@
 Chapter 8 (discv5 and `TALKREQ`), Chapter 10 (the `eth` and `snap` messages, eth/69 history ranges, eth/71 block access
 lists). **You will meet again:** Chapter 13 (the Engine API that drives sync), Chapter 16 (block access lists and
 payload size), Chapter 22 (consensus-layer sync, checkpoint sync, weak subjectivity, optimistic sync on the consensus
-side), Chapter 35 (post-quantum transactions and the growth of history).
+side), Chapter 39 (post-quantum transactions and the growth of history).
 
 ## 12.1 A node that knows nothing
 
@@ -270,18 +270,20 @@ answer is a list of consecutive accounts from the flat snapshot, plus a **range 
 first and the last returned account against the root. Here is one exchange between the Lisbon node and the Frankfurt
 node:
 
-```text
-Lisbon (syncing)                                   Frankfurt (serving)
-   |-- GetAccountRange(root R0, start 0x0000.., -------->|
-   |                   limit 0x0fff.., 512 KiB)          | one sequential
-   |                                                     | scan of the
-   |<-- AccountRange(about 512 KiB of accounts, ---------| flat snapshot
-   |       proof for left edge and last account)         |
-   |   check: rebuild the partial trie from the          |
-   |   accounts, join it with the edge proofs,           |
-   |   compare with R0                                   |
-   |-- GetAccountRange(R0, start = last hash + 1, ...) ->|
+```mermaid
+sequenceDiagram
+    participant L as Lisbon (syncing)
+    participant F as Frankfurt (serving)
+    L->>F: GetAccountRange(root R0, start 0x0000..,<br/>limit 0x0fff.., 512 KiB)
+    Note over F: one sequential scan<br/>of the flat snapshot
+    F-->>L: AccountRange(about 512 KiB of accounts,<br/>proof for left edge and last account)
+    Note over L: check: rebuild the partial<br/>trie from the accounts
+    Note over L: join it with the edge<br/>proofs, compare with R0
+    L->>F: GetAccountRange(R0, start = last hash + 1, ...)
 ```
+
+The solid arrows are the requests, the dashed arrow is the answer. The next request starts right after the last
+account of the answer.
 
 Why does the proof cover the edges? Because the danger in a range answer is not a false account (the trie would not
 match), but a missing one: a peer could leave out accounts in the middle and claim that the range is complete. The proof
@@ -315,13 +317,20 @@ state is reached."
 The result is a patchwork. Each range is correct for the root it was downloaded against, but the ranges come from
 different roots:
 
-```text
-account key space  0x00.. ------------------------------------------> 0xff..
-downloaded against |---- R0 ----|---- R1 ----|-- R2 --|---- R3 ---------|
-                                                       pivot moved 3 times
-after the download: a flat state that matches no single root
-healing: walk the trie of R3 from the root, fetch only nodes that differ
+```mermaid
+flowchart TD
+    subgraph space["account key space, from 0x00.. to 0xff..; the pivot moved 3 times"]
+        direction LR
+        r0["downloaded<br/>against R0"] ~~~ r1["downloaded<br/>against R1"]
+        r1 ~~~ r2["downloaded<br/>against R2"] ~~~ r3["downloaded<br/>against R3"]
+    end
+    flat["after the download:<br/>a flat state that<br/>matches no single root"]
+    heal["healing: walk the trie<br/>of R3 from the root,<br/>fetch only nodes<br/>that differ"]
+    space --> flat --> heal
 ```
+
+The four boxes in the frame are consecutive ranges of the key space, from 0x00.. on the left to 0xff.. on the
+right. The arrows below show what the download leaves behind and how snap/1 repairs it.
 
 The patchwork must be repaired. Snap/1 did this with **healing**: a fast-sync-style walk of the trie of the latest root,
 which fetches only those trie nodes that are missing or different locally, with `GetTrieNodes`. Unlike `GetNodeData`,
@@ -442,17 +451,30 @@ specification, merged on 2026-07-01, describes the loop:
 5. Once the flat state is consistent with the latest pivot, reconstruct all tries locally and verify the resulting root
    against the last header.
 
-```text
-blocks:     P ---- P+1 ---- P+2 ---- ... ---- P+K          (chain moves on)
-ranges:     |== accounts and slots downloaded, roots R0..Rk ==|
-BALs:              bal(P+1) bal(P+2) ...     bal(P+K)
-                     |        |                 |
-                     v        v                 v
-flat state: overwrite each written entry with its post-value,
-            block by block, in order
-end:        build the tries once from the flat state,
-            compare the root with header P+K
+```mermaid
+flowchart TD
+    subgraph chain["blocks (the chain moves on)"]
+        direction LR
+        P["P"] --> P1["P+1"] --> P2["P+2"] --> Pd["..."] --> PK["P+K"]
+    end
+    subgraph bals["BALs"]
+        direction LR
+        B1["bal(P+1)"] ~~~ B2["bal(P+2)"] ~~~ Bd["..."] ~~~ BK["bal(P+K)"]
+    end
+    R["ranges: accounts and<br/>slots downloaded,<br/>roots R0..Rk"]
+    F["<b>flat state</b><br/>each written entry<br/>gets its post-value"]
+    E["<b>end</b><br/>build the tries once,<br/>compare the root<br/>with header P+K"]
+    chain --> bals
+    chain ~~~ R
+    R --> F
+    bals --> F
+    F --> E
 ```
+
+The box on the left is the state that the range requests download while the chain moves on, against the roots R0
+to Rk. Each new block from P+1 to P+K brings its BAL. The node overwrites each entry that a BAL writes with its
+post-value, block by block, in order. At the end it builds the tries once from the flat state and compares the
+root with header P+K.
 
 Why does applying the BALs repair the patchwork? An entry downloaded against `R₀` may have changed in block `P+3`. The
 BAL of `P+3` contains its new value, so applying it overwrites the stale value. An entry that no block changed is
@@ -590,20 +612,26 @@ link one block to the next right up to the target block." The ethresear.ch post 
 phase: "the first HEAD is received from the CL and the EL then downloads all parent headers starting from the latest
 header and moving backwards".
 
-```text
-Consensus client       Execution client (Lisbon)        eth/snap peers
-   |-- forkchoiceUpdated(H) -->|                              |
-   |<-- SYNCING ---------------|                              |
-   |                           |-- GetBlockHeaders(H..) ----->|
-   |                           |<-- headers back to a known --|
-   |                           |    block: "linked"           |
-   |                           |-- GetAccountRange ... ------>| state at
-   |                           |-- GetBlockAccessLists ... -->| pivot H-64
-   |-- newPayload(H+1) ... --->|  (new targets)               |
-   |<-- SYNCING / ACCEPTED ----|                              |
-   |   ... state complete, last blocks executed ...           |
-   |<-- VALID -----------------|                              |
+```mermaid
+sequenceDiagram
+    participant C as Consensus client
+    participant E as Execution client (Lisbon)
+    participant P as eth/snap peers
+    C->>E: forkchoiceUpdated(H)
+    E-->>C: SYNCING
+    E->>P: GetBlockHeaders(H..)
+    P-->>E: headers back to a known block: #quot;linked#quot;
+    Note over E,P: state at pivot H-64
+    E->>P: GetAccountRange ...
+    E->>P: GetBlockAccessLists ...
+    C->>E: newPayload(H+1) ... (new targets)
+    E-->>C: SYNCING / ACCEPTED
+    Note over C,E: ... state complete, last blocks executed ...
+    E-->>C: VALID
 ```
+
+Time runs from top to bottom. While the execution client lacks the state, it answers `SYNCING` or `ACCEPTED`; the
+answer `VALID` comes only after the state is complete and the last blocks are executed.
 
 Backwards download has a useful property: every header is checked by hash against a header the node already trusts,
 starting from the target. No header needs to be judged on its own. When the backward chain reaches a block that is
@@ -1051,10 +1079,10 @@ The weak points are elsewhere, and they are the trust anchors and the channels:
   confirm the attacker's data perfectly. Chapters 22, 25 and 31 treat the consensus side.
 - **The peers.** Sync data travels over RLPx, whose handshake uses secp256k1 ECDH and ECIES, and Portal runs on discv5,
   whose identities are secp256k1 keys. A quantum attacker could impersonate peers, which makes eclipse attacks on a
-  syncing node easier, although it still could not forge the data itself. Chapter 34 covers post-quantum channels and
+  syncing node easier, although it still could not forge the data itself. Chapter 38 covers post-quantum channels and
   identities.
 - **The size of history.** Post-quantum transaction signatures are much larger than today's ECDSA signatures
-  (Chapter 35 discusses leanSPHINCS and aggregation in the mempool). Larger transactions mean larger bodies, so history
+  (Chapter 39 discusses leanSPHINCS and aggregation in the mempool). Larger transactions mean larger bodies, so history
   grows faster and the retention window of Section 12.7.3 costs more disk. Whether signatures are aggregated before
   they enter blocks decides how much of this reaches history.
 

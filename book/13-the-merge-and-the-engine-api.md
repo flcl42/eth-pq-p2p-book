@@ -11,7 +11,7 @@
 **You need:** Chapter 1 (the map), Chapter 10 (the `eth` protocol, in particular Section 10.8), Chapter 11 (the
 transaction pool). **You will meet again:** Chapter 16 (when each call happens in the slot, and how Glamsterdam changes
 it), Chapter 22 (sync on the consensus layer), Chapter 23 (blob data and `getBlobs`), Chapter 32 (ethp2p and the wish
-for one network), Chapter 34 (two handshakes to migrate).
+for one network), Chapter 38 (two handshakes to migrate).
 
 ## 13.1 Two halves of one decision
 
@@ -303,26 +303,28 @@ proposer. His validator is one of the about 24,600 that attest in this slot. The
 maximum since 7 January 2026 (`BLOB_SCHEDULE` in the mainnet configuration). Figure 13.1 shows the calls. Times after
 1.8 s are schematic: they depend on the hardware and on the block.
 
-```text
 Figure 13.1 - Bob receives block N (Fulu, mainnet)
 
- t (s)  consensus client                      execution client
-        (libp2p gossip)                       (devp2p, pool)
- 1.8    block N arrives; gossip checks;
-        forwarded to mesh peers
-        |-- getBlobsV2(21 versioned hashes) -->|  about 1.5 KB
-        |<-- 21 x {blob, 128 proofs} or null --|  about 5.8 MB
-        if all present: build and publish        (timeout 1 s)
-        own columns
-        state transition of block N
-        |-- newPayloadV4(payload, hashes, ---->|  a few hundred KB
-        |   parentBeaconBlockRoot, requests)   |  executes the block
-        |<-- {status: VALID, latestValidHash} -|  about 200 B
-        columns available? fork choice                (timeout 8 s)
-        |-- forkchoiceUpdatedV3(state, null) ->|  300-600 B
-        |<-- {VALID, payloadId: null} ---------|  about 200 B
- < 4.0  attestation for block N published
+```mermaid
+sequenceDiagram
+    participant C as consensus client<br/>(libp2p gossip)
+    participant E as execution client<br/>(devp2p, pool)
+    Note over C: t = 1.8 s: block N arrives,<br/>gossip checks, forwarded<br/>to mesh peers
+    C->>E: getBlobsV2(21 versioned hashes)<br/>about 1.5 KB
+    E-->>C: 21 × {blob, 128 proofs} or null<br/>about 5.8 MB (timeout 1 s)
+    Note over C: if all present: build and<br/>publish own columns
+    Note over C: state transition of block N
+    C->>E: newPayloadV4(payload, hashes,<br/>parentBeaconBlockRoot, requests)<br/>a few hundred KB
+    Note over E: executes the block
+    E-->>C: {status: VALID, latestValidHash}<br/>about 200 B (timeout 8 s)
+    Note over C: columns available?<br/>fork choice
+    C->>E: forkchoiceUpdatedV3(state, null)<br/>300-600 B
+    E-->>C: {VALID, payloadId: null}<br/>about 200 B
+    Note over C: t < 4.0 s: attestation<br/>for block N published
 ```
+
+Time runs from top to bottom. Each solid arrow is a call and each dashed arrow its answer, with the size of the
+message; the answers of `getBlobsV2` and `newPayloadV4` also show the timeout of their call.
 
 **Step 1: gossip checks, before any call.** The consensus client checks the block as Chapter 19 describes: slot,
 proposer, signature. For the payload it checks only that `execution_payload.timestamp` matches the slot and that the
@@ -407,28 +409,32 @@ on an old head.
 Now Bob is the proposer of slot N+1. Proposing uses the same three methods, in a different order, and adds the
 largest object that crosses the seam.
 
-```text
 Figure 13.2 - Bob proposes block N+1 (Fulu, local building)
 
- t            consensus client                    execution client
- slot N       block N imported (Figure 13.1)
-              |-- forkchoiceUpdatedV3(state, ---->|  a few KB
-              |   PayloadAttributesV3)            |  starts a build
-              |<-- {VALID, payloadId} ------------|  8-byte id
-              (head changes? call again)            empty payload first,
-                                                    then refilled from
-                                                    the pool
- N+1, 0 s     |-- getPayloadV5(payloadId) ------->|  about 100 B
-              |<-- payload, blockValue, ----------|  21 blobs: about
-              |    blobsBundle, executionRequests,|  2.9 MB raw,
-              |    shouldOverrideBuilder          |  5.8 MB as JSON
-              validator client signs; block goes
-              to beacon_block; 128 column sidecars
-              computed and published
-              |-- newPayloadV4(own payload) ----->|
-              |<-- VALID -------------------------|
-              |-- forkchoiceUpdatedV3(head N+1) ->|
+```mermaid
+sequenceDiagram
+    participant C as consensus client
+    participant E as execution client
+    Note over C,E: slot N
+    Note over C: block N imported<br/>(Figure 13.1)
+    C->>E: forkchoiceUpdatedV3(state, PayloadAttributesV3)<br/>a few KB
+    Note over E: starts a build
+    E-->>C: {VALID, payloadId}<br/>8-byte id
+    Note over C: head changes? call again
+    Note over E: empty payload first,<br/>then refilled from the pool
+    Note over C,E: slot N+1, t = 0 s
+    C->>E: getPayloadV5(payloadId)<br/>about 100 B
+    E-->>C: payload, blockValue, blobsBundle,<br/>executionRequests, shouldOverrideBuilder
+    Note over C,E: the answer with 21 blobs: about<br/>2.9 MB raw, 5.8 MB as JSON
+    Note over C: validator client signs,<br/>block goes to beacon_block
+    Note over C: 128 column sidecars<br/>computed and published
+    C->>E: newPayloadV4(own payload)
+    E-->>C: VALID
+    C->>E: forkchoiceUpdatedV3(head N+1)
 ```
+
+The upper part happens in slot N, the lower part from t = 0 of slot N+1. As in Figure 13.1, solid arrows are calls
+and dashed arrows are answers.
 
 **Step 1: start the build in slot N.** As soon as Bob's consensus client knows the parent of its future block, it
 calls `engine_forkchoiceUpdatedV3` with a second parameter that is not `null`: a `PayloadAttributesV3` with five
@@ -762,16 +768,16 @@ What crosses the seam will change, because the objects change:
 
 - **Payloads grow.** Post-quantum transactions are planned as hash-based leanSPHINCS signatures inside frame
   transactions, with signatures aggregated in the pool (EIP-8288) and proofs carried in block bodies (devp2p PR #288).
-  Every such byte crosses the seam in `newPayload` and `getPayload`, twice as text while JSON remains (Chapter 35).
+  Every such byte crosses the seam in `newPayload` and `getPayload`, twice as text while JSON remains (Chapter 39).
 - **Blob commitments change.** KZG commitments and proofs rest on pairings, which a quantum computer breaks. The draft
   EIP-8479 replaces them with Merkle commitments plus a LeanDA proof. Every structure that carries a 48-byte
-  `KZGProof` today, `BlobsBundleV2` and the `getBlobs` responses, would need a new version (Chapter 36).
+  `KZGProof` today, `BlobsBundleV2` and the `getBlobs` responses, would need a new version (Chapter 40).
 - **Validator signatures do not cross the seam.** The Engine API carries no BLS signature. The large post-quantum
   signatures and aggregate proofs of Chapters 26-31 stay on the consensus layer.
 
 The largest post-quantum effect of this chapter is indirect. Because the Merge kept two networks, the post-quantum
 work on transports must be done twice: RLPx, discv4 and discv5 on the execution side, Noise, QUIC/TLS and discv5 on the
-consensus side. Chapter 34 shows that the two are at different stages, and that a unified network would migrate once.
+consensus side. Chapter 38 shows that the two are at different stages, and that a unified network would migrate once.
 
 ## Summary
 

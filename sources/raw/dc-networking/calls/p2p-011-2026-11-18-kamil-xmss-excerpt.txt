@@ -1,0 +1,223 @@
+Bosul Mun: Sorry, sorry.
+Kamil Salakhiev: Yeah, thank you.
+Kamil Salakhiev: Okay,
+Kamil Salakhiev: Yeah, basically, yeah, I was just exploring this… oh, sorry, this is not the first slide. Yeah, I was exploring how we can, like, what else we can do, basically, to reduce bandwidth when we propagate signatures, especially when we have these lean XMSS signatures, and…
+Kamil Salakhiev: I mean, attestation messages get larger, and so on.
+Kamil Salakhiev: Yeah, it's,
+Kamil Salakhiev: Yeah, I didn't find, like, that some of these ideas, they were applied somewhere, but maybe they're not new. Anyways, let me just quickly go through.
+Kamil Salakhiev: So…
+Kamil Salakhiev: Yeah, I was mostly experimenting with gossipsub, but I think, yeah, honestly, some of the things we can apply to optimize a number of duplicates we receive during attestation broadcast, I think they're much easier to apply to
+Kamil Salakhiev: Waggle, to be honest, because, like, in gosip-sub, we have this problem when, well, we do not really have a control
+Kamil Salakhiev: to whom we send the message. I mean, we receive the message, we validate it.
+Kamil Salakhiev: But, it's very hard to… like, we have a set of peers in our mesh, correct me if I'm wrong, but yeah, it's… we cannot really…
+Kamil Salakhiev: as long as message is valid, we will just propagate to every peer in the mesh. It's very hard to just, yeah, send it to some specific peers.
+Kamil Salakhiev: But if we change this assumption.
+Kamil Salakhiev: Yeah, in some… in my work, you know, I managed to basically reduce number of duplicates, save a lot of bandwidth in the wire, and the propagation of the signatures also.
+Kamil Salakhiev: Well, got a bit better.
+Kamil Salakhiev: Yeah, the things I did, first of all, like, yeah, when we speak about these large attestation messages.
+Kamil Salakhiev: It feels like we can… think of… Decreasing mesh degree.
+Kamil Salakhiev: I think in my experiments, I think Anton is here, I think in his experiment as well, like, it seems like with smaller mesh results, actually, or in terms of latency, they're either the same or, like, almost the same, or a bit better.
+Kamil Salakhiev: But we save a lot of bandwidth when we decrease the mesh size.
+Kamil Salakhiev: I think there was a concern raised in the… Pq…
+Kamil Salakhiev: networking group that maybe if we have this, then in some split scenario where we have, like, network, some part of the network voicing for one head, another part for another head, and it's much easier to get the split in the network, because, like, we have smaller mesh, and it's very likely that we have
+Kamil Salakhiev: piercing the mesh with the same head, but honestly, I don't think this is, like.
+Kamil Salakhiev: too much valid concern, especially with Waggle, where we have more control over the peers.
+Kamil Salakhiev: I mean, over the viewer scoring, so yeah, we can basically ensure that
+Kamil Salakhiev: Yeah, we keep sending messages to, yeah, all the peers, no matter, like.
+Kamil Salakhiev: What part of the network they are.
+Kamil Salakhiev: So yeah, I tried to apply EIP8334 optimization, but EIP8334 saves a lot of bandwidth because we have this,
+Kamil Salakhiev: We basically have the same attestation data, but we, like, have multiple signatures attached. But with large signatures, this doesn't really save much.
+Kamil Salakhiev: But yeah, anyway, I built on top of 8334, where we have this bundled
+Kamil Salakhiev: broadcast where we just, yeah, every 20 milliseconds, we collect, the signature, all the signatures we receive, I mean, all the attestations we received, and then, yeah, we propagate them.
+Kamil Salakhiev: And then, yeah, I did some more things, I think I'll just explain gradually over the next slides.
+Kamil Salakhiev: Yeah, that's the setup of the network. I think it's easier just to see here.
+Kamil Salakhiev: Yeah, one thing… I wanted actually to finish the simul… to correct my assumptions before the call, but yeah, my simulations, they did not finish before that. Yeah, I just rechecked, and yeah, I actually had, like.
+Kamil Salakhiev: half of the network runs super nodes, half of the network on regular nodes, it's not realistic, but yeah, I will rerun, but I'm pretty sure, like, results will be more or less the same.
+Kamil Salakhiev: So yeah, I run simulations on, like, about, 3,700 hosts with 32K validators, which is, like, approximately the number of validators that we expect to have voting.
+Kamil Salakhiev: In the worst case, if we assume 1 million validators, so that's the number of validators voting every spot.
+Kamil Salakhiev: And that's, like, the distribution of the nodes.
+Kamil Salakhiev: In different countries, and regular nodes, I considered, like, the uplink, to be 50 megabits, and downlink is 100 megabits. It's a bit more optimistic than what we have in 7870,
+Kamil Salakhiev: But I think it's quite realistic, like, we…
+Kamil Salakhiev: just… I don't know, like, if peers… if Validator has, like, 32 ETH…
+Kamil Salakhiev: I'd be surprised if it has lower bandwidth, to be honest.
+Kamil Salakhiev: So yeah, I was measuring just, duplicates per first copy on average, so basically, like.
+Kamil Salakhiev: First copy is,
+Kamil Salakhiev: The first message, and then all the other messages, they are the copies. They're the duplicates.
+Kamil Salakhiev: I also measured 90% of the…
+Kamil Salakhiev: Time to… time it takes to collect 90% of the committee by…
+Kamil Salakhiev: 50% of the peer, 95% of the peers.
+Kamil Salakhiev: peers, in the comment here. So, 90% is just because That's…
+Kamil Salakhiev: In my assumptions, that's… I was assuming, like, number of the signatures each aggregator is expected to receive before it produces the aggregate, in PQ world. This might not be the true in, like, eventual spec.
+Kamil Salakhiev: We don't have, really, this number anywhere, it's just, yeah.
+Kamil Salakhiev: My assumption.
+Kamil Salakhiev: Yeah, slowest full committee, I think it's not important,
+Kamil Salakhiev: And, yeah, just total bytes that we were… that were sent on the non-network.
+Kamil Salakhiev: Okay, basically, what is the problem we have with gossip-sal today is, yeah, we have
+Kamil Salakhiev: some peer A forwarding the message to peers B and C, and peers B and C, they also connected. They have basically a single mesh link, and over the same link, we have, like, the same message traveling in both directions, so we have basically
+Kamil Salakhiev: One message and one copy of that message traveling over this link.
+Kamil Salakhiev: And then it could repeat for other peers.
+Kamil Salakhiev: And the idea was, oh, that's… yeah, just skipped some. Not interesting… Thanks.
+Kamil Salakhiev: Yeah.
+Kamil Salakhiev: So the idea was, like, how we can…
+Kamil Salakhiev: just send one message over this link, and yeah, we can do this very easily, but before that.
+Kamil Salakhiev: Yeah, just some other simulation results, yeah. Yeah, I discussed, like.
+Kamil Salakhiev: First thing we can do is to decrease the mesh size.
+Kamil Salakhiev: That's basically just the result, so if we, like, removed… reduced the mesh size from 8,
+Kamil Salakhiev: As the target, size to 4. Yeah, that's already dropped.
+Kamil Salakhiev: The bandwidth on a network, like, quite significantly.
+Kamil Salakhiev: So, number of duplicates on average decreased from 4 to 2.5.
+Kamil Salakhiev: Which is great.
+Kamil Salakhiev: And… Still, every peer can receive the message, which is cool.
+Kamil Salakhiev: We can go further, but, I mean, I also tried mesh degree 3, but then, actually, network was not as reliable. Some peers, they actually stopped receiving the messages. I mean, the network got not very well connected.
+Kamil Salakhiev: Again, that's with gossipsub, where we have, like, these stable mesh.
+Kamil Salakhiev: Okay, yeah, going back to this problem, like, when we have the same
+Kamil Salakhiev: message traveling in both directions over the mesh link. Yeah, to fix that, actually it's very simple. Yeah, what we can do is just we hash
+Kamil Salakhiev: well, not the signature, but the attestation message and both PRIDs.
+Kamil Salakhiev: And based on the resulting hash, I mean, this hash would be the same for both peers, for peers A and B.
+Kamil Salakhiev: Yeah, we decide which peer is waiting and which peer is pushing.
+Kamil Salakhiev: So…
+Kamil Salakhiev: the peer… so today, we can have situations like this, so A and B, they publish at the same time.
+Kamil Salakhiev: And instead, what we can do is, well, peers A and B, they calculate the hash, and then peer A decides to push, and peer B decides to wait.
+Kamil Salakhiev: And if during this wait period it actually received the message, then the push is canceled.
+Kamil Salakhiev: If it did not receive a message, well, it can push. Well, it's actually… it's a whole design space, like, what we can do if it did not receive the message.
+Kamil Salakhiev: Yeah, I called… I called it, like, a staggered approach, where we basically,
+Kamil Salakhiev: Play with this wait period.
+Kamil Salakhiev: And that actually… yeah.
+Kamil Salakhiev: It helped quite a bit to reduce
+Kamil Salakhiev: Also, number of duplicates, so we went, like, from 2.6 to… if we, like.
+Kamil Salakhiev: put our wait period to over a second, then…
+Kamil Salakhiev: Yeah, we have number of other duplicates is 1.6.
+Kamil Salakhiev: But yeah, also, like, the time to get 90% of the signatures also decreases a bit.
+Kamil Salakhiev: So… Yeah, it would be great to also, like, improve this.
+Kamil Salakhiev: What else we can do is…
+Kamil Salakhiev: is, like, if, peer B, it also, Whoa, yeah.
+Kamil Salakhiev: Announces that, for example, yeah, peer B receives the message first.
+Kamil Salakhiev: But Pier B, it's not the peer that can push
+Kamil Salakhiev: So it's not pushing, it just announces, hey, I have this.
+Kamil Salakhiev: Message.
+Kamil Salakhiev: Then Pier 8, it can, EF…
+Kamil Salakhiev: It waits for some time. If during this time it received a message, then… Yeah, it…
+Kamil Salakhiev: Doesn't request it.
+Kamil Salakhiev: But if during this request delay,
+Kamil Salakhiev: Yeah, it did not appear… it did not receive a message, from anyone.
+Kamil Salakhiev: then, yeah, it sends a request to peer B, and only then peer B sends this message.
+Kamil Salakhiev: This kind of, like.
+Kamil Salakhiev: And here, yeah, we can also play with this request delay, and that actually was the best setup, that…
+Kamil Salakhiev: I managed to make is basically, like, when we have this turn-taking approach.
+Kamil Salakhiev: Then we have also, like, 200 millisecond request delay.
+Kamil Salakhiev: And, yeah, results were quite good. So, number of duplicates.
+Kamil Salakhiev: Were, quite low, and also.
+Kamil Salakhiev: The time to propagate the signature to 90% of the peers was also
+Kamil Salakhiev: Oh, it did not get worse, it actually got much better comparing to Baseline gossipsub.
+Kamil Salakhiev: Yeah, here it was gossip sab with Merge size 4, I believe.
+Kamil Salakhiev: Yeah, just saying that.
+Kamil Salakhiev: It might be an interesting strategy to also think about, like, how to…
+Kamil Salakhiev: Ensure that we are not sending, the same message over the…
+Kamil Salakhiev: Link between peers twice, so in both directions.
+Kamil Salakhiev: Yeah, I have some other slides, but… Yeah.
+Kamil Salakhiev: I think I'll stop here just for… to save some time, and maybe leave some time to questions.
+Kamil Salakhiev: If there are any.
+Kamil Salakhiev: Something like ordering by peer ID hash is good for connections, also.
+Kamil Salakhiev: What do we mean, by reconnections?
+FLCL (Nethermind): I guess it's kind of off-topic, but I sometimes was facing, reconnection races when two peers,
+FLCL (Nethermind): Try to connect to each other at the same time, and
+Kamil Salakhiev: Hmm.
+FLCL (Nethermind): If it's ordered according to their hashes, it helps, yeah.
+Kamil Salakhiev: Right, yeah.
+Kamil Salakhiev: Yeah, what I like, I mean, yeah, with Waggle, it's really… I think it's much easier to implement this, because, yeah.
+Kamil Salakhiev: Within gossipsub, we just forward the message to everyone, and in Waggle, we can actually go through
+Kamil Salakhiev: peer IDs of the peers to whom we are sending, and then we can hash, and only then we decide if we're actually sending or we're announcing.
+Kamil Salakhiev: I did not run tests with Waggle here, to be honest. Yeah, that's something I should try.
+Kamil Salakhiev: But yeah, expect this also should bring some benefits there as well.
+Kamil Salakhiev: Mikel?
+Mikel Cortes (ProbeLab): Yeah, maybe… I might have missed something, but… can you guys hear me?
+Kamil Salakhiev: Yes, yes.
+Mikel Cortes (ProbeLab): Okay, I'm just wondering, like, how… knowing… I mean, I get the point that Waggle gives you the chance to know who are you sending information, and more control if you want to do or choose only two of them, or 8 of them, but how does it actually… how can you anticipate that another peer is sending to you?
+Mikel Cortes (ProbeLab): Based on previous experiences, And.
+Kamil Salakhiev: How can you anticipate that some peer is sending to you, but why do you need to anticipate that?
+Mikel Cortes (ProbeLab): So if you want to prevent from sending duplicates, that means that you don't want to send a message to somebody who's already sending you some bytes?
+Kamil Salakhiev: This was the case.
+Mikel Cortes (ProbeLab): go to Tesla.
+Kamil Salakhiev: Yeah, so we don't want to send the message to a peer, who is supposed to send the message to us. Yeah.
+Mikel Cortes (ProbeLab): Deborah, how do you know that?
+Kamil Salakhiev: We just… well, the idea is, yeah, we have… network, and… Yeah, we just, like…
+Kamil Salakhiev: Want to avoid a message to be sent over a link in both directions.
+Kamil Salakhiev: And, yeah, it seems like if we are not pushing, but we just, for example, if we just can wait for some time before maybe this peer notes that it already has the message.
+Kamil Salakhiev: It seems to be working, at least in my simulations, and
+Kamil Salakhiev: Yeah, the time to propagation doesn't suffer, and the number of duplicates is… decreasing,
+Kamil Salakhiev: Yeah, I mean, the assumption is just here that if you're not pushing, then…
+Kamil Salakhiev: This peer to whom you did not push, will just receive this message from somewhere else.
+Kamil Salakhiev: Or it will request this message from you after some time.
+Kamil Salakhiev: If it really wants it.
+Mikel Cortes (ProbeLab): Okay. And the… my second point would be that, I mean, we always complain about gossips up, but about being…
+Mikel Cortes (ProbeLab): not efficient, but I just want to bring back to the table the fact that it has some resilience built on top of it. That's why it gets this for me, so…
+Mikel Cortes (ProbeLab): like, reducing the duplicates to almost zero, it's… it's actually something… it's gonna backfire if you go away from the happy path.
+Mikel Cortes (ProbeLab): let's say, like, all these simulations are always, like, at the rather positive side of things, and I just want to be sure that we always
+Mikel Cortes (ProbeLab): An eye on the… what if things are wrong.
+Mikel Cortes (ProbeLab): Like, you don't… you don't necessarily need to…
+Mikel Cortes (ProbeLab): like, spam the originator of the message, you just need to delay things enough so that they don't reach on time. So that's already, like, a…
+Mikel Cortes (ProbeLab): Not too hard to make a tag.
+Kamil Salakhiev: Mmm… yes, but it's not like… yeah, I mean…
+Kamil Salakhiev: Yeah, we still have a lot of peers that actually keep pushing.
+Kamil Salakhiev: For example, yeah, with Waggle, like, yeah, we have… we can, for example, like, we have a rule, like, we send message to four peers.
+Kamil Salakhiev: It's just, yeah, we, for example, can just apply this rule that, okay, maybe we select these four peers among peers to whom we actually can push, judging by this hash of the peer ID plus the PRIDs and the message.
+Kamil Salakhiev: I don't think, like, resilience would suffer too much, to be honest. It's…
+Kamil Salakhiev: But yeah, I mean, it's less a question about whether this particular approach decreases resilience, it's more a question, I think, from… what you're asking is, like.
+Kamil Salakhiev: how much Waggle is resilient compared to gossipsub.
+Mikel Cortes (ProbeLab): I mean, my point is not that Waggle is gonna be worse than gossip-shap, it's just when we actually try to do simulations, I just want to raise up the fact that all the simulations are only the positive things. Like, the positive side of things.
+Mikel Cortes (ProbeLab): And eventually, there should be simulations on, okay, what if actually some people don't forward things?
+Mikel Cortes (ProbeLab): What if… if I can… if you are doing some sort of connections base of the house, what… can I eclipse you if I just try to connect with you? Like, all those kind of things are, I guess, also relevant, maybe not at this point, but…
+Mikel Cortes (ProbeLab): I would suggest that that is at this part of the roadmap.
+Kamil Salakhiev: Yeah, yeah, yeah. I don't know how… I just expect it to be very hard to be eclipsed, because we have so many messages, and yeah, if you want to eclipse someone.
+Kamil Salakhiev: Hmm, how can you even do this?
+Kamil Salakhiev: Yeah, not sure. Yeah, yeah, I think what makes sense is actually maybe just, just
+Kamil Salakhiev: The simplest thing is just introduce some kind of chart in the network, so yeah, indeed, some peers, they're just, you know, leaving and joining,
+Kamil Salakhiev: I think in my simulation, I actually have this, I just, yeah, did not have these numbers here, like.
+Kamil Salakhiev: how much the propagation would suffer in gossip sub if we have some children, then how much it would suffer in this approach, how much it would suffer with Waggle. That's actually an interesting
+Kamil Salakhiev: Research direction, just to explore, yeah, resilience of all these different protocols when we have
+Kamil Salakhiev: Yeah, not super reliable network.
+Kamil Salakhiev: shiniest numbers possible, it's probably worth throwing some lists to the 7870 numbers as well, at least include some 7870 numbers should get the worst number, a good thing, at least.
+Kamil Salakhiev: Yeah, okay. Yeah, I mean, nothing stops us to run simulations with 7870.
+Kamil Salakhiev: I just don't wanna, like…
+Kamil Salakhiev: I don't want everyone to make assumptions. It's not about this particular thing that I presented, but in general.
+Kamil Salakhiev: Like, I don't want to make everyone the assumption that the majority of the network runs on 7870, or maybe some part of the network is really running on that.
+Kamil Salakhiev: But yeah, I guess we're just going into debate, like.
+Kamil Salakhiev: whether we should reconsider 7870, in my opinion, we should.
+Kamil Salakhiev: Like, it was presented 21 months ago.
+Kamil Salakhiev: And it's a funny coincidence that Nielsen Law
+Kamil Salakhiev: Also says that every 21 months, the expected bandwidth throughput, increases twice.
+Kamil Salakhiev: And also, like, yeah, if someone has 32 ETH, I don't know, like…
+Kamil Salakhiev: Can we really assume that it cannot afford to have reliable connection?
+Kamil Salakhiev: Mature.
+Kamil Salakhiev: Okay. Is that correct?
+Kamil Salakhiev: Yeah, okay,
+Kamil Salakhiev: Yeah, anyway, just wants to briefly go through this idea, that probably just breaking these duplicates, by hashing the peer idea and the message, may be something, yeah, we can do.
+Kamil Salakhiev: Cpu sticks.
+Kamil Salakhiev: Exactly.
+Kamil Salakhiev: Right, I think we're on time,
+Kamil Salakhiev: Yeah, I just had this… if so, we should update the EIP or delete it. I mean, which EIP?
+Kamil Salakhiev: I mean, seminar, so on.
+Kamil Salakhiev: I… yeah, I'll be totally for just updating the EIP, honestly. I guess, yeah, we have…
+Kamil Salakhiev: this discussion in R&D, Discord, about reconsidering 7870.
+Kamil Salakhiev: I hear different opinions,
+Kamil Salakhiev: the main argument I hear, like, we don't have the data to actually justify that really few network
+Kamil Salakhiev: Participants actually run 7S10 nodes.
+Kamil Salakhiev: But I'm… I don't even sure, like, how it can actually get this information. We have some statistics that…
+Kamil Salakhiev: Some folks from Ethlabs shared.
+Kamil Salakhiev: about some surveys.
+Kamil Salakhiev: From different validators, like, from different node operators who are on, like, just one validator or multiple validators.
+Kamil Salakhiev: It seems like even… in this participant's survey, I mean, everyone reported that Yeah, they have…
+Kamil Salakhiev: Much higher bundle throughput than 7A7O.
+Kamil Salakhiev: Right.
+Kamil Salakhiev: Yeah, anyways, yeah, I think that's all for today. Yeah, I just… yeah, I had last item in the agenda about 8411, but it was mostly just to highlight that, yeah, there is,
+Kamil Salakhiev: A PR from, Daniel, Let me just share it really quick.
+Kamil Salakhiev: To update it with, Waggle, which I recommend take a look. And also, there is,
+Kamil Salakhiev: implementation in Lighthouse, which I would also recommend to take a look, especially for
+Kamil Salakhiev: CL developers, just to get an impression, like, How complicated it is to…
+Kamil Salakhiev: implement this EIP with Waggle.
+Kamil Salakhiev: Yeah, because then, yeah, I think we'll have some discussions in future, like, whether we want to switch to Waggle or not. I mean, we kind of agreed on that.
+Kamil Salakhiev: in Mumbai already.
+Kamil Salakhiev: But then we had these PQ discussions, and now it seems like we need… you might need to reconsider that.
+Kamil Salakhiev: So you're just highlighting that.
+Kamil Salakhiev: what is the current status? Well, the current EIP… current status is the EIP is CFI, but, I guess, yeah, we might… and we will reconsider the scope of the Hegota, so I'm not sure, like.
+Kamil Salakhiev: if the EIP being CFI'd, like, what it actually means these days. I guess we'll know more, in the coming ACDC calls.

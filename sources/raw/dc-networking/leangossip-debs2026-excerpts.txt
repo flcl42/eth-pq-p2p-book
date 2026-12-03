@@ -1,0 +1,550 @@
+# LeanGossip: Big Gains From Small Talk (Kumar, Manolios), DEBS '26, doi 10.1145/3809481.3812610
+# Source PDF: https://ankitku.github.io/stuff/leangossip-debs2026.pdf (fetched 2026-11-27); text extracted with pypdf; key parts only
+=== page 1
+Lean Gossip: Big Gains From Small Talk
+Ankit Kumar
+Northeastern University
+Boston, United States of America
+kumar.anki@northeastern.edu
+Panagiotis Manolios
+Northeastern University
+Boston, United States of America
+p.manolios@northeastern.edu
+Abstract
+Gossipsub is the primary peer-to-peer dissemination protocol used
+by large-scale Web3 systems such as Ethereum, Filecoin, and IPFS.
+Despite its widespread deployment, the choice of its key parame-
+ters—the eager mesh degree D (number of peers that receive mes-
+sages eagerly) and the gossip degree 𝐷lazy (number of peers peri-
+odically notified via gossip)—has largely relied on heuristics, with
+little quantitative guidance. Consequently, production networks
+lack a principled understanding of the delivery rate, bandwidth
+cost, and latency tradeoffs induced by these parameters.
+We present the first systematic, simulation-based study of Gos-
+sipsub parameterization under churn. We perform a comprehensive
+parameter sweep across four churn regimes (0–30%) in a 1000-node
+network and validate our baseline against published Protocol Labs
+measurements. Using Pareto dominance over delivery rate and
+bandwidth cost, we characterize the tradeoffs between eager re-
+dundancy and gossip-based recovery. Our results yield three main
+findings: (1) Simple flooding (Floodsub) is dominated by Gossipsub
+in the delivery rate–bandwidth cost plane under non-zero churn
+(10–30%). Floodsub’s only consistent advantage is sub-second la-
+tency. (2) Lean gossip configurations (𝐷lazy ≤ 3) strictly dominate
+Ethereum’s deployed configuration across all performance dimen-
+sions: (𝐷=8,𝐷lazy =3) achieves higher delivery, equal latency, and
+less than a third of Ethereum’s bandwidth cost. The minimal con-
+figuration (𝐷=8,𝐷lazy =1) reduces cost further to under a tenth of
+Ethereum’s, with slightly better latency and within 0.5 percentage
+points of its delivery. (3) We show that gossip-based recovery—not
+eager-push redundancy—is the dominant mechanism for reliable
+dissemination under churn.
+Our simulation framework and analysis methodology are re-
+leased under the MIT license, enabling principled, multi-objective
+evaluation of gossip-based dissemination protocols.
+CCS Concepts
+• Networks → Network protocols; Peer-to-peer protocols;
+Network performance evaluation.
+Keywords
+Peer-to-peer networks, Gossipsub, Parameter optimization
+ACM Reference Format:
+Ankit Kumar and Panagiotis Manolios. 2026. Lean Gossip: Big Gains From
+Small Talk. In The 20th ACM International Conference on Distributed and
+This work is licensed under a Creative Commons Attribution 4.0 International License.
+DEBS ’26, Lisbon, Portugal
+© 2026 Copyright held by the owner/author(s).
+ACM ISBN 979-8-4007-2693-4/2026/06
+https://doi.org/10.1145/3809481.3812610
+Event-based Systems (DEBS ’26), June 23–26, 2026, Lisbon, Portugal. ACM,
+New York, NY, USA, 12 pages. https://doi.org/10.1145/3809481.3812610
+1 Introduction
+Gossipsub [23, 24] is a widely deployed peer-to-peer network proto-
+col used in practice by popular distributed systems such as Ethereum,
+Filecoin, and the InterPlanetary File System (IPFS) network. It was
+designed to disseminate messages quickly and efficiently by allow-
+ing peers to forward the full content of messages only to a select
+subset of their neighboring peers (eager-push). To guarantee that a
+message will reach all targets, Gossipsub employs lazy pull, which
+allows nodes to communicate with other nodes outside their mesh
+by gossiping about messages they have seen. Both of these features
+are configurable via the following parameters: (1) 𝐷: Number of
+mesh neighbors each peer tries to maintain, and (2) 𝐷lazy : Num-
+ber of non-mesh neighbors to gossip. Since peers in a Gossipsub
+network are free to leave or join, the protocol depends on regular
+interval heartbeat maintenance to maintain the mesh degree 𝐷 at
+each peer. The choice of these parameters plays a critical role in
+how the network performs with respect to message delivery rate,
+bandwidth usage and message delivery latency.
+Lean Gossip. This paper introduces and evaluates what we call
+Lean Gossip: a configuration regime for gossip-based dissemination
+protocols in which recovery via gossip is deliberately kept mini-
+mal. Concretely, Lean Gossip refers to Gossipsub configurations
+with a minimal gossip degree (𝐷lazy ≤ 3), relying on gossip pri-
+marily as a recovery mechanism. As we show, this minimal use of
+gossip is sufficient to compensate for churn-induced message loss
+while avoiding the substantial bandwidth overhead associated with
+aggressive gossiping.
+We investigate how to maximize dissemination efficiency through
+lean gossip (minimal gossip degree 𝐷lazy ) and lean dissemination
+(low mesh degree 𝐷). More broadly, we propose a methodology
+for tuning gossip-based dissemination protocols: first characterize
+the target deployment using empirical measurements (e.g., churn,
+topology, latency, and peer connectivity), then construct and val-
+idate a simulation model grounded in those measurements, and
+finally perform systematic parameter exploration to identify config-
+urations that minimize redundancy while preserving dissemination
+performance. Following this methodology, we use network charac-
+teristics reported in prior studies, including Kiffer [11] and Protocol
+Labs’ evaluation of Gossipsub [21], to construct a realistic simula-
+tion model of Gossipsub. We then validate the simulator against
+published measurements to ensure fidelity. Using this empirically
+grounded model, we perform an extensive parameter sweep over
+mesh degree𝐷 and gossip degree𝐷lazy across churn regimes.
+Our results show that a single gossip peer (𝐷lazy =1) is sufficient
+to enable effective recovery. The key observation is that once a peer
+
+=== page 2
+DEBS ’26, June 23–26, 2026, Lisbon, Portugal Ankit Kumar and Panagiotis Manolios
+learns a message identifier through gossip, it can retrieve the corre-
+sponding payload from the gossiping peer independently of mesh
+connectivity. Consequently, a single gossip peer is often enough
+to propagate recovery throughout the network, while additional
+gossip peers contribute little beyond marginal redundancy at a
+disproportionately higher bandwidth cost.
+1.1 Motivation
+The Gossipsub parameters 𝐷 and 𝐷lazy were originally selected
+heuristically to ensure attack resilience [20, 21] and maintain “bal-
+ance” between bandwidth and speed [20, 23], with limited quanti-
+tative justification. The official documentation states that “𝐷lazy is
+considered optional... By default, we simply use𝐷 for both” [14].
+Previous work by Cristo et al [4] presents a systematic evaluation
+to characterize and explain Gossipsub’s behavior across several axes
+when integrated with XRP’s consensus layer. The study examines
+nine key dimensions—including message propagation delay, mesh
+stability, scoring dynamics, resilience under churn, fault tolerance,
+and adversarial conditions to understand performance and delivery
+trade-offs.
+Orthogonally, Vyzovitis et al [20, 21, 24] presented a detailed
+analysis of the resilience of Gossipsub implementations against
+Sybil and Eclipse attacks. On the contrary, Kumar et al [12, 13] used
+formal model driven analysis to show that there exist Ethereum
+Gossipsub configurations prone to sybil attacks that can lead to
+eclipse or even network partitions.
+There has been no work on finding optimal Gossipsub param-
+eters. Production deployments use fixed parameters (e.g., 𝐷=8 in
+Ethereum [7]) regardless of network conditions, leading to con-
+cerns about excessive bandwidth consumption. As explicitly ac-
+knowledged by the Ethereum community, “I don’t know of anyone
+that can/has modelled our current eth2 network and can defini-
+tively say what parameters would be optimal” [7]. While these
+parameters are known to influence typical performance, our results
+show that Lean Gossip configurations (𝐷lazy ≤ 3) strictly dominate
+Ethereum’s deployed parameters across all performance dimen-
+sions at 20% churn. Even the most minimal configuration (𝐷lazy =1)
+achieves comparable delivery to Floodsub at 4–30× lower band-
+width cost under non-zero churn (10–30%). This provides the first
+principled guidance for parameter selection: sparse mesh connectiv-
+ity with gossip-based recovery outperforms redundant eager-push
+connections, and Ethereum’s deployed gossip degree is substan-
+tially over-provisioned.
+1.2 Contributions
+This paper makes the following contributions:
+First systematic parameter study of Gossipsub under churn. We
+present the first comprehensive simulation-based evaluation of Gos-
+sipsub parameterization across mesh degree 𝐷 and gossip degree
+𝐷lazy under four churn regimes (0–30%) in a 1000-node network.
+Our simulator implements Gossipsub v1.0 semantics and is vali-
+dated against published Protocol Labs measurements. We release
+our simulation framework and analysis scripts for reproducibil-
+ity [1].
+A methodology for lean dissemination design. We propose a gen-
+eral methodology for tuning gossip-based dissemination protocols
+under churn. The approach consists of: (1) characterizing the target
+deployment using empirical measurements of network properties
+such as churn, latency, and topology; (2) constructing and validat-
+ing a simulation model grounded in those measurements; and (3)
+performing systematic parameter exploration to identify configu-
+rations that minimize redundancy while preserving dissemination
+performance. We instantiate this methodology for Gossipsub and
+show that aggressively reducing gossip redundancy can preserve
+delivery while substantially reducing bandwidth overhead.
+Floodsub lies off the delivery–bandwidth Pareto frontier under
+churn. We show that simple flooding (Floodsub) is dominated by
+Gossipsub in the delivery–bandwidth plane under non-zero churn
+(10–30%). For every such churn level, there exist Gossipsub config-
+urations that achieve both higher delivery and lower bandwidth
+cost simultaneously. At 0% churn, Floodsub achieves 100% delivery,
+which sparse Gossipsub meshes do not match, so the dominance
+relationship holds only under churn. Floodsub’s only consistent
+advantage across all churn levels is lower latency.
+Lean Gossip (𝐷lazy ≤ 3) strictly dominates Ethereum’s deployed
+configuration across all performance dimensions. We identify Lean
+Gossip configurations (𝐷lazy ≤ 3) that strictly dominate Ethereum’s
+deployed Gossipsub parameters across all three objectives simulta-
+neously. At 20% churn, (𝐷=8,𝐷lazy =3) achieves 99.9% delivery, 4.9 s
+p99 latency, and 34× bandwidth cost—beating Ethereum’s 99.8%
+delivery and 106× cost while matching its latency, at 3.2× lower
+cost. The leaner (𝐷=8,𝐷lazy =1) reduces cost to 9.8× (nearly 11×
+cheaper than Ethereum) while maintaining lower p99 latency and
+sacrificing only 0.5% points of delivery.
+Recovery dominates redundancy. We demonstrate that gossip-
+based recovery—not eager-push redundancy—is the dominant mech-
+anism for reliable dissemination under churn. Increasing 𝐷 beyond
+approximately 8 yields diminishing delivery returns, while increas-
+ing 𝐷lazy beyond 1 sharply increases bandwidth cost for negligible
+delivery improvement (0.3 percentage points across 𝐷lazy ∈[1, 21]
+at 20% churn).
+Pareto dominance framework for protocol evaluation. We intro-
+duce a two-dimensional Pareto dominance analysis over worst-case
+delivery and normalized bandwidth cost, enabling principled, multi-
+objective comparison of dissemination strategies.
+2 Related Work
+Early work on reliable broadcast studied redundancy as a mecha-
+[...]
+Having formally described the protocol in the previous section, we
+now explain key design decisions, evaluation metrics, and protocol
+parameter values used in our simulation.
+4.1 Aggregate Message Workload
+Table 1: Ethereum message sizes
+Category Size (Bytes)
+Attestation 512
+Aggregated attestation 1536
+Beacon block / Blob 131072
+Message identifier 32
+IHAVE / IWANT 32 / 16
+GRAFT / PRUNE 100
+Ethereum’s Gossipsub layer disseminates a heterogeneous mix
+of beacon blocks, attestations, aggregated attestations, and pro-
+tocol control messages (Table 1). Beacon blocks (blobs) are large
+(approximately 128 KiB) but rare, with only one block produced
+per 12-second slot [6]. In contrast, attestation-related messages
+dominate by count. Empirical measurements of the Ethereum P2P
+network show that attestation-derived messages dominate gossip
+traffic by count, while beacon blocks are comparatively rare [10].
+Individual attestations are aggregated prior to gossip dissemina-
+tion, making aggregated attestations the primary message type
+processed by the Gossipsub layer. Accordingly, we model message
+dissemination using a single representative aggregated message
+size of 1.5 KiB which dominates Ethereum gossip traffic by volume
+(Table 1). Note that our bandwidth recommendations are conser-
+vative with respect to message size: larger payloads (e.g., 128 KiB
+beacon blocks) amplify the absolute bandwidth gap between high-
+𝐷lazy and low-𝐷lazy configurations proportionally, so our cost ratios
+and dominance relationships remain unchanged.
+According to Ethereum’s attestation workload, each peer pub-
+lishes messages according to a Poisson process with rate 𝜆pub =
+𝑣/384, where 𝑣 denotes the number of validators colocated with
+the peer. We primarily evaluate the case 𝑣 = 1, yielding roughly
+one message every 384 seconds per peer. We use a Poisson process
+to smooth slot-synchronous effects while preserving Ethereum’s
+long-run attestation rate.
+4.2 Network Model
+Topology. We simulate a network of 1000 peers. We verified that
+qualitative trends remain unchanged for larger network sizes; we
+use 1000 peers to enable exhaustive parameter sweeps. Each peer
+maintains a neighboring peer table of 40–80 connections drawn
+from this population. The peer table size is consistent with mea-
+surements of Ethereum consensus nodes showing approximately
+60 average connections per node [11]. Eager and lazy neighbors
+are sampled uniformly from this table.
+Network Delay Models. We evaluate our simulator under two
+network delay models:
+Constant delay model. All per-hop latencies are fixed at 25 ms,
+matching Protocol Labs’ 50 ms RTT assumption [21]. We use this
+model for validation (Section 4.8).
+Geographic delay model. Nodes are partitioned into three regions
+reflecting Ethereum’s geographic distribution [19]: 30% Europe, 40%
+North America, and 30% Asia. Per-hop latencies are drawn from
+region-pair-specific normal distributions (Table 2). We use this
+model for all parameter sweep experiments (Section 5), as it
+better reflects production Ethereum network conditions.
+Europe N. America Asia
+Europe N(30, 102 ) N(90, 202 ) N(180, 302 )
+N. America — N(40, 102 ) N(150, 252 )
+Asia — — N(35, 102 )
+Table 2: Per-hop latency distributions (ms) by region pair
+The effective per-hop mean under this model is:
+𝜇eff ℎ = ∑︁
+𝑟,𝑠
+𝑝𝑟𝑠 ·𝜇𝑟𝑠 (1)
+where 𝑝𝑟𝑠 is the proportion of edges between regions 𝑟 and 𝑠. With
+random peer selection, the effective per-hop mean latency is 𝜇eff ℎ ≈
+105 ms.
+Churn. Based on real-world measurements by Kiffer et al [11],
+we model churn using a bimodal peer classification. A fraction
+
+=== page 5
+Lean Gossip: Big Gains From Small Talk DEBS ’26, June 23–26, 2026, Lisbon, Portugal
+𝑐 of peers are designated as “churny” and cycle between online
+and offline states with transition probabilities 𝜆leave = 0.01 and
+𝜆rejoin = 0.05 per tick, resulting in rapid cycling with mean connec-
+tion duration of 10 seconds, consistent with the short-lived connec-
+tions observed in Ethereum’s P2P network [11]. The remaining 1−𝑐
+“stable” peers remain online throughout the experiment (𝜆leave = 0).
+Note that when an offline peer comes back online, it loses all its
+state except its churn type and peer table (ambient peer discovery).
+At steady state, churny peers maintain approximately 83% avail-
+ability, resulting in an overall network availability of (1 −𝑐)+ 0.83𝑐.
+We evaluate configurations with𝑐∈{0.0, 0.1, 0.2, 0.3}.
+4.3 Simulation Timing
+The simulator advances in discrete ticks (Δ𝑡 = 0.1 s), executing
+heartbeats every 10 ticks (1 s). At each tick, the simulator: refills to-
+ken buckets, produces messages via a Poisson process (𝜆pub = 1/384
+per peer), processes scheduled deliveries, applies churn transitions,
+enforces per-peer bandwidth limits, and runs heartbeat routines.
+We discard the first 2000 ticks as warmup. Algorithm 1 formalizes
+this loop.
+4.4 Bandwidth Model
+We model upload bandwidth via a token-bucket abstraction of
+TCP (25 Mbps capacity; bucket 𝐵/8 bytes; refill 𝐵· Δ𝑡/8 per tick).
+Bandwidth exhaustion did not cause delivery loss in any experiment.
+This setting is deliberately generous: 25 Mbps sustains Floodsub’s
+60-peer eager push without drops. Under tighter constraints typical
+of home validators, Floodsub would saturate first, so our results are
+conservative regarding Floodsub’s disadvantage.
+4.5 Evaluation Metrics
+We evaluate along three axes. Let 𝑉 denote the set of all peers, and
+𝑉𝑡 ⊆𝑉 the online subset at time𝑡.
+Definition 4.1 (Delivery Set) The delivery set 𝑅𝑚,𝑡 is the
+set of peers that received message 𝑚 by time 𝑡 during the simu-
+[...]
+4.7 Pareto Dominance Analysis
+Definition 4.9 (Pareto Dominance) Configuration 𝐴 domi-
+nates configuration 𝐵 on delivery rate and bandwidth cost if
+𝛿𝐴 ≥𝛿𝐵 and (𝛽/𝑃)𝐴 ≤(𝛽/𝑃)𝐵, with at least one strict inequal-
+ity.
+We exclude latency from the dominance computation because
+Floodsub achieves the lowest latency (0.4 s p99). Including latency
+would prevent any configuration from strictly dominating Floodsub,
+obscuring the clear delivery-cost advantage of Gossipsub. Latency
+is instead encoded as marker shape in Figure 5.3 for visual inspec-
+tion. The algorithm description for pareto analysis is available as
+auxiliary material [1]. Table 3 lists the simulation parameters used
+in our experiments.
+4.8 Validation Against Published Measurements
+To validate our simulator, we compare against Protocol Labs’ Gos-
+sipsub v1.1 evaluation [21], which tested a 1000-node network with
+𝐷 = 8, 𝐷lazy = 8, and no churn. We use a fixed 25 ms per-hop delay
+
+=== page 7
+Lean Gossip: Big Gains From Small Talk DEBS ’26, June 23–26, 2026, Lisbon, Portugal
+Table 4: Validation against Protocol Labs Gossipsub evalua-
+tion (1000 nodes,𝐷 = 8,𝐷lazy = 8, 0% churn, 10 ms ticks)
+Metric Ours Protocol Labs Notes
+Delivery rate 99.7% 100% matches
+p50 latency 0.240 s 0.100 s 2.4× (tick overhead)
+𝑝99 latency 0.390 s 0.165 s 2.4× (tick overhead)
+Maximum latency 0.540 s 0.350 s 1.5×
+ETH2 req. (<3 s) ✓ ✓ Both satisfy
+to match Protocol Labs’ 50 ms RTT assumption. Our validation aims
+to establish the correctness of Gossipsub’s dissemination dynamics
+and the relative ordering of configurations, rather than to predict
+exact absolute performance in production deployments. We there-
+fore validate against published testbed results under controlled
+conditions and emphasize qualitative agreement and dominance
+relationships, which are robust to simulation artifacts.
+4.8.1 Theoretical Latency Analysis. We first derive expected latency
+bounds from graph-theoretic properties of the mesh overlay.
+Average shortest-path length. The eager mesh forms a random
+regular graph with degree 𝐷. For such graphs, the average shortest-
+path length (ASPL) scales logarithmically:
+ASPL≈ ln𝑛 ln𝐷 = ln 1000 ln 8 ≈ 3.32 hops (10)
+Empirical measurements from our simulation refine this to ASPL
+≈ 3.0 hops, consistent with ProbeLab’s DEthna measurements on
+the Goerli testnet (ASPL≈ 2.7 for∼1–2k nodes) [25].
+Expected end-to-end latency. Given one way latency per-hop
+with mean 𝜇ℎ and standard deviation 𝜎ℎ, the expected end-to-end
+latency is:
+𝜇e2e ≈ ASPL×𝜇ℎ (11)
+The variance combines within-path variability and between-path
+hop-count variability:
+𝜎2 e2e ≈ ASPL×𝜎2 ℎ + Var(hops)×𝜇2 ℎ (12)
+Assuming Gaussian approximation, the 99th percentile is:
+p99≈𝜇e2e + 2.326×𝜎e2e (13)
+For Protocol Labs’ parameters (𝜇ℎ ≈ 25 ms from 50 ms RTT, neg-
+ligible variance), predicted 𝑝99 is 3.0 × 25ms≈ 75 ms. Protocol
+Labs reports 165 ms, with the ≈2× difference attributable to pro-
+tocol processing overhead (deserialization, validation, forwarding
+decisions).
+4.8.2 Validation Results. Table 4 compares our simulator against
+Protocol Labs measurements (25 ms per-hop delay, 10 ms tick reso-
+lution).
+Delivery rate matches (99.7% vs. 100%, with the small difference
+due to end-of-period measurement truncation as discussed in §4.5).
+Latency is 2.4× higher due to tick quantization (⌈delay/Δ𝑡⌉+ 1
+ticks per hop); Protocol Labs’ event-driven model avoids this over-
+head. Crucially, both simulators satisfy Ethereum’s 3 s propagation
+requirement, and relative comparisons across configurations re-
+main valid since all 320 configurations use the same simulation
+methodology.
+Table 5: Delivery rate under regional outages on 20% back-
+ground churn. All configurations maintain >98.7% delivery
+even under 50% regional outages. GS(8,3) is within 0.4 per-
+centage points of GS(8,8) at 3.2× lower cost.
+Scenario GS(8,1) GS(8,3) GS(8,8)
+Baseline (no outage) 99.31% 99.80% 99.44%
+US 30% offline 10s 99.16% 99.82% 99.80%
+US 50% offline 10s 99.11% 99.64% 99.30%
+Asia 30% offline 10s 98.99% 99.74% 99.84%
+EU 30% offline 10s 98.74% 99.61% 99.98%
+EU 50% offline 10s 99.21% 99.47% 99.88%
+EU 30% offline 30s 99.18% 99.43% 99.81%
+4.8.3 Correlated-Churn Validation. To address concerns that cor-
+related failures might simultaneously damage both the eager mesh
+and the gossip recovery chain, we simulated regional outages on top
+of 20% background churn. Table 5 shows delivery rates for GS(8,1),
+GS(8,3), and GS(8,8) under various regional outage scenarios.
+The data shows that even under 50% regional outages, all configu-
+rations maintain >98.7% delivery. Gossip peers in unaffected regions
+provide recovery via IHAVE/IWANT. GS(8,3) remains within 0.4
+percentage points of GS(8,8) at 3.2× lower cost. This confirms that
+correlated failures do not invalidate Lean Gossip recommendations.
+4.8.4 Limitations of Validation. We acknowledge several limita-
+tions in our validation approach:
+Churn validation: No published measurements characterize
+Gossipsub behavior under controlled churn conditions comparable
+to our simulation. Our churn model is based on connection duration
+measurements from Kiffer et al [11], but delivery rate degradation
+under churn has not been validated against production data.
+Scale gap: Our 1000-node simulation is substantially smaller
+than production Ethereum networks. While we verified that qualita-
+tive tradeoffs and the relative ordering of parameter configurations
+persist at larger scales, absolute metric values may differ.
+Simplified protocol model: We omit peer scoring, multi-topic
+overlays, and Floodsub compatibility. These simplifications may
+affect behavior under adversarial conditions but should minimally
+impact benign churn scenarios. Despite these limitations, the con-
+sistency between our simulation and Protocol Labs’ testbed results,
+particularly for baseline latency, and the qualitative structure of
+delivery-bandwidth tradeoffs, provides confidence that our method-
+ology captures the essential dissemination dynamics of Gossipsub.
+5 Simulation Results
+[...]
+objective space. However, on the delivery–cost plane at this churn
+level, it lies below the frontier: multiple Gossipsub configurations
+achieve both higher delivery and lower cost simultaneously.
+Gossipsub dominates Floodsub on delivery and cost under churn.
+Floodsub (𝐷=60, 𝐷lazy =0) achieves 95.9% delivery at 60× cost at
+20% churn. Every 𝐷lazy =1 configuration (blue markers) exceeds this
+delivery at lower cost. Table 6 shows representative configurations:
+at 10% churn, (2, 1) achieves 99.4% delivery at 35× lower cost; at
+20% churn,(2, 1) achieves 99.2% at 30× lower cost.
+Floodsub’s only advantage is sub-second latency. 𝐷lazy =1 configu-
+rations (blue markers) fall in the 1–5 s p99 latency tier. (𝐷=8,𝐷lazy =3)
+matches Ethereum’s 4.9 s latency exactly while beating it on both
+delivery and cost; (𝐷=8,𝐷lazy =1) achieves 4.8 s— slightly faster
+than Ethereum. Both are well within Ethereum’s 12 s slot time.
+Floodsub’s 0.3 s latency matters only for applications requiring
+sub-second propagation, at 60× the bandwidth cost.
+5.4 Tradeoff Against Ethereum’s Deployed
+Configuration
+Ethereum deploys Gossipsub with mesh degree 𝐷=8 and gossip
+degree 𝐷lazy =8. We compare this configuration against the Pareto
+frontier at 20% churn—the empirically calibrated churn level from
+Kiffer et al [11]. At 20% churn, Ethereum’s configuration (𝐷=8,
+𝐷lazy =8) achieves 99.8% delivery and 4.9 s p99 latency at 106× nor-
+malized bandwidth cost. Figure 5.3 shows that Lean Gossip con-
+figurations with 𝐷lazy ≤ 3 strictly dominate Ethereum on all three
+Table 7: Comparison of GS(8,3) vs GS(8,8) across churn levels.
+GS(8,3) dominates or matches GS(8,8) on delivery at every
+churn level while achieving 1.1–3.2× lower bandwidth cost.
+Churn GS(8,3) GS(8,3) GS(8,8) GS(8,8) Cost
+Delivery Cost Delivery Cost Ratio
+0% 100.0% 8.1× 100.0% 8.6× 1.1×
+10% 99.8% 9.0× 99.6% 17.1× 1.9×
+20% 99.9% 33.8× 99.8% 106.5× 3.2×
+30% 99.5% 179.9× 99.5% 186.5× 1.0×
+objectives simultaneously—higher delivery, lower or equal latency,
+and lower cost. (𝐷=8,𝐷lazy =3) is the clearest example: it achieves
+99.9% delivery and 4.9 s p99 latency at 34× cost—strictly better than
+Ethereum on delivery and cost, at identical latency, for a 3.2× band-
+width saving. (𝐷=14,𝐷lazy =3) further improves latency to 4.6 s
+at 99.9% delivery, though with a more modest 1.1× cost saving.
+The leaner (𝐷=8,𝐷lazy =1) pushes cost down to 9.8×—nearly 11×
+cheaper than Ethereum—while achieving slightly better latency
+(4.8 s) at the cost of 0.5 percentage points of delivery.
+This establishes that Ethereum’s deployed gossip degree is over-
+provisioned for benign churn scenarios: delivery scales primarily
+with mesh degree 𝐷, while increasing 𝐷lazy beyond 1 incurs steep
+bandwidth cost for only 0.3 percentage points of additional delivery
+across the full 𝐷lazy range. Table 7 provides a detailed breakdown
+across all churn levels. At 20% churn, GS(8,3) achieves 3.2× lower
+cost than GS(8,8) while matching or exceeding delivery. At low
+churn (0–10%), both configurations achieve comparable delivery,
+but GS(8,3) still saves bandwidth (1.1–1.9×). At 30% churn, both
+converge to similar costs, but GS(8,3) achieves equivalent delivery.
+Thus, Lean Gossip occupies a more favorable position on the
+delivery–bandwidth Pareto frontier than Ethereum’s deployed con-
+figuration at empirically grounded churn levels.
+[...]
+ize misbehaving peers detected through behavioral metrics (e.g.,
+graft storms, message validation failures). However, we lack em-
+pirical data on scoring-induced pruning rates in benign Gossipsub
+deployments, making it difficult to calibrate how much security
+𝐷lazy diversity provides relative to scoring-based defenses. For this,
+we recommend production deployments instrument peer prune
+rates per topic.
+
+=== page 11
+Lean Gossip: Big Gains From Small Talk DEBS ’26, June 23–26, 2026, Lisbon, Portugal
+Table 8: Representative configurations emphasizing different
+points in the reliability–latency–efficiency tradeoff space
+(worst-case across churn regimes). Gossipsub configurations
+with 𝐷lazy =1 achieve higher delivery than Floodsub at lower
+cost; Floodsub’s only advantage is latency.
+𝐷 𝐷lazy Delivery p99 Latency Cost (𝛽/𝑃)
+2 1 98.8% 7.6 s 4×
+4 1 98.9% 7.7 s 19×
+8 1 98.8% 7.8 s 85×
+12 1 99.2% 7.3 s 143×
+14 1 99.0% 7.1 s 168×
+Floodsub reference (𝐷=60,𝐷lazy =0)
+60 0 93.5% 0.4 s 60×
+Table 9: Delivery rate by churn level for Gossipsub (𝐷=8,
+𝐷lazy =1) compared to Floodsub (𝐷=60, 𝐷lazy =0). Gossipsub
+achieves higher delivery at every churn level >0%.
+Churn GS(8,1) GS(8,1) Floodsub Floodsub
+Delivery p99 Delivery p99
+0% 100.0% 0.7 s 100.0% 0.3 s
+10% 99.6% 3.2 s 97.6% 0.3 s
+20% 99.3% 4.8 s 95.9% 0.3 s
+30% 98.8% 7.8 s 93.5% 0.4 s
+6.5 Practical Recommendations
+Based on our simulations, we offer guidance for Gossipsub deploy-
+ments.
+For delivery-critical applications. Use 𝐷≥8 with 𝐷lazy =1. These
+achieve approximately 98.8% delivery even at 30% churn at lower
+cost than Floodsub (Table 8).
+For bandwidth-constrained environments. Configurations with
+𝐷lazy ≤ 3 strictly dominate Ethereum on all performance dimen-
+sions and achieve delivery exceeding Floodsub at 3–30× lower
+cost. We recommend 𝐷=8, 𝐷lazy =3 as the primary configuration:
+it strictly beats Ethereum on all three metrics at 3.2× lower cost.
+For the most bandwidth-constrained deployments, 𝐷=8, 𝐷lazy =1
+reduces cost to nearly 11× below Ethereum with only 0.5 percent-
+age points of delivery reduction. Note that at 0% churn, Floodsub’s
+100% delivery cannot be matched by sparse configurations.
+For latency-critical applications. If sub-second propagation is
+required, Floodsub (𝐷=60, 𝐷lazy =0) achieves 0.3 s 𝑝99 latency—but
+at 60× cost and 4% lower delivery at 20% churn.
+Ethereum’s parameters. Ethereum’s deployed configuration (𝐷=8,
+𝐷lazy =8) achieves 100% delivery at 0% churn and ∼99.8% at 20%
+churn; our results show that (𝐷=8,𝐷lazy =3) strictly dominates these
+parameters—matching or exceeding all three metrics at 3.2× lower
+cost (Table 9).
+Note that Table 8 reports the worst-case delivery rate and cost
+across all churn regimes (0–30%), not at a single churn level. This
+conservative presentation ensures that recommendations are robust
+to varying network conditions. Configuration (8, 1), for example,
+achieves 98.8% worst-case delivery, but its per-churn performance
+Table 10: Diminishing returns of gossip degree (𝐷=8, 30%
+churn). Increasing 𝐷lazy from 1 to 21 improves delivery by
+only 0.8% points while increasing traffic 3×.
+𝐷lazy Delivery Δ Delivery Total Traffic Traffic Mult.
+1 98.8% — 67.9 GB 1×
+5 99.3% +0.5 pp 144.4 GB 2×
+9 99.5% +0.7 pp 145.2 GB 2×
+13 99.6% +0.8 pp 150.8 GB 2×
+17 99.6% +0.8 pp 160.0 GB 2×
+21 99.7% +0.8 pp 170.5 GB 3×
+ranges from 100% (0% churn) to 98.8% (30% churn) as shown in

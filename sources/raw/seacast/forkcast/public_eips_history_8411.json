@@ -1,0 +1,40 @@
+{
+  "eipId": 8411,
+  "commits": [
+    {
+      "sha": "41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215",
+      "date": "2026-09-30T19:18:06Z",
+      "message": "Add EIP: Fast Execution Payload Broadcast (#12299)",
+      "author": "kamilsa",
+      "prNumber": 12299,
+      "additions": 203,
+      "deletions": 0
+    }
+  ],
+  "openPrs": [
+    {
+      "number": 12535,
+      "title": "Update EIP-8411: separate bal",
+      "author": "nerolation",
+      "updatedAt": "2026-11-16T17:29:23Z",
+      "additions": 48,
+      "deletions": 25
+    },
+    {
+      "number": 12671,
+      "title": "Update EIP-8411: Disseminate payload chunks over Waggle",
+      "author": "dknopik",
+      "updatedAt": "2026-11-27T02:32:18Z",
+      "additions": 202,
+      "deletions": 53
+    },
+    {
+      "number": 12674,
+      "title": "Update EIP-8411: add a chunking descriptor, envelope root and Reed-Solomon scheme",
+      "author": "cskiraly",
+      "updatedAt": "2026-11-23T08:07:45Z",
+      "additions": 521,
+      "deletions": 73
+    }
+  ]
+}

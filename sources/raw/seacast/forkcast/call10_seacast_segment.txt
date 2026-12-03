@@ -1,0 +1,243 @@
+00:51:34 Csaba: Yeah, I'm starting to present the right version.
+00:51:36 Csaba: Okay, so… Share…
+00:51:56 Csaba: Zoom is accessing my screen.
+00:51:59 Csaba: Nasty Zoom. First clean, first clean.
+00:52:07 Csaba: Almost there.
+00:52:10 Csaba: Do you see it?
+00:52:12 Kamil Salakhiev: Yes.
+00:52:14 Csaba: Okay.
+00:52:15 Csaba: So…
+00:52:16 Csaba: Yeah, I was publishing, Informed Diffusion, a week ago or so, which is itself is built on, on many things, including FullDAS.
+00:52:27 Csaba: But now I decided that the protocol should have a name, and the name is zcast, so…
+00:52:33 Csaba: What I'm presenting is, is, is what I call as fast and lean broadcast for ethereum.
+00:52:39 Csaba: Which happens to have an executable spec and, some formal modeling. Lean… I had to have lean in it. So there's lean in it, lean here means, not using that many bytes.
+00:52:51 Csaba: So, why we do this thing?
+00:52:54 Csaba: because we have all these big objects coming up, I don't have to explain this too much to you, I guess, but, like, the first objective is obviously payloads, which are growing,
+00:53:06 Csaba: People tend to underplay it a little bit, but we are adding the bars, we are boosting the gas, and if we can, we boost it even more, so these will be big.
+00:53:16 Csaba: But we will also have execution proofs, you'll have
+00:53:19 Csaba: objects with post-quantum signatures, and so on and so forth. So these big objects are just, just coming,
+00:53:26 Csaba: And then, yeah,
+00:53:33 Csaba: big objects are working today, and that the reason behind that is mostly that we have a particular deployment of Ethereum, which we are lucky to have, a bunch of nodes in data centers, lots of bandwidths.
+00:53:46 Csaba: It's just not what our protocol guarantees, want to say. So we say we have better guarantees, and we should have them as well.
+00:53:56 Csaba: When we are speaking of this broadcast, this is broadcast, so you are sending out from a link,
+00:54:01 Csaba: Kind of the… the limit is, obviously, you have to send out at least one copy, and and that's kind of the minimum that you can do, and that's the minimum time, and
+00:54:11 Csaba: And, when we want to have a protocol, we want to have protocols which are kind of close to minimum, and what we have in gossip-sub is just way, way, way far from that.
+00:54:20 Csaba: For… for various reasons.
+00:54:24 Csaba: So… Yeah, let's dig into it a little bit, if I can.
+00:54:31 Csaba: So… In zcast, we do…
+00:54:37 Csaba: a few sinks for this, Molly.
+00:54:41 Csaba: Yeah, I might do the long, slides. So, in zcast, we do a few things.
+00:54:48 Csaba: We take, so we apply a bunch of techniques. Let me see if I have that slide, because I think it's just…
+00:54:55 Csaba: Just better. So… The funny thing is that, that,
+00:55:05 Csaba: these things comes from, from, in many senses, from FullDAS. And… and one thing to realize is that broadcast is,
+00:55:15 Csaba: In many sense, just a special case of
+00:55:18 Csaba: segmented, sample broadcast, the special case where everyone is sampling the whole thing. So, I was taking a bunch of ideas from past research, and a bunch of ideas from, from FullDAS, and combining them into a single protocol, which can do broadcast, which can do also.
+00:55:37 Csaba: sampled broadcast.
+00:55:41 Csaba: There are a number of techniques, I'm not going through them. I have another slide which is describing the techniques. But here you see a few of them. We are segmenting, we are doing erasure coding.
+00:55:56 Csaba: We have lots of control over the, what in gossip sub you would call, I have and I want. So the information flow between the,
+00:56:06 Csaba: The entities.
+00:56:08 Csaba: We have the sampling, and we have kind of all these components together.
+00:56:15 Csaba: The goal is to be able to do…
+00:56:18 Csaba: Broadcast to be able to do.
+00:56:21 Csaba: sample broadcast as it is done in, in, FullDAS, or to be able to do what RowDAS is doing, or what
+00:56:28 Csaba: Food DAS is doing.
+00:56:31 Csaba: So…
+00:56:33 Csaba: as I said, the kind of the… the thing is not new, it's a combination of a bunch of techniques, lots of techniques, from the, 2020s on, fast chunk diffusion.
+00:56:45 Csaba: Lots of techniques on how you manage recording,
+00:56:51 Csaba: things like Epidemic gossip, Plumtree, ideas from BitTorrent and CoolStreaming, ideas from peer-to-peer streaming research, ideas also from FullDAS on the sampling side.
+00:57:04 Csaba: And, yeah, some of the ideas are new, some of the ideas are reshuffled from literature, some of that literature is my own papers, some are from others. Anyway, there is a background document which is having all these literature references on the techniques.
+00:57:23 Csaba: And what you get is blazing fast, and also using, only a few bytes over what is the bare minimum.
+00:57:32 Csaba: So, how I built this up is,
+00:57:37 Csaba: is going basically technique by technique, although, I mean, the development process was a bit different, obviously, but the evaluation… in the evaluation, I was doing an evaluation where I evaluated, the performance adding technique by technique.
+00:57:53 Csaba: And,
+00:57:55 Csaba: What you see here in this slide, which is quite an important slide, is two dimensions of the evaluation, and there are many other dimensions, I would say, but this is the performance dimension.
+00:58:05 Csaba: You have the latency on the… I don't… do you see my pointer?
+00:58:11 Kamil Salakhiev: EF…
+00:58:13 Csaba: Yeah, so this is the latency axis, in milliseconds, and this is the, the byte, the bandwidth utilization. The, the how much more we send than the bare minimum, sending out one copy of the,
+00:58:30 Csaba: of, of the data. I mean, it's sending…
+00:58:33 Csaba: This is overall bandwidth utilization network, so if we would do just pure pull, for example, what we would get there?
+00:58:42 Csaba: And what you see here is that, this is… this blue point is where gossipsub is today, and this is how we are sending
+00:58:52 Csaba: payloads today, so if you would send one message… one megabyte message, you would get this point, or this point, or this point. And the difference between the three
+00:59:01 Csaba: is the scenario. So I have three scenarios. One is, let's start with the red one. That is kind of what we have today. The BlockBuilder is building a block, and it's sending it out, and we have this huge network with
+00:59:14 Csaba: a bunch of 1 Gbps nodes and another bunch of 50 Mbps nodes.
+00:59:21 Csaba: I was parameterizing it with some numbers, it doesn't make…
+00:59:25 Csaba: it's not that important. I was seeing 20% 1 Gbps nodes, 80% 50 Mbps nodes, the builder is sending out one Gbps.
+00:59:36 Csaba: We can argue about these numbers, anyway, this is the point.
+00:59:40 Csaba: Then the second one is the same network, just the builder is sitting at home. So the builder has a 50Mbps uplink. And you already see the huge… the touch between the two, which we currently…
+00:59:55 Csaba: have for our home builders. So, our home builders suffer a lot.
+01:00:00 Csaba: Here, there's a break in the timeline, which is an…
+01:00:04 Csaba: Which is located at mixed scale, both are logged at mixed scales.
+01:00:07 Csaba: And then there is this more theoretical point, like, what our protocol tries to guarantee, and our claim is that we have minimum nodes requirements, and it would be nice if that claim would hold not just at the node level, but at the network level.
+01:00:22 Csaba: So this is the theoretical point where if we would have nodes, where every node is sitting on the minimum requirement, this would be our network.
+01:00:30 Csaba: And that's, like, it just doesn't work.
+01:00:33 Csaba: And then you start to apply techniques. Here you have the…
+01:00:36 Csaba: in smaller techniques, some of that you know, like segmentation, and you bump heal. You increase the, the…
+01:00:44 Csaba: bandwidth utilization, but you have huge latency gains, so we are able to…
+01:00:50 Csaba: Down, down, down the line. Then you apply,
+01:00:54 Csaba: batch publishing, and and then you do some more. And then you apply technique after technique, as you're cooling at some point, and you can get to these points, the 17ths.
+01:01:06 Csaba: And this is the, kind of, the…
+01:01:08 Csaba: the performance, zcast is giving you.
+01:01:11 Csaba: this sub-700 millisecond, performance over, a network where the node is… has only 50Mbps uplink, V's…
+01:01:23 Csaba: Only… Less than twice the bandwidth utilization.
+01:01:28 Csaba: Which is… Half of what we are doing now. Yeah. Okay.
+01:01:37 Csaba: Next. By Zcast. So… is not just fast and, and, and…
+01:01:48 Csaba: lean, but it's also fast and lean in composition. So I was comparing it to what I have.
+01:01:54 Csaba: I have the gossip sub implementation.
+01:01:58 Csaba: Which is this. I have the ecbroadcast
+01:02:02 Csaba: implementation in its current state. And I'm not saying it cannot be better. This is kind of the current ecbroadcast implementation and the current zcast implementation.
+01:02:10 Csaba: And you see that zcast is good, ecbroadcast is good, it's just not as good.
+01:02:17 Csaba: And we can speak of other protocols,
+01:02:22 Csaba: zcast is a combination of techniques, and these techniques are… we can apply them in other protocols, and then they become better, obviously. But this combination is a particularly good combination.
+01:02:34 Csaba: There is another advantage of zcast, I'm not ready with the final figure. zcast is elastic.
+01:02:43 Csaba: So what that means is that, it's a probability of a good networking protocol, that if you are
+01:02:50 Csaba: Start to suffer, and you are, under bandwidth limit.
+01:02:55 Csaba: And you… your timeline, obviously, extends, but you also start to be more bandwidth conserving.
+01:03:01 Csaba: you don't explode. And some of our protocols just don't have this property, so they… they tend to explode, and that can lead to critical failures. What is good is if you don't have those issues.
+01:03:17 Csaba: So here, depending on where we are, how constrained is the bandwidth, zcast has very good scaling properties. So…
+01:03:28 Csaba: The less bandwidth you have, obviously delay is increasing.
+01:03:31 Csaba: But the bandwidth utilization is…
+01:03:34 Csaba: is… is not exploding. It can handle the…
+01:03:39 Csaba: This, and it can handle it like we model it here, where the whole network has these things, and it can model it in a heterogeneous network scenario, which we always have that.
+01:03:51 Csaba: Again, some numbers, not the most important things,
+01:03:59 Csaba: When you are reading 1.6 copies, take it with a grain of salt, which is, it is compared to the, to the uncompressed. So I'm compressing it, and so it's, it's, it's, it's two compressed copies. So we can do better.
+01:04:14 Csaba: We can do, just pull, and then we are down to too much less than this, but our delay is obviously much, much, much, much, much…
+01:04:21 Csaba: Hiya.
+01:04:23 Csaba: Okay,
+01:04:26 Csaba: as I said at the beginning, zcast is not only for… just for broadcasts, but also for sample broadcasts, so thinking of the future, thinking of the past, whether we did
+01:04:36 Csaba: FullDAS.
+01:04:38 Csaba: Thinking of other ideas around it, and thinking of the future where we have other sampled objects, most,
+01:04:44 Csaba: well known being the block, that we want to have, for which we want to have a sample diffusion once we have ZK proofs. So zcast can handle this sample diffusion, and it gives, very nice, times, and…
+01:05:00 Csaba: bandwidth characteristics.
+01:05:02 Csaba: This is the… One specific, simulation, and I should, learn much more, 32 blobs…
+01:05:10 Csaba: 128 columns, 500 nodes. The source is, is, happens to be a…
+01:05:15 Csaba: 1 Gbps one. There is at home nodes. So, yeah, we can, we can change the scenario.
+01:05:21 Csaba: This was the one that I was running quickly. We have…
+01:05:26 Csaba: The, 50% of the nodes having the sample in less than half a second, or around half a second, and in 3 quarters of a second, everyone has the whole sampling.
+01:05:40 Csaba: Yep.
+01:05:43 Csaba: maybe one more thing to say about it is that it has a Python specification, so it's not just,
+01:05:53 Csaba: Oh, by the way, I never said it, it's a Go implementation built,
+01:05:57 Csaba: Delight from, go-libp2p and, and go-libp2p-pubsub, and, so it has code-wise gossipsub abstractions, but it doesn't have to be… it's not tied to gossip sub in, in any way.
+01:06:15 Csaba: And it's… it's… part of it is implemented as part of the PBS code.
+01:06:22 Csaba: So the application code on top of,
+01:06:27 Csaba: of the Go implementation of P2P taken from Prysm. So that's the… that's kind of main implementation, but I was also doing a Python specification, and what I was doing, so on the Go implementation, I was running two types of simulations.
+01:06:42 Csaba: One is,
+01:06:45 Csaba: the framework of Malco, used in a larger simulation framework, so it's native Quick, and the other one is Shadow, and in Shadow, I was running it with TCP Quick, and different backends.
+01:07:02 Csaba: So those have matching performance, and then I was… there's the executable Python implementation, and that has itself a toy Python simulator, which is… which can run the toy model, the specification, and… and compare results, and…
+01:07:20 Csaba: to some extent, they match. Obviously, the toy one is… it doesn't have the sophistication than the others, so there are differences.
+01:07:31 Csaba: it's nice to have all these, because you find bugs through these. But I was also doing,
+01:07:40 Csaba: with more formal specification. So I have, some of the… Properties, modeled, sequined.
+01:07:50 Csaba: And as for my specification, and I have some… Checks already on that?
+01:07:58 Csaba: the gaps, the things to solve, it's not finished. This is, version 0.5 of the… of the protocol. That will be, version 0.6, I'm sure. But it goes into the direction of having a formally verified,
+01:08:14 Csaba: network implementation.
+01:08:17 Csaba: Yeah, so that's where I am. This is zcast. Next version is, is, is in the works.
+01:08:27 Csaba: needs a bunch of testing still. I'm learning lots of explorations of different properties of it.
+01:08:35 Csaba: happy to kind of try it in testbeds, DevNets, whatever, compared it to other solutions.
+01:08:45 Csaba: there's the post on Ethresearch, there's the spec, and then you can find the series of specs out there.
+01:08:53 Csaba: I think that's it for my slides. Yeah. Then, lots of details, obviously, in the posts. Every technique has a… has its own description.
+01:09:02 Csaba: And the papers behind it.
+01:09:13 Csaba: That's it from my side.
+01:09:18 Kamil Salakhiev: Yeah, it looks interesting. Yeah, I understand it's a…
+01:09:23 Kamil Salakhiev: It's basically how we can basically…
+01:09:27 Kamil Salakhiev: maybe… I'm not… like, maybe we should not call it an endgame, but something…
+01:09:34 Kamil Salakhiev: Where we could iterate towards starting from 8411, and then… Yeah, because, like…
+01:09:44 Kamil Salakhiev: Yeah, 8411 is super simple for now, and, yeah, just trying to figure out, like, how do you envision, like,
+01:09:53 Kamil Salakhiev: how we can take advantage of that, like, whether it's, like, next iterations, or, like, it will be a future EIP for some other forks, or, like, yeah.
+01:10:01 Csaba: Yeah, so it's kind of codifying this gain.
+01:10:05 Csaba: as a minimum, the segmentation gain, which is number one. And everyone has batch publishing, so… so you can already look at the point two. And then,
+01:10:15 Csaba: I was going in a particular order here, but there are techniques we can just apply, as a local policy, from all these techniques.
+01:10:25 Csaba: without changes to 8411, just, I already know, see if the techniques applies, just on top, as a local implementation policy.
+01:10:37 Csaba: Saliev was just a number, but I've seen a few which already apply, so… so we can… we can go to better points than this, just by using 8411 as it is.
+01:10:47 Csaba: And then we can… we can make the jump down there, then we can make the… the sampling,
+01:10:53 Csaba: For the… for the future proofing a little bit, and also because we… you have builders.
+01:11:00 Csaba: So, to be a bit more serious about the DAS design.
+01:11:04 Kamil Salakhiev: Yeah, I guess I'm just curious, like, what actually the zcast is? Is it, like, a bunch of techniques? Is it, like, concrete protocol?
+01:11:13 Kamil Salakhiev: Or it's, like, some kind of framework, so we can maybe take this optimization, this optimization, and then combine them and, yeah, come up with something else.
+01:11:22 Csaba: So zcast today is a combination of these techniques, which you always have a combination of techniques. Even gossip-sub, you have an combination of techniques, it's just some of the techniques are not even defined, and you dig in the implementation, and you find the technique. And the other one is…
+01:11:38 Csaba: Is applying it slightly different.
+01:11:41 Csaba: So here, some of these are codified to…
+01:11:45 Csaba: To be the one which performs well.
+01:11:50 Csaba: So, zcast as it is today, is a combination of techniques. It's a protocol, it's… we can embed it on top of libp2p, we can put it on top of Native Quick. If we put it on top of Native Quick, we can unlock a few more
+01:12:09 Csaba: Benefits?
+01:12:11 Csaba: we can play around with these things, but this is a combination, and that's, is consens a bit diversioning, obviously, because I'm obviously iterating a little bit.
+01:12:30 Kamil Salakhiev: Is it only me, or we lost each other?
+01:12:36 Kamil Salakhiev: Jebel, maybe your mic… It's not working anymore.
+01:12:52 Kamil Salakhiev: Yay.
+01:12:55 Csaba: The ACD was the ethp2p implementation as it is today. Obviously, that can also improve, like, these techniques are universal techniques, it's not that, this is the P2P technique, and that's the something technique. I was…
+01:13:11 Csaba: Taking a given combination… exploring combinations in a given way based on my past papers and other things.
+01:13:20 Csaba: because I had ideas about what works, and this is how far I arrived, but that doesn't mean there is nothing better than Delhi's by definition. So we can iterate, obviously, on these things.
+01:13:33 Csaba: And we can call it different names. It doesn't really matter. It's,
+01:13:39 Csaba: We should, we should improve our networking, that's definitely…
+01:13:46 Kamil Salakhiev: Right.
+01:13:47 Kamil Salakhiev: Yeah, so it doesn't assume, like, so it could be integrated into ethp2p, or into some new transport.
+01:13:54 Kamil Salakhiev: Well, basically networking stacks, if we have them.
+01:13:58 Kamil Salakhiev: Yeah.
+01:13:59 Csaba: Yeah, so there is a specification we can, we can just codify it into the P2P specifications framework, if that's what you want to do.
+01:14:10 Csaba: We can decide what to do.
+01:14:13 Csaba: And there are other aspects which are… which are less, evolved. The… for example, the peer scoring aspect, on that aspect,
+01:14:22 Csaba: Definitely. So I'm exploring it, and I'm doing part of the formal verification on that aspect, specifically. But that, obviously has… I mean, it already has weaknesses, as it is defined P2P,
+01:14:38 Csaba: there are ideas to change it. We changed it in a given way in the execution layer, so I would… I would explore going in that way, but it's not a part that I was focusing on first. There are some…
+01:14:53 Csaba: punishments in the… in the… in the protocol, specifically because we are going,
+01:15:01 Csaba: We are doing stuff like Announce and I Want,
+01:15:04 Csaba: Let's use those names for this.
+01:15:08 Csaba: and we are not asking from everyone, we do need to be really active when someone is not delivering. And that comes with punishments, which interacts with peer scoring. So, there are different…
+01:15:21 Csaba: punishments at different timelines. But this… this was focusing on… on the, on the short timeline.
+01:15:28 Csaba: So how can I… I do, kind of, short punishment, or short moving on to something else so that I'm… the single payload is… is surviving and being delivered?
+01:15:39 Csaba: And not some long-term effect of, after some time I'm dropping you.
+01:15:47 Kamil Salakhiev: Alright, Daniel?
+01:15:51 Daniel Knopik: Yeah, great presentation, thank you. So,
+01:15:58 Daniel Knopik: So, as I understood, you mostly focused on…
+01:16:04 Daniel Knopik: At the, payload propagation in your simulations and research.
+01:16:09 Daniel Knopik: And I'm wondering, if you intend…
+01:16:15 Daniel Knopik: Like, if this is meant to be, like,
+01:16:19 Daniel Knopik: a single solution for, like, all possible objects, like you mentioned, attestation are getting larger as well.
+01:16:27 Daniel Knopik: And so I… I'm…
+01:16:29 Daniel Knopik: kind of wondering… so right now on gossip, we have, like, this one dissemination strategy for all the objects.
+01:16:37 Daniel Knopik: like, what do you envision? That these different techniques are kind of
+01:16:41 Daniel Knopik: Easily pluggable for different, let's say, topics, or…
+01:16:46 Daniel Knopik: That this is, like, only going to end up being used for payloads, or what is your reason there?
+01:16:54 Csaba: So, to be honest, Part of that is more a marketing question than anything else, in the sense that
+01:17:01 Csaba: We can name and parameterize a combination and make it so open that at the end, the essence is in the parameterization, not in the protocol.
+01:17:12 Csaba: I think… So what I was focusing on is… is the,
+01:17:19 Csaba: The use cases we have for
+01:17:22 Csaba: single-source to multi-source, diffusion, and that includes sampled diffusion. That also includes the,
+01:17:32 Csaba: the kind of out-of-band delivery that we have in… currently in… in… in PeerDAS, so the, syncs popping up
+01:17:40 Csaba: from the EL as additional sources, I don't think it includes attestation aggregation, because attestation aggregation is more in-network compute. So that's, that's a different regime of networking techniques.
+01:17:58 Csaba: obviously, there are things that transfer, but there won't be… there'll be much less in common than between sampled and non-sampled diffusion.
+01:18:09 Csaba: Sampled and non-sampled diffusion has just, they are just simply very close, if you just look at it as, the non-sampled being a special case of the sampled.
+01:18:22 Csaba: This doesn't really hold for the… for the many-to-many traffic patterns that we have in the… or the many-to-one traffic patterns, or the in-network computation traffic patterns that we have in the attestation aggregation.
+01:18:34 Csaba: So… so I think that's, that's a different protocol. Now, we can use the same name, we can use a different name, we can…
+01:18:41 Csaba: call zync is P2P and put these protocols inside, maybe that's the best thing, from the…
+01:18:51 Csaba: from the, like, from the ethereum protocol perspective, when we do this urge, we should give names to things so that we can speak about them and, and this combination… giving this name to this combination.
+01:19:04 Daniel Knopik: Okay. Yeah, cool.
+01:19:05 Csaba: That's how I see it.
+01:19:08 Daniel Knopik: That's how people suspected.
+01:19:09 Csaba: Yeah, there are aspects which are… which are kind of… which I was keeping outside, like, for example, the peer scoring, to say, to some extent. I'm exploring, but that was not my first focus. So, obviously, these things combine, and and…
+01:19:23 Csaba: And, and, you know, no one has the one single, thing that works. It's a combination of many ideas from
+01:19:32 Csaba: Discussions, past literature, just, yeah.
+01:19:40 Daniel Knopik: Okay, sounds good.
+01:19:42 Daniel Knopik: Thank you.
+01:19:44 Kamil Salakhiev: Okay, Anton?
+01:19:47 Anton Nashatyrev: Yeah, Csaba, great presentations, like, looks fantastic,
+01:19:52 Anton Nashatyrev: Yeah, so one question I have, did you test it, with respect to Byzantine properties, like, how many…
+01:20:02 Anton Nashatyrev: malicious nodes, my… my presence in the network, so it's,
+01:20:09 Anton Nashatyrev: It will continue to propagate messages.
+01:20:13 Csaba: Yeah, absolutely. So I have, like, so I have a… in the post, and, so there is this post as the previous post, and the previous post has a background document linked, which was just too much for this, for,
+01:20:27 Csaba: Yeah, so that's… that's on my notes, and that has this multi-dimensional explanation, and I was doing, like, 6 type of different technical models, and we can argue whether they are… how much they are realistic.
+01:20:40 Csaba: There are simple withholders, and then there are exploring, like, the percentage of withholders up to 50%, and then there are malicious nodes which have active behavior, and but, you know, the active behavior which I was defining, so it's not, like, bulletproof in that sense.
+01:20:56 Csaba: And, that's where the formal verification line will be coming in on the slightly longer term, but for that, I want to speak with formal verification experts, because what I did was a bit hand-wavy. So,
+01:21:14 Csaba: So that's not a lot to do on that front.
+01:21:18 Csaba: The… for me, the important path was to start on the formal verification, because that's where we… we can close some of these gaps, where we have the… the unknown
+01:21:27 Csaba: Malicious node behavior.
+01:21:29 Csaba: And you want to have some system probabilities guaranteed.
+01:21:36 Csaba: I did what we usually do, which is, you know, this is… this is how I imagine an attacker, let's…
+01:21:42 Csaba: saw it in a simulation, let's put a percentage behind it, and It still works. I run it, I don't know, 10 times, 20 times, and I didn't bump into a failure.
+01:21:53 Csaba: But that's very far from knowing that there's no such attack which could compromise this and that probability of the protocol until they are more than 30%.
+01:22:05 Csaba: And that's what I'm expecting from the formal verification branch of work.
+01:22:12 Csaba: And the properties will not be the, like, I think, too alive to the point where the popletes are really the ones that we… that are making it bulletproof. It'll be a longer game, but we can… we can start chopping off some of these dots.
+01:22:38 Kamil Salakhiev: Okay,
+01:22:43 Kamil Salakhiev: Great. If no other questions, yeah, thanks again, Csaba, it was great.
+01:22:48 Kamil Salakhiev: Yeah.
+01:22:49 Kamil Salakhiev: I think that's all for today, unless anyone has any other things to bring up.
+01:22:58 Kamil Salakhiev: Okay, nice. Then, thanks everyone for joining. Yeah, it was good, so see you next time.
+01:23:03 Kamil Salakhiev: Right.
+01:23:06 Daniel Knopik: Yeah, bye.

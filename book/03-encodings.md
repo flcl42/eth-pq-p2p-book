@@ -875,7 +875,7 @@ scheduled for the Glamsterdam fork, which runs on Sepolia since 2026-10-06; main
 > - **If we had chosen differently.** With (b), receipts and transactions would get stable field proofs, which light
 >   clients and zero-knowledge provers want, and a node would need one encoding instead of two. The EIPs also give
 >   transactions a place for new signature schemes: EIP-6404 and EIP-6493 were cited in the August 2025 discussion of
->   post-quantum transaction signatures (Chapter 35). The price would be a migration of every tool that hashes or
+>   post-quantum transaction signatures (Chapter 39). The price would be a migration of every tool that hashes or
 >   parses transactions, during which both forms must be accepted. With pure (a) and no border changes, the
 >   consensus and execution clients would keep paying the JSON conversion on the Engine API: about twice the bytes for
 >   a 72-blob payload, by the benchmark above.
@@ -904,7 +904,7 @@ What changes is the size of what the encodings carry, and three points of this c
 
 One record does not survive the change in size at all: the Ethereum Node Record. Its RLP encoding is limited to 300
 bytes; the experiment's `enr.py` shows that real mainnet records are 134-185 bytes today and would grow to about 1.6
-kB with a Falcon-512 key and signature, or 3.8 kB with ML-DSA-44. Chapter 18 explains the record, and Chapter 34 the
+kB with a Falcon-512 key and signature, or 3.8 kB with ML-DSA-44. Chapter 18 explains the record, and Chapter 38 the
 proposed ways out.
 
 ## 3.11 Back to Alice's vote

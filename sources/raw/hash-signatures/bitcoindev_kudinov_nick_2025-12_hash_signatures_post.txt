@@ -1,0 +1,111 @@
+Source: https://gnusha.org/pi/bitcoindev/3e815d03-5e21-41ed-ba1a-4f9b2120a986n@googlegroups.com/raw
+Title: [bitcoindev] Hash-Based Signatures for Bitcoin's Post-Quantum Future (root post, Kudinov and Nick) + Nick reply 2025-12-16
+Fetched: 2026-12-02
+Note: text/plain body only; mail headers removed. Second message is https://gnusha.org/pi/bitcoindev/34eaa8a5-69c1-4825-8f00-ff6de755ba09@gmail.com/raw
+
+Date: Mon, 8 Dec 2025 12:28:55 -0800 (PST)
+From: "'Mikhail Kudinov' via Bitcoin Development Mailing List" <bitcoindev@googlegroups.com>
+Subject: [bitcoindev] Hash-Based Signatures for Bitcoin's Post-Quantum Future
+
+
+Hi everyone,
+
+We'd like to share our analysis of post-quantum options for Bitcoin, 
+focusing specifically on hash-based schemes. The Bitcoin community has 
+already discussed SPHINCS+ adoption in previous mailing list threads. We 
+also looked at this option. A detailed technical report exploring these 
+schemes, parameter selections, security analysis, and implementation 
+considerations is available at https://eprint.iacr.org/2025/2203.pdf. This 
+report can also serve as a gentle introduction into hash-based schemes, 
+covering the recent optimization techniques. The scripts that support this 
+report are available at 
+https://github.com/BlockstreamResearch/SPHINCS-Parameters .
+Below, we give a quick summary of our findings.
+
+We find hash-based signatures to be a compelling post-quantum solution for 
+several reasons. They rely solely on the security of hash functions 
+(Bitcoin already depends on the collision resistance of SHA-256) and are 
+conceptually simple. Moreover, these schemes have undergone extensive 
+cryptanalysis during the NIST post-quantum standardization process, adding 
+confidence in their robustness.
+
+One of the biggest drawbacks is the signature sizes. Standard SPHINCS+ 
+signatures are almost 8KB. An important observation is that SPHINCS+ is 
+designed to support up to 2^64 signatures. We argue that this bound can be 
+set lower for Bitcoin use-cases. Moreover, there are several different 
+optimizations (like WOTS+C, FORS+C, PORS+FP) to the standard SPHINCS+ 
+scheme, that can reduce the signature size even more. 
+For example, with these optimizations and a bound on 2^40 signatures we can 
+get signatures of size 4036 bytes. For 2^30 signatures, we can achieve 3440 
+bytes, and for 2^20, one can get 3128 bytes, while keeping the signing time 
+reasonable. 
+
+We should not forget that for Bitcoin, it is important that the size of the 
+public key plus the size of the signature remains small. Hash-based schemes 
+have one of the smallest sizes of public keys, which can be around 256 
+bits. For comparison, ML-DSA pk+sig size is at least 3732 bytes.
+
+Verification cost per byte is comparable to current Schnorr signatures, 
+alleviating concerns about blockchain validation overhead. 
+
+As for security targets, we argue that NIST Level 1 (128-bit security) 
+provides sufficient protection. Quantum attacks require not just O(2^64) 
+operations but approximately 2^78 Toffoli depth operations in practice, 
+with limited parallelization benefits.
+
+One of the key design decisions for Bitcoin is whether to rely exclusively 
+on stateless schemes (where the secret key need not be updated for each 
+signature) or whether stateful schemes could be viable. Stateful schemes 
+introduce operational complexity in key management but can offer better 
+performance.
+
+We explored the possibilities of using hash-based schemes with Hierarchical 
+Deterministic Wallets. The public child key derivation does not seem to be 
+efficiently achievable. The hardened derivation is naturally possible for 
+hash-based schemes. 
+
+If we look at multi/distributed/threshold-signatures, we find that current 
+approaches either don't give much gains compared to plain usage of multiple 
+signatures, or require a trusted dealer, which drastically limits the 
+use-cases. 
+
+We welcome community feedback on this approach and hope to contribute to 
+the broader discourse on ensuring Bitcoin's long-term security in the 
+post-quantum era. In particular, we are interested in your thoughts on the 
+following questions:
+1) What are the concrete performance requirements across various hardware, 
+including low-power devices?
+2) Should multiple schemes with different signature limits be standardized?
+3) Is there value in supporting stateful schemes alongside stateless ones?
+
+Best regards,
+Mikhail Kudinov and Jonas Nick
+Blockstream Research
+
+-- 
+You received this message because you are subscribed to the Google Groups "Bitcoin Development Mailing List" group.
+To unsubscribe from this group and stop receiving emails from it, send an email to bitcoindev+unsubscribe@googlegroups.com.
+To view this discussion visit https://groups.google.com/d/msgid/bitcoindev/3e815d03-5e21-41ed-ba1a-4f9b2120a986n%40googlegroups.com.
+
+==========
+Message-ID: <34eaa8a5-69c1-4825-8f00-ff6de755ba09@gmail.com>
+Date: Tue, 16 Dec 2025 07:25:07 +0000
+Subject: Re: [bitcoindev] Re: Hash-Based Signatures for Bitcoin's Post-Quantum Future
+
+Hi Boris,
+
+Just to add to what Mike said: one of the most interesting questions is whether
+MPC considerations should inform parameter selection. As of right now, the
+generic MPC approach seems rather impractical, but that shouldn't discourage
+experimentation and further research. It's possible to imagine scenarios where
+85-minute signing is acceptable.
+
+Moreover, stateful signature schemes like SHRINCS [0] only require a few hashes
+in the best case, which would make MPC-based N/N multisig significantly more
+tractable than with full SPHINCS+. However, since SHRINCS signatures are already
+small, the absolute space savings are smaller.
+
+[0] https://delvingbitcoin.org/t/shrincs-324-byte-stateful-post-quantum-signatures-with-static-backups/2158
+
+Jonas
+

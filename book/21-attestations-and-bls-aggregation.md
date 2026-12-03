@@ -41,13 +41,19 @@ must survive Mallory, who runs some of the nodes and some of the validators.
 The rest of the chapter shows how Ethereum does this. The answer has four stages, and each stage exists because a
 simpler design fails at a specific number:
 
-```text
-stage 1 sign       24,587 SingleAttestations -> 64 subnet topics   t = 0-4 s
-stage 2 aggregate  ~1,024 aggregators collect committee votes      t = 4-8 s
-stage 3 publish    ~1,024 aggregates -> 1 global topic             t = 8-12 s
-stage 4 include    proposer of N+1 merges them into <= 8           t = 12 s
-                   on-chain attestations
+```mermaid
+flowchart LR
+    S1["<b>stage 1: sign</b><br/>t = 0-4 s<br/>24,587<br/>SingleAttestations<br/>to 64 subnets"]
+    S2["<b>stage 2: aggregate</b><br/>t = 4-8 s<br/>~1,024 aggregators<br/>collect committee votes"]
+    S3["<b>stage 3: publish</b><br/>t = 8-12 s<br/>~1,024 aggregates<br/>to 1 global topic"]
+    S4["<b>stage 4: include</b><br/>t = 12 s<br/>at most 8 on-chain<br/>attestations"]
+    S1 --> S2 --> S3 --> S4
 ```
+
+Each box is one stage with its time in slot N; the arrows give the order. Stage 1 sends the votes to 64 subnet
+topics, stage 3 sends the aggregates to one global topic, and in stage 4 the proposer of slot N+1 merges them into at
+most 8 on-chain attestations. The count falls at each step: from 24,587 single votes to about 1,024 aggregates, and
+then to at most 8.
 
 Before we walk through the stages we need the one tool that makes stages 2 to 4 possible.
 
@@ -743,18 +749,31 @@ copies of each message received (one first copy and about three duplicates). Fou
 
 ### 21.11.1 The clock
 
-```text
- slot N (12 s; mainnet, Fulu)
- t=0 s      t=1-2 s       t=4 s              t=8 s             t=12 s
- |----------|-------------|------------------|-----------------|---->
- Alice      most nodes    ATTESTATION_DUE    AGGREGATE_DUE     block N+1:
- proposes   have block;   (3333 bps):        (6667 bps):       Bob
- block N    attesters     last votes         ~1,024            includes
-            sign          leave              aggregates        <= 8 atts
- |<-block-->|<-stage 1: votes on 64 ------->|<-stage 3: ----->|
-   gossip     subnets; stage 2: aggregators   aggregates to
-              collect                         every node
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 1second
+    title Slot N (12 s, mainnet, Fulu)
+    section Proposer
+    Alice proposes block N                      :milestone, 0, 0
+    block gossip, most nodes have it at 1-2 s   :0, 2000
+    section Attesters
+    stage 1 - attesters sign, votes on 64 subnets :1000, 4000
+    ATTESTATION_DUE (3333 bps) - last votes leave :crit, milestone, 4000, 4000
+    section Aggregators
+    stage 2 - aggregators collect the votes     :1000, 8000
+    AGGREGATE_DUE (6667 bps)                    :crit, milestone, 8000, 8000
+    stage 3 - about 1,024 aggregates to every node :8000, 12000
+    section Next block
+    Bob includes at most 8 attestations in block N+1 :milestone, 12000, 12000
 ```
+
+Time runs from left to right, in seconds from the start of slot N. A bar is a stage of the pipeline or the block's
+gossip; a diamond is a moment, and the two deadlines stand out from the other diamonds. The bars of stages 1 and 2
+start when most nodes have the block, between seconds 1 and 2; the picture starts them at second 1. Stage 1 ends when
+the last votes leave at 4 s; the aggregators collect from block arrival until 8 s (Section 21.7.2).
 
 Each stage owns about 4 seconds, and each consists mostly of network time. The compute steps are short: signing one
 message, adding 384 signatures, merging 64 aggregates. Measurements fill in the picture:

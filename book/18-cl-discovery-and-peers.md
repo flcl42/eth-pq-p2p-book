@@ -12,7 +12,7 @@
 format), Chapter 17 (libp2p as Ethereum uses it), Chapter 21 (Attestations on the wire: subnets and the backbone),
 Chapter 23 (Blobs and data availability: custody groups).  **You will meet again:** Chapter 19 (Gossipsub I), Chapter
 20 (Gossipsub II: scoring), Chapter 22 (Request/response: `Status`, `MetaData`, `Goodbye`), Chapter 24 (Attacks,
-privacy and measurement), Chapter 30 (Lean networking), Chapter 34 (Secure channels and node identity after elliptic
+privacy and measurement), Chapter 30 (Lean networking), Chapter 38 (Secure channels and node identity after elliptic
 curves).
 
 ## 18.1 The problem: not just peers, but the right peers
@@ -535,15 +535,30 @@ The division by 2 is there because each peer serves 2 subnets. The client defaul
 The validator learns its committee one epoch (6.4 minutes) in advance (Chapter 21). That is the time window for
 discovery. A typical client flow for the home node's vote in slot N:
 
-```text
-t = N - 1 epoch   duty known: committee 12 -> subnet s
-                  count connected peers with bit s in attnets (MetaData)
-                  below the client's minimum? start a filtered search
-t = N - few slots dial candidates, Status, GetMetaData;
-                  keep them as fanout peers
-t = slot N, 4 s   publish SingleAttestation on beacon_attestation_s
-after slot N      extra peers become candidates for pruning (18.7)
+```mermaid
+flowchart TD
+    subgraph e1["t = N - 1 epoch"]
+        direction LR
+        E1["duty known:<br/>committee 12 -> subnet s"]
+        E1 --> E2["count connected peers<br/>with bit s in attnets<br/>(MetaData)"]
+        E2 --> E3["below the client's<br/>minimum? start a<br/>filtered search"]
+    end
+    subgraph e2["t = N - few slots"]
+        direction LR
+        F1["dial candidates,<br/>Status, GetMetaData"] --> F2["keep them as<br/>fanout peers"]
+    end
+    subgraph e3["t = slot N, 4 s"]
+        P["publish SingleAttestation<br/>on beacon_attestation_s"]:::shown
+    end
+    subgraph e4["after slot N"]
+        A["extra peers become<br/>candidates for pruning<br/>(18.7)"]
+    end
+    e1 --> e2 --> e3 --> e4
+    classDef shown stroke-width:4px
 ```
+
+Each frame is one moment, named in its title; read the frames from the top down. The vote itself has the thick
+border.
 
 The aggregator, if selected, subscribes to the subnet for its slot and needs mesh peers there. The sync-committee
 member does the same over a much longer period.
@@ -837,26 +852,35 @@ Three observations matter for implementers:
 
 ### 18.8.2 The first minute, step by step
 
-```text
-Home node (fresh start)                                      bootnode
-  1. load bootnode ENRs (built in or from config)
-  2. discv5 handshake with a bootnode   --- random packet ---------->|
-                                        |<-- WHOAREYOU --------------|
-                                        --- handshake + FINDNODE --->|
-                                        |<-- NODES (up to 16 ENRs) --|
-  3. lookups towards random targets and towards its own node ID:
-     the table fills with consensus, execution and other records
-  4. filter: eth2 digest == 8c9f62fe, has tcp or quic,
-     not too many per IP range
-  5. rank candidates: needed subnets (attnets, computed backbone), needed
-     columns (node ID + cgc), outbound quota, randomness
-  6. dial (QUIC first), Noise or TLS handshake (Chapter 17)
-  7. Status: same digest? compatible finalized checkpoint?  else Goodbye
-  8. GetMetaData: confirm attnets, syncnets, custody_group_count
-  9. gossipsub subscriptions and mesh building (Chapter 19)
- 10. repeat 3-9 until the peer target is reached; then keep searching slowly
-     for subnets of upcoming duties and to replace pruned peers
+```mermaid
+sequenceDiagram
+  participant P as new peers
+  participant H as Home node (fresh start)
+  participant B as bootnode
+  Note over H: 1. load bootnode ENRs<br/>(built in or from config)
+  Note over H,B: 2. discv5 handshake<br/>with a bootnode
+  H->>B: random packet
+  B-->>H: WHOAREYOU
+  H->>B: handshake + FINDNODE
+  B-->>H: NODES (up to 16 ENRs)
+  loop 10. repeat 3-9 until the peer target is reached
+    Note over P,B: 3. lookups towards random targets and towards its own node ID
+    Note over P,B: 4. filter: eth2 digest == 8c9f62fe, has tcp or quic, not too many per IP range
+    Note over P,B: 5. rank candidates: needed subnets, needed columns, outbound quota, randomness
+    H->>P: 6. dial (QUIC first),<br/>Noise or TLS handshake (Chapter 17)
+    H->>P: 7. Status: same digest? compatible<br/>finalized checkpoint? else Goodbye
+    H->>P: 8. GetMetaData: confirm attnets,<br/>syncnets, custody_group_count
+    H->>P: 9. gossipsub subscriptions<br/>and mesh building (Chapter 19)
+  end
+  Note over P,B: then keep searching slowly
 ```
+
+The home node is in the middle column. Step 2 is its exchange with the bootnode; steps 6 to 9 happen with each new
+peer it dials. The loop frame is step 10. In step 3 the node talks to other discovery nodes, and its table fills with
+consensus, execution and other records. Steps 4 and 5 are local decisions of the home node, drawn across the
+columns only for room. In step 5 the needed subnets come from `attnets` and the computed backbone,
+the needed columns from the node ID and `cgc`. After the loop, the node keeps searching slowly for subnets of
+upcoming duties and to replace pruned peers.
 
 Each discv5 request has a recommended timeout of 500 ms, so a lookup of about seven rounds takes seconds in the
 worst case and well under that when peers answer quickly. Steps 6 to 8 cost between two and six round trips per peer
@@ -1030,7 +1054,7 @@ pipeline of shipping new ones, in case it has to be done quickly someday"; only 
 
 A migration has one more effect on this chapter. The node ID determines a node's backbone subnets and custody
 columns. A new key type means a new node ID, so every node's subnets and columns would move at the switch, and the
-two identities would have to coexist in discovery for a while, as discv5.0 and v5.1 had to in 2020. Chapter 34
+two identities would have to coexist in discovery for a while, as discv5.0 and v5.1 had to in 2020. Chapter 38
 (Secure channels and node identity after elliptic curves) discusses the candidate designs. Chapter 30 shows that the
 lean consensus devnets, which use post-quantum signatures for votes, avoided discovery altogether with static peer
 lists; that is possible with a few dozen known nodes, not with 8,000 unknown ones.

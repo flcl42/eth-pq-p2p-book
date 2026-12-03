@@ -1,0 +1,67 @@
+# ACDC 192 (2026-11-26) excerpts
+soispoke: one thing I've been sort of, like, thinking about is, like, I've been attending all the PQ calls, and I think it's really cool to see the energy and people rallying around it, but
+soispoke: when I ask about actual timelines, like, it feels like, you know, people with… that are, like, informed are basically telling me, leanVM production ready, so aggregation basically ready and formally verified by maybe July 2027.
+soispoke: Yeah, meaning completely formally verified, and maybe multiple implementations of it.
+soispoke: And then, like, maybe, you know, PQCL, with aggregation, maybe PQDC, I don't know, by mid-2028.
+soispoke: Which is quite in a long time,
+soispoke: And of course, like, these are just, like, estimates, and it's basically impossible to predict whether they are accurate, but that's just, like, the best guess from people with quite a lot of context.
+soispoke: And one thing I wanted to say is, like, today we don't even really know what PQ Ethereum really means on either the EL or the CL. It's still, like, on the CL, like, it's very, very much
+soispoke: you know, in the research space. Like, there are tons of open questions, we don't even know.
+soispoke: if we want to go for PQGasper or PQDC, or, like, with aggregation, without aggregation, and then there are, like, tons of, like, nested questions, like, I don't know, could we reuse PQGasper for PQDC, or, like, I don't know, could we tweak, like, could we tweak it, but then if we tweak it.
+soispoke: Is it just, like, a dirty version of PQDC? And there are, like, also, like, a lot of questions for leanVM, at least for me. Like, it's a big project, and, like, formally verifying it and convincing, like, everyone in ACD that it's, like, safe to actually ship that on mainnet will actually take time.
+soispoke: And so…
+soispoke: if we, you know, if things do take time, and we do have, like, about, like, a year of heavy research ahead of us, I think there's basically no reason we shouldn't be able to do pipeline and parallelize.
+soispoke: I think FOCIL and frames are, like, past the research phase. I think it's fair to say it's mostly engineering and devnets and benchmarks and testing.
+soispoke: And if we reduce the scope of Hegota by only keeping headliners like FOCIL and frames, I think there is a good chance that we can actually ship Hegota by mid-end of 2027, and I'm not sure how big of a delay it will actually cause on the PQCL timelines, honestly.
+soispoke: I'm not trying to say, like, FOCIL and frames is going to… is not going to take some time, or, like, it's not gonna take the same time as just frames, obviously, but I don't know how… how much time frames will take, I guess.
+soispoke: And I don't… yeah, I just, like, don't know if we will take, like, that much time away from PQCL. I think, yeah, and then I'm done, but, like, I think the alternative timeline I've been hearing that looks more like this, which is, like.
+soispoke: a completely emergency fork, and I will aim for, like, PQ, ethereum in 2027, I guess.
+soispoke: with aggregation, yeah, I just, like, struggle to see how it's doable. I've heard, like, the takes of, like, yeah, we will do four forks in 2027, and I can't help but, like.
+soispoke: thing that it's completely crazy.
+soispoke: Or, like, unless we do, like, huge trade-offs, like, for example, we go with PQ without aggregation, PQ Gasper without aggregation, like, we cap the Validator set like crazy, or we do, like, super long slots, but I feel like today, people are not really ready to make these calls,
+soispoke: And that it will actually take time for us to convert on something. And so, what I mostly want
+Jihoon: In terms of resource pipelining.
+Jihoon: Thomas and I actually haven't really discussed on this front, but we converged to a similar conclusion.
+Jihoon: The PQ Consensus, either it be PQGasper or PQDC, is still in the research phase. PQGasper raises difficult questions, such as increasing hardware and bandwidth requirements, whether to introduce an aggregate role, which is not exactly transferable to PQDC,
+Jihoon: Which P2P changes to adopt, whether to remove sync committee. On the other hand, PQDC makes it easier to adopt hash-based signature.
+Jihoon: I'm personally excited to see PQDC on mainnet, but unfortunately, it is still in active research, in my opinion. Its design space is still being explored, and we are waiting for its initial spec.
+Jihoon: And, in contrast.
+Caspar Schwarz-Schilling: Yeah, I think…
+Caspar Schwarz-Schilling: it goes basically through the same set of very high-context people, and that is a lot of people across research and Devs, from networking specs to the architecture itself, etc. And right now, we have all of them spending their time on PQDC versus Gasper.
+Caspar Schwarz-Schilling: And the point here is really that there's a lot of work to do, and if we're serious about prioritizing post-quantum
+Caspar Schwarz-Schilling: The post-quantum transition, then…
+{
+  "meeting": "ACDC #192 - November 26, 2026",
+  "key_decisions": [
+    {
+      "original_text": "EL green light: Glamsterdam ships as-is with EIP-8037; no spec change",
+      "timestamp": "00:34:38",
+      "type": "other",
+      "eips": [
+        8037
+      ]
+    },
+    {
+      "original_text": "CL adopts PR 5770 (RLP payload block-hash verification) for Glamsterdam over PR 5820; a cleaner fix may be revisited in Heze",
+      "timestamp": "00:49:07",
+      "type": "other",
+      "eips": []
+    },
+    {
+      "original_text": "Hoodi Glamsterdam upgrade set for Epoch 143616, December 15, 2026 at 19:12 UTC",
+      "timestamp": "00:53:44",
+      "type": "other",
+      "eips": [],
+      "fork": "Glamsterdam"
+    },
+    {
+      "original_text": "No decision on FOCIL today; status quo (SFI headliner) holds until next ACDC; Ben would want near-unanimity, including EL teams, to remove it",
+      "timestamp": "00:57:06",
+      "type": "other",
+      "eips": [
+        7805
+      ],
+      "context": "SFI headliner status quo maintained; decision deferred to next ACDC"
+    }
+  ]
+}

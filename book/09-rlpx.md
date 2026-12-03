@@ -11,7 +11,7 @@
 **You need:** Chapter 2 (ECDH, ECDSA, Keccak-256, AES), Chapter 3 (RLP, Snappy), Chapter 6 (what a secure channel must
 provide), Chapter 8 (node identity, enode URLs, ENRs).  **You will meet again:** Chapter 10 (the `eth` messages that
 travel in RLPx frames), Chapter 12 (large sync responses), Chapter 17 (libp2p's answers to the same problems), Chapter 32
-(ethp2p and QUIC), Chapter 34 (a post-quantum RLPx handshake).
+(ethp2p and QUIC), Chapter 38 (a post-quantum RLPx handshake).
 
 ## 9.1 Two strangers on a TCP connection
 
@@ -40,20 +40,23 @@ part of **devp2p**, the execution layer's network suite (discovery, node records
 
 RLPx has four layers. We will meet them in this order.
 
-```text
-  +-------------------------------------------------------+
-  | capabilities: p2p (Hello, Disconnect, Ping, Pong),    |  9.8, 9.11
-  |               eth, snap, ...                          |
-  +-------------------------------------------------------+
-  | message-ID offsets + Snappy compression of payloads   |  9.9, 9.10
-  +-------------------------------------------------------+
-  | frames: AES-256-CTR encryption + running Keccak MAC   |  9.6, 9.7
-  +-------------------------------------------------------+
-  | handshake: auth / ack (ECIES, secp256k1) -> secrets   |  9.2-9.5
-  +-------------------------------------------------------+
-  | TCP                                                   |
-  +-------------------------------------------------------+
+```mermaid
+flowchart TD
+    subgraph R["RLPx"]
+        direction TB
+        C["<b>capabilities</b><br/>p2p (Hello, Disconnect,<br/>Ping, Pong),<br/>eth, snap, ..."]
+        M["<b>message-ID offsets</b><br/>+ Snappy compression<br/>of payloads"]
+        F["<b>frames</b><br/>AES-256-CTR encryption<br/>+ running Keccak MAC"]
+        H["<b>handshake</b><br/>auth / ack (ECIES,<br/>secp256k1) → secrets"]
+        C ~~~ M ~~~ F ~~~ H
+    end
+    T["TCP"]
+    R ~~~ T
 ```
+
+Each box is a layer that runs on the one below it, with TCP at the bottom. We start with the handshake (Sections
+9.2-9.5) and go up: frames (9.6, 9.7), message-ID offsets and compression (9.9, 9.10), and the capabilities (9.8,
+9.11).
 
 The current version of the protocol is **5**. The cryptography has not changed since Frontier: EIP-8 (December 2015)
 changed only the encoding of the handshake, and version 5 (EIP-706, September 2017) only added compression.
@@ -98,13 +101,21 @@ HMAC-256 before generating the message tag", and go-ethereum does so.) RLPx uses
 the 2-byte length prefix of the handshake packet (9.4). The prefix travels in clear, and the tag makes sure that Mallory
 cannot change it.
 
+The ECIES ciphertext as RLPx sends it:
+
+```mermaid
+flowchart LR
+    R["<b>R</b><br/>65 B<br/>0x04 || x || y"]
+    IV["<b>iv</b><br/>16 B"]
+    C["<b>c</b><br/>same size as m<br/>AES-128-CTR"]
+    D["<b>d</b><br/>32 B<br/>HMAC-SHA-256"]
+    R ~~~ IV ~~~ C ~~~ D
+```
+
+The four fields are sent from left to right. Only `c` grows with the message, so the overhead is fixed:
+
 ```text
-  ECIES ciphertext as RLPx sends it
-  +----------------+-----------+---------------------+-----------------+
-  | R (65 bytes)   | iv (16 B) | c (same size as m)  | d (32 bytes)    |
-  | 0x04 || x || y |           | AES-128-CTR         | HMAC-SHA-256    |
-  +----------------+-----------+---------------------+-----------------+
-  overhead = 65 + 16 + 32 = 113 bytes
+overhead = 65 + 16 + 32 = 113 bytes
 ```
 
 The 113 bytes appear in go-ethereum as `eciesOverhead = 65 /* pubkey */ + 16 /* IV */ + 32 /* MAC */`. Bob decrypts in
@@ -190,21 +201,26 @@ same four values: both ephemeral public keys and both nonces. Section 9.5 turns 
 
 The whole exchange, with the sizes of go-ethereum's packets (derived in 9.4):
 
-```text
-  Initiator (Lisbon)                       Recipient (Frankfurt)
-     |--- TCP SYN / SYN-ACK / ACK -------------->|
-     |--- auth (to recipient key, 384-483 B) --->| 2. decrypt auth,
-     |                                           |    recover eph. key
-     |<-- ack (to initiator key, 317-416 B) -----| 3. build ack
-     |<-- first frame: Hello --------------------| 4. derive secrets
-  5. derive secrets                              |
-  6. |--- first frame: Hello ------------------->|
-  8. check MAC of Hello                          | 7. check MAC of Hello
-     |=== frames: AES-256-CTR + Keccak MAC ======|
+```mermaid
+sequenceDiagram
+    participant I as Initiator (Lisbon)
+    participant R as Recipient (Frankfurt)
+    Note over I,R: TCP connection (SYN, SYN-ACK, ACK)
+    I->>R: auth (to recipient key, 384-483 B)
+    Note right of R: 2. decrypt auth,<br/>recover eph. key
+    Note right of R: 3. build ack
+    R-->>I: ack (to initiator key, 317-416 B)
+    Note right of R: 4. derive secrets
+    R->>I: first frame: Hello
+    Note left of I: 5. derive secrets
+    I->>R: 6. first frame: Hello
+    Note right of R: 7. check MAC of Hello
+    Note left of I: 8. check MAC of Hello
+    Note over I,R: frames: AES-256-CTR + Keccak MAC
 ```
 
-The numbers on the left and right are the nine steps of `rlpx.md`. Step 9 says: "cryptographic handshake is complete if
-MAC of first encrypted frame is valid on both sides." The handshake proper costs one round trip after TCP. The recipient
+The numbered notes and the number on the initiator's `Hello` are steps 2 to 8 of the nine steps of `rlpx.md`. Step 9
+says: "cryptographic handshake is complete if MAC of first encrypted frame is valid on both sides." The handshake proper costs one round trip after TCP. The recipient
 does not wait for anything after `ack`: it sends its `Hello` frame right behind it.
 
 ### 9.3.3 What each side has proven
@@ -260,7 +276,7 @@ encrypted to the home node; Mallory cannot read it and cannot produce a valid fr
 >   client would have to wrap its node key into a self-signed certificate and check a custom binding, because no
 >   certificate authority vouches for node IDs. libp2p later did exactly this with a certificate extension (Chapter 17).
 >   The gain would have been large: a heavily analysed protocol, maintained libraries, and today hybrid post-quantum key
->   exchange for free (Chapter 34). The custom design instead carries the flaws of 9.7 and stays entirely on secp256k1.
+>   exchange for free (Chapter 38). The custom design instead carries the flaws of 9.7 and stays entirely on secp256k1.
 > - **Status.** Mainnet since Frontier (30 July 2015); its cryptography is unchanged since then (EIP-8 changed only the
 >   encoding).
 
@@ -348,7 +364,7 @@ that many bytes. There is no old-format path any more. The same function rejects
 > bytes of padding, inside the recommended [100, 300]. Ack₂ is 492 bytes, so 490 − 113 − 102 = 275 bytes of padding.
 > The old-format vectors Auth₁ and Ack₁ are exactly 307 and 210 bytes. The text of the Tectonic Labs post of 2026 rounds today's
 > handshake to "800 B", the middle of our range; its Fig. 4 labels the messages 385-485 and 312-412 bytes (697-897
-> in total), a few bytes off go-ethereum's real sizes (Chapter 34).
+> in total), a few bytes off go-ethereum's real sizes (Chapter 38).
 
 Note that go-ethereum's padding (100-199 bytes) is smaller than EIP-8's recommended range [100, 300] and that it pads
 with zeros. Both are allowed: the padding is "arbitrary data", and it is inside the ECIES encryption, so on the wire it
@@ -501,15 +517,17 @@ frame-size = length of frame-data, as a 24-bit big-endian integer
 
 where `msg-id` is the message number as an RLP integer and `msg-data` is the RLP-encoded message. In bytes:
 
-```text
-  <--------- 16 ---------> <-- 16 --> <-- n, padded to 16 --> <-- 16 -->
- +------------------------+----------+-----------------------+----------+
- | header (encrypted)     |header-mac| frame-data + padding  |frame-mac |
- | 3 B frame-size         |          | (encrypted)           |          |
- | 3 B c2 80 80           |          | msg-id || msg-data    |          |
- | 10 B zero padding      |          | 0-15 B zero padding   |          |
- +------------------------+----------+-----------------------+----------+
+```mermaid
+flowchart LR
+    H["<b>header</b><br/>16 B<br/>3 B frame-size<br/>3 B c2 80 80<br/>10 B zero padding"]
+    HM["<b>header-mac</b><br/>16 B"]
+    F["<b>frame-data</b><br/>n, padded to 16 B<br/>msg-id || msg-data<br/>+ 0-15 B zero padding"]
+    FM["<b>frame-mac</b><br/>16 B"]
+    H ~~~ HM ~~~ F ~~~ FM
 ```
+
+The four parts of a frame go on the wire from left to right, and under each name stands the size of the part. The
+header and the frame data with its padding are encrypted; their boxes also show what they contain.
 
 The header is a single 16-byte AES block. Its 3 bytes of `header-data` are the RLP list `[0, 0]`; go-ethereum writes the
 constant `zeroHeader = []byte{0xC2, 0x80, 0x80}`. The two fields have never been used (9.9). Because `frame-size` has 24
@@ -586,16 +604,22 @@ frame-mac       = keccak256.digest(egress-mac)[:16]
 The receiver runs the same steps on its `ingress-mac` state and compares. "Digest" here means: compute the hash of
 everything absorbed so far *without* closing the state, so that absorption can continue.
 
-```text
-  egress-mac state (initiator)
-  init: (mac-secret ^ recipient-nonce) || auth
-    |
-    +-- absorb seed(header 1) --> header-mac 1
-    +-- absorb frame 1 ciphertext
-    +-- absorb seed(frame 1)  --> frame-mac 1
-    +-- absorb seed(header 2) --> header-mac 2
-    +-- ...                       (never reset while the connection lives)
+```mermaid
+flowchart TD
+    I["<b>egress-mac state</b><br/>initiator<br/>init: (mac-secret ^<br/>recipient-nonce) || auth"]
+    A1["absorb seed(header 1)"]
+    A2["absorb frame 1<br/>ciphertext"]
+    A3["absorb seed(frame 1)"]
+    A4["absorb seed(header 2)"]
+    E["...<br/>never reset while<br/>the connection lives"]
+    I --> A1 --> A2 --> A3 --> A4 --> E
+    A1 -.-> HM1(["header-mac 1"])
+    A3 -.-> FM1(["frame-mac 1"])
+    A4 -.-> HM2(["header-mac 2"])
 ```
+
+The solid arrows are the life of one Keccak state, from the handshake down. Each dashed arrow is a MAC that the
+sender reads from the state at that point and puts on the wire.
 
 ### 9.7.2 What the construction achieves
 
@@ -937,18 +961,26 @@ full completes the handshake, then sends `Disconnect` with "Too many peers" in p
 Put the pieces together for the home node dialling Frankfurt. Assume a one-way latency of 50 ms, the low end of the
 reference network, so one round trip (RTT) is 100 ms.
 
-```text
- t (ms)  Lisbon (initiator)                          Frankfurt (recipient)
-     0   TCP SYN  ---------------------------------->
-   100   <--- SYN-ACK; sends ACK + auth ------------>
-   150                                               auth arrives; sends
-                                                     ack + Hello (frame 1)
-   200   ack + Hello arrive; derives secrets,
-         checks MAC; sends Hello + Status --------->
-   250                                               Hello + Status arrive;
-                                                     sends Status ------->
-   300   <--- Status arrives: eth session ready
+```mermaid
+sequenceDiagram
+    participant L as Lisbon (initiator)
+    participant F as Frankfurt (recipient)
+    Note left of L: t = 0 ms
+    L->>F: TCP SYN
+    F-->>L: SYN-ACK
+    Note left of L: t = 100 ms
+    L->>F: ACK + auth
+    Note right of F: t = 150 ms:<br/>auth arrives
+    F-->>L: ack + Hello (frame 1)
+    Note left of L: t = 200 ms:<br/>ack + Hello arrive,<br/>derives secrets,<br/>checks MAC
+    L->>F: Hello + Status
+    Note right of F: t = 250 ms:<br/>Hello + Status arrive
+    F->>L: Status
+    Note left of L: t = 300 ms:<br/>Status arrives,<br/>eth session ready
 ```
+
+Time runs from top to bottom; the notes give the time at which a packet leaves or arrives. Each crossing of the
+picture takes 50 ms.
 
 So about three round trips pass, 300 ms here, before both `eth` `Status` messages (Chapter 10) have been exchanged.
 TCP costs one round trip, the RLPx handshake one, and the `p2p` and `eth` handshakes the third, because a node must
@@ -1020,7 +1052,7 @@ proposed to deprecate RLPx.
 > - **If we had chosen differently.** A patch (a) in, say, 2019 would have removed the keystream flaw with a small change
 >   negotiated in `Hello`, but it would have left multiplexing, browser access and the post-quantum problem untouched.
 >   A replacement (b) by TLS 1.3 or QUIC would today give execution clients the hybrid X25519MLKEM768 key exchange that
->   consensus-layer QUIC connections already negotiate when both sides support it (Chapter 34), at the cost of a large migration with two
+>   consensus-layer QUIC connections already negotiate when both sides support it (Chapter 38), at the cost of a large migration with two
 >   transports running side by side for years. Choice (c) has cost little so far, because the data is mostly public; its
 >   cost grows with the quantum threat.
 > - **Status.** Under debate. RLPx v5 is Mainnet; QUIC transport is a draft (devp2p PR #276, updated 2026-11-17); no EIP.
@@ -1063,7 +1095,7 @@ plus ML-KEM-768). The cost is size and round trips: the post's text says "7–8 
 in its figure (as quoted in the thread) add up to 7,552 bytes, and a reader's correction gives 7,136 bytes, against
 701 to 899 bytes in two messages today. A drop-in design
 with post-quantum signatures would be larger still: PSE estimated "~20 KB" of extra handshake bytes. As of 2026-11-18,
-nothing post-quantum exists in any devp2p specification. Chapter 34 explains these designs and their trade-offs.
+nothing post-quantum exists in any devp2p specification. Chapter 38 explains these designs and their trade-offs.
 
 ## 9.15 Back to the two strangers
 
@@ -1100,7 +1132,7 @@ nodes say to each other. Chapter 10 answers it with the `eth` protocol, starting
 - Snappy compresses every payload after `Hello`, saving 60-80 % of sync traffic in 2017, with a 16 MiB limit checked
   from the Snappy length header before decompression.
 - A quantum computer breaks every secp256k1 step of the handshake, both for recorded traffic and for live
-  impersonation; the symmetric frame layer could survive, and Chapter 34 covers the proposed replacements.
+  impersonation; the symmetric frame layer could survive, and Chapter 38 covers the proposed replacements.
 
 ## Check yourself
 
@@ -1192,7 +1224,7 @@ Primary sources:
 Research and discussion:
 
 - M. B. Santos and D. Ferrin (Tectonic Labs), "Exploring Signature-Free Post-Quantum RLPx Handshake", 2026-03-17,
-  <https://ethresear.ch/t/24413> - security properties of today's handshake and three KEM-based designs (Chapter 34).
+  <https://ethresear.ch/t/24413> - security properties of today's handshake and three KEM-based designs (Chapter 38).
 - A. Bienvenido and G. Du, "Towards a Quantum-Safe P2P for Ethereum", PSE blog, 2025-04-22,
   <https://pse.dev/blog/towards_a_quantum-safe_p2p_for_ethereum> - size estimates for drop-in post-quantum handshakes.
 - E. Allman, "The Robustness Principle Reconsidered", 2011, <https://queue.acm.org/detail.cfm?id=1999945> - cited by

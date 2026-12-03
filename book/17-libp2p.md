@@ -12,7 +12,7 @@
 channels), Chapter 9 (RLPx: the devp2p transport) for the comparison.  **You will meet again:** Chapter 18 (discovery,
 which hands this chapter its addresses), Chapters 19-20 (gossipsub, which runs on top of it), Chapter 22 (req/resp, one
 stream per request), Chapter 30 (the lean network's cut-down libp2p), Chapter 32 (ethp2p, which replaces most of it),
-Chapter 34 (the post-quantum handshakes).
+Chapter 38 (the post-quantum handshakes).
 
 ## 17.1 From an address to a conversation
 
@@ -79,33 +79,47 @@ Two words matter from now on:
 
 Figure 17.1 shows the stack as Ethereum's consensus clients use it in November 2026.
 
-```text
 Figure 17.1 - The consensus-layer libp2p stack (November 2026)
 
-  +-------------------------------------------------------------------+
-  | Ethereum protocols, one per stream:                               |
-  |   /meshsub/1.1.0 (gossipsub)       Chapters 19-21                 |
-  |   /eth2/beacon_chain/req/.../ssz_snappy (req/resp)  Chapter 22    |
-  |   /ipfs/id/1.0.0 (identify; used in practice, not required)       |
-  +-------------------------------------------------------------------+
-  | stream protocol negotiation: multistream-select 1.0               |
-  +--------------------------------+----------------------------------+
-  | stream multiplexer:            |                                  |
-  |   yamux /yamux/1.0.0 (MAY)     |  QUIC streams (built in)         |
-  |   mplex /mplex/6.7.0 (MUST)    |                                  |
-  +--------------------------------+                                  |
-  | security: Noise XX  /noise     |  TLS 1.3 inside QUIC,            |
-  |   (negotiated on TCP)          |  ALPN "libp2p"                   |
-  +--------------------------------+----------------------------------+
-  | TCP  (fallback)                |  QUIC v1 over UDP  (primary)     |
-  +--------------------------------+----------------------------------+
-  | IP                                                                |
-  +-------------------------------------------------------------------+
-  Side channel: discv5 on its own UDP port (Chapter 18), not libp2p.
+```mermaid
+flowchart TD
+    subgraph app["Ethereum protocols, one per stream"]
+        direction LR
+        G["<b>gossipsub</b><br/>/meshsub/1.1.0<br/>Chapters 19-21"]
+        R["<b>req/resp</b><br/>/eth2/beacon_chain/req/<br/>.../ssz_snappy<br/>Chapter 22"]
+        I["<b>identify</b><br/>/ipfs/id/1.0.0<br/>used in practice,<br/>not required"]
+        G ~~~ R ~~~ I
+    end
+    M["<b>stream protocol<br/>negotiation</b><br/>multistream-select 1.0"]
+    subgraph tcp["TCP path"]
+        MX["<b>stream multiplexer</b><br/>yamux /yamux/1.0.0, MAY<br/>mplex /mplex/6.7.0, MUST"]
+        SEC["<b>security: Noise XX</b><br/>/noise<br/>(negotiated on TCP)"]
+        T["<b>TCP</b><br/>(fallback)"]
+        MX --- SEC --- T
+    end
+    subgraph quic["QUIC path"]
+        QS["<b>QUIC streams</b><br/>(built in)"]
+        TLS["<b>TLS 1.3 inside QUIC</b><br/>ALPN #quot;libp2p#quot;"]
+        Q["<b>QUIC v1 over UDP</b><br/>(primary)"]
+        QS --- TLS --- Q
+    end
+    IP["<b>IP</b>"]
+    D["<b>discv5</b><br/>own UDP port, Chapter 18<br/>side channel, not libp2p"]:::path
+    app --- M
+    M --- MX
+    M --- QS
+    T --- IP
+    Q --- IP
+    D -.- IP
+    classDef path stroke-width:3px,stroke-dasharray:7 4
 ```
 
-The left column is the **TCP path**. TCP gives only a byte pipe, so libp2p must add a security protocol and a
-multiplexer on top, and it negotiates both. The right column is the **QUIC path**. QUIC already contains TLS 1.3 and
+Read the stack from the top down: each layer runs on the one below it. Below multistream-select the stack splits
+into two paths, each in its own frame. The box with a dashed border, discv5, is not part of libp2p; it only shares
+the IP layer.
+
+The first frame is the **TCP path**. TCP gives only a byte pipe, so libp2p must add a security protocol and a
+multiplexer on top, and it negotiates both. The second frame is the **QUIC path**. QUIC already contains TLS 1.3 and
 streams, so libp2p adds nothing below the stream level. The phase0 networking specification calls these two kinds of
 negotiation *connection-level* (security and multiplexer, only on TCP) and *stream-level* (the protocol of each
 stream, on both paths).
@@ -278,7 +292,7 @@ multiaddress is only a composable address string. Chapter 18 tells that story.
 >   keys and check that they belong together. Ed25519 would have been the libp2p default, supported by every
 >   implementation; secp256k1 is only a MAY in libp2p, and each of the five libraries had to support it.
 >   In the post-quantum transition, one key is one thing to replace, but it is also a single point: when it changes,
->   both discovery and libp2p identity change together (Chapter 34).
+>   both discovery and libp2p identity change together (Chapter 38).
 > - **Status.** Mainnet since genesis (December 2020).
 
 ## 17.4 Transports: TCP and QUIC
@@ -598,9 +612,15 @@ head-of-line blocking".
 
 **mplex** (protocol ID `/mplex/6.7.0`) frames every message as:
 
+```mermaid
+flowchart LR
+    H["<b>header</b><br/>uvarint"] ~~~ L["<b>length</b><br/>uvarint"]
+    L ~~~ D["<b>data</b><br/>'length' bytes"]
+```
+
+The header packs two values, and seven flags are defined:
+
 ```text
-| header  | length  | data           |
-| uvarint | uvarint | 'length' bytes |
 header: flag = header & 0x07, stream id = header >> 3
 flags: 0 NewStream, 1 MessageReceiver, 2 MessageInitiator, 3 CloseReceiver,
        4 CloseInitiator, 5 ResetReceiver, 6 ResetInitiator
@@ -622,18 +642,13 @@ connection until that stream is read, or reset the stream.
 
 **yamux** (protocol ID `/yamux/1.0.0`), originally designed by HashiCorp, uses a fixed 12-byte header:
 
-```text
- 0       1       2               4                               8
-+-------+-------+---------------+-------------------------------+
-|version| type  |     flags     |           stream ID           |
-| 8 bit | 8 bit |    16 bit     |            32 bit             |
-+-------+-------+---------------+-------------------------------+
-|            length             |   then 'length' bytes of data (type 0)
-|            32 bit             |
-+-------------------------------+
-type:  0 Data, 1 Window Update, 2 Ping, 3 Go Away
-flags: 0x1 SYN (new stream), 0x2 ACK, 0x4 FIN (half-close), 0x8 RST
-```
+| Byte offset | Field | Size | Values |
+|---|---|---|---|
+| 0 | version | 8 bit | |
+| 1 | type | 8 bit | 0 Data, 1 Window Update, 2 Ping, 3 Go Away |
+| 2 | flags | 16 bit | 0x1 SYN (new stream), 0x2 ACK, 0x4 FIN (half-close), 0x8 RST |
+| 4 | stream ID | 32 bit | |
+| 8 | length | 32 bit | then 'length' bytes of data (type 0) |
 
 Stream IDs are odd for the client side and even for the server side, so the two sides never pick the same ID. Each
 stream starts with a receive window of 256 KiB. The sender may have at most that many unacknowledged data bytes in
@@ -817,27 +832,35 @@ from the specifications in this chapter, not measured.
 
 ### 17.9.1 TCP + Noise + yamux
 
-```text
 Figure 17.2 - TCP fallback path, dialer's view (RTT = 100 ms)
 
-  t (ms)  A, Lisbon (dialer)                              B, Frankfurt
-     0    |--- TCP SYN --------------------------------------->|
-          |<-- TCP SYN-ACK ------------------------------------|  RTT 1
-   100    |--- ACK + mss "/multistream/1.0.0" "/noise" 28 B -->|
-          |<-- mss echo 28 B ----------------------------------|  RTT 2
-   200    |--- Noise msg 1: e                          34 B -->|
-          |<-- Noise msg 2: e,ee,s,es + id payload    210 B ---|  RTT 3
-   300    |--- Noise msg 3: s,se + id payload         178 B    |
-          |    + encrypted mss "/yamux/1.0.0"          52 B -->|
-          |<-- encrypted mss echo                      52 B ---|  RTT 4
-   400    |--- yamux SYN, stream 1: mss + status/2 id          |
-          |    12 + 64 B, in a Noise frame (+18 B)     94 B -->|
-          |<-- yamux ACK + echo                        94 B ---|  RTT 5
-   500    |--- Status request (about 110 B + framing) -------->|
-          |<-- Status response --------------------------------|  RTT 6
-   600    |  A knows B's head, finalized checkpoint, fork      |
-  mss = multistream-select 1.0; id payload = identity key + signature
+```mermaid
+sequenceDiagram
+    participant A as A, Lisbon (dialer)
+    participant B as B, Frankfurt
+    Note over A,B: t = 0 ms, RTT 1
+    A->>B: TCP SYN
+    B-->>A: TCP SYN-ACK
+    Note over A,B: t = 100 ms, RTT 2
+    A->>B: ACK + mss "/multistream/1.0.0" "/noise", 28 B
+    B-->>A: mss echo, 28 B
+    Note over A,B: t = 200 ms, RTT 3
+    A->>B: Noise msg 1: e, 34 B
+    B-->>A: Noise msg 2: e, ee, s, es + id payload, 210 B
+    Note over A,B: t = 300 ms, RTT 4
+    A->>B: Noise msg 3: s, se + id payload, 178 B<br/>+ encrypted mss "/yamux/1.0.0", 52 B
+    B-->>A: encrypted mss echo, 52 B
+    Note over A,B: t = 400 ms, RTT 5
+    A->>B: yamux SYN, stream 1: mss + status/2 id<br/>12 + 64 B, in a Noise frame (+18 B): 94 B
+    B-->>A: yamux ACK + echo, 94 B
+    Note over A,B: t = 500 ms, RTT 6
+    A->>B: Status request (about 110 B + framing)
+    B-->>A: Status response
+    Note over A,B: t = 600 ms: A knows B's head,<br/>finalized checkpoint, fork
 ```
+
+Time runs down the page; each note marks the start of a round trip. In the labels, mss means multistream-select 1.0
+and id payload means the identity key plus its signature.
 
 Step by step:
 
@@ -864,24 +887,30 @@ required by the consensus specification, and both depend on the libraries.
 
 ### 17.9.2 QUIC
 
-```text
 Figure 17.3 - QUIC primary path, client's view (RTT = 100 ms)
 
-  t (ms)  A, Lisbon (client)                              B, Frankfurt
-     0    |--- Initial: ClientHello (X25519 key share,         |
-          |    ALPN "libp2p"), padded to >= 1,200 B ---------->|
-          |<-- Initial: ServerHello                            |
-          |    Handshake: EncryptedExtensions,                 |
-          |    CertificateRequest, Certificate (446 B cert),   |
-          |    CertificateVerify, Finished --------------------|  RTT 1
-   100    |--- Handshake: Certificate, CertificateVerify,      |
-          |    Finished + 1-RTT data on stream 0:              |
-          |    mss + status/2 protocol id           64 B ----->|
-          |<-- mss echo                             64 B ------|  RTT 2
-   200    |--- Status request -------------------------------->|
-          |<-- Status response --------------------------------|  RTT 3
-   300    |  A knows B's head, finalized checkpoint, fork      |
+```mermaid
+sequenceDiagram
+    participant A as A, Lisbon (client)
+    participant B as B, Frankfurt
+    Note over A,B: t = 0 ms, RTT 1
+    A->>B: Initial: ClientHello (X25519 key share,<br/>ALPN "libp2p"), padded to >= 1,200 B
+    B-->>A: Initial: ServerHello
+    B-->>A: Handshake: EncryptedExtensions,<br/>CertificateRequest, Certificate (446 B cert)
+    B-->>A: Handshake, continued: CertificateVerify, Finished
+    Note over A,B: t = 100 ms, RTT 2
+    A->>B: Handshake: Certificate, CertificateVerify, Finished
+    A->>B: + 1-RTT data on stream 0:<br/>mss + status/2 protocol id, 64 B
+    B-->>A: mss echo, 64 B
+    Note over A,B: t = 200 ms, RTT 3
+    A->>B: Status request
+    B-->>A: Status response
+    Note over A,B: t = 300 ms: A knows B's head,<br/>finalized checkpoint, fork
 ```
+
+The figure is read like Figure 17.2: one note per round trip, mss for multistream-select 1.0. Arrows that follow
+each other in the same direction travel together in one flight: B's three arrows in RTT 1 are one flight, and so
+are A's two arrows in RTT 2.
 
 Step by step:
 
@@ -1099,7 +1128,7 @@ Section 17.3.2 a post-quantum peer ID would be a SHA-256 multihash, and the full
 handshake. libp2p PR #710 (open) estimates a handshake with hybrid key exchange plus ML-DSA-65 identities on both sides
 at "~9,400 B", against "~500 B" for classical XX. And because Ethereum uses one key for discv5, the ENR and libp2p
 (Section 17.3.1), the libp2p identity cannot change without discovery changing too, where the ENR is limited to 300
-bytes. Chapter 34 (Secure channels and node identity after elliptic curves) treats these replacements, their sizes and
+bytes. Chapter 38 (Secure channels and node identity after elliptic curves) treats these replacements, their sizes and
 the order in which they could be deployed.
 
 ## Summary
@@ -1127,7 +1156,7 @@ the order in which they could be deployed.
 - Ethereum leaves out large parts of libp2p (the Kademlia DHT, relays and AutoNAT, pubsub signing, default message IDs,
   compression) and turned off message signing on purpose to protect the origin of messages.
 - Every key in the stack is an elliptic-curve key: QUIC connections already negotiate hybrid X25519MLKEM768 key exchange
-  where both libraries offer it, while Noise, identity signatures and peer IDs are still classical (Chapter 34).
+  where both libraries offer it, while Noise, identity signatures and peer IDs are still classical (Chapter 38).
 
 ## Check yourself
 

@@ -5,9 +5,10 @@ Usage (from the repository root):
     python tools/check_book.py --urls     # also list URLs that are not found in sources/
 
 Checks per chapter: required sections, number of decision boxes, words, share of long sentences,
-filler words and idioms from book/STYLE.md, code-block lines wider than 78 columns, leftover
-placeholders, cross-references whose chapter number does not exist, and (optionally) cited URLs
-that do not appear anywhere under sources/notes, sources/raw or sources/links.md.
+filler words and idioms from book/STYLE.md, code-block lines wider than 78 columns (100 in a
+Mermaid block), leftover placeholders, cross-references whose chapter number does not exist, and
+(optionally) cited URLs that do not appear anywhere under sources/notes, sources/raw or
+sources/links.md. The diagrams have their own check: tools/check_diagrams.py.
 """
 from __future__ import annotations
 
@@ -18,8 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BOOK = ROOT / "book"
 REQUIRED = ["Summary", "Check yourself", "Terms introduced", "Sources and further reading"]
-EXEMPT = {0: REQUIRED, 38: REQUIRED, 39: ["Check yourself", "Terms introduced"],
-          40: ["Check yourself", "Terms introduced"]}
+EXEMPT = {0: REQUIRED, 42: REQUIRED, 43: ["Check yourself", "Terms introduced"],
+          44: ["Check yourself", "Terms introduced"]}
 FILLER = ["simply", "obviously", "of course", "basically", "it is worth noting", "as we all know", "seamless",
           "revolutionary", "utilise", "utilize", "facilitate", "in a nutshell", "under the hood", "rule of thumb",
           "low-hanging", "silver bullet", "elephant in the room", "boil the ocean"]
@@ -65,22 +66,23 @@ def main() -> None:
         words = len(text.split())
         boxes = len(re.findall(r"^> \*\*Design decision:", text, flags=re.M))
         total_words += words
-        total_boxes += boxes if number != 38 else 0
+        total_boxes += boxes if number != 42 else 0
         missing = [h for h in REQUIRED if not re.search(rf"^## {re.escape(h)}\s*$", text, flags=re.M)
                    and h not in EXEMPT.get(number, [])]
         prose = prose_of(text)
         share = long_sentence_share(prose)
         wide = 0
-        inside = False
+        inside = diagram = False
         for line in text.splitlines():
             if line.startswith("```"):
                 inside = not inside
-            elif inside and len(line) > 78:
+                diagram = inside and line.startswith("```mermaid")
+            elif inside and len(line) > (100 if diagram else 78):
                 wide += 1
         lowered = prose.lower()
         filler = sum(len(re.findall(rf"\b{re.escape(word)}\b", lowered)) for word in FILLER)
         notes = list(missing)
-        if number != 38:
+        if number != 42:
             for match in PLACEHOLDER.finditer(prose):
                 line_no = text[: text.find(match.group(0))].count("\n") + 1
                 notes.append(f"{match.group(0)}@{line_no}")

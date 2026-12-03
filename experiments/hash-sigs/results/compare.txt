@@ -14,13 +14,13 @@ TOY scheme (SHA-256, n = 32 B, this folder)  signatures per key  sig B          
         XMSS-like h=32, target-sum w=4 v=64                2^32   3092                  32
 
 2. Reference values (classical and NIST post-quantum)
-   reference scheme  sig B  pk B                                            source                 checked against source
--------------------  -----  ----  ------------------------------------------------  -------------------------------------
-    ECDSA secp256k1  64-65    33            SEC 2 curve; Ethereum r,s(,v) encoding                  no (value from brief)
- BLS12-381 (min-pk)     96    48  IETF draft-irtf-cfrg-bls-signature, as in Eth CL                  no (value from brief)
-          ML-DSA-44   2420  1312                                 FIPS 204, Table 2                     yes (FIPS 204 PDF)
-Falcon-512 (FN-DSA)    666   897      Falcon specification, falcon-sign.info table                 yes (falcon-sign.info)
-       SLH-DSA-128s   7856    32                                 FIPS 205, Table 2  NO: PDF fetched, text not extractable
+   reference scheme  sig B  pk B                                            source           checked against source
+-------------------  -----  ----  ------------------------------------------------  -------------------------------
+    ECDSA secp256k1  64-65    33            SEC 2 curve; Ethereum r,s(,v) encoding            no (value from brief)
+ BLS12-381 (min-pk)     96    48  IETF draft-irtf-cfrg-bls-signature, as in Eth CL            no (value from brief)
+          ML-DSA-44   2420  1312                                 FIPS 204, Table 2               yes (FIPS 204 PDF)
+Falcon-512 (FN-DSA)    666   897      Falcon specification, falcon-sign.info table           yes (falcon-sign.info)
+       SLH-DSA-128s   7856    32                                 FIPS 205, Table 2  yes (FIPS 205 text, 2026-12-02)
 
 3. Real leanSig parameter sets (copied from the notes; * last-but-one column computed here)
 REAL scheme (from sources/notes/pq-signatures-aggregation.md)  lifetime   v  base    T  pk B  sig B  tries if digits uniform*                                                                 size breakdown
@@ -32,9 +32,10 @@ REAL scheme (from sources/notes/pq-signatures-aggregation.md)  lifetime   v  bas
 4. Why hash-based signatures do not aggregate: 1000 signers
                     what is sent / checked       bytes on the wire                                   verification                                       basis
 ------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
-1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.34 s measured (Python; keygen 0.7 s)            every signature sent and checked
+1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.33 s measured (Python; keygen 0.7 s)            every signature sent and checked
      1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
                  1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
        1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
-    1,400 leanXMSS gen-2, leanVM aggregate    209.4 KiB + bitfield                 proving 0.885 s; verify 4.5 ms                 leanVM README (notes s.3.8)
+    1,400 leanXMSS gen-2, leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
+         500 leanSPHINCS, leanVM aggregate    285.6 KiB + bitfield                 proving 0.722 s; verify 6.0 ms         leanVM README f9182f4f (2026-11-23)
 

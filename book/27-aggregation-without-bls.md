@@ -11,7 +11,7 @@
 **You need:** Chapter 2 (hashes, Merkle trees, signatures), Chapter 21 (BLS aggregation on the wire), Chapter 26
 (hash-based signatures and leanXMSS). **You will meet again:** Chapter 28 (where aggregation happens and how long it
 may take), Chapter 29 (how proofs enter lean blocks), Chapter 30 (the lean devnets), Chapter 31 (PQ-Gasper and PQ-DC),
-Chapter 35 (the same proof machine for transactions), Chapter 36 (the same machine for data availability).
+Chapter 39 (the same proof machine for transactions), Chapter 40 (the same machine for data availability).
 
 ## 27.1 Votes that no longer add up
 
@@ -272,7 +272,7 @@ PQ-Gasper branch uses `MAX_STARK_PROOF_SIZE = 2**20` (1 MiB), marked "a placehol
 
 An aggregator must prove three different kinds of work. It checks raw signatures. It checks other aggregators' proofs,
 when it merges them (section 27.5). In the newest design it may also check that blob data is correctly encoded
-(Chapter 36). One could build a separate fixed circuit for each task. The lean team chose instead one small
+(Chapter 40). One could build a separate fixed circuit for each task. The lean team chose instead one small
 **zkVM**: a virtual machine whose every execution can be proven. The checks are then ordinary programs, and one
 program can call itself recursively.
 
@@ -387,7 +387,7 @@ instance it belongs to.
 >   carried hard caps ("capping leanVM at roughly 16M cycles and 2M Poseidons", registry post) that limit how many
 >   signatures one proof may hold. The cost of the switch is real: the public key changed from 52 to 32 bytes,
 >   leanSpec (last commit 2 September 2026) no longer matches leanVM, devnet keys are obsolete, and the key registry
->   must now be "hash-agile" (Chapter 37).
+>   must now be "hash-agile" (Chapter 41).
 > - **Status.** Keccak and binary fields in leanVM main (November 2026); leanSpec and the devnets still on generation 1;
 >   the final choice is open.
 
@@ -465,6 +465,14 @@ With only 4 threads the times are 1.08-1.98 s for the aggregate and 1.23-2.26 s 
 and the README (0.885 s) differ. The sources do not explain why; they come from different commits a day apart and
 from different runs.
 
+A week later the benchmark file had moved again. At commit `be190e90a` (24 November 2026, read on 27 November) the
+same scenario gives 204 KiB for the aggregate and 280 KiB for the merge. With all threads the aggregate takes 0.695 s
+(M4 Max) to 1.267 s (a new 16-core Intel Core Ultra 7 155H machine), and the merge 0.648 to 1.273 s. The AX42 needs
+0.955 s and 1.018 s. The 32-core EPYC server is no longer in the table. The README moved too: at commit `f9182f4f`
+(23 November 2026) its M4 Max line reads 1,400 signatures in 0.702 s (1,994 per second) with a proof of 203.6 KiB,
+against 0.885 s and 209.4 KiB five days earlier. Tables 27.5 to 27.7 keep the numbers of 17-18 November, which
+Chapters 28 and 31 use as reference sizes.
+
 One more data point shows how numbers move even inside November. A measurement post using leanVM commit `df7d122`
 (6 November 2026) reproduced the README of that time "exactly": 1,500 signatures, 1,227,023 VM steps and a 265.1 KiB
 proof (ethresear.ch 26227). Twelve days later, after the "128 bits field" change of 13 November, the README shows
@@ -491,8 +499,8 @@ No machine was measured in both June and November, so a clean comparison does no
 
 For context, the team's own target in October 2025 was "1000 signatures aggregated per second", which then needed a
 6× improvement (Discord, 11 October 2025). The devnet-2 plan in December 2025 sized its validator count at about 400
-from the throughput of that time. By November 2026 a laptop exceeds the original target by about 1.6 times
-(1,581 / 1,000).
+from the throughput of that time. On 18 November 2026 a laptop exceeded the original target by about 1.6 times
+(1,581 / 1,000), and five days later by about 2 times (1,994 / 1,000).
 
 Table 27.7 - The four network-relevant quantities, mid-2026 versus November 2026
 
@@ -592,7 +600,8 @@ separately); compare step counts only between jobs of the same kind. Note also t
 of 250 signatures at an older commit.
 
 The merged proof does not grow with the number of children: 270.5 KiB for 2-to-1 at rate 1/2 (README, November) and
-303 KiB for 16-to-1 (website, November). In June, leanBench trees at rate 1/4 ended in root proofs of 192-230 KiB for
+303 KiB for 16-to-1 (website, 17 November; 280 KiB at the commit of 24 November). In June, leanBench trees at rate
+1/4 ended in root proofs of 192-230 KiB for
 fan-in 2 to 8.
 
 Merge times moved even faster than leaf times.
@@ -645,26 +654,26 @@ In lean consensus (leanSpec, devnet-5 onward) the block carries exactly one proo
 (Chapter 29). In the PQ-Gasper branch the block body carries one `proof: AttestationProof`, which the proposer builds
 with `stark.MergeProofs`; there a block may hold up to `MAX_ATTESTATIONS_PQ = 16` attestations.
 
-```text
- slot N, one attestation message, one of 16 subnets shown
-
-  V1     V2     V3    ...   V1400     raw votes, 2,404 B signature each,
-   |      |      |            |       gossiped on the attestation subnet
-   +------+------+-----...----+
-                 |
-                 v
-   [ aggregator: Aggregate ]          leaf proof   ~209 KiB
-                 |                    0.24-1.1 s (November 2026)
-                 v
-   16 leaf proofs, one per subnet --> [ Merge 16 -> 1 ]   ~303 KiB
-                                       0.37-1.33 s (November 2026)
-                 |
-                 v
-   [ proposer of slot N+1: block-level merge, <= 8 messages ]
-                 |
-                 v
-   block proof (lean: MultiMessageAggregate, <= 512 KiB)
+```mermaid
+flowchart TD
+    subgraph votes["raw votes on one subnet"]
+        direction LR
+        V1["V1"] ~~~ V2["V2"] ~~~ V3["V3"] ~~~ VD["..."] ~~~ V1400["V1400"]
+    end
+    A["<b>aggregator: Aggregate</b><br/>leaf proof, ~209 KiB<br/>0.24-1.1 s"]
+    L["16 leaf proofs,<br/>one per subnet"]
+    M["<b>Merge 16 → 1</b><br/>~303 KiB<br/>0.37-1.33 s"]
+    P["<b>including proposer</b><br/>block-level merge,<br/>≤ 8 messages"]
+    B(["<b>block proof</b><br/>lean:<br/>MultiMessageAggregate,<br/>≤ 512 KiB"])
+    votes -- "2,404 B signature each,<br/>gossiped on the<br/>attestation subnet" --> A
+    A --> L --> M
+    M -- "lean: slot N+1<br/>PQ-Gasper since 18 Nov:<br/>slot N+2" --> P
+    P --> B
 ```
+
+The picture follows one attestation message of slot N from the raw votes to the block; of the 16 subnets, only one
+is drawn. The proving times are those measured on 17 November 2026. The proposer that includes the votes is the
+proposer of slot N+1 in lean consensus, and of slot N+2 in PQ-Gasper since 18 November.
 
 Who performs the 16-to-1 merge, and when, is a topology question that the website benchmark leaves open; Chapter 28
 discusses the candidates. In devnet-5, the last step was the slowest: the call notes record that the "root cause of
@@ -712,8 +721,10 @@ The designs on the table in November 2026:
   all subnets, by analogy with PeerDAS super-nodes. There are no explicit rewards yet. The lean devnets use this model
   with a static flag.
 - **Sampled aggregation committees (PQ-Gasper branch, November 2026).** `AGGREGATORS_PER_COMMITTEE = 4`, chosen in
-  advance by effective balance for each of 16 committees, so 64 proofs per slot instead of up to 1,024 BLS aggregates.
-  Gossip forwards an aggregate within its slot only if it has more attesting balance than the best one seen.
+  advance by effective balance for each of 16 committees, so at most 64 proofs per slot instead of up to 1,024 BLS
+  aggregates. Since 19 November 2026 the four take turns, and an aggregator skips an aggregate that one it has
+  received already covers. A gossip rule that forwarded only the aggregate with the most attesting balance was in the
+  branch for one day (17-18 November) and was abandoned (Chapter 28, Section 28.8.1).
 - **Not decided (PQ-DC branch).** Aggregator selection is left as a TODO.
 
 The role has opponents. A consensus client developer wrote on Discord (29 June 2026): "my main concern is the new

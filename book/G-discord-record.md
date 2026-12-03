@@ -26,16 +26,16 @@ Table G.1 - Channels of the archive by topic
 
 | Topic | Channels (file names in `sources/discord/archive/`) | Chapters |
 |---|---|---|
-| Post-quantum consensus, lean devnets | `post-quantum` | 25-31, 37 |
+| Post-quantum consensus, lean devnets | `post-quantum` | 25-31, 41 |
 | Consensus-layer networking since 2019 | `networking`, `libp2p`, `accessible-gossip` | 17-22 |
 | Discovery | `discv5-focus` | 4, 8, 18 |
 | Execution-layer networking | `el-networking`, `execution-dev` | 9-13 |
-| Blob pool and cell dissemination | `sparse-blobpool`, `cell-level-deltas`, `data-availability-sampling`, `peerdas-testing` | 11, 23, 36 |
+| Blob pool and cell dissemination | `sparse-blobpool`, `cell-level-deltas`, `data-availability-sampling`, `peerdas-testing` | 11, 23, 40 |
 | Slot time | `shorter-slot-times`, `8198-quick-slots`, `8411-fast-payloads` | 16, 31 |
 | Sync and history | `sync`, `snap-sync`, `history-expiry`, `portal-network`, `chain-history` | 12, 22 |
 | Consensus design | `consensus-dev`, `pos-consensus`, `epbs`, `inclusion-lists` | 14-16, 31 |
 | Cryptography | `cryptography` | 2, 26, 27 |
-| Everything, by fork | `allcoredevs`, and the upgrade channels | 16, 37 |
+| Everything, by fork | `allcoredevs`, and the upgrade channels | 16, 41 |
 
 Three things to know when you read these transcripts.
 
@@ -65,7 +65,7 @@ of the server.
 
 What the channel is likely to contain can be read from the public record of the same days: the two specification
 branches, the proposal known as pqai27, the posts and calls quoted in Chapters 28 and 31. When the channel is added,
-those two chapters and Chapter 39 are the first to revisit.
+those two chapters and Chapter 43 are the first to revisit.
 
 ## G.4 How to add the channel
 

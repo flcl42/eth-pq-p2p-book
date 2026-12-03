@@ -10,8 +10,9 @@
 
 **You need:** Chapter 6 (Transports and secure channels), Chapter 9 (RLPx), Chapter 17 (libp2p as Ethereum uses it),
 Chapters 19 and 20 (Gossipsub I and II). Chapter 30 (Lean networking) helps for Section 32.12.
-**You will meet again:** Chapter 33 (ethp2p II: erasure-coded broadcast), Chapter 34 (Secure channels and node
-identity after elliptic curves), Chapter 37 (Migration), Chapter 39 (Open problems).
+**You will meet again:** Chapter 33 (ethp2p II: erasure-coded broadcast), Chapters 34 and 35 (Waggle and SEACAST,
+the other candidates), Chapter 37 (Choosing the broadcast layer: all candidates side by side), Chapter 38 (Secure
+channels and node identity after elliptic curves), Chapter 41 (Migration), Chapter 43 (Open problems).
 
 ## 32.1 A large object, four hops away
 
@@ -70,7 +71,10 @@ because every node knows in advance which topics exist.
 None of these problems is new; Chapters 19, 20 and 23 have met all three. What is new is the answer. Most of the
 community's effort went into improving gossipsub: `IDONTWANT`, partial messages, batch publishing. ethp2p takes the
 other road. It asks what a network stack would look like if it were designed for Ethereum's workload from the first
-line, and it builds one.
+line, and it builds one. Two other candidates appeared in 2026 and keep libp2p's connections. Waggle is a draft
+libp2p pubsub protocol for objects made of pieces, which runs beside gossipsub (Chapter 34). SEACAST is a
+dissemination schedule for large objects with bindings onto gossipsub, Waggle and a libp2p stream of its own
+(Chapter 35). ethp2p's repositories do not mention Waggle (code search, 27 November 2026).
 
 ## 32.2 The critique, point by point
 
@@ -149,7 +153,8 @@ book's four constraints.
 >   specify, implement in every client language, audit and attack-test. Today it has one implementation of its
 >   current wire format.
 > - **Status.** Proposed. ethp2p is a published design with a reference implementation; no Ethereum specification,
->   EIP or fork includes it (November 2026).
+>   EIP or fork includes it (November 2026). Waggle and SEACAST (Chapters 34 and 35) are Proposed as well; open
+>   drafts of EIP-8411 and EIP-8334 bind onto Waggle, and one pull request adapts parts of SEACAST into EIP-8411.
 
 ## 32.3 The design in five layers
 
@@ -158,26 +163,38 @@ interfaces, and the ability to degrade independently". Unlike libp2p, the layers
 layers share context (slot timing, duties, peer quality) to enable cross-layer optimization; isolation is for failure
 containment, not information hiding."
 
-```text
-  +---------------------------------------------------------------+
-  |                consensus client (and validator)               |
-  +---------------------------------------------------------------+
-  | CONTROL PLANE   duty scheduler, slot-phase traffic shaping,   |
-  |                 EL/CL bandwidth conductor, circuit breakers   |
-  +---------------------------------------------------------------+
-  | BROADCAST       erasure-coded broadcast engine, strategies,   |
-  |                 one protocol per object type                  |
-  +---------------------------------------------------------------+
-  | PRIVACY         2-hop mixnet, rate-limiting nullifiers,       |
-  |                 decoy traffic                                 |
-  +---------------------------------------------------------------+
-  | PEERING         discv5 full network view, duty-aware peer     |
-  |                 tables, RTT scoring, connection warming       |
-  +---------------------------------------------------------------+
-  | TRANSPORT       QUIC, TLS 1.3, congestion control, streams,   |
-  |                 datagrams, TCP fallback                       |
-  +---------------------------------------------------------------+
+```mermaid
+flowchart TD
+    CC(["consensus client<br/>(and validator)"])
+    subgraph CP["CONTROL PLANE"]
+        direction LR
+        cp1["duty scheduler"] ~~~ cp2["slot-phase<br/>traffic shaping"]
+        cp2 ~~~ cp3["EL/CL bandwidth<br/>conductor"] ~~~ cp4["circuit breakers"]
+    end
+    subgraph BC["BROADCAST"]
+        direction LR
+        bc1["erasure-coded<br/>broadcast engine"] ~~~ bc2["strategies"]
+        bc2 ~~~ bc3["one protocol<br/>per object type"]
+    end
+    subgraph PR["PRIVACY"]
+        direction LR
+        pr1["2-hop mixnet"] ~~~ pr2["rate-limiting<br/>nullifiers"] ~~~ pr3["decoy traffic"]
+    end
+    subgraph PE["PEERING"]
+        direction LR
+        pe1["discv5 full<br/>network view"] ~~~ pe2["duty-aware<br/>peer tables"]
+        pe2 ~~~ pe3["RTT scoring"] ~~~ pe4["connection<br/>warming"]
+    end
+    subgraph TR["TRANSPORT"]
+        direction LR
+        tr1["QUIC, TLS 1.3"] ~~~ tr3["congestion<br/>control"] ~~~ tr4["streams"]
+        tr4 ~~~ tr5["datagrams"] ~~~ tr6["TCP fallback"]
+    end
+    CC --- CP --- BC --- PR --- PE --- TR
 ```
+
+The picture shows the five layers from the top, under the consensus client that uses them. Each frame is one
+layer, and the boxes inside it are the parts that the design document gives that layer.
 
 This picture is the plan. The code is much smaller. Table 32.1 sets each layer's status as the README gives it next to
 what the reference implementation contains at commit `63111f76` of 19 October 2026, the head of the main branch on
@@ -196,15 +213,15 @@ Table 32.1 - The five layers of ethp2p: the plan, the README's own label, and th
 Between the transport and the broadcast layer, the code contains two pieces that the five-layer picture does not show:
 a **stream layer** (headers that name the protocol of each stream, and typed frames) and a **control protocol** (the
 `HELLO` and `GOAWAY` messages that open and close a connection). The newest specification tree, written on the
-unmerged branch `raulk/site` on 21 October 2026, draws the stack as it exists:
+unmerged branch `raulk/site` on 21 October 2026, draws the stack as it exists, from the top layer down:
 
-```text
-broadcast            channels, sessions, chunks          03-broadcast
-control protocol     HELLO, GOAWAY                       05-control/01-control
-streams              stream headers, protocols, frames   01-transport/02-streams
-QUIC and TLS         streams, credit, identity           01-transport/01-quic-and-tls
-UDP socket           shared with libp2p                  01-transport/04-libp2p-compat
-```
+| Layer | Contents | Specification file |
+|---|---|---|
+| broadcast | channels, sessions, chunks | `03-broadcast` |
+| control protocol | `HELLO`, `GOAWAY` | `05-control/01-control` |
+| streams | stream headers, protocols, frames | `01-transport/02-streams` |
+| QUIC and TLS | streams, credit, identity | `01-transport/01-quic-and-tls` |
+| UDP socket | shared with libp2p | `01-transport/04-libp2p-compat` |
 
 > **Common mistake.** The "control protocol" (`HELLO`, `GOAWAY`) and the "control plane" (the fifth layer) are two
 > different things. The control protocol exists in code and manages one connection. The control plane, which would
@@ -397,15 +414,24 @@ applies two rules, which the specification calls **classification**:
 The first byte must arrive within `CLASSIFY_TIMEOUT` = 5 s, and at most `MAX_STREAMS_PENDING_CLASSIFY` = 4 streams per
 direction may wait for their first byte at the same time on one connection.
 
-```text
-Alice (ethp2p + libp2p)                          Bob (ethp2p + libp2p)
-    |== QUIC + TLS 1.3, ALPN offer [ethp2p_0, libp2p] ==>|
-    |<========== ALPN chosen: ethp2p_0 ==================|
-    |-- uni stream: 00 00 ... (control, HELLO) --------->|  ethp2p view
-    |<--------- uni stream: 00 00 ... (control, HELLO) --|  ethp2p view
-    |-- bidi stream: 13 "/multistream/1.0.0\n" ... ----->|  libp2p view
-    |-- uni stream: 01 03 ... (broadcast chunk) -------->|  ethp2p view
+```mermaid
+sequenceDiagram
+    participant A as Alice (ethp2p + libp2p)
+    participant B as Bob (ethp2p + libp2p)
+    A->>B: QUIC + TLS 1.3, ALPN offer [ethp2p_0, libp2p]
+    B-->>A: ALPN chosen: ethp2p_0
+    A->>B: uni stream: 00 00 ... (control, HELLO)
+    Note right of B: ethp2p view
+    B->>A: uni stream: 00 00 ... (control, HELLO)
+    Note right of B: ethp2p view
+    A->>B: bidi stream: 13 "/multistream/1.0.0\n" ...
+    Note right of B: libp2p view
+    A->>B: uni stream: 01 03 ... (broadcast chunk)
+    Note right of B: ethp2p view
 ```
+
+The first two arrows are the QUIC and TLS handshake, which picks `ethp2p_0`. After it, every stream starts with
+the bytes shown, and the note under each stream says which view of the connection the stream belongs to.
 
 Each view closes on its own. The QUIC connection stays open until both views have closed, and then carries the code
 of the last view to close. The reason, in the specification's words: "A routine ethp2p failure must not disconnect
@@ -1055,7 +1081,8 @@ There is no EIP for ethp2p and no fork includes it. Three facts mark its place o
    mainnet as of November 2026.
 3. **The strawmap places unification late.** The strawmap of 2 November 2026, the EF's drawing of future forks,
    lists "ethp2p unification" in the execution-layer gossip row in the column L*, dated 2029-30, after fast payload
-   broadcast (EIP-8411, a gossipsub-based design, candidate for Hegotá).
+   broadcast (EIP-8411, a gossipsub-based design in its merged text, candidate for Hegotá; an open pull request of
+   17 November 2026 moves its chunks onto Waggle, Chapter 34).
 
 > **Status (November 2026).** ethp2p as an Ethereum protocol: Proposed. Its lower stack and its Reed-Solomon
 > broadcast are implemented in one Go reference and run in simulation (Shadow and an in-process simulator). It runs
@@ -1088,7 +1115,7 @@ mentions post-quantum security.
   also be one that libp2p accepts, or connection sharing ends. And records are limited to 300 bytes, while no
   post-quantum signature fits in 300 bytes; the peer ID, which embeds the whole public key, would grow too.
 
-Chapter 34 (Secure channels and node identity after elliptic curves) treats these replacements: hybrid key exchange,
+Chapter 38 (Secure channels and node identity after elliptic curves) treats these replacements: hybrid key exchange,
 authentication by key encapsulation instead of large signatures, and node identifiers as hashes of large keys.
 
 ## Summary

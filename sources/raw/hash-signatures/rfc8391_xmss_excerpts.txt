@@ -1,0 +1,1072 @@
+Source: https://www.rfc-editor.org/rfc/rfc8391.txt
+Title: RFC 8391, XMSS: eXtended Merkle Signature Scheme (Huelsing, Butin, Gazdag, Rijneveld, Mohaisen; IRTF, May 2018)
+Fetched: 2026-12-02
+Note: excerpts converted from the original to text (pdftotext; Unicode math letters normalised). Line ranges of the extracted text: 1,60 231,302 1463,1548 1811,1840 1983,2055 2230,2760 3004,3204
+
+----- [extract lines 1,60] -----
+
+
+
+
+
+
+Internet Research Task Force (IRTF)                          A. Huelsing
+Request for Comments: 8391                                  TU Eindhoven
+Category: Informational                                         D. Butin
+ISSN: 2070-1721                                             TU Darmstadt
+                                                               S. Gazdag
+                                                              genua GmbH
+                                                            J. Rijneveld
+                                                      Radboud University
+                                                             A. Mohaisen
+                                           University of Central Florida
+                                                                May 2018
+
+
+                 XMSS: eXtended Merkle Signature Scheme
+
+Abstract
+
+   This note describes the eXtended Merkle Signature Scheme (XMSS), a
+   hash-based digital signature system that is based on existing
+   descriptions in scientific literature.  This note specifies
+   Winternitz One-Time Signature Plus (WOTS+), a one-time signature
+   scheme; XMSS, a single-tree scheme; and XMSS^MT, a multi-tree variant
+   of XMSS.  Both XMSS and XMSS^MT use WOTS+ as a main building block.
+   XMSS provides cryptographic digital signatures without relying on the
+   conjectured hardness of mathematical problems.  Instead, it is proven
+   that it only relies on the properties of cryptographic hash
+   functions.  XMSS provides strong security guarantees and is even
+   secure when the collision resistance of the underlying hash function
+   is broken.  It is suitable for compact implementations, is relatively
+   simple to implement, and naturally resists side-channel attacks.
+   Unlike most other signature systems, hash-based signatures can so far
+   withstand known attacks using quantum computers.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                     [Page 1]
+
+RFC 8391                          XMSS                          May 2018
+
+----- [extract lines 231,302] -----
+1.  Introduction
+
+   A (cryptographic) digital signature scheme provides asymmetric
+   message authentication.  The key generation algorithm produces a key
+   pair consisting of a private and a public key.  A message is signed
+   using a private key to produce a signature.  A message/signature pair
+   can be verified using a public key.  A One-Time Signature (OTS)
+   scheme allows using a key pair to sign exactly one message securely.
+   A Many-Time Signature (MTS) system can be used to sign multiple
+   messages.
+
+   OTS schemes, and MTS schemes composed from them, were proposed by
+   Merkle in 1979 [Merkle83].  They were well-studied in the 1990s and
+   have regained interest from the mid 2000s onwards because of their
+   resistance against quantum-computer-aided attacks.  These kinds of
+   signature schemes are called hash-based signature schemes as they are
+   built out of a cryptographic hash function.  Hash-based signature
+   schemes generally feature small private and public keys as well as
+   fast signature generation and verification; however, they also
+   feature large signatures and relatively slow key generation.  In
+   addition, they are suitable for compact implementations that benefit
+   various applications and are naturally resistant to most kinds of
+   side-channel attacks.
+
+   Some progress has already been made toward introducing and
+   standardizing hash-based signatures.  Buchmann, Dahmen, and Huelsing
+   proposed the eXtended Merkle Signature Scheme (XMSS) [BDH11], which
+   offers better efficiency than Merkle's original scheme and a modern
+   security proof in the standard model.  McGrew, Curcio, and Fluhrer
+   authored an Internet-Draft [MCF18] specifying the Leighton-Micali
+   Signature (LMS) scheme, which builds on the seminal works by Lamport,
+   Diffie, Winternitz, and Merkle, taking a different approach than XMSS
+   and relying entirely on security arguments in the random oracle
+   model.  Very recently, the stateless hash-based signature scheme
+   SPHINCS was introduced [BHH15], with the intent of being easier to
+   deploy in current applications.  A reasonable next step toward
+   introducing hash-based signatures is to complete the specifications
+   of the basic algorithms -- LMS, XMSS, SPHINCS, and/or variants.
+
+   The eXtended Merkle Signature Scheme (XMSS) [BDH11] is the latest
+   stateful hash-based signature scheme.  It has the smallest signatures
+   out of such schemes and comes with a multi-tree variant that solves
+   the problem of slow key generation.  Moreover, it can be shown that
+   XMSS is secure, making only mild assumptions on the underlying hash
+   function.  In particular, it is not required that the cryptographic
+   hash function is collision-resistant for the security of XMSS.
+   Improvements upon XMSS, as described in [HRS16], are part of this
+   note.
+
+
+
+Huelsing, et al.              Informational                     [Page 5]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   This document describes a single-tree and a multi-tree variant of
+   XMSS.  It also describes WOTS+, a variant of the Winternitz OTS
+   scheme introduced in [Huelsing13] that is used by XMSS.  The schemes
+   are described with enough specificity to ensure interoperability
+   between implementations.
+
+   This document is structured as follows.  Notation is introduced in
+   Section 2.  Section 3 describes the WOTS+ signature system.  MTS
+   schemes are defined in Section 4: the eXtended Merkle Signature
+   Scheme (XMSS) in Section 4.1 and its multi-tree variant (XMSS^MT) in
+   Section 4.2.  Parameter sets are described in Section 5.  Section 6
+   describes the rationale behind choices in this note.  Section 7 gives
+   information about the reference code.  The IANA registry for these
+   signature systems is described in Section 8.  Finally, security
+   considerations are presented in Section 9.
+
+
+----- [extract lines 1463,1548] -----
+4.1.8.  XMSS Signature
+
+   An XMSS signature is a (4 + n + (len + h) * n)-byte string consisting
+   of:
+
+   o  the index idx_sig of the used WOTS+ key pair (4 bytes),
+
+   o  a byte string r used for randomized message hashing (n bytes),
+
+   o  a WOTS+ signature sig_ots (len * n bytes), and
+
+   o  the so-called authentication path 'auth' for the leaf associated
+      with the used WOTS+ key pair (h * n bytes).
+
+   The authentication path is an array of h n-byte strings.  It contains
+   the siblings of the nodes on the path from the used leaf to the root.
+   It does not contain the nodes on the path itself.  A verifier needs
+   these nodes to compute a root node for the tree from the WOTS+ public
+   key.  A node Node is addressed by its position in the tree.  Node(x,
+   y) denotes the y^th node on level x with y = 0 being the leftmost
+   node on a level.  The leaves are on level 0; the root is on level h.
+   An authentication path contains exactly one node on every layer 0 <=
+   x <= (h - 1).  For the i^th WOTS+ key pair, counting from zero, the
+   j^th authentication path node is:
+
+      Node(j, floor(i / (2^j)) XOR 1)
+
+   The computation of the authentication path is discussed in
+   Section 4.1.9.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 27]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   The data format for a signature is given below.
+
+             +---------------------------------+
+             |                                 |
+             |          index idx_sig          |    4 bytes
+             |                                 |
+             +---------------------------------+
+             |                                 |
+             |          randomness r           |    n bytes
+             |                                 |
+             +---------------------------------+
+             |                                 |
+             |     WOTS+ signature sig_ots     |    len * n bytes
+             |                                 |
+             +---------------------------------+
+             |                                 |
+             |             auth[0]             |    n bytes
+             |                                 |
+             +---------------------------------+
+             |                                 |
+             ~              ....               ~
+             |                                 |
+             +---------------------------------+
+             |                                 |
+             |           auth[h - 1]           |    n bytes
+             |                                 |
+             +---------------------------------+
+
+                              XMSS Signature
+
+
+----- [extract lines 1811,1840] -----
+4.2.  XMSS^MT: Multi-Tree XMSS
+
+   XMSS^MT is a method for signing a large but fixed number of messages.
+   It was first described in [HRB13].  It builds on XMSS.  XMSS^MT uses
+   a tree of several layers of XMSS trees, a so-called hypertree.  The
+   trees on top and intermediate layers are used to sign the root nodes
+   of the trees on the respective layer below.  Trees on the lowest
+   layer are used to sign the actual messages.  All XMSS trees have
+   equal height.
+
+   Consider an XMSS^MT tree of total height h that has d layers of XMSS
+   trees of height h / d.  Then, layer d - 1 contains one XMSS tree,
+   layer d - 2 contains 2^(h / d) XMSS trees, and so on.  Finally, layer
+   0 contains 2^(h - h / d) XMSS trees.
+
+4.2.1.  XMSS^MT Parameters
+
+   In addition to all XMSS parameters, an XMSS^MT system requires the
+   number of tree layers d, specified as an integer value that divides h
+   without remainder.  The same tree height h / d and the same
+   Winternitz parameter w are used for all tree layers.
+
+   All the trees on higher layers sign root nodes of other trees, with
+   the root nodes being n-byte strings.  Hence, no message compression
+   is needed, and WOTS+ is used to sign the root nodes themselves
+   instead of their hash values.
+
+4.2.2.  XMSS^MT Key Generation
+
+   An XMSS^MT private key SK_MT (S for secret) consists of one reduced
+
+----- [extract lines 1983,2055] -----
+4.2.3.  XMSS^MT Signature
+
+   An XMSS^MT signature Sig_MT is a byte string of length (ceil(h / 8) +
+   n + (h + d * len) * n).  It consists of:
+
+   o  the index idx_sig of the used WOTS+ key pair on the bottom layer
+      (ceil(h / 8) bytes),
+
+   o  a byte string r used for randomized message hashing (n bytes), and
+
+   o  d reduced XMSS signatures ((h / d + len) * n bytes each).
+
+   The reduced XMSS signatures only contain a WOTS+ signature sig_ots
+   and an authentication path auth.  They contain no index idx and no
+   byte string r.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 36]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   The data format for a signature is given below.
+
+           +---------------------------------+
+           |                                 |
+           |          index idx_sig          |   ceil(h / 8) bytes
+           |                                 |
+           +---------------------------------+
+           |                                 |
+           |          randomness r           |   n bytes
+           |                                 |
+           +---------------------------------+
+           |                                 |
+           |  (reduced) XMSS signature Sig   |   (h / d + len) * n bytes
+           |        (bottom layer 0)         |
+           |                                 |
+           +---------------------------------+
+           |                                 |
+           |  (reduced) XMSS signature Sig   |   (h / d + len) * n bytes
+           |            (layer 1)            |
+           |                                 |
+           +---------------------------------+
+           |                                 |
+           ~              ....               ~
+           |                                 |
+           +---------------------------------+
+           |                                 |
+           |  (reduced) XMSS signature Sig   |   (h / d + len) * n bytes
+           |          (layer d - 1)          |
+           |                                 |
+           +---------------------------------+
+
+                             XMSS^MT Signature
+
+
+----- [extract lines 2230,2760] -----
+5.  Parameter Sets
+
+   This section provides basic parameter sets that are assumed to cover
+   most relevant applications.  Parameter sets for two classical
+   security levels are defined.  Parameters with n = 32 provide a
+   classical security level of 256 bits.  Parameters with n = 64 provide
+   a classical security level of 512 bits.  Considering quantum-
+   computer-aided attacks, these output sizes yield post-quantum
+   security of 128 and 256 bits, respectively.
+
+
+
+Huelsing, et al.              Informational                    [Page 40]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   While this document specifies several parameter sets, an
+   implementation is only REQUIRED to provide support for verification
+   of all REQUIRED parameter sets.  The REQUIRED parameter sets all use
+   SHA2-256 to instantiate all functions.  The REQUIRED parameter sets
+   are only distinguished by the tree height parameter h (which
+   determines the number of signatures that can be done with a single
+   key pair) and the number of layers d (which defines a trade-off
+   between speed and signature size).  An implementation MAY provide
+   support for signature generation using any of the proposed parameter
+   sets.  For convenience, this document defines a default option for
+   XMSS (XMSS_SHA2_20_256) and XMSS^MT (XMSSMT-SHA2_60/3_256).  These
+   are supposed to match the most generic requirements.
+
+5.1.  Implementing the Functions
+
+   For the n = 32 setting, we give parameters that use SHA2-256 as
+   defined in [FIPS180] and other parameters that use the SHA3/Keccak-
+   based extendable-output function SHAKE-128 as defined in [FIPS202].
+   For the n = 64 setting, we give parameters that use SHA2-512 as
+   defined in [FIPS180] and other parameters that use the SHA3/Keccak-
+   based extendable-output functions SHAKE-256 as defined in [FIPS202].
+   The parameter sets using SHA2-256 are mandatory for deployment and
+   therefore MUST be provided by any implementation.  The remaining
+   parameter sets specified in this document are OPTIONAL.
+
+   SHA2 does not provide a keyed-mode itself.  To implement the keyed
+   hash functions, the following is used for SHA2 with n = 32:
+
+      F: SHA2-256(toByte(0, 32) || KEY || M),
+
+      H: SHA2-256(toByte(1, 32) || KEY || M),
+
+      H_msg: SHA2-256(toByte(2, 32) || KEY || M), and
+
+      PRF: SHA2-256(toByte(3, 32) || KEY || M).
+
+   Accordingly, for SHA2 with n = 64 we use:
+
+      F: SHA2-512(toByte(0, 64) || KEY || M),
+
+      H: SHA2-512(toByte(1, 64) || KEY || M),
+
+      H_msg: SHA2-512(toByte(2, 64) || KEY || M), and
+
+      PRF: SHA2-512(toByte(3, 64) || KEY || M).
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 41]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   The n-byte padding is used for two reasons.  First, it is necessary
+   that the internal compression function takes 2n-byte blocks, but keys
+   are n and 3n bytes long.  Second, the padding is used to achieve
+   independence of the different function families.  Finally, for the
+   PRF, no full-fledged Hash-Based Message Authentication Code (HMAC) is
+   needed as the message length is fixed, meaning that standard length
+   extension attacks are not a concern here.  For that reason, the
+   simpler construction above suffices.
+
+   Similar constructions are used with SHA3.  To implement the keyed
+   hash functions, the following is used for SHA3 with n = 32:
+
+      F: SHAKE128(toByte(0, 32) || KEY || M, 256),
+
+      H: SHAKE128(toByte(1, 32) || KEY || M, 256),
+
+      H_msg: SHAKE128(toByte(2, 32) || KEY || M, 256),
+
+      PRF: SHAKE128(toByte(3, 32) || KEY || M, 256).
+
+   Accordingly, for SHA3 with n = 64, we use:
+
+      F: SHAKE256(toByte(0, 64) || KEY || M, 512),
+
+      H: SHAKE256(toByte(1, 64) || KEY || M, 512),
+
+      H_msg: SHAKE256(toByte(2, 64) || KEY || M, 512),
+
+      PRF: SHAKE256(toByte(3, 64) || KEY || M, 512).
+
+   As for SHA2, an initial n-byte identifier is used to achieve
+   independence of the different function families.  While a shorter
+   identifier could be used in case of SHA3, we use n bytes for
+   consistency with the SHA2 implementations.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 42]
+
+RFC 8391                          XMSS                          May 2018
+
+
+5.2.  WOTS+ Parameters
+
+   To fully describe a WOTS+ signature method, the parameters n and w,
+   as well as the functions F and PRF, MUST be specified.  The following
+   table defines several WOTS+ signature systems, each of which is
+   identified by a name.  Naming follows this convention:
+   WOTSP-[Hashfamily]_[n in bits].  Naming does not include w as all
+   parameter sets in this document use w=16.  Values for len are
+   provided for convenience.
+
+              +-----------------+----------+----+----+-----+
+              | Name            | F / PRF  |  n |  w | len |
+              +-----------------+----------+----+----+-----+
+              | REQUIRED:       |          |    |    |     |
+              |                 |          |    |    |     |
+              | WOTSP-SHA2_256  | SHA2-256 | 32 | 16 |  67 |
+              |                 |          |    |    |     |
+              | OPTIONAL:       |          |    |    |     |
+              |                 |          |    |    |     |
+              | WOTSP-SHA2_512  | SHA2-512 | 64 | 16 | 131 |
+              |                 |          |    |    |     |
+              | WOTSP-SHAKE_256 | SHAKE128 | 32 | 16 |  67 |
+              |                 |          |    |    |     |
+              | WOTSP-SHAKE_512 | SHAKE256 | 64 | 16 | 131 |
+              +-----------------+----------+----+----+-----+
+
+                                  Table 1
+
+   The implementation of the single functions is done as described
+   above.  External Data Representation (XDR) formats for WOTS+ are
+   listed in Appendix A.
+
+5.3.  XMSS Parameters
+
+   To fully describe an XMSS signature method, the parameters n, w, and
+   h, as well as the functions F, H, H_msg, and PRF, MUST be specified.
+   The following table defines different XMSS signature systems, each of
+   which is identified by a name.  Naming follows this convention:
+   XMSS-[Hashfamily]_[h]_[n in bits].  Naming does not include w as all
+   parameter sets in this document use w=16.
+
+
+
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 43]
+
+RFC 8391                          XMSS                          May 2018
+
+
+          +-------------------+-----------+----+----+-----+----+
+          | Name              | Functions |  n |  w | len |  h |
+          +-------------------+-----------+----+----+-----+----+
+          | REQUIRED:         |           |    |    |     |    |
+          |                   |           |    |    |     |    |
+          | XMSS-SHA2_10_256  | SHA2-256  | 32 | 16 |  67 | 10 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHA2_16_256  | SHA2-256  | 32 | 16 |  67 | 16 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHA2_20_256  | SHA2-256  | 32 | 16 |  67 | 20 |
+          |                   |           |    |    |     |    |
+          | OPTIONAL:         |           |    |    |     |    |
+          |                   |           |    |    |     |    |
+          | XMSS-SHA2_10_512  | SHA2-512  | 64 | 16 | 131 | 10 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHA2_16_512  | SHA2-512  | 64 | 16 | 131 | 16 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHA2_20_512  | SHA2-512  | 64 | 16 | 131 | 20 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHAKE_10_256 | SHAKE128  | 32 | 16 |  67 | 10 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHAKE_16_256 | SHAKE128  | 32 | 16 |  67 | 16 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHAKE_20_256 | SHAKE128  | 32 | 16 |  67 | 20 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHAKE_10_512 | SHAKE256  | 64 | 16 | 131 | 10 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHAKE_16_512 | SHAKE256  | 64 | 16 | 131 | 16 |
+          |                   |           |    |    |     |    |
+          | XMSS-SHAKE_20_512 | SHAKE256  | 64 | 16 | 131 | 20 |
+          +-------------------+-----------+----+----+-----+----+
+
+                                  Table 2
+
+   The XDR formats for XMSS are listed in Appendix B.
+
+5.3.1.  Parameter Guide
+
+   In contrast to traditional signature schemes like RSA or Digital
+   Signature Algorithm (DSA), XMSS has a tree height parameter h that
+   determines the number of messages that can be signed with one key
+   pair.  Increasing the height allows using a key pair for more
+   signatures, but it also increases the signature size and slows down
+   key generation, signing, and verification.  To demonstrate the impact
+   of different values of h, the following table shows signature size
+   and runtimes.  Runtimes are given as the number of calls to F and H
+   when the BDS algorithm is used to compute authentication paths for
+
+
+
+
+Huelsing, et al.              Informational                    [Page 44]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   the worst case.  The last column shows the number of messages that
+   can be signed with one key pair.  The numbers are the same for the
+   XMSS-SHAKE instances with same parameters h and n.
+
+    +------------------+-------+------------+--------+--------+-------+
+    | Name             | |Sig| |     KeyGen |   Sign | Verify | #Sigs |
+    +------------------+-------+------------+--------+--------+-------+
+    | REQUIRED:        |       |            |        |        |       |
+    |                  |       |            |        |        |       |
+    | XMSS-SHA2_10_256 | 2,500 |  1,238,016 |  5,725 |  1,149 |  2^10 |
+    |                  |       |            |        |        |       |
+    | XMSS-SHA2_16_256 | 2,692 |    79*10^6 |  9,163 |  1,155 |  2^16 |
+    |                  |       |            |        |        |       |
+    | XMSS-SHA2_20_256 | 2,820 | 1,268*10^6 | 11,455 |  1,159 |  2^20 |
+    |                  |       |            |        |        |       |
+    | OPTIONAL:        |       |            |        |        |       |
+    |                  |       |            |        |        |       |
+    | XMSS-SHA2_10_512 | 9,092 |  2,417,664 | 11,165 |  2,237 |  2^10 |
+    |                  |       |            |        |        |       |
+    | XMSS-SHA2_16_512 | 9,476 |   155*10^6 | 17,867 |  2,243 |  2^16 |
+    |                  |       |            |        |        |       |
+    | XMSS-SHA2_20_512 | 9,732 | 2,476*10^6 | 22,335 |  2,247 |  2^20 |
+    +------------------+-------+------------+--------+--------+-------+
+
+                                  Table 3
+
+   As a default, users without special requirements should use option
+   XMSS-SHA2_20_256, which allows signing of 2^20 messages with one key
+   pair and provides reasonable speed and signature size.  Users that
+   require more signatures per key pair or faster key generation should
+   consider XMSS^MT.
+
+5.4.  XMSS^MT Parameters
+
+   To fully describe an XMSS^MT signature method, the parameters n, w,
+   h, and d, as well as the functions F, H, H_msg, and PRF, MUST be
+   specified.  The following table defines different XMSS^MT signature
+   systems, each of which is identified by a name.  Naming follows this
+   convention: XMSSMT-[Hashfamily]_[h]/[d]_[n in bits].  Naming does not
+   include w as all parameter sets in this document use w=16.
+
+
+
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 45]
+
+RFC 8391                          XMSS                          May 2018
+
+
+     +------------------------+-----------+----+----+-----+----+----+
+     | Name                   | Functions |  n |  w | len |  h |  d |
+     +------------------------+-----------+----+----+-----+----+----+
+     | REQUIRED:              |           |    |    |     |    |    |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_20/2_256   | SHA2-256  | 32 | 16 |  67 | 20 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_20/4_256   | SHA2-256  | 32 | 16 |  67 | 20 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_40/2_256   | SHA2-256  | 32 | 16 |  67 | 40 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_40/4_256   | SHA2-256  | 32 | 16 |  67 | 40 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_40/8_256   | SHA2-256  | 32 | 16 |  67 | 40 |  8 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_60/3_256   | SHA2-256  | 32 | 16 |  67 | 60 |  3 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_60/6_256   | SHA2-256  | 32 | 16 |  67 | 60 |  6 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_60/12_256  | SHA2-256  | 32 | 16 |  67 | 60 | 12 |
+     |                        |           |    |    |     |    |    |
+     | OPTIONAL:              |           |    |    |     |    |    |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_20/2_512   | SHA2-512  | 64 | 16 | 131 | 20 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_20/4_512   | SHA2-512  | 64 | 16 | 131 | 20 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_40/2_512   | SHA2-512  | 64 | 16 | 131 | 40 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_40/4_512   | SHA2-512  | 64 | 16 | 131 | 40 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_40/8_512   | SHA2-512  | 64 | 16 | 131 | 40 |  8 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_60/3_512   | SHA2-512  | 64 | 16 | 131 | 60 |  3 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_60/6_512   | SHA2-512  | 64 | 16 | 131 | 60 |  6 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHA2_60/12_512  | SHA2-512  | 64 | 16 | 131 | 60 | 12 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_20/2_256  | SHAKE128  | 32 | 16 |  67 | 20 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_20/4_256  | SHAKE128  | 32 | 16 |  67 | 20 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_40/2_256  | SHAKE128  | 32 | 16 |  67 | 40 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_40/4_256  | SHAKE128  | 32 | 16 |  67 | 40 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_40/8_256  | SHAKE128  | 32 | 16 |  67 | 40 |  8 |
+
+
+
+Huelsing, et al.              Informational                    [Page 46]
+
+RFC 8391                          XMSS                          May 2018
+
+
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_60/3_256  | SHAKE128  | 32 | 16 |  67 | 60 |  3 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_60/6_256  | SHAKE128  | 32 | 16 |  67 | 60 |  6 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_60/12_256 | SHAKE128  | 32 | 16 |  67 | 60 | 12 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_20/2_512  | SHAKE256  | 64 | 16 | 131 | 20 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_20/4_512  | SHAKE256  | 64 | 16 | 131 | 20 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_40/2_512  | SHAKE256  | 64 | 16 | 131 | 40 |  2 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_40/4_512  | SHAKE256  | 64 | 16 | 131 | 40 |  4 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_40/8_512  | SHAKE256  | 64 | 16 | 131 | 40 |  8 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_60/3_512  | SHAKE256  | 64 | 16 | 131 | 60 |  3 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_60/6_512  | SHAKE256  | 64 | 16 | 131 | 60 |  6 |
+     |                        |           |    |    |     |    |    |
+     | XMSSMT-SHAKE_60/12_512 | SHAKE256  | 64 | 16 | 131 | 60 | 12 |
+     +------------------------+-----------+----+----+-----+----+----+
+
+                                  Table 4
+
+   XDR formats for XMSS^MT are listed in Appendix C.
+
+5.4.1.  Parameter Guide
+
+   In addition to the tree height parameter already used for XMSS,
+   XMSS^MT has the parameter d that determines the number of tree
+   layers.  XMSS can be understood as XMSS^MT with a single layer, i.e.,
+   d=1.  Hence, the choice of h has the same effect as for XMSS.  The
+   number of tree layers provides a trade-off between signature size on
+   the one side and key generation and signing speed on the other side.
+   Increasing the number of layers reduces key generation time
+   exponentially and signing time linearly at the cost of increasing the
+   signature size linearly.  Essentially, an XMSS^MT signature contains
+   one WOTSP signature per layer.  Speed roughly corresponds to d-times
+   the speed for XMSS with trees of height h/d.
+
+   To demonstrate the impact of different values of h and d, the
+   following table shows signature size and runtimes.  Runtimes are
+   given as the number of calls to F and H when the BDS algorithm and
+   distributed signature generation are used.  Timings are worst-case
+   times.  The last column shows the number of messages that can be
+   signed with one key pair.  The numbers are the same for the XMSS-
+
+
+
+Huelsing, et al.              Informational                    [Page 47]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   SHAKE instances with same parameters h and n.  Due to formatting
+   limitations, only the parameter part of the parameter set names are
+   given, omitting the name "XMSSMT".
+
+    +----------------+---------+------------+--------+--------+-------+
+    | Name           |   |Sig| |     KeyGen |   Sign | Verify | #Sigs |
+    +----------------+---------+------------+--------+--------+-------+
+    | REQUIRED:      |         |            |        |        |       |
+    |                |         |            |        |        |       |
+    | SHA2_20/2_256  |   4,963 |  2,476,032 |  7,227 |  2,298 |  2^20 |
+    |                |         |            |        |        |       |
+    | SHA2_20/4_256  |   9,251 |    154,752 |  4,170 |  4,576 |  2^20 |
+    |                |         |            |        |        |       |
+    | SHA2_40/2_256  |   5,605 | 2,535*10^6 | 13,417 |  2,318 |  2^40 |
+    |                |         |            |        |        |       |
+    | SHA2_40/4_256  |   9,893 |  4,952,064 |  7,227 |  4,596 |  2^40 |
+    |                |         |            |        |        |       |
+    | SHA2_40/8_256  |  18,469 |    309,504 |  4,170 |  9,152 |  2^40 |
+    |                |         |            |        |        |       |
+    | SHA2_60/3_256  |   8,392 | 3,803*10^6 | 13,417 |  3,477 |  2^60 |
+    |                |         |            |        |        |       |
+    | SHA2_60/6_256  |  14,824 |  7,428,096 |  7,227 |  6,894 |  2^60 |
+    |                |         |            |        |        |       |
+    | SHA2_60/12_256 |  27,688 |    464,256 |  4,170 | 13,728 |  2^60 |
+    |                |         |            |        |        |       |
+    | OPTIONAL:      |         |            |        |        |       |
+    |                |         |            |        |        |       |
+    | SHA2_20/2_512  |  18,115 |  4,835,328 | 14,075 |  4,474 |  2^20 |
+    |                |         |            |        |        |       |
+    | SHA2_20/4_512  |  34,883 |    302,208 |  8,138 |  8,928 |  2^20 |
+    |                |         |            |        |        |       |
+    | SHA2_40/2_512  |  19,397 | 4,951*10^6 | 26,025 |  4,494 |  2^40 |
+    |                |         |            |        |        |       |
+    | SHA2_40/4_512  |  36,165 |  9,670,656 | 14,075 |  8,948 |  2^40 |
+    |                |         |            |        |        |       |
+    | SHA2_40/8_512  |  69,701 |    604,416 |  8,138 | 17,856 |  2^40 |
+    |                |         |            |        |        |       |
+    | SHA2_60/3_512  |  29,064 | 7,427*10^6 | 26,025 |  6,741 |  2^60 |
+    |                |         |            |        |        |       |
+    | SHA2_60/6_512  |  54,216 | 14,505,984 | 14,075 | 13,422 |  2^60 |
+    |                |         |            |        |        |       |
+    | SHA2_60/12_512 | 104,520 |    906,624 |  8,138 | 26,784 |  2^60 |
+    +----------------+---------+------------+--------+--------+-------+
+
+                                  Table 5
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 48]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   As a default, users without special requirements should use option
+   XMSSMT-SHA2_60/3_256, which allows signing of 2^60 messages with one
+   key pair (this is a virtually unbounded number of signatures).  At
+   the same time, signature size and speed are well balanced.
+
+6.  Rationale
+
+   The goal of this note is to describe the WOTS+, XMSS, and XMSS^MT
+   algorithms based on the scientific literature.  The description is
+   done in a modular way that allows basing a description of stateless
+   hash-based signature algorithms like SPHINCS [BHH15] on it.
+
+   This note slightly deviates from the scientific literature by using a
+   tweak that prevents multi-user and multi-target attacks against
+   H_msg.  To this end, the public key as well as the index of the used
+   one-time key pair become part of the hash function key.  Thereby, we
+   achieve a domain separation that forces an attacker to decide which
+   hash value to attack.
+
+   For the generation of the randomness used for randomized message
+   hashing, we apply a PRF, keyed with a secret value, to the index of
+   the used one-time key pair instead of the message.  The reason is
+   that this requires processing the message only once instead of twice.
+   For long messages, this improves speed and simplifies implementations
+   on resource-constrained devices that cannot hold the entire message
+   in storage.
+
+   We give one mandatory set of parameters using SHA2-256.  The reasons
+   are twofold.  On the one hand, SHA2-256 is part of most cryptographic
+   libraries.  On the other hand, a 256-bit hash function leads to
+   parameters that provide 128 bits of security even against quantum-
+   computer-aided attacks.  A post-quantum security level of 256 bits
+   seems overly conservative.  However, to prepare for possible
+   cryptanalytic breakthroughs, we also provide OPTIONAL parameter sets
+   using the less widely supported SHA2-512, SHAKE-256, and SHAKE-512
+   functions.
+
+   We suggest the value w = 16 for the Winternitz parameter.  No bigger
+   values are included since the decrease in signature size then becomes
+   less significant.  Furthermore, the value w = 16 considerably
+   simplifies the implementations of some of the algorithms.  Please
+   note that we do allow w = 4 but limit the specified parameter sets to
+   w = 16 for efficiency reasons.
+
+
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 49]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   The signature and public key formats are designed so that they are
+   easy to parse.  Each format starts with a 32-bit enumeration value
+   that indicates all of the details of the signature algorithm and
+   hence defines all of the information that is needed in order to parse
+   the format.
+
+7.  Reference Code
+
+   For testing purposes, a reference implementation in C is available.
+   The code contains a basic implementation that closely follows the
+
+----- [extract lines 3004,3204] -----
+9.  Security Considerations
+
+   A signature system is considered secure if it prevents an attacker
+   from forging a valid signature.  More specifically, consider a
+   setting in which an attacker gets a public key and can learn
+   signatures on arbitrary messages of its choice.  A signature system
+   is secure if, even in this setting, the attacker cannot produce a new
+   message/signature pair of his choosing such that the verification
+   algorithm accepts.
+
+   Preventing an attacker from mounting an attack means that the attack
+   is computationally too expensive to be carried out.  There are
+   various estimates for when a computation is too expensive to be done.
+   For that reason, this note only describes how expensive it is for an
+   attacker to generate a forgery.  Parameters are accompanied by a bit
+   security value.  The meaning of bit security is as follows.  A
+   parameter set grants b bits of security if the best attack takes at
+   least 2^(b - 1) bit operations to achieve a success probability of
+
+
+
+
+Huelsing, et al.              Informational                    [Page 54]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   1/2.  Hence, to mount a successful attack, an attacker needs to
+   perform 2^b bit operations on average.  The given values for bit
+   security were estimated according to [HRS16].
+
+9.1.  Security Proofs
+
+   A full security proof for all schemes described in this document can
+   be found in [HRS16].  This proof shows that an attacker has to break
+   at least one out of certain security properties of the used hash
+   functions and PRFs to forge a signature in any of the described
+   schemes.  The proof in [HRS16] considers an initial message
+   compression different from the randomized hashing used here.  We
+   comment on this below.  For the original schemes, these proofs show
+   that an attacker has to break certain minimal security properties.
+   In particular, it is not sufficient to break the collision resistance
+   of the hash functions to generate a forgery.
+
+   More specifically, the requirements on the used functions are that F
+   and H are post-quantum multi-function multi-target second-preimage
+   resistant keyed functions, F fulfills an additional statistical
+   requirement that roughly says that most images have at least two
+   preimages, PRF is a post-quantum pseudorandom function, and H_msg is
+   a post-quantum multi-target extended target collision-resistant keyed
+   hash function.  For detailed definitions of these properties see
+   [HRS16].  To give some intuition: multi-function multi-target second-
+   preimage resistance is an extension of second-preimage resistance to
+   keyed hash functions, covering the case where an adversary succeeds
+   if it finds a second preimage for one out of many values.  The same
+   holds for multi-target extended target collision resistance, which
+   just lacks the multi-function identifier as target collision
+   resistance already considers keyed hash functions.  The proof in
+   [HRS16] splits PRF into two functions.  When PRF is used for
+   pseudorandom key generation or generation of randomness for
+   randomized message hashing, it is still considered a pseudorandom
+   function.  Whenever PRF is used to generate bitmasks and hash
+   function keys, it is modeled as a random oracle.  This is due to
+   technical reasons in the proof, and an implementation using a
+   pseudorandom function is secure.
+
+   The proof in [HRS16] considers classical randomized hashing for the
+   initial message compression, i.e., H(r, M) instead of H(r ||
+   getRoot(PK) || index, M).  This classical randomized hashing allows
+   getting a security reduction from extended target collision
+   resistance [HRS16], a property that is conjectured to be strictly
+   weaker than collision resistance.  However, it turns out that in this
+   case, an attacker could still launch a multi-target attack even
+   against multiple users at the same time.  The reason is that the
+   adversary attacking u users at the same time learns u * 2^h
+
+
+
+Huelsing, et al.              Informational                    [Page 55]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   randomized hashes H(r_i_j || M_i_j) with signature index i in [0, 2^h
+   - 1] and user index j in [0, u].  It suffices to find a single pair
+   (r*, M*) such that H(r* || M*) = H(r_i_u || M_i_u) for one out of the
+   u * 2^h learned hashes.  Hence, an attacker can do a brute-force
+   search in time 2^n / u * 2^h instead of 2^n.
+
+   The indexed randomized hashing H(r || getRoot(PK) || toByte(idx, n),
+   M) used in this work makes the hash function calls position- and
+   user-dependent.  This thwarts the above attack because each hash
+   function evaluation during an attack can only target one of the
+   learned randomized hash values.  More specifically, an attacker now
+   has to decide which index idx and which root value to use for each
+   query.  If one assumes that the used hash function is a random
+   function, it can be shown that a multi-user existential forgery
+   attack that targets this message compression has a complexity of 2^n
+   hash function calls.
+
+   The given bit security values were estimated based on the complexity
+   of the best-known generic attacks against the required security
+   properties of the used hash and pseudorandom functions, assuming
+   conventional and quantum adversaries.  At the time of writing,
+   generic attacks are the best-known attacks for the parameters
+   suggested in the classical setting.  Also, in the quantum setting,
+   there are no dedicated attacks known that perform better than generic
+   attacks.  Nevertheless, the topic of quantum cryptanalysis of hash
+   functions is not as well understood as in the classical setting.
+
+9.2.  Minimal Security Assumptions
+
+   The assumptions one has to make to prove security of the described
+   schemes are minimal in the following sense.  Any signature algorithm
+   that allows arbitrary size messages relies on the security of a
+   cryptographic hash function, either on collision resistance or on
+   extended target collision resistance if randomized hashing is used
+   for message compression.  For the schemes described here, this is
+   already sufficient to be secure.  In contrast, common signature
+   schemes like RSA, DSA, and Elliptic Curve Digital Signature Algorithm
+   (ECDSA) additionally rely on the conjectured hardness of certain
+   mathematical problems.
+
+9.3.  Post-Quantum Security
+
+   A post-quantum cryptosystem is a system that is secure against
+   attackers with access to a reasonably sized quantum computer.  At the
+   time of writing this note, whether or not it is feasible to build
+   such a machine is an open conjecture.  However, significant progress
+   was made over the last few years in this regard.  Hence, we consider
+   it a matter of risk assessment to prepare for this case.
+
+
+
+Huelsing, et al.              Informational                    [Page 56]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   In contrast to RSA, DSA, and ECDSA, the described signature systems
+   are post-quantum-secure if they are used with an appropriate
+   cryptographic hash function.  In particular, for post-quantum
+   security, the size of n must be twice the size required for classical
+   security.  This is in order to protect against quantum square-root
+   attacks due to Grover's algorithm.  [HRS16] shows that variants of
+   Grover's algorithm are the optimal generic attacks against the
+   security properties of hash functions required for the described
+   schemes.
+
+   As stated above, we only consider generic attacks here, as
+   cryptographic hash functions should be deprecated as soon as
+   dedicated attacks that perform significantly better exist.  This also
+   applies to the quantum setting.  As soon as dedicated quantum attacks
+   against the used hash function that can perform significantly better
+   than the described generic attacks exist, these hash functions should
+   not be used anymore for the described schemes, or the computation of
+   the security level has to be redone.
+
+10.  References
+
+10.1.  Normative References
+
+   [FIPS180]  National Institute of Standards and Technology, "Secure
+              Hash Standard (SHS)", FIPS PUB 180-4,
+              DOI 10.6028/NIST.FIPS.180-4, August 2015.
+
+   [FIPS202]  National Institute of Standards and Technology, "SHA-3
+              Standard: Permutation-Based Hash and Extendable-Output
+              Functions", FIPS PUB 202, DOI 10.6028/NIST.FIPS.202,
+              August 2015.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC4506]  Eisler, M., Ed., "XDR: External Data Representation
+              Standard", STD 67, RFC 4506, DOI 10.17487/RFC4506, May
+              2006, <https://www.rfc-editor.org/info/rfc4506>.
+
+   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
+              Writing an IANA Considerations Section in RFCs", BCP 26,
+              RFC 8126, DOI 10.17487/RFC8126, June 2017,
+              <https://www.rfc-editor.org/info/rfc8126>.
+
+
+
+
+
+
+Huelsing, et al.              Informational                    [Page 57]
+
+RFC 8391                          XMSS                          May 2018
+
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+10.2.  Informative References
+
+

@@ -9,7 +9,9 @@
 
 **You need:** Chapter 1 (the map) and Chapter 4 (overlays and peers). **You will meet again:** Chapters 10 and 11
 (announce-and-fetch on the execution layer), 16 (the slot as a time budget), 19 and 20 (gossipsub in full), 21
-(subnets), 23 (PeerDAS), 32 and 33 (ethp2p and coded broadcast).
+(subnets), 23 (PeerDAS), 32 and 33 (ethp2p and coded broadcast), 34 (Waggle, a pubsub for objects made of pieces),
+35 (SEACAST: push a little, pull the rest), 36 (post-quantum votes on gossipsub) and 37 (all these designs side
+by side).
 
 ## 5.1 The broadcast problem
 
@@ -44,24 +46,27 @@ against a relay that fails. Fewer copies save bandwidth, but each saved copy is 
 relay goes silent. And waiting before you send (to check whether a peer already has the message) saves copies, but it
 costs time. We call this the **duplicates-latency-robustness triangle**.
 
-```text
-                         low latency
-                             /\
-                            /  \
-               flooding    /    \    trees
-              (fast, many /      \  (fast, few copies,
-               copies)   /        \  fragile)
-                        /          \
-                       /   mesh +   \
-                      /  lazy repair \
-                     /                \
-        robust  ----+------------------+----  few duplicates
-        (many paths)   announce-and-request
-                       (one copy, slow)
-
-        coding moves a design toward the centre for LARGE messages:
-        redundancy becomes useful pieces instead of duplicate copies
+```mermaid
+flowchart TD
+    L(["low latency"]):::shown
+    F["<b>flooding</b><br/>fast, many copies"]
+    M["<b>mesh +<br/>lazy repair</b>"]
+    T["<b>trees</b><br/>fast, few copies,<br/>fragile"]
+    R(["robust<br/>(many paths)"]):::shown
+    D(["few duplicates"]):::shown
+    A["<b>announce-and-request</b><br/>one copy, slow"]
+    L --- F --- R
+    L ~~~ M
+    L --- T --- D
+    R --- A
+    D --- A
+    classDef shown stroke-width:4px
 ```
+
+The three goals are the corners of the triangle (rounded boxes with a thick border): low latency at the top, robust
+and few duplicates at the bottom. Each design is joined to the two corners it reaches; the hybrid, mesh + lazy
+repair, sits in the middle. Coding moves a design toward the centre for large messages: redundancy becomes useful
+pieces instead of duplicate copies.
 
 No design sits at all three corners at once. Each section of this chapter adds one design and places it on the
 triangle.
@@ -83,11 +88,14 @@ The first design that works is **flooding**: when a node receives a message for 
 sends it to every peer except the one it came from. A node remembers the identifiers of recent messages in a
 **seen-cache**, so it never forwards the same message twice and the flood stops.
 
-```text
-  Alice --> all ~100 peers --> each of them --> all ~100 of ITS peers --> ...
-
-  Every link carries the message at least once, often in both directions.
+```mermaid
+flowchart LR
+    A(["Alice"]) --> P["all ~100 peers"]
+    P -- "each of them" --> Q["all ~100 of<br/>ITS peers"]
+    Q --> E["..."]
 ```
+
+Every link carries the message at least once, often in both directions.
 
 Flooding has two strong properties. First, it is as fast as the overlay allows: the message travels along every path
 at once, so the first copy to reach a node came along the shortest path. The gossipsub v1.0 specification, in its
@@ -197,6 +205,10 @@ lack the message. Pull is cheap when most nodes already have it. In Ethereum:
 | `BeaconBlocksByRoot` request (Chapter 22) | pull |
 | `NewPooledTransactionHashes` then `GetPooledTransactions` (Chapter 11) | announce, then pull |
 
+Two proposals of 2026 for large objects make the same split for each piece. The Waggle version of EIP-8411 pushes each
+payload chunk to 2 peers and lets the others request it (Chapter 34, Section 34.4.4). SEACAST pushes each chunk to a
+few peers, announces it to the rest and lets a node ask one peer at a time (Chapter 35, Section 35.5).
+
 > **Common mistake.** "Gossip is random, so it is unreliable." Randomness is what makes gossip reliable: there is no
 > single path to cut. What gossip cannot give is a hard guarantee for one message within a fixed time; it gives a
 > probability that falls exponentially with fanout and rounds. Protocols that need certainty (a block that must be
@@ -208,14 +220,22 @@ If duplicates are the problem, the obvious repair is to remove every redundant l
 a set of links that connects all nodes without any cycle. Alice is the root. Each node receives the message once,
 from its parent, and forwards it to its children.
 
-```text
-                           Alice (root)
-                 /        /     |     \        \
-               C1  ...  C10   (10 children)
-              / | \
-          10 children each ...           depth 4, fanout 10:
-                                         1 + 10 + 100 + 1,000 + 10,000 nodes
+```mermaid
+flowchart TD
+    A(["Alice (root)"])
+    A --> C1["C1"]
+    A --> CM["..."]
+    A --> C10["C10"]
+    C1 --> G1["10 children"]
+    CM --> GM["10 children<br/>each"]
+    C10 --> G10["10 children"]
+    G1 --> X1["..."]
+    GM --> XM["..."]
+    G10 --> X10["..."]
 ```
+
+Alice has 10 children, C1 to C10, and each of them has 10 children in turn, down to depth 4. With depth 4 and
+fanout 10, the tree holds 1 + 10 + 100 + 1,000 + 10,000 nodes.
 
 A tree is optimal on two measures. Amplification is exactly 1: every node receives one copy. And latency is the depth
 of the tree times the time per hop. With fanout 10, four levels below the root reach 10,000 nodes.
@@ -284,7 +304,9 @@ failures as large as 80% of total nodes".
 
 In 2018 a libp2p draft called **episub** proposed Plumtree for libp2p, with HyParView for membership, "optimized for
 single source multicast and scenarios with a few fixed sources broadcasting to a large number of clients". It was
-never deployed in Ethereum. But gossipsub kept its control-message names: GRAFT, PRUNE, IHAVE, IWANT.
+never deployed in Ethereum. But gossipsub kept its control-message names: GRAFT, PRUNE, IHAVE, IWANT. Plumtree's split
+into eager and lazy links returns in SEACAST, which cites it for its rule "announce instead of push" (Chapter 35,
+Sections 35.5.1 and 35.9.4).
 
 ### 5.5.2 Gossipsub: a random mesh of bounded degree
 
@@ -294,18 +316,22 @@ peers, chosen at random, with which it exchanges full messages. The mesh has a t
 bounds; Ethereum sets D = 8, `D_low` = 6 and `D_high` = 12 (phase0 `p2p-interface.md`). The rest of the node's peers
 are reached by the lazy path.
 
-```text
-  Bob's peers (about 100)
-  +----------------------------------------------------------------+
-  |  mesh (D = 8):    full message pushed at once  ==========>     |
-  |  M1 M2 M3 M4 M5 M6 M7 M8                                       |
-  |                                                                |
-  |  everyone else:   every heartbeat (0.7 s), IHAVE [ids] -->     |
-  |  P9 ... P100      to D_lazy = 6 of them; a peer that lacks     |
-  |                   the message answers IWANT [id] <-- and Bob   |
-  |                   sends it                                     |
-  +----------------------------------------------------------------+
+```mermaid
+sequenceDiagram
+    participant M as mesh (D = 8)<br/>M1 M2 ... M8
+    participant B as Bob
+    participant P as everyone else<br/>P9 ... P100
+    B->>M: full message,<br/>pushed at once
+    loop every heartbeat (0.7 s)
+        B->>P: IHAVE [ids], to D_lazy = 6 of them
+    end
+    P-->>B: IWANT [id], from a peer that<br/>lacks the message
+    B->>P: the full message
 ```
+
+Bob has about 100 peers: the 8 mesh peers on the left and everyone else on the right. He pushes the full message to
+his mesh peers at once. His other peers only hear the identifiers in IHAVE, and a peer that lacks the message pulls
+it with IWANT.
 
 The mesh path is eager push: fast for the bulk. The IHAVE/IWANT path is a lazy announcement followed by a pull: cheap
 for the tail. This is the Demers lesson turned into a protocol. Unlike Plumtree, the mesh keeps several eager paths
@@ -456,12 +482,19 @@ The mesh still sends copies that nobody needs. A node can avoid every duplicate 
 identifier, usually a 32-byte hash. A peer that lacks the message requests it from one announcer, and only then does
 the body travel.
 
-```text
-  Carol                                        Bob
-    |------ ANNOUNCE  hash (32 B) ------------->|   1 link delay
-    |<----- REQUEST   hash -------------------- |   1 link delay
-    |------ BODY      full message ------------>|   1 link delay + transfer
+```mermaid
+sequenceDiagram
+    participant C as Carol
+    participant B as Bob
+    C->>B: ANNOUNCE hash (32 B)
+    Note right of B: 1 link delay
+    B->>C: REQUEST hash
+    Note right of B: 1 link delay
+    C-->>B: BODY full message
+    Note right of B: 1 link delay + transfer
 ```
+
+Each arrow costs one link delay; the body also costs the time to transfer it.
 
 Bob receives exactly one body, unless the announcer he chose fails to deliver. But each hop now costs three link
 delays instead of one. With a link delay of 50 ms, a push hop costs 50 ms plus the transfer and an announce hop costs
@@ -683,6 +716,11 @@ The gossip simulator includes two coded strategies modelled on ethp2p's specific
 holds k distinct chunks) and `rlnc` (one generation of k = 16, every relay recodes, rank updates to mesh peers). Each
 node keeps one chunk in flight per peer. The model performs no real encoding and no chunk authentication.
 
+A bitmap of held pieces is an old idea from BitTorrent, whose peers send a bitfield of the pieces they hold. Two
+designs of 2026 build on it. Waggle makes a description of what a peer holds the basic unit of a pubsub protocol
+(Chapter 34, Section 34.2.2). SEACAST keeps one bitmap per payload and per peer, and uses it to drop queued pushes and
+to send the rarest chunk first (Chapter 35, Section 35.7).
+
 Table 5.8 - Coded strategies against the mesh, model output (N = 2,000; 50 % home nodes from `compare --quick`,
 5 seeds; 100 % home from `compare --home-share 1.0`, 3 seeds)
 
@@ -724,7 +762,8 @@ k × D (638 per node at k = 64).
 How does this compare with the project that inspired the model? ethp2p's own simulation (a ring of degree 4, 50 Mbit/s
 for every node, 500 nodes, one 2 MiB message) found gossipsub 4.2 times slower than its Reed-Solomon strategy at the
 median; this model, all home nodes, finds 3.7 times. The absolute times differ tenfold because the overlays differ, so
-only the ratio means anything. Chapter 33 examines ethp2p's numbers and claims.
+only the ratio means anything. Chapter 33 examines ethp2p's numbers and claims, and Chapter 35 (Section 35.10)
+compares ethp2p's coded broadcast, SEACAST and gossipsub in one simulator.
 
 ### 5.10.5 What coding costs
 
@@ -771,7 +810,9 @@ block to 8. These are the author's theoretical figures, not measurements.
 >   would fall most (Turbine: at most 4 hops), but every node would need to know the stake behind each address, which
 >   Ethereum refuses (Section 5.11).
 > - **Status.** Reed-Solomon columns (PeerDAS): mainnet since Fulu (2025-12-03). Coded block broadcast: proposed
->   (ethresear.ch 21370, 2025; ethp2p, which two lean clients ran as an extra transport in July 2026; Chapter 33).
+>   (ethresear.ch 21370, 2025; ethp2p, which two lean clients ran as an extra transport in July 2026; Chapter 33). An
+>   open draft pull request of November 2026 adds Reed-Solomon coding to the payload chunks of EIP-8411 (Chapter 35,
+>   Section 35.13.2).
 
 ## 5.11 What other chains do, and why Ethereum's constraints lead elsewhere
 
@@ -845,8 +886,9 @@ transition changes is the **size of the messages** and the **authentication of p
 **Sizes move to the right of every table.** Today's BLS signature is 96 bytes. The leanXMSS signature used in the
 PQ-Gasper specification branch is 2,404 bytes, 25 times larger. Replacing the signature in today's attestation of
 about 240 bytes (Chapter 1) gives about 240 − 96 + 2,404 = 2,548 bytes per vote, a rough estimate that ignores the
-other changes of the new formats. Aggregates become proofs of a few hundred KiB (about 209 KiB for 1,400 signatures in
-the leanSpec measurements, with a hard bound of 512 KiB). In the language of this chapter, consensus messages move
+other changes of the new formats. Aggregates become proofs of a few hundred KiB (about 204-209 KiB for 1,400
+signatures in the leanVM benchmarks of November 2026; leanSpec sets a hard bound of 512 KiB). In the language of this
+chapter, consensus messages move
 from the 1 kB rows, where the mesh is the right tool and duplicates are cheap, to the 100 kB-1 MB rows, where
 duplicates cost upload time on home nodes and where `IDONTWANT`, announcements and coding start to pay. Chapter 28
 redesigns the attestation pipeline and Chapter 31 computes the per-slot load of PQ-Gasper and PQ-DC with these
@@ -857,7 +899,7 @@ elliptic-curve or pairing-based key does not. Turbine's leader signs its Merkle 
 homomorphic commitments that RLNC needs (KZG or Pedersen, per the ethp2p specification) rely on elliptic curves; and
 ethp2p's own identity keys are classical. A post-quantum coded broadcast would sign one Merkle root per message with
 a hash-based signature (thousands of bytes, but only once per message) or find a post-quantum homomorphic scheme.
-Chapter 33 discusses chunk authentication for ethp2p, Chapter 36 data availability after KZG, and Chapter 34 the
+Chapter 33 discusses chunk authentication for ethp2p, Chapter 40 data availability after KZG, and Chapter 38 the
 secure channels under all of these protocols.
 
 ## 5.13 Back to the opening problem

@@ -1,0 +1,420 @@
+Source: https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0_FAQ_.PDF (direct fetch refused with HTTP 403; copy read via https://web.archive.org/web/20251223232129id_/ of the same URL)
+Title: NSA, The Commercial National Security Algorithm Suite 2.0 and Quantum Computing FAQ, U/OO/194427-22, PP-24-4014, December 2024 Ver. 2.1
+Fetched: 2026-12-02
+Note: excerpts converted from the original to text (pdftotext; Unicode math letters normalised). Line ranges of the extracted text: 1,130 170,372 415,490
+
+----- [extract lines 1,130] -----
+ National Security Agency | Cybersecurity Information Sheet
+
+The Commercial National Security Algorithm Suite
+2.0 and Quantum Computing FAQ
+
+These frequently asked questions (FAQ) and answers are intended to clarify
+Commercial National Security Algorithm Suite 2.0 (CNSA 2.0) requirements for National
+Security Systems (NSS) and recommend guidance for the Department of Defense
+(DoD) and the Defense Industrial Base (DIB). This information may be useful more
+generally, especially for those who interact with NSS, DoD, or DIB systems.
+
+Sections
+
+     Background
+     CNSA 2.0
+     Timeframe
+     Preparation
+     CNSSP 15
+     Quantum alternatives
+     CSfC and NIAP
+     Future cryptographic algorithms
+     Hybrids
+     Further information
+
+Background
+
+Q: To whom are these requirements addressed?
+
+A. These are mainly addressed to the following audiences:
+
+     National Security System (NSS) owners and operators, who need to know the
+         requirements for their systems
+
+     Vendors, who need to know what to implement to meet NSS requirements
+NSA is not using these requirements to dictate to any other entity outside of NSS what
+algorithms they should use, although NSA recognizes that interoperability requirements
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1
+NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+or other interests may lead to scenarios where these recommendations are used by a
+larger community.
+
+Q: What is a quantum computer, and how is it different from the computers we
+use today?
+
+A: In place of ordinary bits used by today's computers, quantum computers use "qubits"
+that behave in surprising ways, efficiently performing certain mathematical algorithms
+exponentially faster than a classical computer. Small examples of quantum computers
+have been built.
+
+Q: What is a "cryptanalytically relevant quantum computer" (CRQC)?
+
+A: Also written as "cryptographically relevant quantum computer," CRQC describes
+quantum computers that are capable of attacking real world cryptographic systems.
+Whether the "C" indicates "cryptanalytically" or "cryptographically" is a matter of writer's
+preference, as the two terms are essentially equivalent in this context. This term
+distinguishes a CRQC from any other "quantum computer" technologies used in other
+settings without the performance metrics required to attack real world cryptographic
+systems.
+
+Q: What is the threat if a CRQC were developed?
+
+A: A CRQC, if built, would be capable of undermining the widely deployed public-key
+algorithms currently used for asymmetric key exchanges and digital signatures with
+potentially devastating impact to systems. National security systems (NSS) use public-
+key cryptography as a critical component to protect the confidentiality, integrity, and
+authenticity of national security information.
+
+Q: Can I continue to use larger sizes of RSA or ECC to address the threat?
+
+A: No. RSA and Elliptic Curve Cryptography are the main algorithms that need to be
+replaced to achieve quantum resistance.
+
+Q: What is "quantum-resistant" or "post-quantum" cryptography?
+
+A: "Quantum-resistant" (QR), "quantum-safe," and "post-quantum" (PQ) cryptography
+are all terms used to describe cryptographic algorithms that can be run on computers
+today and are believed to be resistant to cryptanalytic attacks from both classical and
+quantum computers.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                          2
+NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+Q: What is the Commercial National Security Algorithm Suite 2.0 (CNSA 2.0)?
+
+A: CNSA 2.0 is the suite of QR algorithms approved for NSS use. The following table
+lists the algorithms and their functions, specifications, and parameters.
+
+Table: Commercial National Security Algorithm Suite 2.0
+
+Algorithm         Function                            Specification    Parameters
+
+                  General Purpose Algorithms
+
+Advanced          Symmetric block cipher              FIPS PUB 197     Use 256-bit keys for all
+Encryption        for information                                      classification levels.
+Standard (AES)    protection
+ML-KEM
+(previously       Asymmetric algorithm                FIPS PUB 203     ML-KEM-1024 for all
+CRYSTALS-         for key establishment                                classification levels.
+Kyber)
+                  Asymmetric algorithm                FIPS PUB 204     ML-DSA-87 for all classification
+ML-DSA            for digital signatures in           FIPS PUB 180-4   levels.
+(previously       any use case, including
+CRYSTALS-         signing firmware and                                 Use SHA-384 or SHA-512 for all
+Dilithium)        software                                             classification levels.
+
+Secure Hash       Algorithm for computing
+Algorithm (SHA)   a condensed
+                  representation of
+                  information
+
+                  Algorithms Allowed in Specific Applications
+
+Leighton-Micali   Asymmetric algorithm                NIST SP 800-208  All parameters approved for all
+Signature (LMS)   for digitally signing                                classification levels. LMS SHA-
+                  firmware and software                                256/192 is recommended.
+Xtended Merkle
+Signature Scheme  Asymmetric algorithm                NIST SP 800-208  All parameters approved for all
+(XMSS)            for digitally signing                                classification levels.
+                  firmware and software
+Secure Hash
+Algorithm 3       Algorithm used for                  FIPS PUB 202     SHA3-384 or SHA3-512 allowed
+(SHA3)            computing a                                          for internal hardware
+                  condensed                                            functionality only (e.g., boot-up
+                  representation of                                    integrity checks)
+                  information as part of
+                  hardware integrity
+
+
+----- [extract lines 170,372] -----
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                      4
+  NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+Q: Does CNSA 2.0 apply to fielded equipment?
+
+A: Even NSS that are in current use will need to be upgraded in a timely fashion unless
+the system received a waiver through the approved process. This is consistent with
+National Security Memorandums (NSMs) 82 and 103 as well as CNSSP 11 and CNSSP
+15.
+
+Q: What policies should I follow to meet NSS algorithm requirements?
+A: High-grade equipment will follow the guidance in CJCSN 65104 and CNSSAM 01-07-
+NSM5. Commercial equipment will follow CNSA 1.0 until the transition mandated by
+CNSSP 156, expected to occur sometime between 2025 and 2030, depending on
+equipment type. In accordance with NSM-10 and CNSSP-11, QR algorithms should be
+implemented in NSS mission systems as National Information Assurance Partnership
+(NIAP) validated products or in accordance with other implementation-specific
+guidance. Typically, this will include, but not be limited to, requiring modules be
+validated by the NIST Cryptographic Module Validation Program (CMVP).
+
+Q: What is the difference between ML-KEM and CRYSTALS-Kyber or between ML-
+DSA and CRYSTALS-Dilithium?
+
+A: ML-KEM and ML-DSA are fully specified standards described by NIST in FIPS 203
+and 204, respectively. CRYSTALS-Kyber is the name of the proposed algorithm
+submitted to NIST that eventually became ML-KEM, and similarly CRYSTALS-Dilithium
+became ML-DSA. In particular, the CRYSTALS algorithms had a variety of versions that
+were slightly tweaked prior to the publication of the FIPS documents. Once NIST
+announced the drafting of CRYSTALS-Kyber and CRYSTALS-Dilithium into standards,
+NSA announced that the standards would be part of CNSA 2.0. NSA clarified the CNSA
+2.0 language when the FIPS documents were published. Only ML-KEM and ML-DSA
+
+2 Memorandum on Improving the Cybersecurity of National Security, Department of Defense, and Intelligence Community Systems,
+19 January 2022.
+3 National Security Memorandum on Promoting United States Leadership in Quantum Computing While Mitigating Risks to
+Vulnerable Cryptographic Systems, 4 May 2022.
+4 Chairman of the Joint Chiefs of Staff Notice 6510, Information Assurance Cryptographic Device Modernization Requirements,
+August 2019.
+5 Committee on National Security Systems Advisory Memorandum 01-07-NSM, Cryptographic Equipment Modernization Planning,
+20 March 2022.
+6 Committee on National Security Systems Policy 15, Use of Public Standards for Secure Information Sharing.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                                                          5
+NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+are in CNSA 2.0; any algorithm that is called CRYSTALS-Kyber or CRYSTALS-
+Dilithium but does not adhere to FIPS 203 or 204 is not CNSA 2.0 compliant.
+Q: Where can I learn more about hash-based signatures?
+A: Refer to NIST standardized stateful hash-based signatures in NIST SP 800-2087.
+This standard also provides references to other technical documentation on the topic.
+NSA recommends using Federal Information Processing Standards (FIPS)-validated
+LMS or XMSS hash-based signatures to protect NSS in the specialized scenarios
+outlined in the standard--e.g., for firmware signing and software signing. NSA's
+preferred parameter set is Section 4.2, LMS with SHA-256/192.
+
+Q: Can I use HSS or XMSSMT from NIST SP 800-208?
+A: From NIST SP 800-208, NSA has only approved LMS and XMSS for use in NSS.
+The multi-tree algorithms HSS and XMSSMT are not allowed.
+
+Q: Can I use SLH-DSA (aka SPHINCS+) to sign software?
+A: While SLH-DSA is hash-based, it is not part of CNSA and is not approved for any
+use in NSS.
+
+Q: I'm going to adopt LMS or XMSS for software/firmware validation for NSS.
+Which components need to be validated, and how? If my hardware security
+module (HSM) is not FIPS-validated, can I get a waiver?
+
+A: Signature verification is expected to be performed by code that has been validated by
+NIST's Cryptographic Algorithm Validation Program (CAVP). It is expected that signed
+code may be received from a variety of sources (signers). If your product is only
+verifying signatures, CAVP testing is all that is required.
+
+Code sources (signers) that are NSS are required to produce signatures according to
+NIST SP 800-208, which requires hardware validated by NIST's Cryptographic Module
+Validation Program (CMVP), or via other NSA guidance. Waivers will not be granted for
+this.
+
+While some code sources (signers) are not considered NSS themselves and may not
+be subject to CNSA requirements, they are expected to use code that meets the same
+
+7 NIST Special Publication 800-208, Recommendation for Stateful Hash-Based Signature Schemes.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                           6
+NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+development and operational quality as the validated code, that is, code that can pass
+CAVP testing for use in NSS components.
+
+Note: To avoid weakening the security of these signatures, one should implement
+signing and state management in hardware, such as an HSM. Backup flows, which may
+involve transferring keys between modules, must prevent state re-use.
+
+Q: As a commercial vendor, how do I know if my NIST SP 800-208 implementation
+meets CNSA 2.0?
+
+A: NIAP validates products against its published Protection Profiles, which will start
+including quantum-resistant signatures consistent with NSA's published transition
+timelines. For commercial vendors, NSA does not anticipate NIAP Protection Profiles
+performing signature generation within the Target of Evaluation (TOE) boundary, only
+signature verification. As signature generation is the component of LMS/XMSS that
+requires state management, if only signature verification is being performed, only CAVP
+validation (not CMVP) will be expected to meet CNSA 2.0 for such products.
+
+Q: Why are signatures for software- and firmware-signing listed separately?
+
+A: The reasons for choosing separate algorithms for software- and firmware-signing are
+as follows:
+
+     NIST standardized the algorithms in NIST SP 800-208 earlier and has CAVP
+         validation available, while other quantum-resistant signatures may not be as
+         easily available for integration;
+
+     This signature use-case is more urgent;
+     This selection places hash-based algorithms, with their substantial history of
+
+         cryptanalysis, in a use case where their well-described potential performance
+         issues have minimal impact. In particular, this usage coincides well with the
+         requirement for keeping track of state--that is, ensuring a given node with its
+         private data is not used more than once in signing software or firmware when
+         deploying these signatures.
+
+Q: Why are firmware signatures more urgent?
+
+A: In many firmware-signing cases the validation algorithm is not easily updated. Thus,
+firmware-signing algorithms are frequently locked in for the life of a system. Even in
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                      7
+  NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+systems that are designed for extensibility and cryptographic agility, a quantum-
+resistant root of trust may be required in the firmware years before the rest of the
+system upgrades to quantum-resistance. NSA prioritizes this in its timelines to avoid
+unexpected costs and security issues later in the NSS transition.
+
+Q: Under what circumstances is SHA-3 available for use?
+A: At a vendor's discretion, for internal components of a hardware system that do not
+interoperate outside a vendor's environment, SHA3-384 or -512 may also be used as
+part of a system's integrity-checking process, such as secure boot. This is specifically
+being allowed in CNSA 2.0 to speed the transition process when vendor-specific
+internal processes make use of the properties of a cryptographic hash to enable them to
+transition to the new post-quantum signatures with minimal disruption to their workflow.
+In order not to be prescriptive in these cases, and due to the particular threat vectors
+inherent in these processes, NSA is allowing the use of either SHA-384, SHA-512,
+SHA3-384, or SHA3-512 for these purposes.
+
+Q: Can I use SHA-3 as a hash?
+A: No, neither SHA-3 nor SHAKE are approved for use in CNSA 2.0 as a general
+purpose hash algorithm. While NSA allows any parameter set of LMS, including some
+that call SHA-3 as a function, NSA has not approved SHA-3 as a general purpose hash
+algorithm. Its use is strictly limited to those cases where it is prescribed by the standard
+describing an NSA-approved algorithm, such as LMS within NIST SP 800-208, or for
+internal hardware system processes as described above.
+
+The SHA-2 selections are sufficient for security, and their ubiquity in the commercial
+world ensures interoperability. Using SHA-3 or SHAKE outside those narrowly defined
+applications where it is completely self-contained, such as when called within an
+algorithm function, significantly increases the interoperability testing burden and breaks
+many use cases for CNSA 2.0.
+
+Q: Where can I learn more about lattice-based key encapsulation mechanisms
+(KEMs) and digital signatures?
+A: NIST's post-quantum standardization page includes reports from previous rounds of
+the standardization effort which detail why NIST chose lattice-based cryptography.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                          8
+  NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+These reports include summaries of all the cryptography under consideration and many
+references.
+
+Q: Why did NSA choose ML-DSA over FN-DSA (aka Falcon)?
+A: For NSS, NSA agrees with NIST: ML-DSA is preferred, as FN-DSA seems more
+susceptible to implementation errors that may affect security. As NIST has prioritized
+standardizing ML-DSA, FN-DSA is not available yet, and NSA does not anticipate
+adding it to CNSA 2.0 when it is.
+
+Q: Can I use ML-DSA for firmware or software signing?
+A: Yes, however firmware roots of trust are a critical component to upgrade and NSA
+expects this to be implemented for some long-lived signatures in 2025, before validated
+ML-DSA is widely available. At this time, validated LMS and XMSS are commercially
+available. NSA prefers to see this transition begin now (using LMS and XMSS) rather
+than wait for ML-DSA due to the long timeframes involved in moving from small
+components and/or early designs to completed products.
+
+Validated ML-DSA is approved for all signing use cases and when it is available it may
+be the most appropriate choice for some software/firmware signing use cases. For
+example, when a user's software signing strategy requires more signatures than can be
+reasonably used with a single LMS or XMSS key, or in software development
+environments with a distributed signing system, it would be reasonable to use ML-DSA.
+
+Q: Is HashML-DSA, aka the pre-hash mode of ML-DSA, allowed in CNSA 2.0?
+
+A: Not at the present time. HashML-DSA is a variant on ML-DSA in FIPS 204, which
+describes a method of compressing a message before signing while intentionally
+breaking interoperability with ML-DSA to prevent a vulnerability in the case of key re-
+use. Because HashML-DSA does not offer any functionality not already offered by the
+CNSA hash functions combined in a standard way with ML-DSA-87, and because
+standard ML-DSA-87 is expected to be widely supported, NSA anticipates there will be
+no need for HashML-DSA in NSS. Hence, at this time, HashML-DSA is not allowed. If at
+a later date protocol usage demands it, NSA will provide specific guidance on its limited
+usage at that time.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                       9
+
+----- [extract lines 415,490] -----
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                     10
+  NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+quantum resistant, and other algorithms should not be employed. Further, CNSSP-11
+requires that commercial products used in NSS be NIAP validated, and this validation
+will generally require CNSA 2.0 compliance.
+
+Q: When should deployment of CNSA 2.0 algorithms in mission systems begin?
+
+A: When validated products become available, they should be deployed in mission
+systems. NIAP and the Commercial Solutions for Classified (CSfC) program both intend
+to swiftly update profiles as validation with new products becomes feasible. For systems
+outside these programs, please refer to CNSSP 15 and future guidance for deprecation
+schedules of quantum-vulnerable cryptography. Meanwhile, NSA encourages
+responsible testing in vendor and government research environments now to
+understand the effects of deployment of the new algorithms on particular systems given
+the increased sizes used in these algorithms.
+
+Timeframe
+
+Q: What timeframe information can NSA provide for adoption of CNSA 2.0?
+A: NSA intends that all NSS will be quantum-resistant by 2035, in accordance with the
+goal espoused in NSM-10. NSA's recent update to CNSSP 15 has set several dates to
+aid in this transition in the commercial space, with the hope of completing much of the
+transition sooner.
+Any NSS currently validated against a NIAP or CSfC profile continues to be approved
+for the life of that validation, and no requirement to transition will be enforced prior to
+December 31, 2025. However, any NSS not CNSA 1.0 compliant has six months from
+the publication date of the updated CNSSP 15 to come into compliance with CNSA 2.0,
+or 90 days to request a waiver.
+CNSSP 15 states that by January 1, 2027, all new acquisitions for NSS will be required
+to be CNSA 2.0 compliant unless otherwise noted.
+By December 31, 2030, all equipment and services that cannot support CNSA 2.0 must
+be phased out unless otherwise noted, and by December 31, 2031, CNSA 2.0
+algorithms are mandated for use unless otherwise noted.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                         11
+  NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+Q: Will I need to transition all my algorithms to CNSA 2.0 at once?
+A: As NSS transition to CNSA 2.0 by 2031, NSA expects to have a long period of
+systems using both CNSA 1.0 and 2.0 in different places. New NSS developments will
+be required to support CNSA 2.0 algorithms once appropriate standards for the given
+technology are in place. All appropriate system components should be configured to
+prefer CNSA 2.0 algorithms. As products mature, those components should be
+configured to accept only CNSA 2.0 algorithms.
+NSA will provide guidance and updated protection profiles as Standard Development
+Organizations (SDOs) develop the appropriate standards because product lines may
+develop at different speeds, and not every profile supporting CNSA 2.0 will support it for
+every cryptographic service offered. CNSA 1.0 algorithms will continue to be used until
+current solutions can operate in a CNSA 2.0 mode.
+Q: What is the timeline for new deployments?
+A: NIAP and the CSfC program will update their profiles and requirements in
+accordance with industry adoption. NSA intends an aggressive timeframe for adoption
+(see above) and requests industry support. Starting January 1, 2027, NSA expects new
+deployments to be compliant with CNSA 2.0, unless otherwise explicitly noted in
+profiles.
+
+Q: What is the timeline for transitioning fielded equipment?
+A: As industry adopts CNSA 2.0 algorithms, NSA will require transition of fielded
+equipment to CNSA 2.0 as well. In some circumstances, this may require a hardware
+refresh. NSA encourages NSS owners and operators to plan for this.
+
+Cryptographic agility is necessary to accomplish this transition in a timely manner; even
+equipment purchased before support is mandated should have sufficient memory and
+processing power when possible to run new algorithms, as well as capacity for future
+algorithms and protocols so that any future enhancements can be included via a
+software update.
+
+NSA expects these equipment transitions to be completed by December 31, 2030.
+
+U/OO/194427-22 | PP-24-4014 | December 2024 Ver. 2.1                                        12
+  NSA | CNSA Suite 2.0 and Quantum Computing FAQ
+
+Q: When will IETF RFCs containing guidance on configurations for CNSA 2.0
+compliant protocols be available?
+

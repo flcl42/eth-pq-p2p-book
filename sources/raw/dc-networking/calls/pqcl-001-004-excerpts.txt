@@ -1,0 +1,505 @@
+# PQ-CL breakout excerpts
+## 001 2026-11-17 lines 150-340
+What else do people want to discuss?
+Like
+I would like to discuss like how to handle aggregations.
+Like, we currently
+Reduce the number of subnets from 64 to 16, but we left the number of committees the same.
+I'm wondering if we should
+Reduce the number of committees, or if we should perform another level of aggregation over
+The… the stark proof
+per subnet
+Or, like, how we should handle that, Mikhail
+Yeah, that's one of the questions that I'm also interested in. So specifically more on looking into reducing the number of committees.
+And in order to reduce the number of committees, we will have to change some…
+Some of the things that we haven't changed before, like the max
+their spirit committee and all these kind of things. Yeah, they're basically the max committee and the max committee is per slot.
+Yeah.
+committee and the MAX committees per slot
+Yeah, that's
+Also, attestations
+Oh, that, yeah, that's a fact attestation is right. But it does not change the structure of attestations. It just rather changes the limits in the container
+Correct. Yeah.
+Yeah, the committee
+Yeah, I understand this correctly. Yeah, I was just going to ask. Yeah, it would be great to have some feedback from CL client developers on the
+I'm changing those
+Parameters, how… how big of a problem it can be.
+I mean, the max
+Validators per committee and yeah, the max committees per
+Ms.
+Yeah.
+I agree. I think just reducing both the committee and the sentence sounds so much simpler from my perspective, but
+It may not actually be simpler.
+I have a question. What was the reasoning to decouple them, like leaving the same number of committees, but reducing the subnets
+I was assuming I was not paying attention to the detail. I was assuming them to be
+the same. So it was just a way of trying to reduce the complexity, potential complexity in changing
+The number of committees or there were another reason behind that.
+I might not be the best person to answer that. I wasn't around for phase zero respects.
+But we did do the same thing for, like, blobs
+Maybe someone else can answer.
+From my understanding is that we would like to increase a number of validators in a subnet for more optimal aggregation of PQ signatures
+But it seems to me that if we keep the committee number the same
+This will not
+We will not reach that goal with the aggregation
+Because then we have, say we have 16 subnets, we have 64 committees
+It means that we have four committees per, like, that
+propagate their attestation in one subnet. Each of those committee will have a own set of aggregators.
+Each subnet will produce four aggregates at least
+Which actually requires
+than to have
+One more round of aggregation or just, you know, do 64 to one or instead of doing 16 to one
+I think
+So I'm not sure if it makes sense to actually change the number of subnets in this case
+Like with 64 subnets, we can just reduce the number of aggregators in each subnet like
+Yeah, and we'll have similar situation
+I think Enrico is asking why was it originally designed this way where there's a different number of committees or
+A config for the number of committees, and a config for the number of subnets
+Yeah, essentially, the question is why it's been reduced only the subnets and not the committees
+In the PQ, in the PQ
+Spec
+I think it was a mistake because the number of proofs scales of the number of committees and not the subnets. So I believe we should have reduced the number of committees
+As well, but you can also do it with the number of subnets, right? Like, you can have 16 subnets, 64 committees, 4 committees per subnet, and then do a mini aggregation within a subnet. This is like another topology that you can do
+Potuz
+Talking with the P2P crowd in Mumbai, I got the impression that they were under the mistaken assumption that either subnets or committees or anything would mean that that aggregator would be aggregating a single head vote
+And that, I think, was a mistake.
+Yeah.
+Okay.
+## 001 lines 2660-2780, 3130-3310
+Wait, so do we like
+Sorry, I missed that part, probably. So are we talking about keeping the
+Number of subnets
+at, say, 16, and number of committees at 16 and still switch from VRF selection of aggregators to the RANDAO selection
+Correct, and reducing the number of aggregators per committee from 16 to 4.
+I am not vouching for this either, right? So, I'm just saying, with the numbers that I was given, I think this is 32 kilobytes, if it's 4 times that, it's not that much of a problem either.
+I mean, we're talking like the Beacon state is already 300 and something megabytes. So adding this is not an issue.
+And it makes my code matches easier to reason about. So I'm happy with such change.
+Wait, so we will have 4, 16 committees, 16 subnets, and 4 aggregators per committee, right?
+And why do we reduce the number of aggregators? Is this because the aggregate is going to be much bigger than that and we want to reduce the bandwidth consumption
+Yeah, so what Camille was saying is that by having very large number of aggregators, then you get a lot of repetitions. And then that's wasted bandwidth
+There's a problem, though, that if we have only four aggregators and we might not even find an aggregator in a subnet if we keep the selection as now. If we don't, then I'm worried about situations in which we're forced. And then you might not see
+Wait, so…
+An aggregator within your kind of branch. So yeah, I feel like these numbers should be analyzed more carefully.
+Right, but we also have these
+rule in the aggregator in the aggregate propagation, where you are
+free to discard
+The aggregate that is a subset
+of the beats, of the committee bits that you have already seen. I mean like won't it addressed this bandwidth consumption problem
+Anyway.
+No, so I'm just trying to understand why do we, like, actually move to RANDAO and changing this at all?
+Sorry, might have missed part of that. You're asking why I switched to RANDAO.
+We
+Yeah, I'm trying to justify switching to RANDAO basically because if we just keep the 16 aggregators, just reduce the number of the committees, that's yeah, it's basically
+Are we achieving something? What will they achieve also to switch to RANDAO in this case and reducing, like, the number of aggregators?
+That's a good question. I mean, I saw switching to RANDAO as a prerequisite to reducing the number of aggregators.
+per committee.
+Right
+But if we don't need to reduce the number of activators per committee, we could just keep it how it is now.
+Yeah.
+Yeah, that was my line of thoughts
+I have a question. How many layers of aggregation do we have in total to go to all of the signatures to one proof at the end
+Two
+Is that
+So just the subnets, and after the subnet, we have one more and that's all.
+Yeah, yeah
+Well, let's say committees. There'll be one, sorry
+A number of aggregates per committee. One could be chosen by each
+Or one would be chosen by the proposer per committee
+And
+And what if you're not connected to
+Then you're not likely to include a very powerful aggregate.
+And if you're not incentivized to include it, then it doesn't really matter.
+Not sure how I feel about this, but yeah, it is an option.
+Okay, so in terms of defaults as to what we're moving towards, is it 16 committees with 16 subnets using RANDAO to choose the aggregators, plus making it balance weighted
+And I don't know if we're going with this builder approach. I guess we could think about it after.
+I'd say not
+I think we just… we should have a first iteration of
+That what you just listed without the builder. And then we can evaluate it later on.
+Yeah, pretty much the same thing. The first parts sound correct.
+I do think that we need to use RANDAO for the aggregator selection
+So that we can reduce the number of aggravators.
+I'm… I don't really like the idea of using builders
+Ticket, aggregates
+Personally
+If we would have a single bid or just a few bits, I would want to have it in the P2P bit. But
+I can see that it would be a bit problematic
+Why are people talking about relying on the builder?
+This was just one extra
+aggregation. This doesn't mean that we will rely on the builder
+It sort of becomes a crutch, right?
+Like, it might work until builder stops and or stop
+Giving you that data.
+The aggregate
+What happens if we don't have the aggregate?
+We just miss the block
+The aggregate's not needed, so I guess you just have a very poorly… poor block with
+low participation
+You always have at least the best. You can always pick the best proof
+of the best topic
+Right? But this is a
+This is from one committee, right?
+Yeah, yeah. Yeah. So I think the biggest problem we have is not even like on the recursion itself now. The biggest problem we have is that we already, even reducing the number of aggregators, we already have a lot of data going around in the P2P stack
+So how are we going to deal with that? Already that.
+Forget about the proposer, like making one proof
+Sounds like a good topic for tomorrow.
+Given that we only have like
+Yeah
+8 minutes left today
+Yeah, like, even with the 16 aggregators in the global topic, it's already a lot of traffic
+And this kind of
+Well, food to note at the capacity, even like if we have 6 seconds to propagate them all, which I am not sure about because the proposer will need to have time to do the final aggregation.
+If we do three seconds, it's going to be like, yeah
+With the gossip amplification. Yeah.
+Wait, the aggregates will never have three seconds. The aggregates will never have six seconds
+If we're talking about the attestation going out at three
+Yes.
+Then, so are we counting when the aggregation taking less than one second?
+Yeah, probably not six, maybe five seconds. I don't know. That's the worst case. Yeah
+Yeah, that's what I was counting on
+Yeah, yeah, yeah. But anyway, like, if… if we have… if we have 5 seconds, it's just a lot still with the 16 aggregates. But we are discussing more right? So because there will be duplicates
+I mean, like, there will be more than like one aggregator or subnet
+or per committee.
+That's something like the node should stop doing any other P2P work at this moment in time where these aggregates will be floating in the
+In the network because it's already puts a node at capacity, I guess
+Yeah, I guess it would be good to just benchmark
+this to see exactly how much bandwidth we need
+Because it's not super clear to me what the solution would even be. Like if we upgrade the bandwidth requirements, or if we need to do more slot rescheduling. And that's kind of hard to know until you sort of benchmark to see what the numbers are
+Or at least have simulations to show what the numbers are.
+Can I quickly hijack this to go back to something previous about
+The devnets and bindings or
+## 002 2026-11-18 lines 1000-1220, 2090-2160
+Mikhail Kalinin: we… it's quite difficult to solve, is to actually propagate all attestations in aggregates, or just plain attestations within this 9-second interval. So what's… from the, from what Potuz has shared on his machine.
+Mikhail Kalinin: I've done some very basic napkin math with the help of the agent, and basically.
+Mikhail Kalinin: Like, if we have a… 16 subnets.
+Mikhail Kalinin: and 30,000 validators per slot, that's, like, slightly… that's more than we have today, but anyway, it's just, like, to have some slack here is not… I think it's fine.
+Mikhail Kalinin: It will take, if… if… and given that the, with the number of signatures, the proof generation time, grows linearly.
+Mikhail Kalinin: So I took that from the benchmarks, and with, like, 16 subnets, we will have 5 seconds to aggregate, to produce the aggregate.
+Mikhail Kalinin: Which is… quite a lot of time. I mean, like, to produce the aggregate for a subnet.
+Mikhail Kalinin: And yeah, that kind of… means that, we have,
+Mikhail Kalinin: We have 4 seconds to propagate the attestation, to broadcast the attestation, and then broadcast the aggregates.
+Mikhail Kalinin: So we can choose, like, 2 seconds for attestations, 2 seconds for aggregates, or 1 second for attestation. I mean, like, yeah, I… I don't think it's… it all fits,
+Mikhail Kalinin: Like, quite well if we are not about to increase the bandwidth requirements for nodes, and this increase could be significant.
+Mikhail Kalinin: So, yeah, I think that,
+Mikhail Kalinin: This is the most… the biggest problem that, you know, have this on-chain inclusion… Pardon.
+Justin Traglia: Thank you. Potuz?
+Potuz: I'm sorry, I'm entering a building, I'll be back in 2 minutes.
+Justin Traglia: Yeah.
+Justin Traglia: Mikhail?
+Mikhail Kalinin: Oh, yeah, no, I have nothing to add. I was just doing this stuff, like, you know.
+Mikhail Kalinin: Recently, and realized that That's the bottleneck. I don't know. If my computation is correct, of course.
+Justin Traglia: Okay, do you have a rough estimate of what bandwidth
+Justin Traglia: Nodes would need to have in order to, like, support whatever it is that we do.
+Mikhail Kalinin: I don't have, numbers for bandwidths, and probably bandwidths is, like,
+Mikhail Kalinin: It's not the thing that we want to optimize.
+Mikhail Kalinin: I was just basically asking to, to, to… yeah, so for 16 subnets and 2 aggregators, just 2 aggregators per subnet, that's the minimum, I think.
+Mikhail Kalinin: Yeah, we would prefer 4, but for 2 aggregators per subnets, we'll have, like, around 7 megabytes of aggregates.
+Mikhail Kalinin: To be propagated and, like, About 2 megabytes of attestations to be propagated, you know, so…
+Mikhail Kalinin: Yeah, a very basic, basically, very basic stuff, like, if you have 2 seconds for aggregate,
+Mikhail Kalinin: I guess, or, I don't know.
+Mikhail Kalinin: 2 seconds for aggregate just means that it's, like, 3.5 megabyte per second,
+Mikhail Kalinin: And we… the amplification factor is kind of 8.
+Mikhail Kalinin: we can reduce it, I guess. I mean, with gossip-sub, it's gonna be very,
+Mikhail Kalinin: Quite the bad, I mean… In terms of bandwidths.
+Mikhail Kalinin: Got it. I guess something more than 100 megabit per second.
+Justin Traglia: Okay.
+Justin Traglia: Potuz?
+Potuz: I think the P2P crowd have solutions to being able to broadcast these large objects, at least the aggregates, so if we are fine by delaying inclusion, and just, like, we could even force the proposer to only include attestations from two slots ago, instead of one slot ago.
+Potuz: And then, as long as we make sure that we have a solution to broadcast for fork choice, we should be fine.
+Mikhail Kalinin: Yes, I agree with that. I mean, like, as long as we have a solution that does not come with a lot of compromises, and
+Mikhail Kalinin: then… then yes. I mean, yeah.
+Kamil Salakhiev: Mikhail, when you say propagate aggregates, do you mean, like, propagate every aggregate from every subnet? Because, like, as we discussed, we could have cost validation rules where we only propagate, like, the best aggregate.
+Kamil Salakhiev: And then we decrease in the bandwidth.
+Kamil Salakhiev: In the network.
+Mikhail Kalinin: I'm not sure we can have these,
+Mikhail Kalinin: How do you do, like, you're saying the best aggregate for each subnet, right? So, one aggregate per subnet.
+Kamil Salakhiev: It could be one, it could be two, for example, if you… but yeah, let's say we restrict it somehow, so we do not propagate every aggregate.
+Mikhail Kalinin: Yeah, my computation is just with two aggregators per subnet, so it's just two aggregates per subnet.
+Mikhail Kalinin: In the worst case.
+Kamil Salakhiev: Right.
+Mikhail Kalinin: I think that's… yeah, I think this is the problem that we should start thinking about and try to solve on the P2P, and understand what we will have to do in order to, like, make this happen.
+Mikhail Kalinin: The problem of inclusion, as Potuz mentioned, we can even force proposer to do inclusion to slots after. That's kind of, like, one of the compromises, but anyway, it's probably not that bad to do.
+Potuz: I think we're… we end up doing essentially the same on the couple Consensus. Like, no matter which consensus algorithm we use, we're gonna have to, like, be…
+Potuz: Aggregating at the same average speed, or throughput, depending on how long we choose to be our average finality.
+Mikhail Kalinin: Yeah, that's kind of true.
+Mikhail Kalinin: But with decoupled Consensus, we don't have to, you know, compromise bandwidth requirements or whatever. We have more freedom.
+Mikhail Kalinin: Because we don't have to be very…
+Potuz: at least solving the following problem, which is we want to guarantee that validators will see on time the best aggregates. On DC, probably, this is not even a problem, because this is completely outside of the…
+Potuz: of the… of the hot pad. So it is true that, for validators, it's not so urgent to see these attestations.
+Mikhail Kalinin: Yeah, I think it's a good exercise to try to solve this problem for PQ with the constraints that PQ Gasper has anyway, so try to think into this on the P2P layer.
+Potuz: But now that we identified that this is the bottleneck, can we just not think of ways of propagating to make sure that
+Potuz: We… we may not see all aggregates by, say, 2nd 12th, but at least we want to see the best aggregate per subnet.
+Justin Traglia: I mean, yeah, that would be great. I think there's complications on how to define best and how to…
+Justin Traglia: Include other attestations, like we were saying earlier, though, right?
+Potuz: So, are the numbers right, that if we had a single aggregator per subnet.
+Potuz: And that single aggregate is being broadcasted around would be… would be… would be… be good?
+Potuz: Would the current bandwidth be enough?
+Kamil Salakhiev: In my simulations with 13K nodes, it was good.
+Kamil Salakhiev: I even had, like, 4 aggregates.
+Kamil Salakhiev: And it was okay.
+Kamil Salakhiev: But it would be good to kind of define that, okay, everyone is fine with this rule that we'll only propagate the best aggregate per subnet.
+Kamil Salakhiev: And, I think in my simulations, I was very pessimistic, I was just doing announce and pull.
+Kamil Salakhiev: Actually, we can go…
+Kamil Salakhiev: And, you optimize it, so… yeah, we perform all this chunking and all these large message broadcast optimizations.
+## 003 2026-11-20 lines 100-140, 395-480, 840-1140, 1420-1470
+Justin Traglia: Yes.
+Justin Traglia: Yeah, actually, I'd like to start with Barnabas. Are there any updates on the devnet? Or, like, how is that going?
+Barnabas: Yeah, so I've been… I've been trying to get it working locally,
+Barnabas: I'm struggling quite a bit because none of the clients are using the compact key loading, so each time when I'm starting a new enclave, unless I'm starting with, like, just one or two validators, it takes, like.
+Barnabas: Yeah, a ton of time, and with just a few Validators, it's quite hard to…
+Barnabas: get the chain rolling. I think we need at least 64 to have,
+Barnabas: everything covered, and I think we need, like, 512, just to get the aggregations to be triggered.
+Barnabas: The compact key loading is, basically that you generate the… The signing keys for the…
+Barnabas: I think it's 1000…
+Barnabas: Slots at the time, so that you don't, like, pre-calculate everything to the 31 at the time when you load in the keys.
+terence: I haven't found anything yet, but I suppose we'll find a lot of things there, that's why I asked, but I don't know, maybe it's too early, maybe we start from Genesis first, then we try syncing next, then we find bugs, but yeah, it's gonna be a long journey.
+Justin Traglia: There is another spec thing I'd like to bring up. I implemented Potuz's idea of staggered aggregations, and I kind of like it. This doesn't apply to the devnet that we're currently working on.
+Justin Traglia: are working towards.
+Justin Traglia: But I would like to get feedback from others on… this.
+Justin Traglia: So pretty much, the four aggregators per committee, send out their aggregations, like, 500 milliseconds apart. They stop collecting
+Justin Traglia: attestations at different times, and they broadcast at different times.
+Justin Traglia: With the… I forget the word for it, but the delayed inclusion for proposers.
+Justin Traglia: Proposers have, like, a whole nother slot to… Pretty much, merge these,
+Justin Traglia: Aggregates into their block proof.
+Justin Traglia: So I think it works pretty well.
+Justin Traglia: And it might reduce network traffic, too. I can share a link if you guys are interested.
+Mikhail Kalinin: So, it's like the first aggregate is broadcast at 6 seconds, right? Then we have a half of a second for the next one, and so on, right?
+Justin Traglia: Yeah, something like that.
+Justin Traglia: I can share a table. One second.
+Justin Traglia: Or actually, it'll take me a minute to find.
+Kevaundray Wedderburn: Did we abandon the idea of sending the bit list first? So instead of sending, like, the 300 kilobyte proof, we sent, like, the bit list corresponding to it?
+Kevaundray Wedderburn: And then have nodes pull.
+Justin Traglia: I don't know.
+Kamil: I think this will depend on, like, what approach we take for the proofs broadcast. If we just… yeah, indeed, if we do just announce and pull, that's what we do.
+Kamil: Yeah, if we just… decide to proceed with gossip-sub, which would be a bad idea, in my opinion.
+Kamil: Then, yeah, we're gonna do this.
+Justin Traglia: Got it, thank you.
+Justin Traglia: Okay, let's move on. Kamil, did you answer the question about simulations to figure out how to handle 32,000 signatures in a slot?
+Justin Traglia: What's… what's that answer?
+Kamil: Sorry, could you repeat?
+Justin Traglia: Sorry, in the…
+Justin Traglia: thread have asked, has there been any progress made on the simulations to figure out how we.
+Kamil: Right.
+Justin Traglia: handle 32,000 signatures in a slot.
+Kamil: Yeah, yeah, yeah, I was mostly focusing on the aggregations broadcast.
+Kamil: I think, yeah, considering this staggered approach, I… yeah, I actually want to rerun some things, just to see how it looks.
+Kamil: But yeah, overall, it seems, yeah, gossipsub, It was expected,
+Kamil: Is a really bad fit here, because…
+Kamil: Yeah, it's all… it's even slower than just naive announce and pull, at least in my simulations.
+Kamil: And then, yeah, since it's large messages, we should apply chunking, but then there will be a question, like… sorry, I don't want to go too much into the technical details. Yeah, long story short.
+Kamil: Yeah, I won't prepare a report, just maybe a small write-up with some simulation results. It seems like Waggle should be a really good fit here, for this kind of broadcast, things, because it's… it's both,
+Kamil: Really good fit for the chunking of the large messages, and also just announcing
+Kamil: Like, what kind of, chunks we have.
+Kamil: But yeah, then… I'll just grab some more details there. So far, yeah.
+Kamil: just some… details that the gossip sub announcement pool might work, actually,
+Kamil: But, honestly, I don't want another pool, because it's…
+Kamil: Yeah, anyway, sorry, don't want to go too much into the technicals here.
+Justin Traglia: Thank you.
+Justin Traglia: Mikhail?
+Mikhail Kalinin: I just wanted to share about the simulation that Anton was doing, but I guess Csaba…
+Mikhail Kalinin: You go first, and then I will.
+Csaba: No, yeah, I haven't seen…
+Csaba: Anton simulation, so I'm speaking of mine, so what I was doing, I was working with seacast.
+Csaba: The other goal is to… To optimize both the delay and the bandwidth consumption of the large messages.
+Csaba: I think we have quite good numbers. I was posting some numbers, there.
+Csaba: And,
+Csaba: When you have multiple of these large messages flying around, it really boils down into an overall bandwidth question.
+Csaba: So, I think what we should understand, but that defines on all these parameters that we have.
+Csaba: How many of these?
+Csaba: Messages would fly around with what size at the same time, and whether…
+Csaba: the overall bandwidth is something scalable or not. I don't think it will be.
+Csaba: But I don't have the order numbers to…
+Csaba: to put it together at the moment. What I do have is… is measurements, on the individual
+Csaba: Large message broadcasts, if you are taking the bandwidth out of
+Csaba: Behind them, basically, so squeezing down the… The broadcast to…
+Csaba: the links down to 10 megabit or even below, and performance is still good. And if it's slowing down a little bit, it's also in exchange, it's using less bandwidth, so it's a good indication that the traffic is handled.
+Csaba: The correct way, and it's elastic.
+Csaba: But I do not have the dissimilaration which is kind of putting it together. I think Anton has more on that.
+Justin Traglia: Tom and Kev, are your questions, or your hands raised to ask something about what Csaba said?
+Tom Wambsgans: No, it was about the benchmarks for me.
+Justin Traglia: Okay, Kev, what about you?
+Kevaundray Wedderburn: Yeah, a question on Csaba and Kamil… for Csaba and Kamil.
+Justin Traglia: Okay, go for it.
+Kevaundray Wedderburn: So, just to sort of zoom out, it seems like we're saying gossip sub is just not enough, is that…
+Kevaundray Wedderburn: Just an affirmative now.
+Csaba: I… I didn't learn that. We just know that gossip sub is definitely slower in these large messages than anything else which we develop, because gossip sub is just not meant for these large messages. But I didn't learn whether it's enough or not.
+Csaba: The way I'm looking at it is that we would be in a much worse situation
+Csaba: with gossip-sub than we are today's,
+Csaba: And we will be just much more on the edge, so I do not see good reasons not to improve on these things when we have the techniques already.
+Csaba: So that's… that's why I would just…
+Kamil: segmentation.
+Csaba: Clearly.
+Kamil: Google WorkVo.
+Kamil: Yeah, with gossip Sub, I just observed that, just the aggregation traffic, because of aggregation traffic, we sometimes hit, like.
+Kamil: 200, sometimes 300 megabits, limits, on bandwidth, like, when we receive and send.
+Kamil: disaggregations and… That's just too much, I mean, that's way beyond 7870.
+Kamil: Even in current form, before we update it, if we want to update it.
+Csaba: So, yeah.
+Kevaundray Wedderburn: I mean, that sounds like it's not enough, right? Like, Gossip Sub is not something we can use.
+Csaba: Yeah, that's what I want to speak about. So, gossip-sub has this problem that it's pushing aggressively, and that means that bandwidth is not utilized efficiently, and that's why we have, like… in gossip-sub, there are all these proposals to be in pool mode.
+Csaba: But they never really started flying, being implemented, whatever. So in these new protocols, we are relying much more on pool and
+Csaba: And…
+Csaba: That would mean a bit more latency, but with the segmentation, we are eliminating that latency. So, so whether or we are just much better off.
+Kamil: Just one simple thing to explain. For example, if we…
+Kamil: If, for example, we decide to go with chunking, then we would need to kind of sign
+Kamil: for example, one approach was, like, we chunk this large message, then we build the Merkle tree on top, then we sign the Merkle root.
+Kamil: Because we obviously cannot sign each chunk individually, because, yeah, because of some Linux MSS.
+Kamil: Limitations, and then… but that signature is, like, 24, yeah, 100 bytes, and…
+Kamil: We want to avoid sending this signature to everyone, that's a lot of traffic. And what we can do, for example, with Waggle.
+Kamil: Or maybe with partial messages, but partial messages are not supported by many clients.
+Kamil: Yeah, we can pure, purely decide if we already sent that signature or not.
+Mikhail Kalinin: Oh, wow.
+Mikhail Kalinin: That's huge. Cool.
+Mikhail Kalinin: So, I first have a question to Csaba.
+Mikhail Kalinin: With these recent simulations, we were doing, basically, the exercise where you have, say, 32 or 64 messages, like, 200 kilobytes each.
+Mikhail Kalinin: Maybe you already have, any kind of, like, close to that simulation setup in any of your posts that you can share.
+Csaba: Not in the, in the multiple messages starting from, from different position, sources, so that… I just started to… to beat it up.
+Csaba: out, so I don't have thought that I was doing the single message fast.
+Csaba: Diffusion simulations.
+Csaba: As I understand, your use case is the…
+Csaba: From multiple sources, you are sending in these messages.
+Csaba: And they propagate together.
+Mikhail Kalinin: Yeah, yeah, that's basically the aggregates from multiple aggregators.
+Csaba: I don't have, that fully built out yet, so I think I can, I can share on that.
+## 004 2026-11-24 lines 57-140, 1000-1190, 1355-1530, 1640-1760
+Kevaundray Wedderburn: so, just to start from the top, Barnabas, can you give us an update on the devnets?
+Kevaundray Wedderburn: And what we potentially will be adding in the next devnet, if it's done, my understanding is that we don't have full interop between the clients, that we won't.
+Barnabas: Yeah, so, the current devnet, some clients had version 15, some clients had version 16, but this did not cause a consensus split, like, we were expecting, because we just, I think it was just an optimization, basically, that some clients implemented, some clients did not.
+Barnabas: So that… that was actually a non-problem. The actual problem that started to happen was, today at 4am,
+Barnabas: UTC time, I think, when we reached the 4096 slots, which meant that, at that point, the clients had to start generating some new keys, and different clients generated keys, at different times.
+Barnabas: Which is fine, but some clients were waiting till the last slot to start generating new set of keys.
+Barnabas: And that just didn't give them enough, time to generate the new keys, because on the host, it sometimes takes up to, like, 2 hours to generate the new set of keys.
+Barnabas: And, yeah, under 12 seconds, there was just no way that those clients could succeed.
+Barnabas: So, that's… that's where we just got stuck, and then,
+Barnabas: Some attestation just came in super late, and that led to, like, a massive reorg that Geth just couldn't handle, or didn't want to handle.
+Barnabas: Better, said that way, I think.
+Barnabas: We have since changed the, max, reorg depth on Geth to allow, basically, infinite reorgs.
+Barnabas: And, the chain has started to come back.
+Barnabas: A little bit. We've also pointed some validators into, into our load balancer that has the latest head.
+Barnabas: And we are slowly trying to… Crawl back to finalization.
+Tom Wambsgans: Do you use the… I think there is a prepare method for XMSS?
+Tom Wambsgans: To load in the cache the next subtree.
+Tom Wambsgans: Do you know if clients are using it?
+Manu: Razovi is not using it yet, but we plan to do it.
+Barnabas: Yeah, so, like, Prysm was one of the,
+Barnabas: One of the nodes that did not pre-generate all the keys that they needed.
+Kevaundray Wedderburn: Is it just the other clients? Have you implemented it, or…
+Potuz: I haven't… I haven't gotten anything on this devnet yet. I was, looking at, Justin's… Justin opened, I don't know if it was a comment or a PR for this, but the idea was to, like, stagger, aggregators every 500 milliseconds.
+Potuz: So that the second… the next aggregator doesn't include… doesn't broadcast their aggregate if they…
+Potuz: They don't… they aren't adding many keys.
+Kevaundray Wedderburn: Yeah, my understanding was that no one has implemented it, but perhaps, okay, sorry, yes, so a vlad from Silver says they've implemented it?
+Kevaundray Wedderburn: Vlad, did you want to unmute?
+vlad: Well, I say we, I mean Claude.
+vlad: But I can't tell you much about it.
+Kevaundray Wedderburn: Okay, makes sense. And is this… this isn't on the current devnet that's broken, right? Just to clarify?
+vlad: Oh, it is, yeah. So we stagger when we release.
+Kevaundray Wedderburn: Okay, I see.
+Kevaundray Wedderburn: Potuz, did you have any follow-up questions? I guess they'll be on, like, just…
+Potuz: That is a comment. Vlad, did you guys implement that comment there?
+Potuz: I just posted in the chat.
+Potuz: Because it would be nice to align on this, and have every client implementing this, and see if we are bottlenecked on aggregation or not.
+vlad: I did…
+Potuz: We're saving bandwidth by this, that would be fantastic.
+vlad: I based it off the spec, I'll have a look what's implemented. I'll point you to the actual code, if I can find it.
+Kevaundray Wedderburn: Okay, perfect.
+Kevaundray Wedderburn: Yeah, Barnabas, with staggered aggregation should be in a follow-up network. Yeah, we can potentially talk about what goes in the next one, once the current one is fixed.
+Kevaundray Wedderburn: It does seem like… Potuz said it should make less chaos.
+Kevaundray Wedderburn: Enrico, yes to your question. 0.17 is for the future PQ devnet. If you're on PQ devnet 0, then you can use 0.16 or 0.15.
+Kevaundray Wedderburn: Okay, the next part of specs that I want to discuss, which might take a bit of time, is, are we okay with defining an aggregator role, and, potentially adding it to 7870?
+Kevaundray Wedderburn: Should it be opt-in?
+Kevaundray Wedderburn: And should it potentially be for all staked entities over some amount of stake, so that it includes builders? Because if you just say builders, just generally, you can then DoS a network, because the minimum for a builder is 1 ETH.
+Kevaundray Wedderburn: So the first part is, are we okay with defining an aggregator role? I saw, Potuz, you had some comments in the Discord chat. Did you want to talk about it?
+Potuz: Yeah, so it's not an issue of DoSing the chain under any circumstances. If we add an aggregator role, it doesn't mean that anyone that registered as an aggregator is going to be allowed to broadcast aggregates. It means that we are just going to sample aggregators from that set.
+Potuz: And we're still going to limit the number of aggregators per subnet.
+Potuz: What the problem is that, besides decentralization, that we want to have, a number of,
+Potuz: a decentralized number of aggregators. The problem is, how do we even implement this? We need to have… find a way of signal that you are going to be an aggregator, like, register this on-chain and do the… change the sampling to be from this set.
+Potuz: verify that you are in this set, etc. And we can hack our way to avoid a fork or to avoid a message on the CL. For example, we can just…
+Potuz: take one bit from your committed VRF to decide whether or not you're going to be an aggregator or not. And then validators, when they submit their pre-registration, need to make sure that they are choosing this correctly.
+Potuz: It doesn't matter, we can just hack our way through this. But the point is that if we start making these changes, affecting issuance, and changing rewards and penalties and so forth, I feel like we are already in territory that we should be moving into DC if this is required.
+Kevaundray Wedderburn: does… yeah, first of all, I say there's some… I agree with builders, it's not a DoS issue, it just makes it easier to become an aggregator. And one issue with what I said, actually, is that builders don't currently have a VRF, so it becomes a bit more difficult to say staked entities.
+Kevaundray Wedderburn: Does anyone have any comments?
+Potuz: use a bit from the pop key, it doesn't matter. I mean, as far as a hack, we can certainly hack this in many different ways.
+Kevaundray Wedderburn: Okay, yes, you can even use RANDAO, right? Yeah, it doesn't need to be this random selection that we currently have.
+Kevaundray Wedderburn: Does anyone have any comments on this? I don't think we need to make a decision, like, today on it, or… like, as Potuz just said, it is a bit of a big change, or at least…
+Kevaundray Wedderburn: It might be, yeah. Does anyone have any comments?
+Kamil Salakhiev: With this change, proposer is still aggregating, right?
+Kevaundray Wedderburn: Yann said, why is it not a DoS vector?
+Kevaundray Wedderburn: It's not, like, permissionless, like, anybody can just aggregate within the slot.
+Kevaundray Wedderburn: So you can't, yeah, you can't DoS the network in that sense, but it is an issue in the sense of if it costs 1 ETH, then you could sybil and just, like, basically just register a bunch… register, like, a bunch of aggregator roles for yourself.
+Potuz: Oh, we can just select based on balance. We can just do random selection weighted by balance, so it's fine.
+Kevaundray Wedderburn: Yeah.
+Kevaundray Wedderburn: Yann, does that answer your question?
+Yann Vonlanthen: Yeah, yeah, thanks a lot, that makes sense.
+Kevaundray Wedderburn: Yeah, so I don't think we're gonna make a decision on this today, and I don't think we need to. It is something that I think we should probably still discuss async.
+Kevaundray Wedderburn: Okay, this is not related, we can… we can skip that. So on to the networking part. Csaba, I think it was last week, Tuesday, we mentioned having a document for just saying the networking methodology, as in, how do we…
+Kevaundray Wedderburn: Should we use simulations? Should we use devnets? How do we do it to sort of come to reasonable conclusions? Did you have an update on this document?
+Csaba: Yeah, I think it was more like Friday, but maybe not. It failed. Yeah, I have a draft, a first draft. I would let a…
+Csaba: Do one more iteration in it, and do these…
+Csaba: Tonight or tomorrow morning than just now, but,
+Csaba: as… as you prefer, in some sense.
+Csaba: Yeah. So, I would say tomorrow morning.
+Kevaundray Wedderburn: Okay, great, yeah, this would be great. Maybe Pari is someone that can…
+Kevaundray Wedderburn: review it. He had an idea where we use simulation and devnets for, let's say, 100 nodes, then 200 nodes, and then 300 nodes, and then we check that the simulation and the devnets are sort of matching in terms of what we care about.
+Kevaundray Wedderburn: And then if you want to go to, let's say, 1,000 or 10,000 nodes, then you can sort of extrapolate from the simulations, so you never need to run massive devnets. I don't know if this is a good idea, but it does sound…
+Kevaundray Wedderburn: At least, like, reasonable… Thing to do.
+Csaba: Yeah, yeah, absolutely. So I have a part on more generic principles, and one on more specific kind of.
+Csaba: like this, with numbers, things, best practices, so… so absolutely, if Pari is… is here, and he would like to review, that could be… and contribute, that's even better.
+Csaba: That's perfect.
+Kevaundray Wedderburn: Okay, great, yeah. Thanks, Csaba.
+Kevaundray Wedderburn: And then the next networking section, that was general networking was just on seacast and Waggle. Kamil… you posted in the Discord, I think you have a proof of concept with Waggle plus seacast, and…
+Kevaundray Wedderburn: you had some findings. Is it… could you post a link and then maybe say at a high level, like, what findings you were able to extrapolate?
+Kamil Salakhiev: Yeah, how do we start? Like, yeah, what I posted was,
+Kamil Salakhiev: Yeah, first of all, like, I think, yeah, now we have PQ devnet-0, which is great. Yeah, I asked my agent to collect some data, it seems like the peak uplink and downlink bandwidth we have is around 40 megabits, and yeah, we also have bandwidth profiles for the slots, so we kind of see
+Kamil Salakhiev: like, yeah, how much bandwidth we have now with gossip sub, and then once we switch to something else, yeah, assuming we have the same networking setup, yeah, we should be able to compare, like, how much…
+Kamil Salakhiev: Waggle, or seacast, or anything, yeah, actually, it makes sense, which is good. Yeah, I also, wrote this,
+Kamil Salakhiev: Yeah, just a small write-up about, like, FastProof Broadcast Protocol. Yeah, the main focus was about, like, what kind of messages we send on a wire, and, like, how to… just to avoid sending the lean XMSS signature with every chunk, yeah, we just signed the…
+Kamil Salakhiev: Merkle root of the, like, chunked proof message, and then, yeah.
+Kamil Salakhiev: That… this about… like, yeah, it was mainly about that. Yeah, I was not… then there is a Lighthouse branch where, yeah, I just took the PQ devnet Zero branch, and then just, like, coded, the… this protocol on top,
+Kamil Salakhiev: Yeah, I should say this is not a seacast, it's just some parts of seacast. Yeah, I'm still… yeah, I'm doing the prototype with seacast simulations, just to actually see… because, like, the seacast protocol is huge, and yeah, we're still trying to figure out, like, how much
+Kamil Salakhiev: of it… I mean, I'm just trying to figure out, please, how much of it we actually need to implement, and then just
+Kamil Salakhiev: To avoid… end up with some…
+Kamil Salakhiev: Like, so that we don't need to implement, like, too much to get, actually, maybe 90% of the seacast performance. But yeah. So, yeah, we basically have Lighthouse branch. If we want, we can already spin up a devnet, with that and compare, if… yeah, if we really want to.
+Kamil Salakhiev: From… yeah, what else? Yeah, I also, like, did a bunch of simulations, so, yeah, basically with this Waggle approach, you're already saving a lot of bandwidth compared to gossip-sub, but I already reported that last time.
+Kamil Salakhiev: Yeah, basically, on average, we… with Waggle and chunking approach, we receive 1.7 duplicates per message. Comparing to gossip-sub, we receive approximately 7 of them.
+Kamil Salakhiev: Well, I did, like, simulations with around 4,000 peers and 32K validators.
+Kamil Salakhiev: Yeah.
+Kamil Salakhiev: So…
+Kevaundray Wedderburn: So, did we… just to clarify, so we haven't gotten any findings from the POC branch yet, but it is possible to hook this into the Lighthouse implementation, is that correct?
+Kamil Salakhiev: Yeah, we have Lighthouse implementation, I have instruction how to spin up Kurtosis network, and yeah, we can start devnet if… yeah, if people want to.
+Kevaundray Wedderburn: Okay, yeah, it might be good to sync with, I guess, Barnabas and, Mark or Eitan, just to see how do we…
+Kevaundray Wedderburn: maybe have a single client devnet with this Waggle plus a seacast implementation, and then just compare it against the Lighthouse implementation with gossip sub, just to get, like, rough numbers,
+Kamil Salakhiev: Okay, should we just discuss that, I think?
+Kevaundray Wedderburn: Yeah, that'd be great. Okay. Csaba, I think you also mentioned there was a Go implementation. Can you say more about the readiness of this, and if you have any findings?
+Csaba: So the Go implementation is running on Kurtosis. It's implementing seacast on top of Sadiq.
+Csaba: So what you should know about seacast is that it has four bindings, and one of them is… is Waggle. I went with first implementing the gossip sub binding, simply because it was just closer to the… closest to the
+Csaba: current codebase, and the underlying Waggle code is… is moving target, so I wanted to have this first, and now I'm putting it on top of Waggle.
+Csaba: That's what I have. I have some performance numbers in small tests… small kurtosis devnets, I don't think.
+Csaba: I should eat them up. It's just numbers in another scenario anyway, compared to mainnet. So depending on what kind of numbers we… we want, what kind of scenario we agree on, I can produce numbers.
+ethDreamer (Mark): I tried to get some measurements, if people want to see that, like, at least What the initial…
+ethDreamer (Mark): I don't know, measurements to devnet zero look like I have… Just a small graph.
+Kevaundray Wedderburn: These are measurements for, what exactly?
+ethDreamer (Mark): Timing, I don't know, can people see this?
+Kevaundray Wedderburn: Oh, this is for Etis. Do you mind if we go through the networking, just Waggle plus seacast part, and then we can… I can add this to the… to this… to offer it?
+ethDreamer (Mark): Yeah, I mean, it's… it's preliminary, but… or, like, it… things were slower than I was expecting, so it's…
+Kevaundray Wedderburn: Yeah, okay, that's cool. I'll just go through the Waggle plus seacast stuff, and then I'll just… I think we can go to it after.
+Kevaundray Wedderburn: Vlad, I think you also had an implementation of seacast that you're working on, that you plan to have ready, maybe this week?
+vlad: Yeah, so I'm working off Csaba's spec, and I hope to be compatible with his Prysm implementation.
+Kevaundray Wedderburn: Okay, that's great. I think Kamil will probably… you want to modify your implementation to be cross-compatible with, like, Csaba and…
+Kevaundray Wedderburn: as well.
+Kamil Salakhiev: That's a question I had, like, what protocol we agree on, because the seacast is a general protocol, and for these kind of messages.
+Kamil Salakhiev: Yeah, we have other specifics, for example, seacast doesn't specify how we, like, sign the messages, when we send the signatures, things like that.
+Kamil Salakhiev: Do we want to maybe first have some spec that we… everyone agree on?
+Kamil Salakhiev: And then we can iterate, because currently it's a bit… sounds to be a bit of chaos to me.
+Kevaundray Wedderburn: If Csaba's… if Csaba's got his one to be interop with Silver's one, then maybe you can just modify it to interop with all three of them. We can just think… we can talk about this async, but it doesn't seem like a hard problem, like…
+Kevaundray Wedderburn: like, you can just make, yeah, just make a spec for the P2P part, right?
+Kamil Salakhiev: We need a spec.
+Kevaundray Wedderburn: Okay, cool. That's all of the seacast plus Waggle part… Done,
+Kevaundray Wedderburn: I guess the last item that Mark brought up is on P2P attestation and timings. Did you want to share your screen, Mark?
+ethDreamer (Mark): Sure, yeah,
+ethDreamer (Mark): Apparently, there might have been a fix for attestation timings? I'm just catching up on that, so that…
+ethDreamer (Mark): This data wouldn't reflect that,
+ethDreamer (Mark): I can run the analysis again to get… get numbers again, but…
+ethDreamer (Mark): Yeah, no, this is just initial measurements off of devnet Zero, like… an attempt to, like, kind of measure the…
+ethDreamer (Mark): Critical timings in the slot, and the first surprising result was that, like, attestations were…
+ethDreamer (Mark): all the way up to 9 seconds at first. I don't… it sounds like there was a fix, something was going on in the network, can anyone fill me in there?
+Eitan: Yeah, well, one part was, we just weren't targeting the right,
+Eitan: CPU architecture, so that, like, increased signing speeds by, like, two-fold. And also, lighthouse-wise, we weren't sending out our attestations until all of them were signed, instead of just sending them as soon as each one was signed.
+Eitan: I think those two things were… made the biggest impact.

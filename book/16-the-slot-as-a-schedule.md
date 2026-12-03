@@ -10,7 +10,8 @@
 
 **You need:** Chapters 1, 13, 14 and 15. A working idea of gossipsub (Chapter 5, or the first pages of Chapter 19).
 **You will meet again:** Chapters 19 and 20 (how a message crosses the mesh), 21 (attestations and aggregation), 23
-(blob columns), 28 and 31 (the slot after BLS), 33 (erasure-coded broadcast).
+(blob columns), 28 and 31 (the slot after BLS), 33 (erasure-coded broadcast), 34 and 35 (EIP-8411 over Waggle, and
+SEACAST).
 
 ## 16.1 Twelve seconds, many deadlines
 
@@ -86,22 +87,37 @@ the lower half of the table are different from those in the upper half.
 
 ### 16.2.1 The time line
 
-Figure 16.1 shows slot N on mainnet. One character is 0.2 s.
+Figure 16.1 shows slot N on mainnet.
 
-```text
 Figure 16.1 - Slot N on mainnet (Fulu), 12 s
 
-t (s)     0    1    2    3    4    5    6    7    8    9   10   11   12
-          |----|----|----|----|----|----|----|----|----|----|----|----|
-block     B=============>|                       beacon_block (global)
-columns   C=============>|                       data_column_sidecar_0..127
-execute     [newPayload..]|                      Engine API, local
-attest      a  a  a  a  a A                      beacon_attestation_0..63
-                          ^ 4 s: attestation due
-aggregate                 [collect, aggregate ..] G   aggregate topic
-                                                  ^ 8 s: aggregate due
-next block                                        [best aggregates kept....]
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 100}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 1second
+    section Block
+    beacon_block (global)                   :0, 4000
+    section Columns
+    data_column_sidecar_0..127              :0, 4000
+    section Execute
+    newPayload (Engine API, local)          :400, 4000
+    section Attest
+    beacon_attestation_0..63                :400, 4000
+    attestation due (4 s)                   :crit, milestone, 4000, 4000
+    section Aggregate
+    collect, aggregate                      :4000, 8000
+    aggregate due (8 s), aggregate topic    :crit, milestone, 8000, 8000
+    section Next block
+    best aggregates kept                    :8000, 12000
 ```
+
+The axis shows seconds from the start of the slot. Each bar is the time in which a job happens, and each red diamond
+is a deadline. The deadlines and the three phases (0-4 s, 4-8 s, 8-12 s) are exact. Only the starts of the execute
+and attest bars, drawn at 0.4 s, are schematic: each node starts these jobs when the block arrives, and that time
+differs from node to node. Attestations leave during the whole bar, each one when its validator has the block, and
+all of them by 4 s.
 
 The first phase, from 0 s to 4 s, is the critical path. In it, three things must happen in order for Bob's vote
 to be for Alice's block: the block and the blob columns that Bob's node needs must arrive; Bob's consensus client must
@@ -286,16 +302,26 @@ that receives full payloads from builders, checks them, keeps the best bid, and 
 until the proposer has signed. Together they form a second network next to the peer-to-peer one: private HTTP
 connections between builders, relays and proposers, outside the protocol and outside the consensus specification.
 
-```text
 Figure 16.2 - One MEV-Boost block (builder API, off-protocol)
 
-builders            relay               MEV-Boost + proposer     gossip
-   |-- payloads, bids -->|                        |                  |
-   |   (continuously)    |<------ getHeader ------| t ≈ 0 s or later |
-   |                     |------- best header --->|                  |
-   |                     |<-- submitBlindedBlock -|                  |
-   |                     |---- block and blobs ------------------->  |
+```mermaid
+sequenceDiagram
+    participant B as builders
+    participant R as relay
+    participant P as MEV-Boost + proposer
+    participant G as gossip
+    loop continuously
+        B->>R: payloads, bids
+    end
+    Note over P: t ≈ 0 s or later
+    P->>R: getHeader
+    R-->>P: best header
+    P->>R: submitBlindedBlock
+    R->>G: block and blobs
 ```
+
+Time runs from top to bottom. All arrows except the last one are private HTTP connections; only the last one enters
+the peer-to-peer network.
 
 The proposer signs a **blinded block**: a block that contains only the header of the payload. The relay then
 "unblinds" it and publishes the full block and blobs to the gossip network itself. MEV-Boost's defaults show the time
@@ -400,23 +426,40 @@ on gossip; a proposer that sends no preferences "will not accept any trustless b
 
 ### 16.6.3 The time line
 
-```text
 Figure 16.3 - Slot N under Gloas (ePBS), 12 s. Sepolia since 6 October 2026
 
-t (s)     0    1    2    3    4    5    6    7    8    9   10   11   12
-          |----|----|----|----|----|----|----|----|----|----|----|----|
-bids  ...bbbbb                                   execution_payload_bid
-block     B=====>    |                           beacon_block (small)
-attest      a  a  a  A                           beacon_attestation_*
-                     ^ 3 s: attestation due
-payload        P==============>|                 execution_payload
-columns        C==============>|                 data_column_sidecar_*
-                               ^ 6 s: payload due; aggregates due
-PTC votes                       p  p  p  p  p  V payload_attestation_message
-                                               ^ 9 s: PTC votes due
-execution                      [next proposer: 6 s ..................]
-                               [other nodes: to 3 s of slot N+1 .........
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 100}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 1second
+    section Bids
+    execution_payload_bid (from slot N-1)   :-1000, 600
+    section Block
+    beacon_block (small)                    :0, 3000
+    section Attest
+    beacon_attestation_*                    :400, 3000
+    attestation due (3 s)                   :crit, milestone, 3000, 3000
+    section Payload
+    execution_payload                       :1000, 6000
+    section Columns
+    data_column_sidecar_*                   :1000, 6000
+    payload due, aggregates due (6 s)       :crit, milestone, 6000, 6000
+    section PTC votes
+    payload_attestation_message             :6000, 9000
+    PTC votes due (9 s)                     :crit, milestone, 9000, 9000
+    section Execution
+    next proposer, from 6 s                 :6000, 12000
+    other nodes, to 3 s of slot N+1         :6000, 15000
 ```
+
+Read it like Figure 16.1: bars are jobs, red diamonds are deadlines. The deadlines, the block window (0-3 s), the
+PTC window (6-9 s) and the two execution windows are exact (Tables 16.1 and 16.4). The other starts and ends are
+schematic. Builders send bids for slot N during slots N-1 and N, so the bids bar starts before the slot and the axis
+starts at -1 s. The payload and the columns start when the builder sees its bid in a block, at about 1-3 s (the
+bars start at the early end), and attesters start when they have the block. Slot N ends at 12 s; the second
+execution bar runs on to 3 s of slot N+1, which is 15 s on the axis.
 
 Table 16.3 gives the details.
 
@@ -574,19 +617,35 @@ its own execution client for a list of pending transactions (`engine_getInclusio
 `inclusion_list` topic. The payload of the next slot must contain those transactions, if they are valid and there
 is room. A payload that does not is still valid, but the fork choice does not extend it (`should_extend_payload`).
 
-```text
 Figure 16.4 - FOCIL on top of ePBS (Heze specification), slots N and N+1
 
-t (s)     0    1    2    3    4    5    6    7    8    9   10   11   12
-slot N    |----|----|----|----|----|----|----|----|----|----|----|----|
-IL members (16)  i  i  i  i  i  i  i  i  i  i  I      inclusion_list
-                                                ^ 9 s: inclusion lists due
-builders for N+1              read ILs, set inclusion_list_bits, update
-                              the payload ..................> bid for N+1
-slot N+1  |----|----|----|----|----|----|----|----|----|----|----|----|
-          B (bid covers the ILs)  P (payload must satisfy the ILs)
-          all nodes: engine_newPayloadV6 -> inclusionListSatisfied
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 130}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 2second
+    section Slot N
+    slot N                                  :0, 12000
+    IL members (16), inclusion_list         :0, 9000
+    inclusion lists due (9 s)               :crit, milestone, 9000, 9000
+    section Builders for N+1
+    read ILs, update the payload            :4000, 12000
+    bid for N+1, with inclusion_list_bits   :milestone, 12000, 12000
+    section Slot N+1
+    slot N+1                                :12000, 24000
+    block B (bid covers the ILs)            :milestone, 12000, 12000
+    payload P (must satisfy the ILs)        :13000, 18000
+    engine_newPayloadV6 → inclusionListSatisfied :18000, 24000
 ```
+
+The axis runs over two slots: slot N from 0 s to 12 s, slot N+1 from 12 s to 24 s. The only deadline, the red
+diamond, is the one for the lists: a list counts only if it arrives in slot N before 9 s, so the lists bar covers
+0-9 s. The other diamonds are moments: at the start of slot N+1 the block carries the bid, whose bits cover the
+lists. The start of the builders' bar at 4 s is schematic: builders update the payload as lists arrive, and after
+the deadline they have the last 3 s of slot N. In slot N+1 the payload and its check follow the Gloas schedule of
+Figure 16.3, with the same schematic start of the payload; all nodes run the check, and the bar shows the window of
+the next proposer (the others have until 3 s of the slot after).
 
 The inclusion lists for slot N are due at `INCLUSION_LIST_DUE_BPS` = 7500, that is 9 s into slot N. The fork-choice
 handler `on_inclusion_list` marks a list as timely only if it arrives "in its slot before the deadline". A builder for
@@ -636,24 +695,34 @@ chunks, without padding, each at most `MAX_PAYLOAD_CHUNK_SIZE` = `MAX_PAYLOAD_SI
 each chunk with SHA-256, builds a Merkle tree over the 64 hashes, and puts the root, `payload_chunks_root`, into its
 bid. Each `PayloadChunk` carries its index, the chunk, and a Merkle proof of depth 6 (2⁶ = 64 leaves).
 
-```text
-PayloadChunk (EIP-8411)
-  payload_chunks_root     32 B   committed in the builder's signed bid
-  index                    8 B   must be < 64 (REJECT otherwise)
-  chunk                  ≤ 163,840 B
-  chunk_inclusion_proof  6 × 32 B = 192 B
-  slot                     8 B   routing hint, not authenticated
-  beacon_block_root       32 B   routing hint, not authenticated
-```
+The fields of `PayloadChunk` (EIP-8411):
 
-A node validates a chunk with one Merkle check against a root it has seen in a valid bid, and forwards it at once,
-even before the beacon block arrives. One client developer noted that this is cheaper than today: "you need to check
+| Field | Size | Note |
+|---|---|---|
+| `payload_chunks_root` | 32 B | committed in the builder's signed bid |
+| `index` | 8 B | must be < 64 (REJECT otherwise) |
+| `chunk` | ≤ 163,840 B | |
+| `chunk_inclusion_proof` | 6 × 32 B = 192 B | |
+| `slot` | 8 B | routing hint, not authenticated |
+| `beacon_block_root` | 32 B | routing hint, not authenticated |
+
+A node validates a chunk with one Merkle check against a root it has seen in a valid bid. The EIP then says that the
+chunk "MUST be forwarded immediately, without waiting for the remaining chunks or for the beacon block". One client developer noted that this is cheaper than today: "you need to check
 a Merkle root instead of a signature". The index check (REJECT if the index is 64 or more) matters more than it
 looks: `is_valid_merkle_branch` reads only the low 6 bits of the index, so without the check a chunk with index 64
 would verify as chunk 0. The number 64 is "not derived from measurement"; it
 leaves room for a later erasure-coded version (64 chunks extended to 128). A KZG commitment was rejected because it
 would "place proof generation on the builder's critical path". Section 16.8 does the arithmetic of the gain;
 Chapter 33 treats erasure-coded broadcast in general.
+
+> **Status (27 November 2026).** The EIP text on the master branch of the EIPs repository is unchanged: its only commit
+> is still the merge of 30 September 2026 (`41ba25cc`). Three open pull requests propose changes. #12535 (17 October)
+> separates the block access list from the rest of the envelope and places its bytes first in the chunk stream.
+> #12671 (17 November, a draft) moves the chunks onto a topic of Waggle, a new libp2p pubsub draft, with bitmaps of
+> held and requested chunks and fixed push, announce and request rules (Chapter 34, Section 34.4). #12674 (19 November,
+> a draft stacked on #12671) adds a chunking descriptor and a rate-1/2 Reed-Solomon code, and leaves the schedule to
+> each node (Chapter 35, Section 35.13.2). Chapter 35 also describes SEACAST, the dissemination design from which
+> #12674 is adapted.
 
 > **Design decision: chunk the payload now, or wait for data**
 >
@@ -667,9 +736,11 @@ Chapter 33 treats erasure-coded broadcast in general.
 >   bandwidth, and a "3-4x latency decrease if we send individual chunks" (Discord, 1 October 2026; the simulation
 >   itself was not located). The ACDC #190 summary records "3× propagation improvement". A client developer called it "a must have for FOCIL includers" and
 >   expected average blocks of about 2 MB at 200M gas. A builder said that faster propagation is critical given "the
->   somewhat squeezed timeframe for execution payload dispersal in Gloas". The peer-to-peer call of 7 October 2026
->   agreed "to proceed with minimal segmentation and batch publishing"; ACDC #190 made the EIP Considered for
->   Inclusion on 29 October 2026.
+>   somewhat squeezed timeframe for execution payload dispersal in Gloas". On the peer-to-peer call of 7 October
+>   2026 Csaba Kiraly argued for "at least the minimum, the segmentation and the batch publishing" (transcript). The
+>   only decision in forkcast's record of that call is that Lighthouse would implement EIP-8411 whether or not Hegotá
+>   includes it; the "consensus to proceed with minimal segmentation and batch publishing" comes from a machine-made
+>   summary. ACDC #190 made the EIP Considered for Inclusion on 29 October 2026.
 > - **If we had chosen differently.** With (a), the envelope keeps paying a full transfer per hop, which is harmless
 >   at 171 KiB and painful at 2 MB (Section 16.8). The opposing side's case for waiting is serious: "we have 0 data so
 >   far that shows that payload propagation will be the bottleneck"; "the bottleneck has by far been execution time";
@@ -889,8 +960,10 @@ The short version of the post-quantum argument is this. Today's attestations are
 signatures can be added together cheaply, and aggregation fits in the 3-4 s between the attestation and aggregate
 deadlines. Post-quantum signatures are about 2.4 KB each (leanXMSS, 2,404 bytes) and cannot be added; they are
 combined by a proof, which took about 0.9 s for 1,400 signatures on a fast laptop (leanVM benchmarks, November 2026).
-In the Gloas schedule this proving must fit into the 3 s between 3 s and 6 s; at 10 s it would have 2.5 s. Chapter 31
-develops the whole argument, and Chapter 28 the redesigned attestation pipeline.
+In the first PQ-Gasper draft, which kept the Gloas schedule, this proving had to fit into the 3 s between 3 s and
+6 s; at 10 s it would have had 2.5 s. Since 19 November 2026 the draft staggers its four aggregators per committee
+and gives each a fixed 20 % of the slot to prove: 2.4 s at 12 s, 2.0 s at 10 s. Chapter 31 develops the whole
+argument, and Chapter 28 the redesigned attestation pipeline.
 
 > **Design decision: how far the slot can shrink, and when**
 >
@@ -932,7 +1005,7 @@ payload but the post-quantum vote.
 Almost every message in this chapter carries a BLS signature: blocks, bids, envelopes, attestations, aggregates,
 PTC votes, inclusion lists, proposer preferences. BLS uses pairings on an elliptic curve, which a quantum computer
 breaks (Chapter 25). The bid and the column sidecars also carry KZG commitments and proofs, which rest on pairings as
-well (Chapter 36).
+well (Chapter 40).
 
 Replacing them changes the sizes in the schedule, not only the cryptography:
 
@@ -941,8 +1014,9 @@ Replacing them changes the sizes in the schedule, not only the cryptography:
   5.9 MB to about 24,600 × (240 - 96 + 2,404) B ≈ 62.7 MB per slot. This is why both post-quantum designs reduce
   the number of signatures on the critical path (Chapter 31).
 - **Aggregation.** The window between the attestation and aggregate deadlines (3 s in Gloas) must hold the proving
-  of an aggregate proof of a few hundred KiB (about 209 KiB for 1,400 signatures) and its propagation. Chapters 27
-  and 28 explain why proofs replace addition.
+  of an aggregate proof of a few hundred KiB (about 204-209 KiB for 1,400 signatures) and its propagation. The
+  PQ-Gasper draft has since moved its aggregates after the Gloas deadline, to 7.2-9.0 s, with 2.4 s of proving each.
+  Chapters 27 and 28 explain why proofs replace addition.
 - **The PTC.** 512 votes of about 146 bytes become about 512 × (146 - 96 + 2,404) = 1,256,448 bytes, about 1.26 MB
   per slot, on one global topic that every node receives: a fixed load seventeen times larger than today's 75 KB.
 - **Per-hop validation.** A node verifies before forwarding. A larger and slower check per message, multiplied by
@@ -1056,7 +1130,9 @@ Primary sources:
 - EIP-7805, FOCIL, https://eips.ethereum.org/EIPS/eip-7805 - the original timing and the bandwidth argument.
 - EIP-8411, fast execution payload broadcast,
   https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - chunk format and
-  rationale.
+  rationale. Open pull requests of autumn 2026: https://github.com/ethereum/EIPs/pull/12535 (block access list first),
+  https://github.com/ethereum/EIPs/pull/12671 (over Waggle) and https://github.com/ethereum/EIPs/pull/12674
+  (descriptor and Reed-Solomon code).
 - EIP-8198, quick slots, https://eips.ethereum.org/EIPS/eip-8198 - the schedule and what must not be rescaled.
 - EIP-7782, 6-second slots, https://eips.ethereum.org/EIPS/eip-7782 - the earlier, more radical proposal.
 - EIP-7623, https://eips.ethereum.org/EIPS/eip-7623; EIP-7976, https://eips.ethereum.org/EIPS/eip-7976; EIP-7934,

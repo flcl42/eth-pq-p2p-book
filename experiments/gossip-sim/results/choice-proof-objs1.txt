@@ -1,0 +1,12 @@
+# proof / 200 kB proofs, leansim's mix, dc producers
+# N=1000, peers~34, D=8, seeds=1..5  (s; MB/node)
+objs  arm                 t50    t95   t100  <=2s    up  xcopy  ctrl
+1     mesh+idontwant    0.438  0.592  0.729  100%  0.96   4.81    28
+1     chunks-gossipsub  0.479  0.585  0.670  100%  1.43   7.17   588
+1     waggle-8411       0.579  0.812  0.960  100%  0.49   2.43   436
+1     seacast-lite      0.341  0.480  0.560  100%  0.67   3.34   342
+1     rs-chunks         0.503  0.718  0.885  100%  0.56   2.81    10
+1     rlnc              0.397  0.573  0.669  100%  0.46   2.32   128
+1     woof              0.668  0.900  1.053  100%  0.47   2.34   399
+
+# wall time 110 s

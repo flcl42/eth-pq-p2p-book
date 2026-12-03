@@ -12,7 +12,8 @@
 Sybil and eclipse attacks.
 **You will meet again:** Chapter 21 (Attestations on the wire), Chapter 23 (Blobs and data availability), Chapter 24
 (Attacks, privacy and measurement), Chapter 28 (The attestation pipeline, redesigned), Chapter 30 (Lean networking),
-Chapter 31 (Roads to post-quantum finality), Chapters 32-33 (ethp2p).
+Chapter 31 (Roads to post-quantum finality), Chapters 32-33 (ethp2p), Chapter 34 (Waggle), Chapter 35 (SEACAST),
+Chapter 36 (post-quantum votes on the wire), Chapter 37 (Choosing the broadcast layer).
 
 ## 20.1 The problem: a mesh that trusts its neighbours
 
@@ -342,23 +343,31 @@ network-wide by a lie.
 
 The score is a number; the thresholds turn it into actions. The specification defines them as a ladder:
 
-```text
- score
-   ^
-   |  AcceptPXThreshold (>= 0, "attainable only by bootstrappers")
-   |      accept peer exchange lists from this peer
-   |  OpportunisticGraftThreshold (>= 0, small)
-   |      if the MEDIAN mesh score is below it: graft 2 better peers
-   0 ------------------------------------------------------------------
-   |      below 0: pruned from all meshes, no PX to or from it
-   |  GossipThreshold (< 0)
-   |      below: no IHAVE/IWANT to it, its gossip is ignored
-   |  PublishThreshold (<= GossipThreshold)
-   |      below: none of our own (flood-)published messages
-   |  GraylistThreshold (< PublishThreshold)
-   |      below: every RPC from it is ignored
-   v
+```mermaid
+flowchart TD
+    HI(["higher score"])
+    AP["<b>AcceptPXThreshold</b><br/>(>= 0, #quot;attainable<br/>only by<br/>bootstrappers#quot;)"]
+    OG["<b>Opportunistic-<br/>GraftThreshold</b><br/>(>= 0, small)"]
+    Z["<b>score = 0</b>"]:::shown
+    GO["<b>GossipThreshold</b><br/>(#lt; 0)"]
+    PU["<b>PublishThreshold</b><br/>(#lt;= GossipThreshold)"]
+    GR["<b>GraylistThreshold</b><br/>(#lt; PublishThreshold)"]
+    LO(["lower score"])
+    HI -- "accept peer exchange<br/>lists from this peer" --- AP
+    AP --- OG
+    OG --- Z
+    Z -- "below 0: pruned from<br/>all meshes, no PX<br/>to or from it" --- GO
+    GO -- "below: no IHAVE/IWANT<br/>to it, its gossip<br/>is ignored" --- PU
+    PU -- "below: none of our own<br/>(flood-)published<br/>messages" --- GR
+    GR -- "below: every RPC<br/>from it is ignored" --- LO
+    classDef shown stroke-width:4px
 ```
+
+Read the ladder from the top (high score) down. Each box is a threshold, and the box with the thick border is the
+score 0. The label just above AcceptPXThreshold applies to every score at or above it. Each label that starts with
+"below" sits just under its threshold and applies to every score below it, so the effects add up on the way down: a
+graylisted peer has also lost its mesh place, its gossip and our published messages. OpportunisticGraftThreshold is
+used differently: if the MEDIAN mesh score is below it, the node grafts 2 better peers.
 
 The steps are deliberate. A peer that falls slightly below zero loses its mesh place but still exchanges gossip, so
 an honest peer with a bad minute is not cut off. A peer far below zero is **graylisted**: the node ignores all its
@@ -726,7 +735,7 @@ Table 20.3 - Gossipsub extensions and proposals after v1.2, as of November 2026
 | v2.0 lazy mesh (PR #653) | `IANNOUNCE`/`INEED`: some mesh links announce instead of push | fewer duplicates | one round trip per lazy hop | Proposed (draft since 2024-12-14) |
 | PREAMBLE / IMRECEIVING (PRs #654, #706, #720) | announce size and ID before the body; tell peers "I am receiving it" | fewer duplicates of large messages | extra control messages | Proposed (open, as "v1.4") |
 | Topic Streams (PR #729) | one long-lived stream per topic | lower latency for small messages next to large ones; fewer topic bytes | more streams | Proposed (approved by one reviewer 2026-10-21, not merged) |
-| Waggle (PR #732) | a new pubsub protocol for objects reconstructed piece by piece | fewer duplicates | a new protocol | Proposed (first draft 2026-08-05) |
+| Waggle (PR #732) | a new pubsub protocol for objects reconstructed piece by piece: one stream per topic, one message with opaque fields, no mesh and no score | depends on the rules of each binding (Chapter 34) | a new protocol beside gossipsub; each application writes its own rules and scoring | Proposed (opened 2026-08-05, text unchanged since 2026-08-06, open on 2026-11-27); bound by open drafts of EIP-8411 and EIP-8334 (Chapter 34) |
 | Routing-loop timestamps (PR #659) | reuse `seqno` as a timestamp, expire messages after about 2 minutes | robustness against lingering messages | Ethereum forbids `seqno` (`StrictNoSign`) | Proposed (draft) |
 | Generalised gossipsub (PR #664) | gossipsub split into pluggable strategies | flexibility | a large rewrite | Abandoned (closed 2025-11-26) |
 | SPREAD | sender-anonymous dissemination against validator deanonymisation | none: a privacy feature (Chapter 24) | requires `StrictNoSign` | Specified (experimental extension, merged 2026-10-09) |
@@ -757,6 +766,9 @@ Not everyone agreed that this belongs in gossipsub. A Nimbus developer wrote in 
 all look like something that libp2p needs to concern itself - ie it looks very 'application-specific' and looks like
 it could ostensibly be solved in the ethereum spec instead". The extension leaves the encoding of parts and metadata
 to the application, which answers part of the objection: gossipsub carries the bitmaps, Ethereum defines them.
+Waggle goes one step further. Its only data message carries an object ID, metadata about held pieces and the pieces,
+the shape of a partial message, but as a protocol of its own outside gossipsub (Chapter 34, Sections 34.2.4 and
+34.7.1).
 
 ### 20.7.3 Batch publishing: a local fix for the first hop
 
@@ -767,8 +779,11 @@ one copy of every message, then the second copies, and so on. Chapter 23 compute
 hold all columns after about 2.3 s of the proposer's upload, against about 18 s if every column goes to 8 peers in
 turn. A Lighthouse developer called it a "useful change without requiring protocol coordination". It moves only the
 latency corner, at no cost on the wire, because it changes nothing on the wire. It is not specified, and not every
-client has it ("we don't have batch publishing", a Teku developer, 2025). The peer-to-peer call of 2026-10-07 agreed
-"to proceed with minimal segmentation and batch publishing" for the execution payload of EIP-8411 (Chapter 16).
+client has it ("we don't have batch publishing", a Teku developer, 2025). On the peer-to-peer call of 2026-10-07 a
+co-author of EIP-8411 argued for "at least the minimum, the segmentation and the batch publishing" for the execution
+payload (transcript; Chapter 16). The call's recorded decision was only that Lighthouse would implement EIP-8411
+whether or not Hegotá includes it; the wording "consensus to proceed with minimal segmentation and batch publishing"
+comes from a machine-made summary.
 
 ### 20.7.4 Choke and the lazy mesh: trading latency for duplicates
 
@@ -819,7 +834,8 @@ the msgID during download" and "Mesh members are not aware if a peer is receivin
 **Topic Streams** (PR #729, July 2026) "moves topic scoped application messages to separate long-lived streams". It
 names two problems of the single stream: "unnecessary head of line blocking between messages (especially problematic
 when a large message in one topic delays small messages in another topic) and topic name overhead on each message".
-Chapter 19 counted that overhead: a 47-byte topic string in every copy of a 240-byte attestation.
+Chapter 19 counted that overhead: a 47-byte topic string in every copy of a 240-byte attestation. Waggle builds one
+stream per topic into its base design (Chapter 34, Section 34.2.3).
 
 Neither proposal changes who receives what, so neither moves the duplicate corner much on its own. Both prepare the
 ground for cancellation, the missing feature that ethp2p puts at the centre (Section 20.9.3).
@@ -845,7 +861,9 @@ ground for cancellation, the missing feature that ethp2p puts at the centre (Sec
 > - **Status.** v1.3 and partial messages specified in libp2p (merged 2025-08-15 and 2026-02-26) and in the consensus
 >   specification for columns (PR #4558, merged 2026-03-25); partial messages on by default on mainnet in Lighthouse
 >   since about October 2026 (reported on the peer-to-peer call of 2026-10-21), not yet in all clients; the other proposals
->   are open drafts, and Generalised Gossipsub was closed on 2025-11-26.
+>   are open drafts, and Generalised Gossipsub was closed on 2025-11-26. Option (e) did not go away: by 27 November 2026
+>   the Waggle draft had four implementations, and open drafts of EIP-8411 and EIP-8334 bind payload chunks and votes
+>   onto it (Chapter 34). EIP-8334 had itself moved from partial messages to Waggle on 29 October 2026.
 
 ## 20.8 What measurements say
 
@@ -930,11 +948,14 @@ almost as much as the bandwidth used to transmit the actual messages themselves.
 2.5 kB vote crosses go-libp2p's 1 KB threshold, but its transfer takes about 1 ms (2,500 × 8 / 20,000,000), so the
 window 2d + T of Section 20.6.3 is almost all delay. Only copies that wait in a queue can be saved.
 
-The drafts already adapt gossipsub at the application level. PQ-Gasper adds a rule for aggregates: during the slot of
-the attestation, a node forwards an aggregate only if it contains more attesting balance than the best one it has
-seen for that committee (Chapter 31). This **only-the-best forwarding** fits the extended-validator interface of
-Section 19.7: an aggregate that is not better than the best seen is IGNOREd, so it is neither forwarded nor
-penalised. Gossipsub needs no change for it. What gossipsub cannot change by validation is the per-message cost of the
+The drafts already adapt gossipsub at the application level. For about a day (17-18 November 2026) PQ-Gasper had a
+rule for aggregates: during the slot of the attestation, a node forwarded an aggregate only if it contained more
+attesting balance than the best one it had seen for that committee (Chapter 28, Section 28.8.1). This
+**only-the-best forwarding** fits the extended-validator interface of Section 19.7: an aggregate that is not better
+than the best seen is IGNOREd, so it is neither forwarded nor penalised. Gossipsub needs no change for it. The draft
+abandoned the rule because a dominant aggregate would have kept other votes off the chain. Since 19 November it limits
+redundant aggregates at the sender instead: an aggregator does not broadcast an aggregate that one it has received
+already covers. What gossipsub cannot change by validation is the per-message cost of the
 mesh itself: the duplicates, the announcements and the per-hop store-and-forward of proofs of hundreds of kilobytes,
 each verified again at every hop.
 
@@ -973,7 +994,8 @@ languages (Go, Rust, Nim, JavaScript, Java, Zig, C# and Python). Its defences we
 years of mainnet show no mesh failure. The v1.3 extension mechanism lets each improvement ship alone and without a
 fork: partial messages went from a merged specification (February 2026) to default-on in Lighthouse on mainnet
 (about October 2026), and EIP-8411 chunks the payload
-on an ordinary gossipsub topic. Rules such as only-the-best forwarding live in the validation function. Small steps
+on an ordinary gossipsub topic (in its merged text; an open pull request moves the chunks to Waggle, Chapter 34). Rules such as only-the-best forwarding, tried and dropped in the PQ-Gasper draft,
+live in the validation function. Small steps
 are also what client teams can agree on, in the words of a Lighthouse developer: "it seems its difficult for us to
 agree to large changes to specifications". And the replacement is young. In November 2026 ethp2p has no peer scoring,
 no discovery and no privacy layer; its Reed-Solomon broadcast exists in one implementation, whose README says
@@ -1013,7 +1035,11 @@ stack would need to mature.
 > - **Status.** Under debate as of November 2026. Consensus specifications mandate `/meshsub/1.1.0`; leanSpec (last
 >   changed 2026-09-02) uses libp2p QUIC and gossipsub; two lean clients carry experimental, off-by-default ethp2p
 >   paths beside gossipsub; ethp2p has no EIP and no fork assignment; the strawmap of 2026-11-02 places "ethp2p
->   unification" in the fork L*.
+>   unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub draft that runs
+>   beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination schedule with bindings
+>   onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was faster and lighter
+>   than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section 35.10). For votes, a
+>   simulation of November 2026 found that gossipsub cannot carry one post-quantum subnet to home nodes (Chapter 36).
 
 ## 20.11 Back to the opening problem
 
@@ -1048,10 +1074,10 @@ it is reached is worth revisiting.
 Three pieces around the score do depend on elliptic curves. Peer exchange carries signed peer records, signed with
 the libp2p identity key (secp256k1 on Ethereum). P₆ counts peers per IP address, which assumes that identities are
 cheap and addresses are not; that stays true, but post-quantum identities would make each handshake larger (Chapter
-34), not identities more expensive. And the content of the IDONTWANT, IHAVE and partial-message bitmaps is hashes and
-indices, which survive unchanged. Chapter 34 covers the post-quantum replacement of the node identity and the secure
-channel; Chapters 28, 30 and 31 the topic layouts and loads of the proposed designs; Chapters 32 and 33 the
-alternative to the mesh.
+38), not identities more expensive. And the content of the IDONTWANT, IHAVE and partial-message bitmaps is hashes and
+indices, which survive unchanged. Chapter 38 covers the post-quantum replacement of the node identity and the secure
+channel; Chapters 28, 30 and 31 the topic layouts and loads of the proposed designs; Chapters 32 to 35 the
+alternatives to the mesh; Chapter 36 what a simulation found when post-quantum votes met gossipsub's scoring and queues.
 
 ## Summary
 
@@ -1157,7 +1183,7 @@ alternative to the mesh.
 - **`IANNOUNCE` / `INEED`** - proposed control messages of the gossipsub v2.0 draft for lazy push on mesh links.
 - **store-and-forward** - forwarding a message only after receiving and validating all of it.
 - **only-the-best forwarding** - a validation rule that forwards an aggregate only if it improves on the best seen
-  for its committee.
+  for its committee; specified in the PQ-Gasper draft on 17 November 2026 and abandoned the next day.
 
 ## Sources and further reading
 

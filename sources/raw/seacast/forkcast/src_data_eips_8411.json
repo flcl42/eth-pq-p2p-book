@@ -1,0 +1,39 @@
+{
+  "id": 8411,
+  "title": "EIP-8411: Fast Execution Payload Broadcast",
+  "status": "Draft",
+  "description": "Faster execution payload propagation via chunked gossip",
+  "author": "Kamil Salakhiev (@kamilsa), Csaba Kiraly (@cskiraly), Potuz (@potuz), Raúl Kripalani (@raulk), Satyajit Das (@satushh)",
+  "type": "Standards Track",
+  "category": "Networking",
+  "createdDate": "2026-09-05",
+  "discussionLink": "https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613",
+  "requires": [
+    7732
+  ],
+  "layer": "CL",
+  "forkRelationships": [
+    {
+      "forkName": "Hegota",
+      "statusHistory": [
+        {
+          "status": "Proposed",
+          "call": "acdc/187",
+          "date": "2026-09-17"
+        },
+        {
+          "status": "Considered",
+          "call": "acdc/190",
+          "date": "2026-10-29"
+        }
+      ],
+      "champions": [
+        {
+          "name": "Kamil Salakhiev",
+          "discord": ".just_kk"
+        }
+      ]
+    }
+  ],
+  "tradeoffs": null
+}

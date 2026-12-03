@@ -8,10 +8,17 @@ links between Markdown files, so this export does: a link to `name.md` becomes `
 (`book/README.md`) is written as `contents.md`. Every chapter and appendix gets a line with links to the previous
 page, the contents and the next page. `index.html` sends the visitor to the contents.
 
+The site's renderer knows nothing about Mermaid, so every ```mermaid block is written as a `<pre class="mermaid">`
+element, and a page that has such blocks gets a short script that loads the Mermaid library from the jsDelivr CDN and
+draws them: in the colours of the page's theme, again when the reader switches the theme, and only when a diagram
+comes near the visible part of the page (the one-page copy of the book has hundreds). A click on a diagram that was
+shrunk to fit the column shows it in full size. Without JavaScript the reader sees the source of the diagram.
+
 Markdown files that an earlier export left in the target directory are deleted first.
 """
 from __future__ import annotations
 
+import html
 import re
 import sys
 from pathlib import Path
@@ -19,7 +26,10 @@ from pathlib import Path
 BOOK = Path(__file__).resolve().parent.parent / "book"
 REPOSITORY = "https://github.com/flcl42/cavemen-eth-pq-p2p"
 
+MERMAID = "11.17.2"  # keep in step with tools/check_diagrams.py, which renders the diagrams with the same version
+
 MD_LINK = re.compile(r"\]\(([^)\s/:#]+)\.md\)")
+MERMAID_BLOCK = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 REPO_PATHS = re.compile(r"^Experiments: `\.\./experiments/`\..*$", re.M)
 
 INDEX = """<!doctype html>
@@ -35,6 +45,64 @@ INDEX = """<!doctype html>
 </body>
 </html>
 """
+
+
+DRAW = """<style>
+pre.mermaid{text-align:center}
+pre.mermaid.drawn{background:none;padding:0}
+pre.mermaid.shrunk{cursor:zoom-in}
+pre.mermaid.full{cursor:zoom-out;text-align:left}
+</style>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@__VERSION__/dist/mermaid.esm.min.mjs";
+const root = document.documentElement;
+const blocks = [...document.querySelectorAll("pre.mermaid")];
+let serial = 0;
+let chain = Promise.resolve();
+function setup() {
+  const dark = root.getAttribute("data-theme") === "dark";
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default" });
+}
+async function draw(block) {
+  const id = "mermaid-" + serial++;
+  try {
+    const { svg } = await mermaid.render(id, block.dataset.source);
+    block.innerHTML = svg;
+    block.classList.add("drawn");
+    block.classList.remove("full");
+    const drawn = block.querySelector("svg");
+    const natural = drawn.viewBox.baseVal.width;
+    block.classList.toggle("shrunk", drawn.getBoundingClientRect().width < 0.95 * natural);
+  } catch (error) {
+    block.textContent = block.dataset.source;
+    document.getElementById("d" + id)?.remove();
+  }
+}
+const queue = (block) => { chain = chain.then(() => draw(block)); };
+setup();
+const near = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) { near.unobserve(entry.target); queue(entry.target); }
+  }
+}, { rootMargin: "1000px" });
+for (const block of blocks) {
+  block.dataset.source = block.textContent;
+  near.observe(block);
+  block.addEventListener("click", () => {
+    const drawn = block.querySelector("svg");
+    if (!drawn || !(block.classList.contains("shrunk") || block.classList.contains("full"))) return;
+    const full = block.classList.toggle("full");
+    block.classList.toggle("shrunk", !full);
+    drawn.style.width = full ? drawn.viewBox.baseVal.width + "px" : "";
+    drawn.style.maxWidth = full ? "none" : drawn.viewBox.baseVal.width + "px";
+  });
+}
+new MutationObserver(() => {
+  setup();
+  blocks.filter((block) => block.classList.contains("drawn")).forEach(queue);
+}).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+</script>
+""".replace("__VERSION__", MERMAID)
 
 
 def page(stem: str) -> str:
@@ -55,8 +123,15 @@ def for_site(text: str) -> str:
                           text)
 
 
+def with_diagrams(text: str) -> str:
+    """Write every Mermaid block as an element that the script in DRAW finds, and add that script to the page."""
+    text, count = MERMAID_BLOCK.subn(
+        lambda m: f'<pre class="mermaid">\n{html.escape(m.group(1).rstrip(), quote=False)}\n</pre>', text)
+    return f"{text.rstrip()}\n\n{DRAW}" if count else text
+
+
 def write(path: Path, text: str) -> None:
-    path.write_text(text.rstrip() + "\n", encoding="utf-8", newline="\n")
+    path.write_text(with_diagrams(text).rstrip() + "\n", encoding="utf-8", newline="\n")
 
 
 def main() -> None:

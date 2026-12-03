@@ -135,19 +135,128 @@ A chapter normally has between three and ten decision boxes. They are the book's
 
 ## 6. Diagrams, tables, code
 
-- Diagrams are plain text inside fenced code blocks, at most 78 columns wide, so that they survive every renderer.
-  Keep them simple: boxes, arrows, timelines, packet layouts with byte counts. Check the alignment.
-- Message exchanges use a two- or three-column sequence layout:
+### 6.1 Diagrams are Mermaid
 
-  ```text
-  Initiator                                   Responder
-      |------ auth  (ECIES, about 300 B) ----->|
-      |<----- ack   (ECIES, about 210 B) ------|
-      |====== frames encrypted with AES-CTR ===|
-  ```
+A drawing is a fenced block with the language `mermaid`. GitHub draws it, the reading site draws it
+(`tools/export_pages.py` adds the library), and VS Code draws it in the preview with the extension "Markdown Preview
+Mermaid Support". The rules below exist because the same block is drawn by several renderers, in a column about
+900 pixels wide, on a light page and on a dark page.
+
+- **Place.** The block starts at the left margin: never inside a quotation (a decision box) or a list.
+- **Types.** Use only `flowchart` (structures, trees, pipelines, topologies, layouts of fields), `sequenceDiagram`
+  (message exchanges), `stateDiagram-v2` (state machines), `gantt` (a slot or another schedule with times) and
+  `timeline` (history by year). Every renderer in use has these. Do not use the newer types (`packet`, `block`,
+  `architecture`, `xychart` and the others whose keyword ends in `-beta`).
+- **Width.** A diagram wider than the column is shrunk and its text becomes small. So: at most five or six boxes in a
+  row; top-down (`flowchart TD`) for chains and trees with long labels; two diagrams instead of one large one.
+- **Labels of a flowchart.** Renderers wrap a label line at about 25 characters, each in its own way. So break the
+  lines yourself: at most 24 characters per line, lines separated by `<br/>`, the label in double quotes. `<b>...</b>`
+  for the title line of a box is allowed. Details belong in the sentence under the diagram, not in the boxes.
+- **No colours.** Never set a fill or a text colour (`fill:`, `color:`, `style ... fill`): it will be wrong on one of
+  the two pages. To make a node stand out, change its border, and say in the text what the border means:
+  `classDef shown stroke-width:4px` for the thing the text talks about, and
+  `classDef path stroke-width:3px,stroke-dasharray:7 4` for a second kind.
+- **Order.** Boxes that are not linked are placed in an order that the renderer chooses. Link them, with the
+  invisible link `~~~` if no line should be drawn.
+- **Source lines** are at most 100 columns wide. No tabs.
+- **Say what the picture shows.** Follow each diagram with one or two sentences that tell the reader how to read it.
+  Everything that the text refers to ("the dashed nodes", "the second arrow") must exist in the diagram.
+
+Check every diagram by rendering it, and look at the result:
+
+```text
+python tools/check_diagrams.py 26 --shots DIR    # renders the diagrams of Chapter 26, saves pictures into DIR
+```
+
+**A message exchange.** A solid arrow is a message, a dashed arrow a reply. `Note over` marks a phase; `alt`, `opt`,
+`loop` and `par` group messages. Keep a message label under about 45 characters.
+
+```mermaid
+sequenceDiagram
+    participant I as Initiator
+    participant R as Responder
+    I->>R: auth (ECIES, about 300 B)
+    R-->>I: ack (ECIES, about 210 B)
+    Note over I,R: both sides derive the frame keys
+    loop every message
+        I->>R: frame, encrypted with AES-CTR
+    end
+```
+
+**A tree, a pipeline, a topology.** One box per thing, the border for emphasis.
+
+```mermaid
+flowchart TD
+    R(["root = public key"]) --> A["N(1,0)"]
+    R --> B["N(1,1)"]:::path
+    A --> L0["leaf 0"]:::path
+    A --> L1["leaf 1<br/>the signing key"]:::shown
+    classDef shown stroke-width:4px
+    classDef path stroke-width:3px,stroke-dasharray:7 4
+```
+
+**The fields of a message or a signature.** One row of boxes joined by invisible links, each with its size. For
+several rows, use one `subgraph` per row with `direction LR` and join the rows with `~~~`. If a layout has more than
+six fields, or if offsets matter, use a table instead.
+
+```mermaid
+flowchart TD
+    I["idx<br/>4 B"]
+    subgraph bottom["bottom layer, 1,200 B"]
+        direction LR
+        r1["rho<br/>16 B"] ~~~ c1["chain values<br/>928 B"] ~~~ p1["path<br/>256 B"]
+    end
+    subgraph top["top layer, 1,200 B"]
+        direction LR
+        r2["rho<br/>16 B"] ~~~ c2["chain values<br/>928 B"] ~~~ p2["path<br/>256 B"]
+    end
+    I ~~~ bottom ~~~ top
+```
+
+**A slot or another schedule.** Times are written in milliseconds from the start (`dateFormat x`); the axis shows
+seconds. `crit` marks a deadline, `milestone` a moment. For a schedule shorter than a second, use
+`axisFormat %L ms` and `tickInterval 100millisecond`.
+
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 1second
+    title Slot N (4 s)
+    section Proposer
+    builds and sends the block     :0, 800
+    section Attesters
+    wait for the block             :0, 1600
+    vote                           :milestone, 1600, 1600
+    section Aggregators
+    collect the votes              :1600, 2400
+    send the aggregate             :crit, 2400, 3200
+```
+
+**A state machine.**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Dialing
+    Dialing --> Handshake: TCP connected
+    Handshake --> Active: Hello and Status accepted
+    Handshake --> [*]: timeout or wrong network
+    Active --> [*]: Disconnect
+```
+
+### 6.2 What stays plain text
+
+A fenced block with the language `text` is for text, not for drawings: the output of a program (copied, never
+retyped), arithmetic, formulas, pseudocode, the bytes of a message, configuration, a numbered list of steps. Keep
+its lines at most 78 columns wide.
+
+### 6.3 Tables, code, formulas
 
 - Tables for comparisons, parameter lists and message catalogues. Every table gets a one-line caption above it
-  ("Table N.1 - ...") and columns with units.
+  ("Table N.1 - ...") and columns with units. One exception: a small table that shows the fields of one message or
+  structure at the place where the text explains it, and that no other place refers to, may stand without a
+  number. The sentence before it must say what it shows.
 - Code: short, runnable Python where code explains better than words; real spec pseudocode when the spec is the point
   (say which file it comes from). No long listings; link to `experiments/` instead.
 - Formulas in plain text or code font with Unicode symbols (×, ≤, ≥, √, log₂, ⌈x⌉). No LaTeX.
@@ -213,5 +322,5 @@ propose a split.
 - [ ] Does every mechanism carry a status label?
 - [ ] Are there decision boxes for all real choices, each with a concrete "if we had chosen differently"?
 - [ ] Are sentences short and free of idioms and filler? Read three random paragraphs aloud.
-- [ ] Do diagrams fit in 78 columns and line up?
+- [ ] Does `python tools/check_diagrams.py NN` pass, and have you looked at the rendered diagrams?
 - [ ] Are all URLs taken from sources, and do cross-references point to the right chapter numbers in `book/OUTLINE.md`?

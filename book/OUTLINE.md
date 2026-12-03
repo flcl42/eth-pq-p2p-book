@@ -57,13 +57,17 @@ the reader can judge the decisions now being made.
 | 31 | `31-roads-to-pq-finality.md` | Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives | V |
 | 32 | `32-ethp2p-1-architecture.md` | ethp2p I: a network stack built for Ethereum | V |
 | 33 | `33-ethp2p-2-coded-broadcast.md` | ethp2p II: erasure-coded broadcast | V |
-| 34 | `34-pq-channels-and-identity.md` | Secure channels and node identity after elliptic curves | V |
-| 35 | `35-pq-transactions.md` | Post-quantum transactions and the execution-layer network | V |
-| 36 | `36-pq-data-availability.md` | Data availability after KZG | V |
-| 37 | `37-migration.md` | Migration: changing the engine in flight | V |
-| 38 | `38-decision-catalogue.md` | The decision catalogue | VI Synthesis |
-| 39 | `39-open-problems.md` | Open problems and how to follow the research | VI |
-| 40 | `40-laboratory.md` | Laboratory: experiments you can run | VI |
+| 34 | `34-waggle.md` | Waggle: a pubsub for objects made of pieces | V |
+| 35 | `35-informed-diffusion-and-seacast.md` | Informed diffusion and SEACAST: push a little, ask for the rest | V |
+| 36 | `36-pq-votes-on-the-wire.md` | Post-quantum votes on the wire: what the simulations found | V |
+| 37 | `37-choosing-the-broadcast-layer.md` | Choosing the broadcast layer: gossipsub, ethp2p, Waggle with its bindings, and SEACAST side by side | V |
+| 38 | `38-pq-channels-and-identity.md` | Secure channels and node identity after elliptic curves | V |
+| 39 | `39-pq-transactions.md` | Post-quantum transactions and the execution-layer network | V |
+| 40 | `40-pq-data-availability.md` | Data availability after KZG | V |
+| 41 | `41-migration.md` | Migration: changing the engine in flight | V |
+| 42 | `42-decision-catalogue.md` | The decision catalogue | VI Synthesis |
+| 43 | `43-open-problems.md` | Open problems and how to follow the research | VI |
+| 44 | `44-laboratory.md` | Laboratory: experiments you can run | VI |
 | A | `A-glossary.md` | Glossary | Appendices |
 | B | `B-timeline.md` | Fork and upgrade timeline | Appendices |
 | C | `C-message-catalogues.md` | Message catalogues (execution and consensus layer) | Appendices |
@@ -90,7 +94,7 @@ Authors should connect their chapter to these threads wherever it is natural.
 4. **The time budget.** A slot is a schedule of deadlines. Every proposal that adds a message, enlarges one, or
    shortens the slot spends the same few seconds. Chapters 5, 16, 19, 23, 28, 33.
 5. **Identity and keys.** secp256k1 node keys, ENRs, handshakes, BLS validator keys: what each key authenticates, and
-   which of them a quantum computer breaks. Chapters 2, 6, 8, 9, 17, 18, 25, 34.
+   which of them a quantum computer breaks. Chapters 2, 6, 8, 9, 17, 18, 25, 38.
 6. **Two layers, converging?** devp2p and libp2p solve the same problems twice, differently. The book compares them
    decision by decision, and asks what a unified stack (ethp2p) would keep from each.
 
@@ -258,7 +262,7 @@ disconnect reasons, ping; known weaknesses and the long list of things people wa
 replaced (so far).
 Decisions: a custom transport instead of TLS in 2014-2015; capabilities multiplexed by message ID instead of streams;
 no real multiplexing (and what that cost); EIP-8 forward compatibility.
-Material: `el-networking.md`, `pq-threat-roadmap-transport.md` (PQ handshake proposal, detailed in Chapter 34).
+Material: `el-networking.md`, `pq-threat-roadmap-transport.md` (PQ handshake proposal, detailed in Chapter 38).
 
 ### 10 The `eth` protocol, version by version
 Goal: know every message of the execution-layer wire protocol and why each version changed.
@@ -502,7 +506,73 @@ Decisions: Reed-Solomon versus RLNC; coded broadcast versus gossipsub with IDONT
 authentication.
 Material: `ethp2p.md`, `data-availability-networking.md`, `experiments/gossip-sim`, `experiments/erasure-coding`.
 
-### 34 Secure channels and node identity after elliptic curves
+### 34 Waggle: a pubsub for objects made of pieces
+Goal: understand what Waggle is (a framework for exchanging the pieces of an object), what it leaves out on purpose,
+and how two Ethereum proposals put a dissemination policy on top of it.
+Scope: why partial messages on gossipsub were felt to be a retrofit; the object model (object, pieces, piece
+metadata, the view a node keeps of each peer); subscription by opening a stream, one stream per topic; the wire
+messages; what the draft says about publishing and forwarding and what it leaves to the application (no mesh, no
+scoring, opaque fields); stream priorities in QUIC; the review discussion on the pull request; prototypes. Then the
+two bindings: EIP-8411 over Waggle (payload chunks: metadata with bit vectors, the push phase, announcements,
+requests, timeouts, validation), compared step by step with the gossipsub text of EIP-8411 from Chapters 16 and 20;
+EIP-8334 (bundled attestations) and its Waggle variant, where the pieces are votes. Framework versus policy: why "is
+Waggle fast?" is the wrong question. Status, and who supports what.
+Decisions: a new protocol instead of more gossipsub extensions; no stable mesh; scoring moved to the application;
+opaque metadata; one stream per topic; the push-then-pull parameters of the payload binding; what the vote binding
+pushes and what it announces.
+Material: `waggle.md`, `cl-networking.md` (gossipsub extensions), `slot-timeline-block-pipeline.md` (EIP-8411),
+`pq-vote-dissemination.md` (how the vote study rates Waggle).
+
+### 35 Informed diffusion and SEACAST: push a little, ask for the rest
+Goal: understand the most complete design for broadcasting large objects from a home connection, and how to read its
+measurements.
+Scope: the problem restated with a builder at home; the tiers from whole-message gossip to informed diffusion, one
+mechanism at a time (forward chunks on arrival; announce and ask instead of blind pushes; erasure coding; then the
+push budget, holdings, one ask at a time, a window sized to the uplink, rarest first, projection, paced gossip);
+SEACAST's name and scope: sampled diffusion, interest versus duty, object types (payloads, columns, rows), bindings;
+where the mechanisms come from (peer-to-peer streaming, BitTorrent, Plumtree, fountain codes, FullDAS); the
+measurements against gossipsub, ECBroadcast (Chapter 33) and FullDAS, elasticity on thin uplinks, the lower bound,
+and the caveats of each comparison; the specification that runs and the formal model (what is checked, what is
+proved, which gaps were found); the relation to EIP-8411 and the pull request that adds Reed-Solomon coding to it;
+what is open (source privacy, timers, limits).
+Decisions: push a little and pull the rest, instead of pushing to everyone; holdings bitmaps instead of blind
+duplicates and cancellation after the fact; one window per node instead of sending on every connection; coding
+before diffusion; one protocol for broadcast and for sampling; an executable specification.
+Material: `seacast-informed-diffusion.md`, `ethp2p.md`, `data-availability-networking.md`, `experiments/gossip-sim`.
+
+### 36 Post-quantum votes on the wire: what the simulations found
+Goal: know what was measured about carrying hash-based votes on today's network, why it fails on home connections,
+and which ways out are on the table.
+Scope: the load restated from Chapters 28 and 31 next to the study's own numbers; the dc-networking project; the
+simulation set-up (nodes, client mix, the link classes of EIP-7870, loss, TCP); the pass rule and the results by
+signatures per subnet; the failure mechanisms one by one, each with its evidence (uplink queues, expiry of queued
+forwards, control messages behind data, TCP after loss and after idle, scoring); what one subnet needs from a node;
+the avenues (more subnets or a validator cap, a two-tier mesh, a lower degree, votes straight to aggregators and the
+privacy cost, builders as aggregators, longer slots, bundling with EIP-8334, a new broadcast such as the Waggle vote
+binding of Chapter 34) and what each was shown to do; what this means for PQ-Gasper against PQ-DC; how to read a
+simulation study (what is not modelled).
+Decisions: keep subnets and shrink them, or change the dissemination protocol; everybody forwards, or home nodes as
+leaves; broadcast, or direct delivery to aggregators; who aggregates.
+Material: `pq-vote-dissemination.md`, `waggle.md`, `pq-signatures-aggregation.md`, `consensus-evolution.md`,
+`experiments/attestation-bandwidth`.
+
+### 37 Choosing the broadcast layer
+Goal: put gossipsub with its extensions, ethp2p's coded broadcast, Waggle with its three bindings and SEACAST side
+by side, so that the reader can make a choice, defend it, and say which evidence would change it.
+Scope: the separate questions that the choice consists of (the carrier, the rules that say who sends what to whom,
+the coding, the object: payload, blob columns, votes, aggregate proofs) and who decides each, where and when; each
+candidate on one page; the candidates in tables with the same rows (the wire, the rules and constants, state,
+validation and attacks, published measurements, implementations and maturity, what a client must build); the
+comparisons that others ran in one harness, and the book's own model with all candidates on one network; the cost
+for a home node; behaviour under attack; object by object; the recorded positions; what nobody has measured; how
+to decide.
+Decisions: one transport for everything or one per object type; push first or announce first; coded or uncoded
+pieces; a framework with bindings or one protocol with a fixed policy; where the rules live; a gossipsub baseline
+first or Waggle now; which commitment goes into the bid.
+Material: `broadcast-choice.md`, `waggle.md`, `seacast-informed-diffusion.md`, `ethp2p.md`,
+`pq-vote-dissemination.md`, `experiments/gossip-sim` (experiment `choice`).
+
+### 38 Secure channels and node identity after elliptic curves
 Goal: redo Chapters 6, 8, 9 and 17 for a world where ECDH and ECDSA are broken.
 Scope: what an attacker with a quantum computer can do to each handshake (decrypt recorded traffic, impersonate a
 node); post-quantum key encapsulation (ML-KEM) and hybrid key exchange; sizes and round trips; the signature-free
@@ -513,7 +583,7 @@ Decisions: hybrid versus pure post-quantum key exchange; KEM-based authenticatio
 node IDs as hashes of large keys; when to migrate.
 Material: `pq-threat-roadmap-transport.md`, `el-networking.md`, `cl-networking.md`, `ethp2p.md`. (No handshake experiment exists: derive sizes from the standard parameter sizes and show the arithmetic.)
 
-### 35 Post-quantum transactions and the execution-layer network
+### 39 Post-quantum transactions and the execution-layer network
 Goal: understand what post-quantum accounts do to transaction dissemination.
 Scope: candidate signature schemes for accounts and their sizes; account abstraction as the migration path (frame
 transactions and related EIPs); effect on transaction size, pool memory, gossip bandwidth, block size; aggregation of
@@ -521,14 +591,14 @@ transaction signatures in blocks; exposed public keys and emergency plans; the l
 Decisions: scheme agility through account abstraction versus one enshrined scheme; where verification happens.
 Material: `pq-threat-roadmap-transport.md`, `pq-signatures-aggregation.md`, `discord-post-quantum.md`.
 
-### 36 Data availability after KZG
+### 40 Data availability after KZG
 Goal: understand why PeerDAS's commitments are not quantum-safe and what the replacements change for the network.
 Scope: what KZG gives PeerDAS (small proofs per cell, cheap verification); hash-based alternatives and their costs
 (proof size per cell, proving time); effects on column size, subnets, sampling and the blob pool; status of research.
 Decisions: when to replace KZG; proof size versus sampling design.
 Material: `data-availability-networking.md`, `pq-threat-roadmap-transport.md`.
 
-### 37 Migration: changing the engine in flight
+### 41 Migration: changing the engine in flight
 Goal: understand how a live network can move, and in what order.
 Scope: what must change in which fork according to the roadmap; running old and new side by side (dual keys, a
 validator key registry, two networks); the transition of the consensus chain (beacon chain to lean chain); client
@@ -537,16 +607,16 @@ Decisions: big-bang fork versus staged migration; key registry design; order of 
 transport).
 Material: `pq-threat-roadmap-transport.md`, `pq-signatures-aggregation.md`, `lean-consensus.md`, `consensus-evolution.md`.
 
-### 38 The decision catalogue
+### 42 The decision catalogue
 Goal: all decision boxes of the book in one place, grouped by layer, each reduced to five lines, with chapter
 references - so the reader can review the whole design space in one sitting. Compiled from the finished chapters.
 
-### 39 Open problems and how to follow the research
+### 43 Open problems and how to follow the research
 Goal: the list of unsolved problems as of November 2026, each with the current positions; then a practical guide:
 which calls, channels, forums and repositories to follow, how to read an EIP and a spec PR, how to take part.
 Material: all notes, `sources/links.md`.
 
-### 40 Laboratory: experiments you can run
+### 44 Laboratory: experiments you can run
 Goal: a guided tour of `experiments/`: what each one shows, how to run it, exercises with expected results; plus
 pointers to real tools (devnets, simulators, crawlers) named in the notes.
 

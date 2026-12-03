@@ -7,7 +7,7 @@
 > later", and maps Ethereum's exposure mechanism by mechanism. It ends with the plan of November 2026 and a guide to
 > Part V, whose chapters each take one row of the exposure map and redesign it.
 
-**You need:** Chapters 2, 6, 9, 14, 17, 21 and 23. **You will meet again:** every chapter of Part V (26-37); the
+**You need:** Chapters 2, 6, 9, 14, 17, 21 and 23. **You will meet again:** every chapter of Part V (26-40); the
 exposure map of Section 25.6 is their table of contents.
 
 ## 25.1 A deadline that nobody can read
@@ -386,20 +386,20 @@ Table 25.4 - Ethereum's exposure map (status on 18 November 2026)
 
 | Mechanism | Primitive today | Public value visible? | What a CRQC allows | Planned direction | Chapter |
 |---|---|---|---|---|---|
-| Account transactions | ECDSA, secp256k1 | after the account's first transaction | at-rest theft from the account | frame transactions (EIP-8141) and hash-based leanSPHINCS | 35 |
-| EIP-7702 delegations, contract admin keys | ECDSA, secp256k1 | yes, once used | takeover of contracts and delegated accounts | same, plus restricting `ecRecover` (EIP-8151) | 35 |
+| Account transactions | ECDSA, secp256k1 | after the account's first transaction | at-rest theft from the account | frame transactions (EIP-8141) and hash-based leanSPHINCS | 39 |
+| EIP-7702 delegations, contract admin keys | ECDSA, secp256k1 | yes, once used | takeover of contracts and delegated accounts | same, plus restricting `ecRecover` (EIP-8151) | 39 |
 | Attestations, blocks, other validator messages | BLS, BLS12-381 | always (deposit, registry) | forged votes, slashing, finality and fork-choice attacks | leanXMSS signatures | 26, 31 |
 | Aggregation of votes | adding BLS signatures | - | the same; and no replacement can be added up | STARK proofs of many signatures (leanVM) | 27, 28 |
 | RANDAO reveal | BLS signature | always | predicting a validator's future reveals | per-validator Merkle tree of secrets ("VRF root") | 31 |
 | Sync committees | BLS | always | forged light-client updates | removed in both PQ drafts | 22, 31 |
-| `0x00` withdrawal credentials | BLS key | yes | taking over the withdrawal rights | retire `0x00` validators (EIP-8365, EIP-8433, drafts) | 37 |
-| Blob commitments, PeerDAS cell proofs | KZG on BLS12-381, trusted setup | setup parameters are public | on-setup attack: forge any cell proof, fake availability | Merkle commitments plus a STARK (EIP-8479 draft) | 23, 36 |
-| RLPx handshake | ECIES with secp256k1, ECDSA | node key is in the ENR | impersonation; decryption of recorded sessions | KEM-based handshakes (proposals only) | 9, 34 |
-| discv4 packets | ECDSA per packet | yes | packets under any node ID | open | 8, 34 |
-| discv5 handshake | ECDH and an identity signature, secp256k1 | yes | impersonation; decryption of recorded sessions | open | 8, 18, 34 |
-| ENR (identity scheme `v4`) | ECDSA signature | yes | forged node records | open: no post-quantum signature fits 300 bytes | 8, 34 |
-| libp2p Noise over TCP | X25519 plus a secp256k1 identity signature | yes | impersonation; decryption of recorded sessions | hybrid Noise with ML-KEM (proposed) | 17, 34 |
-| libp2p TLS 1.3 over QUIC | X25519 or hybrid X25519MLKEM768, secp256k1 certificate | yes | impersonation; decryption only of non-hybrid sessions | hybrid key exchange (in use where both sides support it) | 17, 34 |
+| `0x00` withdrawal credentials | BLS key | yes | taking over the withdrawal rights | retire `0x00` validators (EIP-8365, EIP-8433, drafts) | 41 |
+| Blob commitments, PeerDAS cell proofs | KZG on BLS12-381, trusted setup | setup parameters are public | on-setup attack: forge any cell proof, fake availability | Merkle commitments plus a STARK (EIP-8479 draft) | 23, 40 |
+| RLPx handshake | ECIES with secp256k1, ECDSA | node key is in the ENR | impersonation; decryption of recorded sessions | KEM-based handshakes (proposals only) | 9, 38 |
+| discv4 packets | ECDSA per packet | yes | packets under any node ID | open | 8, 38 |
+| discv5 handshake | ECDH and an identity signature, secp256k1 | yes | impersonation; decryption of recorded sessions | open | 8, 18, 38 |
+| ENR (identity scheme `v4`) | ECDSA signature | yes | forged node records | open: no post-quantum signature fits 300 bytes | 8, 38 |
+| libp2p Noise over TCP | X25519 plus a secp256k1 identity signature | yes | impersonation; decryption of recorded sessions | hybrid Noise with ML-KEM (proposed) | 17, 38 |
+| libp2p TLS 1.3 over QUIC | X25519 or hybrid X25519MLKEM768, secp256k1 certificate | yes | impersonation; decryption only of non-hybrid sessions | hybrid key exchange (in use where both sides support it) | 17, 38 |
 | Engine API | HMAC-SHA256 with a 256-bit shared secret | no | nothing practical (Grover only) | none needed | 13 |
 | Hashes, session ciphers | Keccak-256, SHA-256, AES-256, ChaCha20 | - | square-root search only | none needed | 2 |
 
@@ -442,7 +442,7 @@ about 5 % of Bitcoin's supply.
 What the network sees of this: a post-quantum account signature is much larger than 65 bytes. The candidate that
 the execution-layer community chose in 2026, leanSPHINCS, has a 7,740-byte signature in its November 2026
 parameters, about 119 times an ECDSA signature. Every transaction in the pool and in every block grows by that much,
-until signatures can be aggregated in the mempool. Chapter 35 follows this through the transaction pool.
+until signatures can be aggregated in the mempool. Chapter 39 follows this through the transaction pool.
 
 ### 25.6.2 Validators, aggregation and randomness
 
@@ -499,7 +499,7 @@ A forged availability proof does not steal funds directly. It lets a block whose
 can stall the rollups that need that data. The pqai27 proposal of November 2026 notes a fallback: "while blobs are not
 post-quantum, rollups can fall back to calldata". The planned replacement keeps the PeerDAS structure but replaces
 KZG by Merkle commitments plus a STARK proof that the encoding is correct. The per-cell proof grows from 48 bytes to
-a 224-byte Merkle path (EIP-8479 draft, Chapter 36).
+a 224-byte Merkle path (EIP-8479 draft, Chapter 40).
 
 ### 25.6.4 The network's own keys
 
@@ -541,7 +541,7 @@ Falcon-512:    897 B key +   666 B signature = 1,563 B
 leanXMSS:       32 B key + 2,404 B signature = 2,436 B
 ```
 
-None fits in 300 bytes, and none fits in one discovery packet next to anything else. Chapter 34 covers the proposals,
+None fits in 300 bytes, and none fits in one discovery packet next to anything else. Chapter 38 covers the proposals,
 including a signature-free RLPx handshake built only from key encapsulation.
 
 ### 25.6.5 What survives
@@ -555,7 +555,7 @@ are built from hashes wherever possible: hash-based signatures, Merkle commitmen
 ## 25.7 The candidate replacements at a glance
 
 Every vulnerable row of Table 25.4 needs a replacement from one of four families. This section names them and gives
-their sizes; Chapters 26, 34, 35 and 36 explain them in full.
+their sizes; Chapters 26, 38, 39 and 40 explain them in full.
 
 - A **key encapsulation mechanism (KEM)** replaces Diffie-Hellman key agreement. One side publishes a public key; the
   other side runs `Encaps(pk)`, which returns a random shared secret and a **ciphertext**; the first side runs
@@ -565,7 +565,8 @@ their sizes; Chapters 26, 34, 35 and 36 explain them in full.
 - **Lattice-based signatures**: NIST's **ML-DSA** (FIPS 204, formerly Dilithium) and **FN-DSA** (Falcon). They are
   the choice of most of the internet.
 - **Stateless hash-based signatures**: **SLH-DSA** (FIPS 205, formerly SPHINCS+) and Ethereum's own
-  parameterisation, **leanSPHINCS**. The signer keeps no memory between signatures, at the price of large signatures.
+  parameterisation, **leanSPHINCS**. The signer keeps no memory between signatures, at the price of large signatures
+  (Sections 26.10 and 26.11).
 - **Stateful hash-based signatures**: XMSS and Ethereum's **leanXMSS**. Each key is a Merkle tree of one-time keys;
   the signer must never use a one-time key twice, so it must remember which ones it has used. In return the
   signatures are smaller and faster to verify.
@@ -583,10 +584,10 @@ Table 25.5 - Candidate post-quantum primitives and their sizes (bytes)
 | X25519MLKEM768 | hybrid KEM | 1,216 (client key share) | 1,120 (server key share) | - | TLS, QUIC | IETF hybrid draft, as restated in the notes |
 | ML-DSA-44 | lattice signature | 1,312 | 2,420 | no | account precompile (declined) | EIP-8355 |
 | Falcon-512 | lattice signature | 897 (896 without the header byte, as in EIP-8052) | 666 | no (only by a proof) | account precompile (inactive) | EIP-8052, ethresear.ch 26003 |
-| SLH-DSA-128s | stateless hash-based | 32 | 7,856 | no | - | ethresear.ch 26003 |
+| SLH-DSA-128s | stateless hash-based | 32 | 7,856 | no | - | FIPS 205, Table 2 |
 | leanSPHINCS | stateless hash-based | 32 | 7,740 | no (only by a proof) | accounts | EIPs PR #12616 |
 | leanXMSS (generation 2) | stateful hash-based | 32 | 2,404 | no (only by a proof) | validators | consensus-specs `pq` branch |
-| leanVM aggregate of 1,400 leanXMSS | hash-based proof | - | about 209 KiB | merges recursively | validators | leanVM README |
+| leanVM aggregate of 1,400 leanXMSS | hash-based proof | - | about 204-209 KiB (November 2026) | merges recursively | validators | leanVM README and benchmarks |
 
 Two warnings about this table. First, the leanXMSS and leanSPHINCS parameters are not final; the leanVM README says
 "This is not the definitive parameter set". Older numbers (a 2,536-byte leanSig signature with a 52-byte key in the
@@ -649,12 +650,12 @@ Table 25.6 - Sizes before and after, and where the difference lands
 | Object | Today | Post-quantum candidate | Factor | Where it hurts | Chapter |
 |---|---|---|---|---|---|
 | One validator vote signature | 96 B (BLS) | 2,404 B (leanXMSS) | about 25 | attestation subnets | 28 |
-| One committee's aggregate | 96 B | about 209 KiB proof (1,400 signatures) | about 2,200 | aggregate topic, blocks | 27, 28 |
+| One committee's aggregate | 96 B | about 204-209 KiB proof (1,400 signatures) | about 2,200 | aggregate topic, blocks | 27, 28 |
 | Signature bytes of all votes in one slot | about 2.4 MB | about 59 MB | about 25 | the whole slot | 28, 31 |
-| One account signature | 65 B (ECDSA) | 7,740 B (leanSPHINCS) | about 119 | transaction pool, blocks | 35 |
-| Proof of one blob cell | 48 B (KZG) | 224 B (Merkle path) | about 4.7 | data-column sidecars | 36 |
-| Key exchange in a TLS handshake | 64 B (X25519, both sides) | 2,336 B (X25519MLKEM768) | about 36 | connection set-up | 34 |
-| Node identity in an ENR: key and signature | 97 B (33 + 64) | at least 1,563 B (Falcon) | at least 16 | ENR limit of 300 B | 34 |
+| One account signature | 65 B (ECDSA) | 7,740 B (leanSPHINCS) | about 119 | transaction pool, blocks | 39 |
+| Proof of one blob cell | 48 B (KZG) | 224 B (Merkle path) | about 4.7 | data-column sidecars | 40 |
+| Key exchange in a TLS handshake | 64 B (X25519, both sides) | 2,336 B (X25519MLKEM768) | about 36 | connection set-up | 38 |
+| Node identity in an ENR: key and signature | 97 B (33 + 64) | at least 1,563 B (Falcon) | at least 16 | ENR limit of 300 B | 38 |
 
 The per-slot row uses the reference validator set: 786,795 active validators / 32 slots ≈ 24,600 votes per slot.
 
@@ -667,7 +668,7 @@ Today the 2.4 MB never travels as one mass: votes travel on 64 subnets and are c
 each, so the proposer receives a few kilobytes. After the transition the proposer would receive either the 59 MB or a
 proof that someone spent seconds of computation to produce. Proving 1,000 signatures took between about 2.6 s on
 16 cores and about 11 s on 2 cores in the measurements of EIP-8292 (an earlier parameter set). The newer leanVM
-proves 1,400 leanXMSS signatures in 0.885 s on an Apple M4 Max (README, November 2026). Every one of those
+proves 1,400 leanXMSS signatures in 0.702 s on an Apple M4 Max (README of 23 November 2026). Every one of those
 seconds comes out of a 12-second slot whose attestation deadline is at 3 s after Gloas (Chapter 16).
 
 So the post-quantum transition reopens decisions that Parts III and IV treated as settled: how many validators vote
@@ -716,22 +717,30 @@ already failed."
 A migration must finish before the threat arrives. So the question is not "when is Q-day?" but "is the time to
 Q-day longer than the time to migrate?" Put the two on one axis:
 
-```text
-       2026      2027      2028      2029      2030      2031         2035
-        |---------|---------|---------|---------|---------|-- ... ----|
-Ethereum:
-  now --^         ^ Hegota (2027): pqai27 wants consensus "pq-ready"
-                            ^ EF target moved here (from 2029)
-                                      ^ pq.ethereum.org: L1 upgrades done
-                                        (account migration: years more)
-Outside views:
-                                      ^ Cambridge "consensus" Q-day (2029)
-                                                ^ NIST: deprecate after 2030
-                                                ^ US high-value systems: KEX
-                                                          ^ US: signatures
-                                                       NIST: disallow ^
-                                                       after 2035 ----'
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat YYYY-MM-DD
+    axisFormat %Y
+    tickInterval 12month
+    todayMarker off
+    section Ethereum
+    now (18 November 2026)                 :milestone, 2026-11-18, 0d
+    Hegotá (2027) - pqai27 wants consensus "pq-ready" :2027-01-01, 2027-12-31
+    EF target moved here (from 2029)       :2028-01-01, 2028-12-31
+    pq.ethereum.org - L1 upgrades done (accounts take years more) :2029-01-01, 2029-12-31
+    section Outside views
+    Cambridge "consensus" Q-day (2029)     :2029-01-01, 2029-12-31
+    NIST - deprecate after 2030            :milestone, 2030-12-31, 0d
+    US high-value systems - key exchange by 31 Dec 2030 :milestone, 2030-12-31, 0d
+    US - signatures by 31 Dec 2031         :milestone, 2031-12-31, 0d
+    NIST - disallow after 2035             :milestone, 2035-12-31, 0d
 ```
+
+A diamond marks a date; a bar fills a whole year where the source names only the year. "Now" is 18 November 2026.
+The US deadlines are 31 December 2030 and 31 December 2031, and NIST's "after 2030" and "after 2035" are drawn at
+the end of those years. The rows of the upper band are Ethereum's own plans; the rows of the lower band are the views
+and deadlines from outside.
 
 The strawmap assumes one fork every six months. A consensus-layer change of the size described in Section 25.8 needs
 specifications, several client implementations, devnets and audits before it can be scheduled. The lean devnets alone
@@ -740,7 +749,7 @@ Cambridge summary suggests, Ethereum's own plan for its protocol would finish at
 migration of user accounts, which needs every user to act, would not. That is why the plan also prepares emergency
 measures in advance. EIP-8425 (a draft of September 2026) defines a quantum "freeze" of ECDSA accounts with a
 recovery path. It builds on Vitalik Buterin's 2024 proposal of an emergency hard fork in which users prove knowledge
-of the seed behind their keys (Chapters 35 and 37).
+of the seed behind their keys (Chapters 39 and 41).
 
 > **Design decision: start now rather than wait for a clear quantum signal**
 >
@@ -881,33 +890,51 @@ of January 2027, with audits from February 2027. The choice between PQ-Gasper an
 In the chapters before Part V, this section was a short warning at the end of each chapter. Here it becomes the map
 of the rest of the part. Each chapter of Part V takes rows of Table 25.4 and redesigns them.
 
-```text
-                Chapter 25: the threat, the exposure map, the plan
-                                   |
-   +----------------+--------------+------------+----------------+
-   |                |                           |                |
- SIGNATURES       VOTES AND CONSENSUS       NETWORK STACK    OTHER LAYERS
- 26 Hash-based    28 The attestation        32 ethp2p I      35 PQ
-    signatures       pipeline, redesigned   33 ethp2p II        transactions
- 27 Aggregation   29 Lean consensus         34 Secure        36 Data
-    without BLS   30 Lean networking           channels and     availability
-                  31 Roads to PQ finality      identity         after KZG
-   |                |                           |                |
-   +----------------+--------------+------------+----------------+
-                                   |
-                 37 Migration: changing the engine in flight
+```mermaid
+flowchart TD
+    C25(["Chapter 25: the threat,<br/>the exposure map,<br/>the plan"])
+    subgraph sig["Signatures"]
+        direction TB
+        c26["26 Hash-based<br/>signatures"] ~~~ c27["27 Aggregation<br/>without BLS"]
+    end
+    subgraph votes["Votes and consensus"]
+        direction TB
+        c28["28 The attestation<br/>pipeline,<br/>redesigned"] ~~~ c29["29 Lean<br/>consensus"]
+        c29 ~~~ c30["30 Lean<br/>networking"] ~~~ c31["31 Roads to<br/>PQ finality"]
+    end
+    subgraph net["Network stack"]
+        direction TB
+        c32["32 ethp2p I"] ~~~ c33["33 ethp2p II"] ~~~ c34["34 Waggle"]
+        c34 ~~~ c35["35 Informed diffusion<br/>and SEACAST"]
+        c35 ~~~ c36["36 PQ votes<br/>on the wire"]
+        c36 ~~~ c37["37 Choosing the<br/>broadcast layer"]
+        c37 ~~~ c38["38 Secure<br/>channels and<br/>identity"]
+    end
+    subgraph other["Other layers"]
+        direction TB
+        c39["39 PQ<br/>transactions"] ~~~ c40["40 Data<br/>availability<br/>after KZG"]
+    end
+    C41(["41 Migration:<br/>changing the engine<br/>in flight"])
+    C25 --> sig & votes & net & other
+    sig & votes & net & other --> C41
 ```
+
+Each box inside a group is one chapter. All four groups start from this chapter and lead to the last one, on
+migration.
 
 - **Signatures (26, 27).** What replaces a BLS signature, why it is 2,404 bytes, why it cannot be added up, and how a
   proof of thousands of signatures is built. Read these first; every later chapter uses their numbers.
 - **Votes and consensus (28-31).** Chapter 28 redoes the arithmetic of Chapter 21 with post-quantum objects. Chapters
   29 and 30 describe track 1, lean consensus and its devnets. Chapter 31 describes track 2, PQ-Gasper and PQ-DC, and
   compares every design by what it demands from the network.
-- **Network stack (32-34).** ethp2p is a proposed purpose-built stack with erasure-coded broadcast for large
-  messages. Chapter 34 covers hybrid key exchange, KEM-based handshakes and node identity after secp256k1.
-- **Other layers (35, 36).** Post-quantum accounts and their effect on the transaction pool; data availability after
+- **Network stack (32-38).** ethp2p (32, 33) is a proposed purpose-built stack with erasure-coded broadcast for large
+  messages. Chapters 34 and 35 describe the other new broadcast designs, Waggle with its bindings and SEACAST.
+  Chapter 36 reports what the simulations say about carrying post-quantum votes and proofs. Chapter 37 puts all the
+  broadcast designs side by side, for the reader who has to choose between them. Chapter 38 covers hybrid key
+  exchange, KEM-based handshakes and node identity after secp256k1.
+- **Other layers (39, 40).** Post-quantum accounts and their effect on the transaction pool; data availability after
   KZG.
-- **Migration (37).** The order of changes, running old and new keys side by side, and emergency plans.
+- **Migration (41).** The order of changes, running old and new keys side by side, and emergency plans.
 
 Three reading rules apply throughout Part V.
 

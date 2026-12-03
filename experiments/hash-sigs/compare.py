@@ -6,7 +6,7 @@ Prints three clearly separated tables:
      value was checked against the source document on 2026-11-18).
   3. REAL leanSig / leanXMSS values, copied from sources/notes/pq-signatures-aggregation.md (not computed here).
 Then it signs and verifies 1,000 toy XMSS signatures and sets the byte count and time next to BLS aggregation and
-SNARK (leanVM) aggregation figures, which are arithmetic / quoted, not run here.
+SNARK (leanVM) aggregation figures, which are arithmetic / quoted, not run here (leanVM figures: LEANVM_README).
 """
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ import xmss
 from common import table, tee
 
 # ---------------------------------------------------------------------------------------------------------------
-# REFERENCE VALUES (bytes).  Checked = compared with the standard's own document on 2026-11-18 (fetched with curl).
+# REFERENCE VALUES (bytes).  Checked = compared with the standard's own document on 2026-11-18 (fetched with curl);
+# SLH-DSA-128s on 2026-12-02 against the text of FIPS 205 Table 2 in sources/raw/hash-signatures/ (see sphincs.py).
 # ---------------------------------------------------------------------------------------------------------------
 REFERENCE = [
     # name,                     sig B,   pk B,  source,                                          checked?
@@ -29,7 +30,7 @@ REFERENCE = [
     ("BLS12-381 (min-pk)",       96,      48,   "IETF draft-irtf-cfrg-bls-signature, as in Eth CL", "no (value from brief)"),
     ("ML-DSA-44",                2420,    1312, "FIPS 204, Table 2",                                "yes (FIPS 204 PDF)"),
     ("Falcon-512 (FN-DSA)",      666,     897,  "Falcon specification, falcon-sign.info table",    "yes (falcon-sign.info)"),
-    ("SLH-DSA-128s",             7856,    32,   "FIPS 205, Table 2",                                "NO: PDF fetched, text not extractable"),
+    ("SLH-DSA-128s",             7856,    32,   "FIPS 205, Table 2",                                "yes (FIPS 205 text, 2026-12-02)"),
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -44,6 +45,13 @@ LEANSIG = [
     ("leanXMSS gen-2 (Keccak-256, 2 x 16 layers)", "2^32", 58, "-", 106, 32, 2404,
      "4 + 2 x 1,200 (16-byte hashes); 'not the definitive parameter set'"),
 ]
+
+
+# leanVM README benchmarks (M4 Max MacBook Pro, CPU only, experimental prover).  Read with `git log -p -- README.md`
+# in sources/_clones/lean/leanVM at origin/main 3af32c76 (2026-12-02); the figures were last changed by commit
+# f9182f4f "benchmarks" (2026-11-23 22:27 -0500); later README commits (db770635, 2f228686) do not touch them.
+# Before f9182f4f: leanXMSS 209.4 KiB, 0.885 s, verify 4.522 ms; leanSPHINCS 294.1 KiB, 0.986 s, verify 5.341 ms.
+LEANVM_README = "leanVM README f9182f4f (2026-11-23)"
 
 
 def toy_rows() -> list[list]:
@@ -83,8 +91,10 @@ def aggregation_demo(count: int, seed: int) -> list[list]:
          "96 B aggregate + 1-bit-per-signer bitfield"],
         [f"{count} leanSig gen-1, SNARK aggregate", "229-231 KiB + bitfield", "proving 2.44-9.93 s; verify n/a in notes",
          "leanBench 2026-06 (notes s.5)"],
-        ["1,400 leanXMSS gen-2, leanVM aggregate", "209.4 KiB + bitfield", "proving 0.885 s; verify 4.5 ms",
-         "leanVM README (notes s.3.8)"],
+        ["1,400 leanXMSS gen-2, leanVM aggregate", "203.6 KiB + bitfield", "proving 0.702 s; verify 5.4 ms",
+         LEANVM_README],
+        ["500 leanSPHINCS, leanVM aggregate", "285.6 KiB + bitfield", "proving 0.722 s; verify 6.0 ms",
+         LEANVM_README],
     ]
 
 

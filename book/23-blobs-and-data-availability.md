@@ -5,14 +5,15 @@
 > and every node's fork choice depends on the answer. This chapter follows Ethereum's answers: EIP-4844, where every
 > node downloads every blob, and PeerDAS, where a node downloads one sixteenth of an erasure-coded matrix and still
 > knows that the whole is recoverable. We do the arithmetic for a home node and for a proposer, read the measurements
-> from mainnet, and look at the designs that lost and the ones being built. Chapter 36 later replaces the
+> from mainnet, and look at the designs that lost and the ones being built. Chapter 40 later replaces the
 > cryptography under all of it.
 
 **You need:** Chapter 2 (Cryptography for network engineers), Chapter 11 (Transactions and blobs in the pool),
 Chapter 13 (The Merge and the Engine API), Chapters 18-20 (discovery and gossipsub on the consensus layer), Chapter 22
 (Request/response, sync and light clients).
 **You will meet again:** Chapter 16 (The slot as a schedule) for the time budget of blobs under ePBS, Chapter 33
-(ethp2p II: erasure-coded broadcast), Chapter 36 (Data availability after KZG), Chapter 38 (The decision catalogue).
+(ethp2p II: erasure-coded broadcast), Chapter 34 (Waggle, which can carry pieces such as cells), Chapter 35 (SEACAST
+and sampled diffusion), Chapter 40 (Data availability after KZG), Chapter 42 (The decision catalogue).
 
 ## 23.1 The availability problem
 
@@ -77,7 +78,7 @@ Each blob has a **KZG commitment**: a 48-byte value that commits to the blob see
 4,096, using a pairing-based scheme over the BLS12-381 curve with a trusted setup (Chapter 2 introduces commitments).
 A 48-byte **KZG proof** shows that a claimed value of that polynomial at a point is correct. The transaction does not
 carry the commitment itself but a **versioned hash**: `0x01 || sha256(commitment)[1:]`, 32 bytes. The leading
-version byte leaves room for a different commitment scheme later, which matters in Chapter 36.
+version byte leaves room for a different commitment scheme later, which matters in Chapter 40.
 
 Two rules give blobs their networking character:
 
@@ -111,20 +112,15 @@ The consensus layer needs the blobs too, because `is_data_available` runs there.
 execution client together with the payload, and must spread them. Deneb did not put them in the beacon block. It
 created a separate message per blob, the **blob sidecar** (`specs/deneb/p2p-interface.md`):
 
-```text
-BlobSidecar field                 type                       bytes
-  index                           BlobIndex                      8
-  blob                            Blob                     131,072
-  kzg_commitment                  KZGCommitment                 48
-  kzg_proof                       KZGProof                      48
-  signed_block_header             SignedBeaconBlockHeader      208
-  kzg_commitment_inclusion_proof  Vector[Bytes32, 17]          544
-                                                           -------
-                                                           131,928
- total about 129 KiB
- header = 112-byte BeaconBlockHeader + 96-byte BLS signature
- inclusion proof = Merkle branch from the commitment to body_root
-```
+| `BlobSidecar` field | Type | Bytes | Contents |
+|---|---|---|---|
+| `index` | `BlobIndex` | 8 | |
+| `blob` | `Blob` | 131,072 | |
+| `kzg_commitment` | `KZGCommitment` | 48 | |
+| `kzg_proof` | `KZGProof` | 48 | |
+| `signed_block_header` | `SignedBeaconBlockHeader` | 208 | 112-byte `BeaconBlockHeader` + 96-byte BLS signature |
+| `kzg_commitment_inclusion_proof` | `Vector[Bytes32, 17]` | 544 | Merkle branch from the commitment to `body_root` |
+| total | | 131,928 | about 129 KiB |
 
 The last two fields are the interesting ones. The signed header is the proposer's signature over the block header.
 The inclusion proof is a Merkle branch of depth 17 (`KZG_COMMITMENT_INCLUSION_PROOF_DEPTH = 17`) from the
@@ -280,7 +276,7 @@ commits to.
 KZG gives this check almost for free. The blob's KZG commitment commits to the polynomial p itself, not to its first
 4,096 values. A value of p at any point, including the extension points, can be proved against the same commitment
 with a 48-byte proof. So an extension piece verifies exactly like a data piece, and a wrong extension piece fails
-verification. This also gives a property that Chapter 36 calls **repairability**: a node that rebuilds missing pieces
+verification. This also gives a property that Chapter 40 calls **repairability**: a node that rebuilds missing pieces
 can publish them, and other nodes can verify the rebuilt pieces against the original commitment without trusting the
 node that rebuilt them. Keep this property in mind; it is what any replacement of KZG must keep.
 
@@ -395,18 +391,29 @@ The data layout comes from `specs/fulu/das-core.md` and the Fulu preset:
 - Put the extended blobs of one block under each other. Row *i* is blob *i* with its extension. **Column** *j* is
   cell *j* of every blob. There are `NUMBER_OF_COLUMNS = 128` columns.
 
-```text
-              col 0      col 1        col 63     col 64       col 127
-            +----------+----------+---+----------+----------+---+----------+
- blob 0     | cell 0,0 | cell 0,1 |...| cell 0,63| cell 0,64|...|cell 0,127|
- blob 1     | cell 1,0 | cell 1,1 |...| cell 1,63| cell 1,64|...|cell 1,127|
-  ...       |   ...    |   ...    |   |   ...    |   ...    |   |   ...    |
- blob b-1   |          |          |   |          |          |   |          |
-            +----------+----------+---+----------+----------+---+----------+
-             <--- original data (systematic) ---> <---- RS extension ----->
- row i = blob i plus its extension; column j = cell j of every blob
- one cell = 2,048 bytes + 48-byte proof
+```mermaid
+flowchart LR
+    subgraph orig["original data (systematic)"]
+        direction LR
+        k0["<b>col 0</b><br/>cell 0,0<br/>cell 1,0<br/>...<br/>cell b-1,0"]
+        g1["..."]
+        k63["<b>col 63</b><br/>cell 0,63<br/>cell 1,63<br/>...<br/>cell b-1,63"]
+        k0 ~~~ g1 ~~~ k63
+    end
+    subgraph ext["RS extension"]
+        direction LR
+        k64["<b>col 64</b><br/>cell 0,64<br/>cell 1,64<br/>...<br/>cell b-1,64"]
+        g2["..."]
+        k127["<b>col 127</b><br/>cell 0,127<br/>cell 1,127<br/>...<br/>cell b-1,127"]
+        k64 ~~~ g2 ~~~ k127
+    end
+    orig ~~~ ext
 ```
+
+Each box is one column of the matrix for a block with *b* blobs. Cell *i*,*j* is cell *j* of blob *i*. So row *i*,
+read from left to right across all the boxes, is blob *i* plus its extension, and column *j* is cell *j* of every
+blob. Columns 0 to 63 hold the original data; columns 64 to 127 hold the extension. One cell is 2,048 bytes, and it
+travels with a 48-byte proof.
 
 The extension is only horizontal: each row is extended, columns are not. This is "1D" PeerDAS. The unit of sampling,
 custody and gossip is the column. Because every row is a separate RS code word, a node that holds any 64 full
@@ -416,15 +423,14 @@ columns holds 64 cells of every row and can rebuild the whole matrix (das-core, 
 
 The gossip message for one column is the `DataColumnSidecar` (`specs/fulu/das-core.md`):
 
-```text
-DataColumnSidecar field           type                     bytes (b blobs)
-  index                           ColumnIndex              8
-  column                          List[Cell, 4096]         b x 2,048
-  kzg_commitments                 List[KZGCommitment]      b x 48 (all)
-  kzg_proofs                      List[KZGProof]           b x 48 (per cell)
-  signed_block_header             SignedBeaconBlockHeader  208
-  kzg_commitments_inclusion_proof Vector[Bytes32, 4]       128 (whole list)
-```
+| `DataColumnSidecar` field | Type | Bytes (*b* blobs) |
+|---|---|---|
+| `index` | `ColumnIndex` | 8 |
+| `column` | `List[Cell, 4096]` | b × 2,048 |
+| `kzg_commitments` | `List[KZGCommitment]` | b × 48 (all) |
+| `kzg_proofs` | `List[KZGProof]` | b × 48 (per cell) |
+| `signed_block_header` | `SignedBeaconBlockHeader` | 208 |
+| `kzg_commitments_inclusion_proof` | `Vector[Bytes32, 4]` | 128 (whole list) |
 
 Compare with the blob sidecar. The inclusion proof now has depth 4 (`KZG_COMMITMENTS_INCLUSION_PROOF_DEPTH = 4`)
 because it proves the whole commitment list at once, not one commitment. Each column carries all *b* commitments,
@@ -662,24 +668,30 @@ a "downscoring spree". The old `BlobSidecarsByRange` and `BlobSidecarsByRoot` st
 
 ### 23.5.6 The home node's slot, step by step
 
-```text
- t (s)   Home validator in Lisbon (cgc = 8)
- -----   --------------------------------------------------------------
- before  its EL pool already holds most blob transactions of the slot
- 0       proposer Alice publishes block N (with blob_kzg_commitments)
- ~0-1    block arrives; CL calls engine_getBlobsV2 with the versioned
-         hashes.  All blobs local?  -> build its columns itself and
-                                       publish them on its 8 subnets
-                  Any blob missing? -> wait for gossip on 8 subnets
- ~0-3    columns arrive on the 8 subnets; batch-verify cell proofs;
-         forward to mesh peers
- < 4     is_data_available(block N): all 8 sampled columns present
- 4       attestation deadline: vote for block N only if available
- later   keep the 8 columns for 4,096 epochs; serve them by req/resp
+```mermaid
+flowchart TD
+    P["<b>before t = 0</b><br/>EL pool already holds<br/>most blob transactions<br/>of the slot"]
+    A["<b>t = 0</b><br/>proposer Alice publishes<br/>block N (with<br/>blob_kzg_commitments)"]
+    B["<b>t ≈ 0-1 s</b><br/>block arrives, CL calls<br/>engine_getBlobsV2<br/>(versioned hashes)"]
+    Y["build its columns itself<br/>and publish them<br/>on its 8 subnets"]
+    W["wait for gossip<br/>on 8 subnets"]
+    C["<b>t ≈ 0-3 s</b><br/>columns arrive<br/>on the 8 subnets"]
+    C2["batch-verify cell proofs<br/>and forward the columns<br/>to mesh peers"]
+    D["<b>t &lt; 4 s</b><br/>is_data_available(<br/>block N): all 8 sampled<br/>columns present"]
+    V["<b>t = 4 s</b><br/>attestation deadline:<br/>vote for block N<br/>only if available"]
+    L["<b>later</b><br/>keep the 8 columns for<br/>4,096 epochs, serve<br/>them by req/resp"]
+    P --> A --> B
+    B -- "all blobs local" --> Y --> C
+    B -- "any blob missing" --> W --> C
+    C --> C2 --> D --> V --> L
 ```
 
-The timings are schematic; Chapter 16 gives the real deadlines. The line that changes most in practice is the
-`getBlobs` line, and section 23.6 explains why.
+The picture follows the home validator in Lisbon (cgc = 8) through slot N, from top to bottom; t is the time in
+seconds from the start of the slot. After the `getBlobs` call the path splits: the node builds the columns itself if
+its pool has every blob, and waits for gossip if any blob is missing.
+
+The timings are schematic; Chapter 16 gives the real deadlines. The step that changes most in practice is the
+`getBlobs` step, and section 23.6 explains why.
 
 ## 23.6 PeerDAS for a node that proposes
 
@@ -900,7 +912,10 @@ Ryajov, May 2024, topic 19529) is the most detailed networking design for 2D. It
 for 32MB blocks, but our current networking stack can't handle that", separates dispersal (cell-level messages,
 row and column cross-forwarding, in-network repair) from sampling, and argues that "2D encoding ... is required for
 in-network-repair". FullDASv2 (topic 22477) aims at "200+" blobs and concludes that "raw bandwidth is not the main
-concern ... it is per-message processing and signalling overhead".
+concern ... it is per-message processing and signalling overhead". FullDAS calls the delivery of each node's own
+samples, instead of the whole block, **sampled diffusion**. SEACAST, Kiraly's broadcast design of October 2026, treats
+the broadcast of a payload as the special case of sampled diffusion in which every node wants the whole object
+(Chapter 35, Section 35.9.1).
 
 > **Design decision: one dimension before two**
 >
@@ -1000,7 +1015,7 @@ all cells, or a *sampler* that fetches only the cells of its consensus-layer cus
 column. A new `custodyColumns` field in `engine_forkchoiceUpdatedV4` tells the execution client which columns its
 consensus client custodies, and `engine_getBlobsV4` returns cells. The EIP computes the average bandwidth as
 0.15 + 0.85 / 8 ≈ 0.25 of today's pool. Chapter 11 explains the roles, the new `GetCells`/`Cells` messages and the
-attacks; EIP-8408 (one of three competing eth/73 drafts) refines the cell requests. Status: Specified; considered for Glamsterdam and
+attacks; EIP-8408 (`eth/73`, Draft; until mid-November 2026 three drafts claimed that name) refines the cell requests. Status: Specified; considered for Glamsterdam and
 optional on its devnets, with no inclusion decision found as of November 2026.
 
 ### 23.10.3 RowDAS: sharing the reconstruction
@@ -1014,7 +1029,10 @@ with 64 or more columns) first rebuild only their own rows; supernodes later reb
 any row subscriber may rebuild. The post reports up to 128 times less reconstruction work (at 128 blobs, one blob
 recovery of 162 ms per reconstructor instead of up to 20 s) and column completion within noise in a Prysm prototype
 of up to 1,000 nodes (topic 25897). Status: Specified (draft EIP). The post calls it "Proposed for Inclusion (PFI) in
-Hegotá", but the Hegotá meta EIP (EIP-8081, as of 17 November 2026) lists it as Declined for Inclusion.
+Hegotá", but the Hegotá meta EIP (EIP-8081, as of 17 November 2026) lists it as Declined for Inclusion. In SEACAST's
+general protocol, a RowDAS row and a PeerDAS column are two object types carried by the same messages as payload
+chunks (Chapter 35, Section 35.9.3). Only a simplified column stand-in of that protocol has been simulated, and no
+client runs it.
 
 ### 23.10.4 Gloas: columns after ePBS
 
@@ -1055,7 +1073,7 @@ Merkle authentication path (7 × 32 bytes). That is almost five times more proof
 STARK proof per blob transaction; LeanDA's prototype proves about 0.9 MiB of payload per second on a 16-core desktop.
 The draft names only "a proof producer" and folds each proof into the block's recursive STARK (EIP-8288), so that
 the work stays off the slot's critical path. Status: LeanDA is Proposed (research with a benchmarked prototype);
-EIP-8479 is a draft EIP (Specified) that no fork includes. Chapter 36 treats these designs and their effect on column sizes,
+EIP-8479 is a draft EIP (Specified) that no fork includes. Chapter 40 treats these designs and their effect on column sizes,
 subnets and the blob pool.
 
 ## Summary
@@ -1082,7 +1100,7 @@ subnets and the blob pool.
 - The next steps reduce waste rather than add capacity: cell-level deltas with gossipsub partial messages, the sparse
   blobpool, RowDAS for shared reconstruction (Declined for Hegotá), and later perhaps smaller cells or 2D.
 - KZG is not quantum-safe; hash-based "encode + prove" commitments keep the network design but make cell proofs
-  larger and add a proving step, which the EIP-8479 draft assigns to "a proof producer" outside the slot (Chapter 36).
+  larger and add a proving step, which the EIP-8479 draft assigns to "a proof producer" outside the slot (Chapter 40).
 
 ## Check yourself
 
@@ -1172,6 +1190,8 @@ subnets and the blob pool.
 - **RowDAS** - the EIP-8371 proposal to share reconstruction through row subnets.
 - **FullDAS** - the Codex team's 2D data availability networking design with cell-level messaging and in-network
   repair.
+- **Sampled diffusion** - FullDAS's term for delivering to each node only the samples it needs (its cells or columns)
+  instead of the whole block.
 - **Random linear network coding (RLNC)** - forwarding random linear combinations of data chunks instead of the
   chunks themselves.
 - **Encode + prove** - post-quantum DAS approach with hash commitments plus a proof that the data is a valid code word.

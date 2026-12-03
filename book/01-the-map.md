@@ -39,27 +39,22 @@ look inside one node.
 A **node** is one participant's set of programs that follows the chain. Since September 2022 a full Ethereum node is
 made of two programs, and a validator adds a third.
 
-```text
-                 the consensus-layer network (libp2p)
-                               ^
-                               |  blocks, votes, blob data
-                +--------------+---------------+       +------------------+
-                |       consensus client       |<----->| validator client |
-                |  (follows the beacon chain,  |       | (holds the keys, |
-                |   decides which chain wins)  |       |  signs duties)   |
-                +--------------+---------------+       +------------------+
-                               |
-                               |  Engine API (local, authenticated)
-                               |
-                +--------------+---------------+
-                |       execution client       |
-                |  (executes transactions,     |
-                |   keeps accounts and state)  |
-                +--------------+---------------+
-                               |  transactions, state for sync
-                               v
-                 the execution-layer network (devp2p)
+```mermaid
+flowchart TD
+    CLN(["the consensus-layer<br/>network (libp2p)"])
+    CC["<b>consensus client</b><br/>follows the beacon chain,<br/>decides which chain wins"]
+    VC["<b>validator client</b><br/>holds the keys,<br/>signs duties"]
+    EC["<b>execution client</b><br/>executes transactions,<br/>keeps accounts and state"]
+    ELN(["the execution-layer<br/>network (devp2p)"])
+    CLN ~~~ CC
+    CC -- "blocks, votes,<br/>blob data" --> CLN
+    CC <--> VC
+    CC --- |"Engine API<br/>(local, authenticated)"| EC
+    EC -- "transactions,<br/>state for sync" --> ELN
 ```
+
+The rounded boxes are the two networks; the square boxes are the three programs of one node. Only the consensus
+client and the execution client connect to a network, each to its own.
 
 The **execution client** runs transactions. It keeps the **state**: every account balance and every contract's
 storage. It also keeps the **transaction pool**, the set of transactions that users have sent but that are not yet in
@@ -132,7 +127,7 @@ to the consensus-layer network. The transaction pool and state sync stayed where
 >   before the Merge, and a delay of unknown length. In exchange, a node today would have one discovery system
 >   instead of two, one set of peers instead of two, one handshake to keep secure, and one place to defend. The cost
 >   of option (b) is paid every day: blob data is announced on one network and voted on in the other, so it must cross
->   the Engine API (Chapter 23), and every post-quantum change must be made twice (Chapter 34). The wish to unify
+>   the Engine API (Chapter 23), and every post-quantum change must be made twice (Chapter 38). The wish to unify
 >   has returned: the roadmap sketch known as the strawmap (version of 2 November 2026) lists "ethp2p unification"
 >   for the fork it calls L*, at the end of the decade (Chapter 32).
 > - **Status.** Mainnet since the Merge, 15 September 2022.
@@ -208,36 +203,38 @@ that only validators may create, and every message must be on time. Its main pro
 We now follow slot N on today's mainnet. Times are offsets from the start of the slot. Alice is the validator chosen
 to propose. Bob runs the home node in Lisbon and is one of the validators assigned to attest in slot N.
 
-```text
-t = 0 s     Alice's consensus client asks her execution client (or an
-            outside block builder) for a block, signs it, and publishes
-            it on the gossip topic for beacon blocks.
-
-            The block spreads from peer to peer. Every node checks the
-            proposer's signature before it forwards the block.
-
-t ~ 2 s     Bob's consensus client receives the block and gives the
-            execution part to his execution client through the Engine
-            API. The execution client runs the transactions and answers
-            "valid". The columns of blob data arrive on their subnets.
-
-t = 4 s     Attestation deadline. Bob's validator signs an attestation
-            for Alice's block and publishes it on his subnet (one of 64).
-            About 24,600 validators do the same.
-
-t = 8 s     Aggregation deadline. In each committee a few validators,
-            the aggregators, add up the signatures they collected and
-            publish the aggregate on one global topic.
-
-t = 12 s    Slot N+1 begins. Its proposer puts the best aggregates for
-            slot N into the new block.
-
- ... about 13 minutes later, the block of slot N is final: it can no
-     longer be replaced unless validators with one third of all stake
-     are willing to lose their deposits.
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    participant P as peers
+    participant B as Bob
+    participant G as aggregators
+    participant N as next proposer
+    Note over A: t = 0 s: gets a block,<br/>signs it
+    A->>P: block, on the topic<br/>for beacon blocks
+    Note over P: every node checks the<br/>proposer's signature,<br/>then forwards the block
+    P->>B: block, at t ~ 2 s
+    Note over B: Engine API: the execution<br/>client answers "valid"
+    P->>B: columns of blob data,<br/>on their subnets
+    Note over B: t = 4 s: attestation deadline
+    B->>G: attestation, on his<br/>subnet (one of 64)
+    Note over B,G: about 24,600 validators do the same
+    Note over G: t = 8 s: aggregation<br/>deadline: add up the<br/>signatures
+    G->>N: aggregate, on one<br/>global topic
+    Note over N: t = 12 s: slot N+1 begins:<br/>best aggregates for<br/>slot N into the new block
+    Note over A,N: about 13 minutes later: the block of slot N is final
 ```
 
-Each line hides a chapter or more. Here are the questions that the lines raise, and where they are answered.
+Time runs from top to bottom. The arrows are the messages that travel through the consensus-layer network, from
+peer to peer; the notes say what happens inside a node and when. At t = 0 s, Alice's consensus client asks her
+execution client (or an outside block builder) for the block, and she publishes it on the gossip topic for beacon
+blocks. At about t = 2 s, Bob's consensus client gives the execution part of the block to his execution client
+through the Engine API; the execution client runs the transactions and answers "valid". At t = 4 s, Bob's validator
+signs an attestation for Alice's block. At t = 8 s, in each committee a few validators, the aggregators, add up the
+signatures they collected. Final means that the block can no longer be replaced unless validators with one third of
+all stake are willing to lose their deposits.
+
+Each step hides a chapter or more. Here are the questions that the steps raise, and where they are answered.
 
 *How does Alice's block reach about 8,000 consensus-layer nodes in two seconds, when Alice knows only about 100 of them?* She sends it to
 about eight peers, and they send it to eight more. A model by ProbeLab of a mesh with 8 links per node and 9,000
@@ -380,12 +377,12 @@ Table 1.4 - Ethereum mechanisms and their exposure to a quantum computer
 
 | Mechanism | Cryptography used today | What an attacker with a quantum computer can do | Chapter |
 |---|---|---|---|
-| User accounts and transactions | ECDSA signatures on the curve secp256k1 | sign transactions for any account whose public key is known | 35 |
+| User accounts and transactions | ECDSA signatures on the curve secp256k1 | sign transactions for any account whose public key is known | 39 |
 | Validator votes and blocks | BLS signatures on the curve BLS12-381 | sign votes and blocks for any validator | 26-31 |
 | Aggregation of votes | adding BLS signatures together | the same; and the replacement schemes cannot be added | 27, 28 |
-| Commitments to blob data | KZG commitments (pairings) | prove false statements about blob data | 36 |
-| Node identity, node records | secp256k1 keys and signatures | pretend to be any node | 34 |
-| Encrypted connections | key agreement on elliptic curves | decrypt recorded traffic; take over handshakes | 34 |
+| Commitments to blob data | KZG commitments (pairings) | prove false statements about blob data | 40 |
+| Node identity, node records | secp256k1 keys and signatures | pretend to be any node | 38 |
+| Encrypted connections | key agreement on elliptic curves | decrypt recorded traffic; take over handshakes | 38 |
 | Hashes, symmetric encryption | Keccak-256, SHA-256, AES, ChaCha20 | only a moderate speed-up; 256-bit versions stay safe | 25 |
 
 Two rows of this table are different from the others.
@@ -424,11 +421,13 @@ schedule of deadlines.
 **Part IV, The consensus-layer network (Chapters 17-24)**, covers libp2p, gossipsub, attestation aggregation,
 sync, blob data and attacks.
 
-**Part V, The post-quantum era (Chapters 25-37)**, is the main focus: the threat, hash-based signatures,
+**Part V, The post-quantum era (Chapters 25-41)**, is the main focus: the threat, hash-based signatures,
 proof-based aggregation, the redesigned vote pipeline, lean consensus, the two roads to post-quantum finality, the
-new network stack ethp2p, and what changes for handshakes, transactions and blob data.
+new network stack ethp2p, the other new broadcast designs (Waggle and SEACAST), the simulations of post-quantum
+votes and proofs on the network, the choice between the broadcast designs, and what changes for handshakes,
+transactions and blob data.
 
-**Part VI, Synthesis (Chapters 38-40)**, collects every design decision of the book in one catalogue, lists the open
+**Part VI, Synthesis (Chapters 42-44)**, collects every design decision of the book in one catalogue, lists the open
 problems, and guides you through the experiments in the `experiments/` folder.
 
 Each chapter states the problem first, shows the simplest solution and why it fails, and then explains the real

@@ -1,0 +1,88 @@
+URL: https://github.com/ethereum/forkcast/blob/12987333/public/artifacts/p2p/2026-12-02_012/tldr.json
+Fetched: 2026-12-02 (forkcast 12987333; machine transcript/summaries)
+
+{
+  "meeting": "P2P Networking #12 - December 02, 2026",
+  "highlights": {
+    "silver_p2p": [
+      {
+        "timestamp": "00:04:27",
+        "highlight": "Silver consensus client uses custom P2P stack (no libp2p): tile-based single-threaded architecture, zero-copy gossip via ring buffers, quinn-proto QUIC only"
+      },
+      {
+        "timestamp": "00:20:08",
+        "highlight": "Multi-message UDP send (128 datagrams/syscall) vs Quinn's single send is the dominant performance difference; vlad may PR fix upstream to Quinn"
+      }
+    ],
+    "pq_proofs_broadcast_woof": [
+      {
+        "timestamp": "00:23:10",
+        "highlight": "PQ attestation aggregates: ~2.4 KB signature, ~250 KB proof per aggregator; 16 committees \u00d7 4 aggregators = up to 64 proofs to propagate per slot"
+      },
+      {
+        "timestamp": "00:41:39",
+        "highlight": "WOOF protocol: segment proof into 64 chunks (~3 KB each), push to 2 peers for first 250 ms, then announce-only every 50 ms; designed on top of Waggle"
+      },
+      {
+        "timestamp": "00:46:57",
+        "highlight": "Simulations (4K peers, 32K validators): announce-and-pull used much less bandwidth than WOOF and was not much slower; adversarial/withholding scenarios not yet tested"
+      },
+      {
+        "timestamp": "01:03:19",
+        "highlight": "jxs: confusion in PQ calls stems from mixing transport-layer concerns (Waggle vs gossip-sub) with application-level techniques (segmentation, announce-pull); need clearer layering"
+      },
+      {
+        "timestamp": "01:23:28",
+        "highlight": "No objections: no gossip-sub for proofs; build new protocols on top of Waggle; proof protocol name is WOOF"
+      }
+    ],
+    "seacast": [
+      {
+        "timestamp": "01:36:29",
+        "highlight": "seacast agenda item deferred; Csaba still wants to present it on a later call"
+      }
+    ],
+    "organizational": [
+      {
+        "timestamp": "01:31:30",
+        "highlight": "Daniel Knopik (chat): the new earlier timeslot drew strong attendance compared to earlier calls"
+      }
+    ]
+  },
+  "action_items": [
+    {
+      "timestamp": "01:29:35",
+      "action": "Kamil to open PR in networking specs repo with WOOF spec description for review by CL teams",
+      "owner": "Kamil Salakhiev"
+    },
+    {
+      "timestamp": "01:31:51",
+      "action": "Follow-up call tomorrow (same time) to compare simulation data (WOOF vs announce-and-pull vs segmented-announce-pull) and decide WOOF v1 techniques before Friday PQ CL call",
+      "owner": "Kamil Salakhiev, Csaba, all interested parties"
+    }
+  ],
+  "decisions": [
+    {
+      "timestamp": "01:23:28",
+      "decision": "No gossip-sub for PQ proof propagation; new protocols to be built on top of Waggle (reconfirming the Mumbai agreement)"
+    },
+    {
+      "timestamp": "01:29:00",
+      "decision": "WOOF is the name for the proof aggregation broadcast protocol; v1 technique selection deferred to follow-up call on December 3"
+    }
+  ],
+  "targets": [
+    {
+      "timestamp": "01:25:44",
+      "target": "WOOF v1 technique decision \u2014 December 3, 2026 (follow-up call)"
+    },
+    {
+      "timestamp": "01:33:40",
+      "target": "WOOF v1 spec announced to PQ CL call \u2014 Friday, December 4, 2026"
+    },
+    {
+      "timestamp": "01:25:36",
+      "target": "PQ devnets with proofs broadcast \u2014 start this week, or next week at the latest"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+# ACDC 191 (2026-11-12) transcript excerpt, forkcast acdc/2026-11-12_191
+Potuz: And we… we are already working on this. Please start doing your part. Staking pools need to, like, prepare how they're gonna migrate their keys. Users need to prepare, like, and hardware wallets, designers need to start building their hardware wallets. This is going to be taking much more time than the fork itself.
+Ben Edgington: Yep, got it.
+Ben Edgington: Go, Matthew.
+Matthew Keil: from the consensus side, and I apologize, I couldn't be at Devcon.
+Matthew Keil: The discussion around PQ Gasper versus PQDC and the readiness of decoupled Consensus
+Matthew Keil: I think is gonna go a long way to help inform the decision on whether we should knee-jerk to PQ Gasper, or push forward to PQDC, because the readiness of the spec will kind of determine
+Matthew Keil: Timeline of implementation.
+Ben Edgington: Yeah, there is a world in which we keep PQ Gasper in the back pocket as a…
+Ben Edgington: a quick route to deployment and becoming PQ-hardened, whilst not committing to the compromises that it might entail, such as, for example, smaller, machines not being able to do aggregation.
+Ben Edgington: But we, continue to follow, sort of, decoupled Consensus as the Route 1, and then if we see some credible threat, we pivot to PQ Gasper. Just not advocating for that necessarily, but just saying that there are options, perhaps too many options. Barnabe.
+Barnabé Monnot: Yeah, I wanted to give a plus one to what Potuz was saying earlier around there's a lot of ecosystem work that needs to happen. I think that's…
+Barnabé Monnot: regardless of what specific path we're choosing, which features, which, yeah, version of shipping PQ,
+Barnabé Monnot: I think this… some of these concerns, like, definitely relate to decisions that are made at ACD, but they're also things that will have to be taken upon by teams, separate from Core Devs, so yeah, the sooner we can
+Barnabé Monnot: start scoping that work, have clarity on what are the guides that people, either validators or users, need to follow. I think the better we can manage all of these.
+Barnabé Monnot: dependencies, and they are really quite important if we… if we want to say that we have a credible path to… to PQ.
+Ben Edgington: Thanks, Barnabe. Justin Traglia?
+jtraglia: Yep. So, I would like to propose we spend at least a few weeks working on PQ Gasper before seriously considering
+jtraglia: PQDC, because, I should say, like, most things that we're gonna do for PQ,
+jtraglia: Gasper we will also have to do for PQDC.
+jtraglia: And I'm just curious about the feasibility of it, honestly. Like, if it's possible to do PQ Gasper.
+jtraglia: without PQDC, I'd prefer to do that.
+Ben Edgington: Got it. Mikhail?
+Mikhail Kalinin: I wanted to add on the, PQ Gasper versus PQDC, and the feasibility of PQ Gasper.
+Mikhail Kalinin: I think that, until we are quite,
+Mikhail Kalinin: deep into the stage of working on PQ Gasper, it will be difficult to assess its visibility, because PQ Gasper… switching to PQ signatures will imply
+Mikhail Kalinin: rethinking how the aggregation works in terms of bandwidth, in terms of compute, how the attestation pool, and how the SL clients will handle all this stuff.
+Mikhail Kalinin: And, I think, this is quite, white deep changes, so it…
+Mikhail Kalinin: probably these few weeks of working on PQ Gasper will actually not give us
+Mikhail Kalinin: any, strong evidence of whether it's going to be feasible or not, and if we take this road, we will probably have to switch to PQDC,
+Mikhail Kalinin: being quite deep into the process, and I would like us to, keep this in mind, and have a clear understanding of that this can be, can be the possibility.
+Ben Edgington: Thank you.
+Ben Edgington: Right, I'm seeing comments and comments and comments flash by. It's really hard to, keep up with them. Does anyone want to surface anything from the…
+Ben Edgington: comment stream on… onto the main call, Potus?
+Potuz: I just want to comment on the DC stuff. So, something that comes out of this discussion is that the couple Consensus specifications should be already PQ. Like, it doesn't look like we have any future in which we ship DC first, and then we move PQ.
+Potuz: So it seems that now DC has become this thing where if we… we are going to try to do a PQ Gasper… Gasper, and if it doesn't work, then we're gonna move into DC, which I completely agree with everything Mikhail said, but then… then we should already be specifying DC already in the PQ world, and not as if we were doing before.
+Ben Edgington: Yeah, thanks, Potus, and with my, conflict of interests hat on, I will say that that was one major outcome of last week, is, I think, BLS, decoupled Consensus is dead.
+Ben Edgington: And we do need to jump straight to PQ decoupled Consensus, if we're gonna do it at all. So, yep, that seems to be a clear outcome.
+Ben Edgington: It's a shame. BLS has been good to us. I love it.
+Ben Edgington: Mikhail.
+Mikhail Kalinin: One quick comment on PQ, Gasper, is that, we, all kind of aware that long periods of non-finality
+Mikhail Kalinin: even, like, with BLS, Gasper are quite hard to handle, for clients and for the network. With PQ Gasper, I believe it will become even worse, but probably this is, like, the least of the evil, so, but this is another consideration that…
+Mikhail Kalinin: I would like us to keep in mind, and with PQDC, it should be…
+Mikhail Kalinin: Should be, much, much better.
+Ben Edgington: Thank you. So, on the question of what further information do we need to be able to make good decisions, I'm hearing a couple of things. We need to understand how FOCIL and post-quantum cryptography interact, what are the compromises we might need to make there.
+Ben Edgington: And, we need a clearer understanding of whether post-quantum Gasper is feasible, and if so, if it involves any compromises in terms of the valid data set, or time to finality, or whatever. So, those are two clear work streams we should, kick off, or are underway.
+Ben Edgington: As it is. We should talk a bit about LeanVM, and just, get a checkpoint on where we are. So this is, on the Consensus side. This is what's planned to be used to aggregate the signatures.
+Ben Edgington: to replace the BLS aggregation, so we, we plan to use LeanXMSS signatures. Would somebody, maybe Kev, to call you out, want to speak to the readiness of,
+Ben Edgington: of LeanVM, or maybe Tom Wambsgans.
+
+## key_decisions.json
+{
+  "meeting": "ACDC #191 - November 12, 2026",
+  "key_decisions": [
+    {
+      "original_text": "consensus-specs PR#5770 (block hash gossip check) deferred; decision to follow ACDT Monday and Sepolia/8037 resolution",
+      "timestamp": "00:18:16",
+      "type": "other",
+      "eips": []
+    },
+    {
+      "original_text": "BLS decoupled Consensus is dead; DC work must proceed as PQ-DC only",
+      "timestamp": "01:09:31",
+      "type": "other",
+      "eips": []
+    },
+    {
+      "original_text": "PFI for Hegota: EIP-8483 (Post-Quantum material registration for validators and builders)",
+      "timestamp": "01:20:34",
+      "type": "stage_change",
+      "eips": [
+        8483
+      ],
+      "stage_change": {
+        "to": "Proposed"
+      },
+      "fork": "Hegota"
+    },
+    {
+      "original_text": "EIP-8198 (Quick Slots) moved from CFI to DFI; champion Caspar Schwarz-Schilling (Ethlabs) withdrawing it to prioritize PQ",
+      "timestamp": "01:23:25",
+      "type": "stage_change",
+      "eips": [
+        8198
+      ],
+      "stage_change": {
+        "to": "Declined"
+      },
+      "context": "champion withdrawing to prioritize PQ"
+    },
+    {
+      "original_text": "ACDC #192 to proceed on November 26 (Thanksgiving) as scheduled; no irrevocable decisions if key attendees absent",
+      "timestamp": "01:29:31",
+      "type": "other",
+      "eips": []
+    }
+  ]
+}

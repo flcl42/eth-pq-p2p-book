@@ -558,15 +558,18 @@ Here is a tree in which the rule fails. Letters are blocks; every validator has 
 The weight `w` of a block is the sum of the direct votes on the block and on all its descendants: a vote for a block
 also supports every ancestor of that block.
 
-```text
-                        A  w=8
-                     /       \
-               B  w=5          C  w=3 [1]
-              /     \             \
-       D  w=3 [3]   E  w=2 [2]     F  w=2 [1]
-                                      \
-                                       G  w=1 [1]
+```mermaid
+flowchart TD
+    A["A<br/>w=8"] --- B["B<br/>w=5"]
+    A --- C["C<br/>w=3 [1]"]
+    B --- D["D<br/>w=3 [3]"]
+    B --- E["E<br/>w=2 [2]"]
+    C --- F["F<br/>w=2 [1]"]
+    F --- G["G<br/>w=1 [1]"]
 ```
+
+Each box shows the block, its weight w and, in brackets, the number of direct votes; a block without brackets has
+none. A is the oldest block, at the top.
 
 Check the weights from the leaves upwards: D = 3; E = 2; B = 0 + 3 + 2 = 5. G = 1; F = 1 + 1 = 2; C = 1 + 2 = 3.
 A = 5 + 3 = 8, all eight votes.
@@ -592,17 +595,19 @@ blocks, the split weakens the honest side. Under GHOST, votes for both siblings 
 > **Example.** Mallory controls 3 of 7 validators (43 %, more than she should ever have, to make the point). She
 > builds the private branch C-F-G and puts all her votes on G. The honest proposers of D and E did not see each other
 > in time, so the four honest votes split 2 and 2:
->
-> ```text
->                      A  w=7
->                   /       \
->             B  w=4          C  w=3       C, F, G: Mallory's blocks
->            /     \             \
->     D  w=2 [2]   E  w=2 [2]     F  w=3
->                                    \
->                                     G  w=3 [3]
-> ```
->
+
+```mermaid
+flowchart TD
+    A["A<br/>w=7"] --- B["B<br/>w=4"]
+    A --- C["C<br/>w=3"]:::path
+    B --- D["D<br/>w=2 [2]"]
+    B --- E["E<br/>w=2 [2]"]
+    C --- F["F<br/>w=3"]:::path
+    F --- G["G<br/>w=3 [3]"]:::path
+    classDef path stroke-width:3px,stroke-dasharray:7 4
+```
+
+> The blocks with a dashed border, C, F and G, are Mallory's.
 > Longest chain: G. The leaf with the most direct votes: also G (3 against 2). GHOST: at A, B has 4 and C has 3, so B;
 > at B, D and E tie with 2 each. The specification breaks ties by "favoring block with lexicographically higher
 > root", so every honest node picks the same sibling, and the next honest votes all go there. The honest majority
@@ -682,12 +687,11 @@ offline keeps supporting the last block it voted for.
 Consider three rules for the same input: count every vote ever received, count only the latest vote of each
 validator, or count only the votes of the most recent slot. Seven validators, each with 32 ETH, and this tree:
 
-```text
-            A
-          /   \
-         B     C
-                \
-                 F
+```mermaid
+flowchart TD
+    A["A"] --- B["B"]
+    A --- C["C"]
+    C --- F["F"]
 ```
 
 In epoch e, V1 to V5 vote for B, and V6 and V7 vote for C. In epoch e+1, V1 and V2 vote for F. Why they changed
@@ -808,11 +812,14 @@ about 24,587 validators. The tree before slot N is a line ending in P, the block
 deadline and vote for X; 70 % have not seen it and vote for P, their head at that moment. Bob's node receives X at
 t = 5 s. Its view at the end of slot N:
 
-```text
-   ... P   [0.7c from committee N; older votes on P's ancestors]
-       |
-       X   [0.3c]
+```mermaid
+flowchart TD
+    anc["...<br/>(older votes on<br/>P's ancestors)"] --- P["P<br/>[0.7c from committee N]"]
+    P --- X["X<br/>[0.3c]"]
 ```
+
+The numbers in brackets are the direct votes from the committee of slot N. The older votes sit on the ancestors of
+P, at the top.
 
 A vote for P is not a vote against X. P has one child, so the walk reaches P and steps into X, the only child. The
 head is X.
@@ -822,10 +829,10 @@ the 0.7c votes for P cost nobody anything. This is the normal case: late blocks 
 
 **Slot N+1, case 2.** Carol did not see X before she proposed, so she builds Y on P. Now P has two children:
 
-```text
-          P
-        /   \
-   X [0.3c]   Y [0]          Y is Carol's timely block of slot N+1
+```mermaid
+flowchart TD
+    P["P"] --- X["X<br/>[0.3c]"]
+    P --- Y["Y<br/>[0]<br/>Carol's timely block<br/>of slot N+1"]
 ```
 
 Without any boost, X weighs 0.3c (about 7,376 validators) and Y weighs 0. Every node that has both blocks walks from

@@ -6,13 +6,15 @@
 > forward the moment they arrive, so that every useful chunk counts and no node needs any particular one. This chapter
 > explains the broadcast engine, the Reed-Solomon and RLNC strategies step by step, the wire messages, how chunks are
 > checked and how nodes stop, and what the simulations show. It ends with an honest map of where coding helps and
-> where it does not. Chapter 32 described the stack below; Chapter 34 turns to keys and handshakes.
+> where it does not. Chapter 32 described the stack below; Chapter 38 turns to keys and handshakes.
 
 **You need:** Chapter 5 (Spreading messages: the duplicates-latency-robustness triangle and the idea of coding),
 Chapter 19 (Gossipsub I), Chapter 20 (Gossipsub II: `IDONTWANT`, partial messages), Chapter 23 (Blobs and data
 availability: Reed-Solomon over cells and columns), Chapter 32 (ethp2p I: streams, frames, outcome codes).
-**You will meet again:** Chapter 36 (Data availability after KZG), Chapter 37 (Migration), Chapter 38 (The decision
-catalogue), Chapter 39 (Open problems), Chapter 40 (Laboratory: `experiments/gossip-sim`, `experiments/erasure-coding`).
+**You will meet again:** Chapter 34 (Waggle), Chapter 35 (SEACAST, compared with this chapter's broadcast in one
+simulator), Chapter 37 (Choosing the broadcast layer), Chapter 40 (Data availability after KZG), Chapter 41
+(Migration), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory:
+`experiments/gossip-sim`, `experiments/erasure-coding`).
 
 ## 33.1 The last chunk problem
 
@@ -108,16 +110,23 @@ Six terms carry the design. Each is defined here once and used with this meaning
 
 A relay session moves through three stages, always forward:
 
-```text
-            k useful chunks held
- Consuming ----------------------> Decoding ---------------> Reconstructed
- accept, verify,     signal         decode in    deliver      keep serving
- forward chunks      completion     background   to app       peers that
-                     to all peers   refuse new                still need
-                                    chunks                    chunks
-
- Origin: holds the whole object from the start and never changes stage.
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Consuming" as C
+    state "Decoding" as D
+    state "Reconstructed" as R
+    C: accept, verify,<br/>forward chunks
+    D: decode in background,<br/>refuse new chunks
+    R: keep serving peers<br/>that still need chunks
+    [*] --> C
+    C --> D: k useful chunks held<br/>signal completion<br/>to all peers
+    D --> R: deliver to app
 ```
+
+Each box is a stage with what the relay does in it; the label on an arrow is what moves the relay to the next
+stage, and what it does at that moment. The origin is not in the picture: it holds the whole object from the start
+and never changes stage.
 
 Two rules in this picture matter more than they seem. First, **relays forward before they reconstruct**. After every
 accepted chunk the engine asks the strategy what to send next, so a chunk leaves a relay long before the relay can
@@ -244,30 +253,53 @@ FIN
 The framing costs 28 bytes for 16,384 bytes of data, 0.17 %. (QUIC adds its own stream and packet overhead, which is
 the same for any protocol on QUIC.) The receiver reads the header first, within 5 s. If no session exists yet for
 the object, it parks the stream unread (at most 32 parked streams per object and channel). If it already holds shard
-3, or its session has passed `Consuming`, it resets the stream with `Redundant` (protocol value 2, wire code 5) and
-the 16 KiB never cross the link. Otherwise it reads `DATA` (again within 5 s), checks `HaveChunk` a second time,
-then calls `VerifyChunk` and `TakeChunk`.
+3, or its session has passed `Consuming`, it resets the stream with `Redundant` (protocol value 2, wire code 5)
+without reading `DATA`. Otherwise it reads `DATA` (again within 5 s), checks `HaveChunk` a second time, then calls
+`VerifyChunk` and `TakeChunk`.
+
+The reset saves the bytes that the sender has not yet written. It cannot recall bytes that are already in flight;
+those still cross the link and are discarded. How many bytes that is depends on timing. In SEACAST's comparison of
+November 2026, ECBroadcast received about 3.7 MiB per node for a 1 MiB payload, and the comparison's author reads most
+of these bytes as duplicates that arrived before a cancellation took effect (Chapter 35, Section 35.10.2; an
+interpretation, not a separate measurement).
 
 A broadcast between Alice (origin), Carol (relay) and Bob looks like this. The control streams were opened when the
 peers connected.
 
-```text
- Alice (origin)                Carol (relay)                  Bob (relay)
-   |-- 01 02 OPEN(preamble, ---->|                               |
-   |     initial_update=all 1s)  |                               |
-   |-- 01 03 HEADER+DATA s0 ---->|-- 01 02 OPEN(preamble) ------>|
-   |-- 01 03 HEADER+DATA s1 ---->|-- 01 03 HEADER+DATA s0 ------>|
-   |-- 01 03 HEADER+DATA s5 ---->|-- 01 03 HEADER+DATA s1 ------>|
-   |          ...                |<-- 01 02 OPEN, UPDATE(bitmap)-|
-   |                             |-- 01 03 HEADER s5 ----------->|
-   |                             |<-- reset Redundant (has s5) --|
-   |<-- reset SESS: Reconstructed|  (Carol holds k shards)       |
-   |                             |<-- reset SESS: Reconstructed -|
+```mermaid
+sequenceDiagram
+    participant Alice as Alice (origin)
+    participant Carol as Carol (relay)
+    participant Bob as Bob (relay)
+    Alice->>Carol: 01 02 OPEN(preamble, initial_update=all 1s)
+    par
+        Alice->>Carol: 01 03 HEADER+DATA s0
+    and
+        Carol->>Bob: 01 02 OPEN(preamble)
+    end
+    par
+        Alice->>Carol: 01 03 HEADER+DATA s1
+    and
+        Carol->>Bob: 01 03 HEADER+DATA s0
+    end
+    par
+        Alice->>Carol: 01 03 HEADER+DATA s5
+    and
+        Carol->>Bob: 01 03 HEADER+DATA s1
+    end
+    Note over Alice,Carol: ...
+    Bob->>Carol: 01 02 OPEN, UPDATE(bitmap)
+    Carol->>Bob: 01 03 HEADER s5
+    Bob-->>Carol: reset Redundant (has s5)
+    Note over Carol: Carol holds k shards
+    Carol-->>Alice: reset SESS: Reconstructed
+    Bob-->>Carol: reset SESS: Reconstructed
 ```
 
-Carol forwards shard 0 to Bob before she has shard 1: she never waits for the whole object. Bob cancels shard 5
-after its header because he already got it from elsewhere. Each completed node resets the write side of its session
-streams with `Reconstructed`.
+Each box marked "par" holds two sends that happen at the same time. Carol forwards shard 0 to Bob before she has
+shard 1: she never waits for the whole object. Bob reads the header of shard 5 and resets the stream with
+`Redundant` without reading its data, because he already got that shard from elsewhere. Each completed node resets
+the write side of its session streams with `Reconstructed`.
 
 > **Design decision: one QUIC stream per chunk, header before data**
 >
@@ -381,6 +413,8 @@ that, every accepted shard triggers an update. The origin is the exception: it s
 >   sends a bitmap before it is done, and relays route on optimistic marks only. With L = 0 (option a), the 2 MB
 >   median fell from 1.59 to 1.50 s and waste from 1.89 to 1.63 copies per node, at the price of 160 instead of 10
 >   control messages per node. ethp2p's own large-message benchmark configurations use 0 or 100, not the default.
+>   SEACAST's comparison (Chapter 35, Section 35.10.1) ran ECBroadcast from one of these files, with threshold 0, so
+>   the default of 50 has not been tested there either.
 > - **Status.** Implemented, default 50; the specification calls the best value "an open empirical question".
 
 ### 33.4.5 Dispatch: the emit planner
@@ -876,6 +910,15 @@ both over their 3 s budget; their recommended segmented variant improved on thes
 conclusion: "Segmentation's advantage survives these cross-checks; the exact speedup and ranking of alternatives
 depend on the network model."
 
+A fourth source puts ethp2p's coded broadcast, SEACAST and gossipsub into one simulator. SEACAST's research harness
+(Chapter 35) ran ethp2p's unmodified Reed-Solomon engine, called ECBroadcast there, through an adapter at the settings
+of one of ethp2p's own benchmark files, on 500 nodes with 16 connections each and a 1 MiB payload, over ten networks.
+With every node at home, 99 % of the nodes held enough chunks after 0.97 s with ECBroadcast, 0.64 s with SEACAST and
+4.5 s with gossipsub, and each node received 3.7, 1.3 and 4.2 MiB. The caveats are large: ECBroadcast was not tuned,
+ran at twice the connection count of its own benchmarks, and was not run in the second simulator; coding cost no time;
+and nobody from the ethp2p team had replied by 2 December 2026. Chapter 35 (Section 35.10) gives the full table and
+every caveat.
+
 > **Common mistake.** Quoting simulated broadcast times as if they were mainnet times. "RS delivers 2 MiB in 29 s" and
 > "RLNC delivers 2 MB in 1.7 s" are both true outputs of two different models, and neither is a prediction for
 > Ethereum. Every simulator here leaves out loss, congestion control, competing traffic and real peer selection. What
@@ -931,7 +974,7 @@ the attesters, not how slow the publisher is.
 > ```
 >
 > The first prints the home-share table above (about 40 s on a laptop). The second shows the mesh median falling
-> from 2.24 to 0.68 s when the publisher sits in a data centre, while the tail stays long (t100 4.9 s). Chapter 40
+> from 2.24 to 0.68 s when the publisher sits in a data centre, while the tail stays long (t100 4.9 s). Chapter 44
 > lists more exercises.
 
 ## 33.10 Coded broadcast or a better gossipsub?
@@ -959,8 +1002,8 @@ reported on the P2P call of 21 October 2026 that it had enabled partial messages
 the Gloas topic `execution_payload` with `execution_payload_chunks`. The serialised payload envelope is cut into
 `TOTAL_EXECUTION_PAYLOAD_CHUNKS` = 64 chunks of at most `MAX_PAYLOAD_CHUNK_SIZE` = 163,840 bytes (64 × 163,840 =
 10,485,760 bytes, the 10 MiB `MAX_PAYLOAD_SIZE`). The bid commits to them with `payload_chunks_root`, each chunk carries a
-depth-6 Merkle proof (Section 33.5), and a node forwards each chunk right after the Merkle check, even before the
-beacon block arrives. It is segmentation without coding: a receiver needs all 64 chunks. The EIP keeps coding for
+depth-6 Merkle proof (Section 33.5), and a chunk that passes the Merkle check "MUST be forwarded immediately, without
+waiting for the remaining chunks or for the beacon block". It is segmentation without coding: a receiver needs all 64 chunks. The EIP keeps coding for
 later: "The networking scheme could be extended by erasure coding the chunks ... However, it may mitigate 'coupon
 collector' problems". The number 64 was chosen "for forward compatibility in case we decide to extend protocol
 erasure coding via `c-kzg`, which segments data into 64 chunks and extends them to 128". On 29 October 2026 it became
@@ -971,8 +1014,13 @@ Its debate is the debate of this chapter in miniature. Supporters (a builder, cl
 that average blocks of 2 MB at a 200-million gas limit would be ten times the size of blocks that already take almost
 a second to propagate, and that the change makes room for post-quantum traffic. Sceptics from two consensus clients call it
 "a premature optimization" and say "we have 0 data so far that shows that payload propagation will be the
-bottleneck". A builder voice expects builders to spend saved time on later building. The P2P call of 7 October 2026
-agreed "to proceed with minimal segmentation and batch publishing".
+bottleneck". A builder voice expects builders to spend saved time on later building. On the P2P call of 7 October
+2026 Csaba Kiraly argued for "at least the minimum, the segmentation and the batch publishing" (transcript); the only
+decision in forkcast's record of the call is that Lighthouse would implement EIP-8411 whether or not Hegotá includes
+it. (A machine-made summary of the call reports a "consensus to proceed with minimal segmentation and batch
+publishing", which the transcript does not show.) In November 2026 two open draft pull requests propose to move the
+chunks onto Waggle (Chapter 34, Section 34.4) and to add a chunking descriptor with Reed-Solomon coding adapted from
+SEACAST (Chapter 35, Section 35.13.2).
 
 Table 33.8 - Four ways to move a large object (November 2026)
 
@@ -982,7 +1030,7 @@ Table 33.8 - Four ways to move a large object (November 2026)
 | Checked by | proposer signature on the whole message | KZG proof per cell | Merkle proof against the bid | SHA-256 against the preamble (signature or Merkle planned) |
 | Forward before complete | no | yes | yes | yes |
 | Any k of n suffice | no | no (but the blob code allows reconstruction from half the columns) | no | yes |
-| Cancel an unwanted transfer | only before it starts | pull by bitmap | first-seen rule per chunk | reset after header |
+| Cancel an unwanted transfer | only before it starts | pull by bitmap | first-seen rule per chunk (merged text; the Waggle pull request adds `have` and `request` bitmaps, Chapter 34) | reset after header |
 | Needs a new stack | no | no | no | yes (QUIC streams) |
 | Status | Mainnet | Specified; default on mainnet in Lighthouse (October 2026), rolling out in others | Specified (Draft EIP), CFI for Hegotá | Proposed; Go reference only |
 
@@ -992,7 +1040,7 @@ that carries columns does not need a second code; it needs to route verifiable c
 a peer has, which partial messages do inside gossipsub. ethp2p's design text plans a blob protocol with "column-based
 distribution, cell-level deltas, 10x bandwidth reduction target", but nothing of it is specified. RLNC proposals for
 columns exist as research: a "cell-centric" coding survey keeps cells as the unit so that blobs from the mempool still
-count (ethresear.ch post 22298), and FullDAS work lists RLNC options. Chapter 36 asks what happens to all of this
+count (ethresear.ch post 22298), and FullDAS work lists RLNC options. Chapter 40 asks what happens to all of this
 when the KZG proofs per cell must be replaced.
 
 > **Design decision: coded broadcast versus gossipsub with `IDONTWANT` and partial messages**
@@ -1000,22 +1048,34 @@ when the KZG proofs per cell must be replaced.
 > - **The question.** Should Ethereum get the gains of chunked and coded propagation by extending gossipsub, or by a
 >   new broadcast protocol on a new stack? Debated on the P2P calls of 2026 and in the EIP-8411 discussion.
 > - **The options.** (a) Gossipsub with `IDONTWANT` only. (b) Gossipsub with partial messages and segmented topics
->   (EIP-8411), possibly with Reed-Solomon added later. (c) ethp2p's coded broadcast on QUIC streams.
+>   (EIP-8411), possibly with Reed-Solomon added later. (c) ethp2p's coded broadcast on QUIC streams. Two candidates
+>   joined in the autumn of 2026: (d) Waggle, a new libp2p pubsub for objects made of pieces, with the schedule written
+>   in each binding (Chapter 34); (e) SEACAST, a coded push-then-pull schedule that can run on gossipsub, Waggle or its
+>   own stream (Chapter 35).
 > - **The choice and the reason.** No final choice. The ecosystem took (b) first: partial messages for columns, and
 >   EIP-8411 as the candidate for Hegotá, because it reuses every client's library and scoring and needs no new
 >   stack. The ethp2p authors argue that (c) can do what (b) cannot: cancel an unwanted transfer after its header,
 >   decode from any k pieces, and close per-object state on time. "Redundancy via routing needs duplicate tracking,
 >   control messages, and cancellation semantics. Redundancy via coding needs none of them." The strawmap of
->   November 2026 puts fast payload broadcast in Hegotá and "ethp2p unification" in a later fork (L*).
+>   November 2026 puts fast payload broadcast in Hegotá and "ethp2p unification" in a later fork (L*). Hegotá's scope
+>   is itself under review: at ACDC #192 (26 November 2026) Ben Edgington said "We will come back to that in two
+>   weeks' time, and try to make decisions about the whole, Heze Hegota scope" (machine transcript), so decisions are
+>   expected at ACDC #193 on 10 December 2026.
 > - **If we had chosen differently.** With (a) alone, large payloads keep paying a full transfer per hop: in our
 >   all-home model a 2 MB object needs 12.4 s to reach everyone with `IDONTWANT`, against 3.1 s with RS chunks. With
 >   (c) now, every client would need a second stack, in every language, with no scoring and one implementation of
 >   its current wire format, which works against client diversity. (b) gets most of the pipelining gain at low cost
 >   (EIP-8411's cross-check: 4.1-6.5× in its models), but a receiver still needs every chunk, so the last missing
->   chunk can dominate, and in-flight duplicates are still not cancelled.
+>   chunk can dominate, and in-flight duplicates are still not cancelled. For (e) against (c), the one-simulator
+>   comparison of Section 33.8.3 found SEACAST faster and lighter at 1 MiB, with the caveats given there.
 > - **Status.** (a) Mainnet; partial messages for columns Specified, on by default on mainnet in Lighthouse since
 >   October 2026 and rolling out in other clients; EIP-8411 Specified (Draft EIP), Considered for Inclusion in Hegotá
->   (29 October 2026); ethp2p broadcast Proposed (November 2026).
+>   (29 October 2026), in a fork whose scope is under review (decisions expected on 10 December 2026); ethp2p
+>   broadcast Proposed, its main branch unchanged since `63111f76` (19 October 2026) as of 2 December 2026; Waggle
+>   and SEACAST Proposed, with open draft pull requests that bind EIP-8411 onto Waggle and adapt SEACAST's coding (no
+>   change after 27 November). For the post-quantum aggregate proofs, the P2P networking call of 2 December 2026
+>   recorded no objection to a new protocol on Waggle, named WOOF, for the devnet (Chapter 36, Section 36.8.9);
+>   ethp2p is not mentioned in that call's transcript or chat.
 
 ## 33.11 What other chains do, and why Ethereum does not copy them
 
@@ -1040,10 +1100,11 @@ is exactly what the simulations of Section 33.8 try to measure, and the notes of
 
 ## 33.12 Status and the road to mainnet
 
-> **Status (November 2026).**
+> **Status (November 2026; checked again on 2 December 2026).**
 >
 > - **Code.** The broadcast engine and the RS strategy are implemented in the Go reference implementation
->   (`ethp2p/ethp2p`, main branch, 19 October 2026). Its own specification says: "No second implementation exists,
+>   (`ethp2p/ethp2p`, main branch, commit `63111f76` of 19 October 2026, unchanged on 2 December 2026; the open issues
+>   #7, #12, #19 and #20 are unchanged too). Its own specification says: "No second implementation exists,
 >   so interoperability is untested." RLNC exists
 >   only in a private repository, for benchmarks.
 > - **Other implementations.** A Zig port (`zig-ethp2p`) and a clean-room Rust port (`ethp2p-rs`) implement the older
@@ -1053,7 +1114,11 @@ is exactly what the simulations of Section 33.8 try to measure, and the notes of
 >   network beside libp2p and send every gossip message through both. No lean devnet specification requires it.
 > - **Ethereum specifications.** No EIP, no fork assignment. The nearest target the team names is execution-payload
 >   propagation after Glamsterdam, through a Prysm test deployment (issue #12, August 2026). The strawmap places
->   "ethp2p unification" in fork L*, after fast payload broadcast in Hegotá.
+>   "ethp2p unification" in fork L*, after fast payload broadcast in Hegotá. Hegotá's whole scope is to be reviewed at
+>   ACDC #193 on 10 December 2026, so that placement may change.
+> - **Post-quantum proofs.** The post-quantum track is choosing its proof broadcast among WOOF on Waggle, announce
+>   and pull, and SEACAST; ethp2p was not among the designs compared in the only public harness for proofs (Chapter
+>   36, Section 36.8.9).
 
 The execution-payload adoption draft states plainly that "Nothing in this document is implemented", and lists seven
 open questions: (1) the bid in the preamble or a reference to it; (2) a bid-to-body commitment, because today's bid
@@ -1061,7 +1126,8 @@ signs the header, not the body; (3) chunks that race the preamble; (4) preamble 
 one packet at large k; (5) coexistence with gossipsub (replace the topic, run a parallel topic, or use a fallback, in
 a fleet of mixed clients); (6) session lifetime against the attester deadline; (7) publishers and relays on the path
 builder → relay → proposer. A reader who wants to judge whether coded broadcast is ready can use this list as a
-checklist: today none of the seven has a specified answer.
+checklist: today none of the seven has a specified answer. Chapter 37 (Choosing the broadcast layer) puts coded
+broadcast next to the other candidates and asks all of them the same questions.
 
 ## 33.13 What changes in the post-quantum era
 
@@ -1087,8 +1153,8 @@ a commitment:
   post-quantum replacement. This adds a third argument against RLNC, beside patents and per-chunk verification.
 
 **Object sizes move towards coding.** A post-quantum vote of about 2.4 kB is still far too small for coding
-(Section 33.9). But aggregate proofs of about 209-303 KiB (Chapter 27), blocks that carry post-quantum transaction
-signatures (Chapter 35), and execution proofs of up to hundreds of kilobytes are in the size range where the
+(Section 33.9). But aggregate proofs of about 204-303 KiB (Chapter 27), blocks that carry post-quantum transaction
+signatures (Chapter 39), and execution proofs of up to hundreds of kilobytes are in the size range where the
 simulations show coding or segmentation paying off. The time budget makes this sharper: the quick-slots proposal
 (EIP-8198) was declined for Hegotá in November 2026, when its champion withdrew it to focus the fork on post-quantum
 work and a client developer said that Gasper with post-quantum signatures would not work with 10-second slots. The sources on
@@ -1096,7 +1162,7 @@ shorter slots that Chapter 16 reviews tie them to faster, chunked or coded propa
 
 **The stack below is classical.** ethp2p's identity key is secp256k1 and its TLS certificate key is P-256; its key
 exchange is probably already hybrid with ML-KEM through Go's TLS defaults, an inference that the repository does not
-test. Chapter 34 treats both.
+test. Chapter 38 treats both.
 
 ## Summary
 
@@ -1123,7 +1189,9 @@ test. Chapter 34 treats both.
 - Coded broadcast helps large objects and bandwidth-limited nodes; it does not help in a data-centre-only network,
   and it makes small messages such as single votes slower.
 - The ecosystem chose gossipsub-side steps first (partial messages for columns, EIP-8411 segmentation as a Hegotá
-  candidate); ethp2p broadcast remains a proposal with one implementation, placed in fork L* on the strawmap.
+  candidate); ethp2p broadcast remains a proposal with one implementation, placed in fork L* on the strawmap. As of 2
+  December 2026 its main branch is unchanged since 19 October, Hegotá's scope is under review (decisions expected on
+  10 December), and the post-quantum track is choosing a proof broadcast on Waggle, not ethp2p.
 
 ## Check yourself
 
@@ -1248,6 +1316,10 @@ Research posts:
 - "EIP-8411: payload segmentation under the Shadow simulator",
   https://ethresear.ch/t/eip-8411-payload-segmentation-under-the-shadow-simulator/26070 - the cross-check of Section
   33.8.3.
+- "SEACAST: fast, lean, sampled broadcast for Ethereum, with an executable spec and a formal model",
+  https://ethresear.ch/t/seacast-fast-lean-sampled-broadcast-for-ethereum-with-an-executable-spec-and-a-formal-model/26167,
+  and its living version https://notes.ethereum.org/@cskiraly/seacast - the comparison with ECBroadcast and gossipsub
+  in one simulator (Section 33.8.3; Chapter 35).
 - "Gossipsub's partial messages extension and cell-level dissemination",
   https://ethresear.ch/t/gossipsubs-partial-messages-extension-and-cell-level-dissemination/23017, and "Improving
   column propagation with cell-centric erasure network coding",
@@ -1257,6 +1329,12 @@ Research posts:
   https://ethresear.ch/t/number-duplicate-messages-in-ethereums-gossipsub-network/19921 - the duplicate measurement.
 - Solana Turbine, https://docs.anza.xyz/consensus/turbine-block-propagation, and Monad RaptorCast,
   https://docs.monad.xyz/monad-arch/consensus/raptorcast - coded broadcast with stake-weighted relays.
+- ACDC #192 (26 November 2026), transcript in forkcast,
+  https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdc/2026-11-26_192 - the review of Hegotá's
+  scope set for ACDC #193 (10 December 2026, https://github.com/ethereum/pm/issues/2322).
+- P2P networking call #12 (2 December 2026), https://github.com/ethereum/pm/issues/2326, transcript and chat in
+  forkcast, https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012 - the proof
+  broadcast of the post-quantum devnets (Chapter 36, Section 36.8.9).
 
 Experiments in this repository:
 

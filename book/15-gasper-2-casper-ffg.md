@@ -178,18 +178,19 @@ supermajority link from it, with every checkpoint in between also justified.
 
 Figure 15.1 shows the normal rhythm. Each epoch justifies its own checkpoint and finalizes the one before.
 
-```text
 Figure 15.1 - Casper FFG in the normal case (J = justified, F = finalized)
 
-epoch      489,999        490,000        490,001        490,002
-            |--------------|--------------|--------------|-------->
-checkpoint C-1            C0             C1             C2
-votes         C-1 -> C0      C0 -> C1       C1 -> C2
-end of
- 490,000:  F              J
- 490,001:                 F              J
- 490,002:                                F              J
+```mermaid
+flowchart LR
+    Cm["<b>C-1</b><br/>epoch 489,999<br/>F at end of 490,000"]
+    C0["<b>C0</b><br/>epoch 490,000<br/>J at end of 490,000<br/>F at end of 490,001"]
+    C1["<b>C1</b><br/>epoch 490,001<br/>J at end of 490,001<br/>F at end of 490,002"]
+    C2["<b>C2</b><br/>epoch 490,002<br/>J at end of 490,002"]
+    Cm -- "votes" --> C0 -- "votes" --> C1 -- "votes" --> C2
 ```
+
+Each box is the checkpoint of one epoch, and each arrow is the supermajority link of the votes from one checkpoint
+to the next. A box says at the end of which epoch its checkpoint becomes justified (J) and finalized (F).
 
 > **Common mistake.** "A block is final when two thirds have voted for it." Two thirds voting for a checkpoint make
 > it *justified*. Finality needs a second supermajority, one epoch later, that uses the justified checkpoint as
@@ -262,15 +263,25 @@ on both ends: source later and target earlier.
 > pretended to have forgotten that 490,000 was justified. That is exactly what an attacker does when it moves its
 > votes to a branch that justified less.
 
-```text
 Figure 15.2 - The two slashable patterns (epochs on the axis)
 
-double vote      489,999 ----------> 490,000 (root X)
-                 489,999 ----------> 490,000 (root Y)    same target epoch
-
-surround vote    489,998 ----------------------------> 490,002
-                           490,000 -----> 490,001         inside on both ends
+```mermaid
+flowchart TD
+    subgraph dv["double vote: same target epoch"]
+        direction LR
+        s1["489,999"] --> t1["490,000<br/>(root X)"]
+        s2["489,999"] --> t2["490,000<br/>(root Y)"]
+    end
+    subgraph sv["surround vote: inside on both ends"]
+        direction LR
+        e98["489,998"] ~~~ e00["490,000"] --> e01["490,001"] ~~~ e02["490,002"]
+        e98 --> e02
+    end
+    dv ~~~ sv
 ```
+
+Each arrow is one signed vote, from its source epoch to its target epoch; epochs grow from left to right. In the
+surround vote, the long arrow from 489,998 to 490,002 encloses the short one from 490,000 to 490,001.
 
 An honest validator never breaks either rule. Its targets move forward one epoch at a time, so no target epoch
 repeats. Its sources also only move forward, because the justified checkpoint it knows only grows, so a later vote
@@ -416,16 +427,27 @@ checkpoint sync that uses it on the wire.
 
 Follow the block of slot 15,680,000, the checkpoint of epoch 490,000, from proposal to finality.
 
-```text
 Figure 15.3 - From proposal to finality in the best case (12 s slots)
 
-slot      15,680,000              15,680,032              15,680,064
-time      t = 0                   t = 384 s               t = 768 s
-          |---- epoch 490,000 ----|---- epoch 490,001 ----|
-          C0 proposed             C0 justified            C0 finalized
-          votes C-1 -> C0         votes C0 -> C1          (C1 justified)
-          included in blocks      included in blocks
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 130}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 2minute
+    section Epoch 490,000
+    C0 proposed, t = 0 (slot 15,680,000)             :milestone, 0, 0
+    votes C-1 → C0, included in blocks               :0, 384000
+    section Epoch 490,001
+    C0 justified, t = 384 s (slot 15,680,032)        :milestone, 384000, 384000
+    votes C0 → C1, included in blocks                :384000, 768000
+    section Epoch 490,002
+    C0 finalized, C1 justified, t = 768 s (slot 15,680,064) :crit, milestone, 768000, 768000
 ```
+
+The axis shows seconds from the proposal of C0. The diamonds are the three moments in the life of C0, the red one
+its finality; the bars are
+the two epochs in which the votes are made and included.
 
 1. During epoch 490,000 every validator attests once. All of them name C₀ as target. Their aggregates enter blocks
    one slot or more after they are made (`MIN_ATTESTATION_INCLUSION_DELAY = 1`).

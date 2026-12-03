@@ -1,6 +1,6 @@
 # Appendix D. Parameters and constants
 
-Every value is copied from a specification file, read at these commits: `consensus-specs` 2ea9d96 (2026-11-17), `devp2p` 88f1c80 (2026-10-30), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7 (2026-10-19) and branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17).
+Every value is copied from a specification file, read at these commits: `consensus-specs` 2ea9d96 (2026-11-17), `devp2p` 88f1c80 (2026-10-30), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7 (2026-10-19) and branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). The aggregation constants that the `pq` branch added on 18-20 November 2026 are read at `pq` b73c695 (2026-11-26) and marked with their commit.
 Names are written as in the specification. Source paths are relative to `sources/_clones/`, except the draft branches, which are saved in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`. A derived value says how it is computed. Status words follow the book's list; the state is November 2026.
 Appendix E indexes the EIPs named here. Appendix C holds the message catalogues.
 
@@ -46,8 +46,14 @@ Table D.3 - rounds and slot components in the post-quantum drafts (Specified dra
 | `SLOW_LOCK_WINDOW` | `Slot(2**2)` = 4 | slots | slow-confirmation window | `spec-pq-dc/fork-choice.md` | 31 |
 | `PENDING_FINALITY_WINDOW` | `Uint64(2**2)` = 4 | rounds | pending finality window; must be at least 2 | `spec-pq-dc/beacon-chain.md` | 31 |
 | `MIN_ROUNDS_TO_INACTIVITY_LEAK` | `Round(2**4)` = 16 | rounds | rounds without finality before the leak starts | `spec-pq-dc/beacon-chain.md` | 31 |
+| `AGGREGATION_CUTOFF_BPS` | `Uint64(4000)` | bps | `pq` only: the aggregator at position 0 of an aggregation committee stops collecting at 40 % of the slot, 4800 ms; each later position adds `AGGREGATOR_DELAY_BPS` (4.8 / 5.4 / 6.0 / 6.6 s) | `pq` `validator.md`, `configs/mainnet.yaml` (commit 4595f0f, 2026-11-19) | 28, 31 |
+| `AGGREGATE_DUE_BPS_PQ` | `Uint64(6000)` | bps | `pq` only: the aggregator at position 0 broadcasts at 60 % of the slot, 7200 ms; later positions add `AGGREGATOR_DELAY_BPS` (7.2 / 7.8 / 8.4 / 9.0 s); replaces `AGGREGATE_DUE_BPS_GLOAS` | same | 28, 31 |
+| `AGGREGATOR_DELAY_BPS` | `Uint64(500)` | bps | `pq` only: stagger between the aggregators of a committee, 5 % of the slot, 600 ms | same | 28, 31 |
 
-The `pq` branch (PQ-Gasper) has no round constants: it keeps the slot deadlines of Table D.2.
+The `pq` branch (PQ-Gasper) has no round constants. It keeps the attestation deadline of Table D.2
+(`ATTESTATION_DUE_BPS_GLOAS`, 3 s). Since commit 4595f0f (2026-11-19) its aggregators no longer use
+`AGGREGATE_DUE_BPS_GLOAS` but the staggered schedule of the three rows above; at `ee867e9` (2026-11-17) all four
+aggregators of a committee broadcast at 6 s.
 
 ## D.2 Gossipsub parameters as Ethereum sets them
 
@@ -308,6 +314,8 @@ Table D.14 - constants of the `pq` branch (PQ-Gasper) and the `pq-dc` branch. Al
 | `LEAF_OFFSET_EXECUTION_PAYLOAD_ENVELOPE` | `Uint64(4)` | leaf offset | duty offset | both, `beacon-chain.md` | 26, 31 |
 | `LEAF_OFFSET_HEAD_VOTE` | `Uint64(5)` | leaf offset | duty offset | `pq-dc` only, `beacon-chain.md` | 31 |
 | `AGGREGATORS_PER_COMMITTEE` | `Uint64(2**2)` = 4 | validators | sampled aggregators per committee | `pq` only, `beacon-chain.md` | 27, 28 |
+| `MIN_ATTESTATION_INCLUSION_DELAY_PQ` | `Slot(2**1)` = 2 | slots | earliest inclusion of an attestation; the timely head flag requires a delay of exactly 2 | `pq` only, `beacon-chain.md`, `presets/mainnet/pq.yaml` (commit ec4e216, 2026-11-18) | 28, 31 |
+| `X_MAX_COMMITTEE_COUNT_PER_SLOT` | 16 (mainnet) | committees | temporary, testing-only cap on committees per slot, so that a small devnet gets fewer, larger committees; may not exceed `MAX_COMMITTEES_PER_SLOT_PQ` | `pq` only, `configs/mainnet.yaml` (commit af898d0, 2026-11-20) | 28 |
 | `MAX_COMMITTEES_PER_SLOT_PQ` | `Uint64(2**4)` = 16 | committees | committees per slot | `pq` only, `beacon-chain.md` | 28, 31 |
 | `ATTESTATION_SUBNET_COUNT_PQ` | `Uint64(2**4)` = 16 | subnets | attestation subnets | both, `p2p-interface.md` | 28, 31 |
 | `MAX_ATTESTATIONS_PQ` | `Uint64(2**4)` = 16 | attestations | per block | both, `beacon-chain.md` | 27, 28 |
@@ -353,3 +361,96 @@ Table D.15 - reference values.
 | Block size, remark | about 150 | KiB | unmeasured remark in consensus-specs PR #5181 ("~average ~150 KiB/slot post-Deneb") | `sources/_work/editor_notes.md` item 1 | 19 |
 | Copies uploaded per message | 4 (low end); 7-8 (corrected model, one measurement); about 3 for blocks after `IDONTWANT` | copies | Table 19.3 | `sources/_work/editor_notes.md` item 2 | 19 |
 | Fork digest, Fulu | `cc2c5cdb` (BPO1 `cb0d1acc`, BPO2 `8c9f62fe`) | 4 bytes | mainnet topic prefix | `sources/_work/editor_notes.md` item 8 | 19 |
+
+## D.10 The Waggle bindings
+
+The Waggle draft itself (libp2p/specs PR #732 at `9328b68`) contains no number: no fanout, interval, timeout or size limit (Chapter 34, Section 34.2.5). The numbers live in the bindings: two open pull requests and one draft EIP outside the EIPs repository, as of 2 December 2026. Read at ethereum/EIPs PR #12671, commit `cb6bac6`, PR #11905, commit `f7f0cfb`, and the WOOF draft at notes.ethereum.org/@kamilsa/rk_I4TMJme (fetched 2026-12-02).
+
+Table D.16 - EIP-8411 over Waggle (PR #12671; open draft pull request, Proposed). The dissemination values are "Recommended value[s]", "not part of consensus"; nodes "SHOULD NOT use a lower `PUSH_PEERS`, nor a different `MAX_REQUESTS_PER_PEER`".
+
+| Name | Value | Unit | Meaning | Chapter |
+|---|---|---|---|---|
+| `TOTAL_EXECUTION_PAYLOAD_CHUNKS` | `64` | chunks | chunks per payload envelope (unchanged from the base text) | 16, 34 |
+| `CHUNK_INCLUSION_PROOF_DEPTH` | `6` | hashes | Merkle proof per chunk | 16, 34 |
+| `MAX_PAYLOAD_CHUNK_SIZE` | `MAX_PAYLOAD_SIZE // TOTAL_EXECUTION_PAYLOAD_CHUNKS` = 163,840 | bytes | largest chunk | 16, 34 |
+| `ChunkIndex` | `uint8` | type | `uint64` in the base text | 34 |
+| `PUSH_PEERS` | `2` | peers | "Number of peers each valid chunk is pushed to" | 34 |
+| `PUSH_PHASE` | `250` | ms | "Time after the first chunk of a payload arrives during which a node pushes its chunks"; does not apply to the builder | 34 |
+| `ANNOUNCE_INTERVAL` | `50` | ms | "Time for which announcements of a payload can be held back to coalesce them" | 34 |
+| `MAX_REQUESTS_PER_PEER` | `1` | chunks | "Maximum number of chunks requested from a peer at a time, beyond which the peer need not serve requests" | 34 |
+| `REQUEST_DELAY` | `100` | ms | "Time after a node starts tracking a payload before it requests missing chunks" | 34 |
+| `REQUEST_TIMEOUT` | `500` | ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | 34 |
+| `REQUEST_TIMEOUT_PER_BYTE` | `16` | µs per byte | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk"; derived: an assumed 0.5 Mbit/s | 34 |
+| `MAX_UNANSWERED_REQUESTS` | `1` | requests | "Number of requests a peer can leave unanswered before it is not sent requests anymore" | 34 |
+| Waggle message limit | `max_compressed_len(max_chunk_length) + 1024` = 192,432 | bytes | derived: `max_chunk_length` = 197 + 163,840 = 164,037; `max_compressed_len(n)` = 32 + n + n // 6 = 191,408; "Nodes MUST set the maximum message size of Waggle for the topic to this limit" | 34 |
+| Tracking window | until `MAXIMUM_GOSSIP_CLOCK_DISPARITY` (500 ms) after the end of the slot after the block's slot | - | derived: t = 24.5 s from the start of slot N | 34 |
+
+Table D.17 - EIP-8334 over Waggle (PR #11905; Draft EIP in an open pull request, Specified). The configuration parameters are "RECOMMENDED. Nodes MAY use other values".
+
+| Name | Value | Unit | Meaning | Chapter |
+|---|---|---|---|---|
+| `MAX_ATTESTATIONS_PER_BUNDLE` | 50 | attestations | "Maximum number of attestations in a single `AttestationBundle`" | 34 |
+| `ATTESTATION_BUNDLE_TICK_INTERVAL` | 20 | ms | "Interval at which a node pushes new attestations" | 34 |
+| `ATTESTATION_PUSH_FACTOR` | 8 | peers | "Number of peers that get each new attestation" | 34, 36 |
+| `ATTESTATION_METADATA_ADVERTISE_FACTOR` | 2 | peers | "Number of random peers that get metadata in each advertise interval" | 34 |
+| `ATTESTATION_METADATA_ADVERTISE_INTERVAL` | 100 | ms | "Interval between metadata advertisements" | 34 |
+
+The EIP sets no request timeout, retry or retention rule. Prysm's prototype uses its own (500 ms request timeout, at most 2 open requests per vote); they are implementation values, not specification values (Chapter 34, Section 34.5.4).
+
+Table D.18 - WOOF (draft EIP "Fast leanVM Proof Broadcast", created 2026-11-23, fetched 2026-12-02; Proposed). The dissemination values are "Recommended value[s]", "not part of consensus", with the same SHOULD NOT as Table D.16. The draft says they "are those proposed for execution payloads over Waggle, and were not tuned for proofs".
+
+| Name | Value | Unit | Meaning | Chapter |
+|---|---|---|---|---|
+| `TOTAL_PROOF_CHUNKS` | `64` | chunks | chunks per proof; the same count as EIP-8411 | 34 |
+| `PROOF_CHUNK_INCLUSION_PROOF_DEPTH` | `6` | hashes | Merkle proof per chunk | 34 |
+| `MAX_PROOF_CHUNK_SIZE` | `MAX_STARK_PROOF_SIZE // TOTAL_PROOF_CHUNKS` = 16,384 | bytes | largest chunk | 34 |
+| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | 6,683 | bytes | largest `SignedAggregateHeader`; derived: 1,055,231 − (1,048,576 + 4) + 32 | 34 |
+| `ChunkIndex` | `uint8` | type | as in EIP-8411 over Waggle | 34 |
+| `PUSH_PEERS` | `2` | peers | "Number of peers each valid chunk is pushed to"; the peers need not have announced the aggregate | 34 |
+| `PUSH_PHASE` | `250` | ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks"; does not apply to the aggregator | 34 |
+| `ANNOUNCE_INTERVAL` | `50` | ms | "Longest time a node waits after a chunk becomes valid before it announces the chunk, so that one announcement covers several chunks" | 34 |
+| `MAX_REQUESTS_PER_PEER` | `1` | chunks | "Maximum number of chunks of an aggregate requested from a peer at a time, beyond which the peer need not serve requests" | 34 |
+| `REQUEST_DELAY` | `100` | ms | "Time after a node starts tracking an aggregate before it requests missing chunks" | 34 |
+| `REQUEST_TIMEOUT` | `500` | ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | 34 |
+| `REQUEST_TIMEOUT_PER_BYTE` | `16` | µs per byte | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk"; 553.5 ms in all for a 3,344-byte chunk | 34 |
+| Waggle message limit | `max_compressed_len(max_piece_length) + 1024` = 28,211 | bytes | derived: `max_piece_length` = 8 + (4 + 6,683) + (197 + 16,384) = 23,276 (the draft's figure); `max_compressed_len` = 32 + 23,276 + 3,879 = 27,187; "Nodes MUST set the maximum message size of Waggle for the topic to this limit" | 34 |
+| Tracking window | until `MAXIMUM_GOSSIP_CLOCK_DISPARITY` (500 ms) after the end of slot `slot + MIN_ATTESTATION_INCLUSION_DELAY_PQ` | - | derived: t = 36.5 s from the start of the aggregate's slot, with 12-second slots and a delay of 2 | 34 |
+
+WOOF has no `MAX_UNANSWERED_REQUESTS`, and it counts `MAX_REQUESTS_PER_PEER` per peer and aggregate. The `leansim` simulator ran WOOF with a request timeout of 550 ms (the 500 ms plus 16 µs × 3,125 bytes), 64 pieces of 3,125 bytes and a 2,400-byte signature; those are simulation values (Chapter 34, Section 34.6.7).
+
+## D.11 SEACAST
+
+SEACAST is Proposed: it is specified only in its author's repository `cskiraly/seacast-spec`. The values below are from **release v0.12.0** (2026-11-22) of `seacast-lite.md`, §1, §2 and §8.3; the release candidate v0.13.0-rc.1 and `main` `de083e75` change no rule. The research implementation behind the measurements of Chapter 35 differs from the text in places (Chapter 35, Section 35.12.3).
+
+Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.12.0).
+
+| Name | Value | Unit | Meaning | Chapter |
+|---|---|---|---|---|
+| `UNIT` | 16 KiB | bytes | target segment size, uncompressed | 35 |
+| `MAX_CHUNKS` | 256 | chunks | codec limit on data and parity chunks; above 2 MiB of SSZ at the default `UNIT` the group is plain | 35 |
+| `MAX_PLAIN_CHUNKS` | 8,192 | chunks | every group fits one HAVE bitmap | 35 |
+| `MAX_SEGMENT_SIZE` | 32 KiB | bytes | above snappy's worst case at the default `UNIT` | 35 |
+| `MAX_HAVE_BYTES` | 1,024 | bytes | 8,192 indices per bitmap | 35 |
+| Code | systematic Reed-Solomon over GF(2⁸), polynomial `0x11d`, rate 1/2 (N = 2K) | - | compress the whole body first, then code | 35 |
+| `R`, `R_FAST` | 2, 6 | peers | push budget; `R_FAST` from a configured uplink of `FAST_UPLINK` | 35 |
+| `FAST_UPLINK` | 500 | Mbit/s | where a node pushes `R_FAST` | 35 |
+| `STRIPE_UPLINK` | 1 | Gbit/s | configured uplink from which a source stripes | 35 |
+| `GUARD_GRACE` | 200 | ms | before an honest peer can be demoted for sending no HAVE | 35 |
+| `SOURCE_OFFERS` | `ACK` | - | the source announces a chunk to its other mesh peers at the chunk's acknowledgement | 35 |
+| `IWANT_WINDOW` | 200 | ms | one ask in flight per chunk, then move on | 35 |
+| `RETRY_SLACK` | 5 | ms | the retry looks just after the ask's window closed | 35 |
+| `PROMISE` | 400 | ms | after this an unanswered peer is parked | 35 |
+| `PARK_TTL` | 30 | s | a park is per peer and group | 35 |
+| `FAN_IN` | 2 | - | projection: one other pusher assumed as fast as us | 35 |
+| `RTT_REF`, `TARGET` | 112, 20 | ms | the window: `W = ceil(uplink_bytes_per_s × (RTT_REF + TARGET) / CHUNK_BYTES)` | 35 |
+| `CHUNK_BYTES` | about 12 KB | bytes | the encoded chunk at 1 MiB and the default `UNIT` | 35 |
+| `WINDOW_TIMEOUT` | 500 | ms | a lost acknowledgement frees its window slot | 35 |
+| Pace tick | heartbeat / 16 = 43.75 | ms | one announcement per tick | 35 |
+| `MAX_IHAVE_MESSAGES`, `MAX_IHAVE_LENGTH` | 4,096 frames, 5,000 IDs | per peer and heartbeat | reference limits (stock gossipsub: 10 frames) | 35 |
+| `D_LAZY`, `GOSSIP_FACTOR` | 6, 0.25 | - | stock gossipsub | 35 |
+| `HAVE_TTL` | 3 | heartbeats | after a peer's last HAVE for the group | 35 |
+| `PUSH_TTL` | 6 | heartbeats | after the last push | 35 |
+| Heartbeat, mesh, cache | 700 ms; D = 8, Dlo = 6, Dhi = 12; 6 / 3 heartbeats | - | Prysm's gossipsub settings | 35 |
+| `GROUP_TTL`, `LIVE_WINDOW`, `TOMBSTONE_TTL` | not fixed | - | bounded in the text, no value given | 35 |
+
+In `seacast.md` the ask window follows the uplink, `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s / uplink) (1 s at 10 Mbit/s), and the window counts bytes over all object types (Chapter 35, Section 35.9.3). The message bounds of `seacast-bindings.md` are in Appendix C, Table C.24.

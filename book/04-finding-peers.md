@@ -10,7 +10,7 @@
 
 **You need:** Chapter 1 (the four constraints), Chapter 2 (hash functions, key pairs). **You will meet again:**
 Chapter 8 (discovery on the execution layer), Chapter 18 (discovery on the consensus layer), Chapter 20 (Sybil and
-eclipse inside the gossip mesh), Chapter 24 (attacks and measurement), Chapter 34 (node identity after elliptic
+eclipse inside the gossip mesh), Chapter 24 (attacks and measurement), Chapter 38 (node identity after elliptic
 curves).
 
 ## 4.1 The problem: strangers without a phone book
@@ -52,15 +52,26 @@ packets. Any node can send a packet to any public IP address. The **overlay** is
 it: a graph whose vertices are nodes and whose edges are the relations "A knows B" or "A is connected to B". The
 overlay decides who talks to whom. The underlay decides how the bytes travel.
 
-```text
-  overlay (who knows whom)          A ----- B
-                                    |  \    |
-                                    |    \  |
-                                    C ----- D
-  ..................................................................
-  underlay (IP routing)       A=Lisbon  B=Frankfurt  C=Tokyo  D=Ohio
-                              packets cross many routers between them
+```mermaid
+flowchart TD
+    subgraph overlay["overlay (who knows whom)"]
+        direction LR
+        A --- B
+        A --- C
+        A --- D
+        B --- D
+        C --- D
+    end
+    subgraph underlay["underlay (IP routing)"]
+        U["A = Lisbon, B = Frankfurt,<br/>C = Tokyo, D = Ohio"]
+        P["packets cross many<br/>routers between them"]
+        U ~~~ P
+    end
+    overlay ~~~ underlay
 ```
+
+In the overlay at the top, a line between two nodes means that they know each other. The box below says where
+each node runs in the underlay.
 
 Two neighbours in the overlay can be far apart in the underlay (Lisbon and Tokyo), and two machines in the same
 data centre need not know each other at all. Peer discovery is the job of building and maintaining the overlay. It
@@ -174,14 +185,11 @@ Chapter 19. The consensus specification states this separation: discv5 is "meant
 only", while a full DHT has "content routing and storage capabilities, both of which are irrelevant in this context"
 (consensus-specs, `specs/phase0/p2p-interface.md`, "Why are we using discv5 and not libp2p Kademlia DHT?").
 
-```text
-  structured overlay (discovery, UDP)    unstructured overlay (data, TCP/QUIC)
-  -----------------------------------    ------------------------------------
-  every node keeps a Kademlia table       every node keeps a few dozen peers
-  of ~100-200 entries, by distance        chosen from discovery results
-  short request/response over UDP         long-lived encrypted connections
-  answers "who exists near X?"            carries blocks, txs, votes
-```
+| Structured overlay (discovery, UDP) | Unstructured overlay (data, TCP/QUIC) |
+|---|---|
+| every node keeps a Kademlia table of ~100-200 entries, by distance | every node keeps a few dozen peers chosen from discovery results |
+| short request/response over UDP | long-lived encrypted connections |
+| answers "who exists near X?" | carries blocks, txs, votes |
 
 ## 4.4 Kademlia I: identifiers, distance and the routing table
 
@@ -261,17 +269,27 @@ sentence: "For each `i` in `0 ≤ i < 256`, every node keeps a k-bucket of neigh
 
 Seen from one node, the buckets cut the key space into halves, quarters, eighths:
 
-```text
-  Key space seen from node 001010 (6-bit IDs)
-
-  1xxxxx  half of all IDs        -> bucket 6 (log-distance 6, depth 0)
-  01xxxx  a quarter              -> bucket 5
-  000xxx  an eighth              -> bucket 4
-  0011xx  a sixteenth            -> bucket 3
-  00100x  two IDs                -> bucket 2
-  001011  one ID                 -> bucket 1
-  001010  the node itself
+```mermaid
+flowchart TD
+    K(["all 6-bit IDs"])
+    K --> B6["<b>1xxxxx</b>: half of all IDs<br/>bucket 6 (log-distance 6,<br/>depth 0)"]
+    K --> K0(["0xxxxx"])
+    K0 --> B5["<b>01xxxx</b>: a quarter<br/>bucket 5"]
+    K0 --> K1(["00xxxx"])
+    K1 --> B4["<b>000xxx</b>: an eighth<br/>bucket 4"]
+    K1 --> K2(["001xxx"])
+    K2 --> B3["<b>0011xx</b>: a sixteenth<br/>bucket 3"]
+    K2 --> K3(["0010xx"])
+    K3 --> B2["<b>00100x</b>: two IDs<br/>bucket 2"]
+    K3 --> K4(["00101x"])
+    K4 --> B1["<b>001011</b>: one ID<br/>bucket 1"]
+    K4 --> SELF["<b>001010</b><br/>the node itself"]:::shown
+    classDef shown stroke-width:4px
 ```
+
+The picture shows the key space seen from node `001010` (6-bit IDs). Each rounded box splits a region of the key
+space in two by its next bit. The half that does not contain the node becomes one bucket (square box); the half that
+contains it is split again, down to the node itself (thick border).
 
 Each bucket holds at most k nodes, whatever the size of its region. So the table is coarse for the far half of the
 key space (16 nodes stand for half the network) and fine near the node itself (every node that exists nearby is
@@ -763,13 +781,22 @@ re-bootstrap its table, for example after a restart.
 
 An eclipse through discovery has two stages:
 
-```text
-  stage 1: poison discovery            stage 2: take the connections
-  ------------------------             -----------------------------
-  attacker IDs fill the victim's       the victim dials attacker nodes
-  table, and lookups return            from its table and lookup results;
-  attacker nodes                       attacker nodes fill its inbound slots
+```mermaid
+flowchart LR
+    subgraph S1["stage 1: poison discovery"]
+        P1["attacker IDs fill<br/>the victim's table"]
+        P2["lookups return<br/>attacker nodes"]
+        P1 ~~~ P2
+    end
+    subgraph S2["stage 2: take the connections"]
+        C1["the victim dials attacker<br/>nodes from its table<br/>and lookup results"]
+        C2["attacker nodes fill<br/>its inbound slots"]
+        C1 ~~~ C2
+    end
+    S1 --> S2
 ```
+
+Read it from left to right: stage 1 fills the victim's table, and stage 2 uses that table.
 
 ### 4.9.1 Aiming: mining IDs for a victim's buckets
 
@@ -1025,12 +1052,23 @@ private source address and port with its own public address and a port it choose
 Replies that come back to that public port are forwarded inside. A packet that arrives from outside on a port with
 no mapping is dropped.
 
-```text
-  home node 192.168.1.20:30303 -> router 198.51.100.7:40001 -> Frankfurt
-                                  (mapping kept for a while)
-  Frankfurt -> 198.51.100.7:40001 -> router -> home node     (allowed)
-  Tokyo     -> 198.51.100.7:30303 -> router -> dropped       (no mapping)
+```mermaid
+sequenceDiagram
+    participant H as home node
+    participant R as router
+    participant F as Frankfurt
+    participant T as Tokyo
+    H->>R: from 192.168.1.20:30303
+    R->>F: from 198.51.100.7:40001
+    Note over R: mapping kept for a while
+    F-->>R: to 198.51.100.7:40001
+    R-->>H: forwarded (allowed)
+    T-xR: to 198.51.100.7:30303
+    Note over R: dropped (no mapping)
 ```
+
+The router rewrites the source of the outgoing packet and keeps the mapping. The reply from Frankfurt (dashed)
+matches it and is let in. The packet from Tokyo arrives on a port without a mapping, so the router drops it (the cross).
 
 For discovery this has three consequences.
 
@@ -1122,7 +1160,7 @@ key, and discovery packets carry only hash commitments, so "Anyone can forge a d
 The authors accept this because the transport handshake checks identity anyway, and because keys are free to
 generate anyway. That is the lesson of Section 4.8 used as an argument: if identities cost nothing, authenticating
 them in discovery buys less than it seems. Its status is **Proposed**. Chapter 25 maps the quantum threat, and
-Chapter 34 treats node identity and secure channels after elliptic curves.
+Chapter 38 treats node identity and secure channels after elliptic curves.
 
 ## Summary
 

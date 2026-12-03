@@ -788,6 +788,8 @@ def selftest_all() -> None:
     t0 = time.perf_counter()
     try:
         selftest()
+        import choice_sim  # the choice experiment's model, built on this file
+        choice_sim.selftest()
     except AssertionError as e:
         raise SystemExit(f"SELFTEST FAILED: {e}")
     print(f"all self-tests passed in {time.perf_counter() - t0:.1f} s")

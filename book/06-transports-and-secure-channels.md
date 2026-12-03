@@ -11,7 +11,7 @@
 **You need:** Chapter 2 (key agreement, signatures, authenticated encryption), Chapter 4 (node IDs, NAT basics).
 **You will meet again:** Chapter 8 (discovery over UDP), Chapter 9 (RLPx), Chapter 17 (libp2p, Noise, QUIC),
 Chapter 18 (reachability rules of consensus clients), Chapter 24 (privacy and deanonymisation), Chapter 32 (ethp2p,
-a QUIC-only stack), Chapter 34 (secure channels after elliptic curves).
+a QUIC-only stack), Chapter 38 (secure channels after elliptic curves).
 
 ## 6.1 From an address to a conversation
 
@@ -41,23 +41,32 @@ channel** solves 3 and 4: it is a connection on which both sides know who the ot
 read or change the data. **Multiplexing** solves 5, **protocol negotiation** solves 6, and **NAT traversal** works on
 7. Ethereum assembles these pieces in three different ways, shown side by side in Figure 6.1.
 
-```text
 Figure 6.1 - Three stacks between an address and a protocol message
 
-  Execution layer        Consensus layer,         Consensus layer,
-  (Chapter 9)            TCP fallback (Ch. 17)    QUIC primary (Ch. 17)
- +-----------------+    +--------------------+   +--------------------+
- | eth, snap       |    | gossipsub, req/resp|   | gossipsub, req/resp|
- +-----------------+    +--------------------+   +--------------------+
- | msg-ID offsets  |    | multistream-select |   | multistream-select |
- | (no streams)    |    | yamux or mplex     |   |                    |
- +-----------------+    | multistream-select |   |   QUIC streams     |
- | RLPx frames     |    +--------------------+   |   + TLS 1.3        |
- | ECIES handshake |    | Noise XX           |   |                    |
- +-----------------+    | multistream-select |   +--------------------+
- | TCP             |    | TCP                |   | UDP                |
- +-----------------+    +--------------------+   +--------------------+
+```mermaid
+flowchart LR
+    subgraph EL["Execution layer (Ch. 9)"]
+        direction TB
+        E1["eth, snap"] --- E2["msg-ID offsets<br/>(no streams)"]
+        E2 --- E3["RLPx frames<br/>ECIES handshake"] --- E4["TCP"]
+    end
+    subgraph CT["Consensus, TCP fallback"]
+        direction TB
+        T1["gossipsub, req/resp"]
+        T1 --- T2["multistream-select<br/>yamux or mplex<br/>multistream-select"]
+        T2 --- T3["Noise XX<br/>multistream-select"] --- T4["TCP"]
+    end
+    subgraph CQ["Consensus, QUIC primary"]
+        direction TB
+        Q1["gossipsub, req/resp"]
+        Q1 --- Q2["multistream-select<br/>QUIC streams<br/>+ TLS 1.3"] --- Q4["UDP"]
+    end
+    EL ~~~ CT ~~~ CQ
 ```
+
+Each column is one stack: the execution layer (Chapter 9), the consensus layer over TCP, its fallback, and the
+consensus layer over QUIC, its primary transport (both in Chapter 17). The application protocols are at the top and
+the packets leave at the bottom.
 
 The figure already shows the main lesson of this chapter. Each problem in the list must be solved *somewhere*. If
 the transport does not solve it, a layer above must. The three stacks differ mainly in *where* each problem is solved
@@ -475,13 +484,17 @@ What encryption does *not* give is just as important:
 An **authenticated key exchange** is the short protocol at the start of a secure channel that produces the session
 keys and the proof of identity. All three families in Ethereum have the same skeleton:
 
-```text
-  Dialer (Alice)                                   Listener (Bob)
-     |-- my ephemeral key [+ identity, if safe] ---->|
-     |<-- my ephemeral key + my identity proof ------|
-     |-- my identity proof [+ first data] ---------->|
-     |==== records under AEAD keys, one per direction|
+```mermaid
+sequenceDiagram
+    participant D as Dialer (Alice)
+    participant L as Listener (Bob)
+    D->>L: my ephemeral key [+ identity, if safe]
+    L-->>D: my ephemeral key + my identity proof
+    D->>L: my identity proof [+ first data]
+    Note over D,L: records under AEAD keys, one per direction
 ```
+
+Square brackets mark optional parts. After the three handshake messages, the two sides send records.
 
 They differ in four choices:
 
@@ -497,14 +510,18 @@ They differ in four choices:
 creates a fresh key pair, runs DH with the recipient's public key, and uses the result to encrypt and authenticate a
 message that only the recipient can open. RLPx builds its whole handshake from two ECIES messages (Chapter 9):
 
-```text
-  Initiator (Lisbon)                             Recipient (Frankfurt)
-     |-- auth: ECIES to recipient's static key ---->|  384-483 B
-     |   (signature, initiator static key, nonce)   |
-     |<- ack: ECIES to initiator's static key ------|  317-416 B
-     |   (recipient ephemeral key, nonce)           |
-     |== frames: AES-256-CTR + Keccak-256 MAC ======|
+```mermaid
+sequenceDiagram
+    participant I as Initiator (Lisbon)
+    participant R as Recipient (Frankfurt)
+    I->>R: auth: ECIES to recipient's static key<br/>(signature, initiator static key, nonce)
+    Note right of R: 384-483 B
+    R-->>I: ack: ECIES to initiator's static key<br/>(recipient ephemeral key, nonce)
+    Note right of R: 317-416 B
+    Note over I,R: frames: AES-256-CTR + Keccak-256 MAC
 ```
+
+The note under each arrow gives the size of that message.
 
 Now apply the four choices. (1) The initiator must know the recipient's static key: it comes from the node record,
 and RLPx has no way to work without it. (2) The `auth` message carries a signature and the initiator's static key,
@@ -559,16 +576,18 @@ static key is known from the on-chain validator set.
 
 **TLS 1.3** (RFC 8446) is the secure channel of the web. Its handshake in the form QUIC uses:
 
-```text
-  Client                                                  Server
-     |-- ClientHello: key shares, offered groups, --------->|
-     |   cipher suites, ALPN ("libp2p")                     |
-     |<- ServerHello: chosen group + key share -------------|
-     |   encrypted: EncryptedExtensions, CertificateRequest,|
-     |   Certificate, CertificateVerify, Finished           |
-     |-- encrypted: Certificate, CertificateVerify, ------->|
-     |   Finished [+ first application data]                |
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: ClientHello: key shares, offered groups,<br/>cipher suites, ALPN (#quot;libp2p#quot;)
+    S-->>C: ServerHello: chosen group + key share
+    S-->>C: EncryptedExtensions, CertificateRequest,<br/>Certificate, CertificateVerify, Finished
+    C->>S: encrypted: Certificate, CertificateVerify,<br/>Finished [+ first application data]
 ```
+
+The two arrows from the server travel together, in one flight. Everything after `ServerHello` is encrypted: the
+rest of the server's flight and the client's second flight.
 
 The `ClientHello` offers algorithms and already carries a key share for the group the client expects the server to
 pick. The server picks one, answers with its own share, and from then on everything is encrypted. `CertificateVerify`
@@ -624,18 +643,32 @@ answer in three round trips.
 Third, **negotiation is a security property.** Only TLS can change its key exchange without a new protocol. This
 matters for the post-quantum transition (Section 6.10).
 
-```text
 Figure 6.2 - Time to first application answer, Lisbon-Frankfurt, RTT 100 ms
 
-  ms     0         100       200       300       400       500       600
-         |---------|---------|---------|---------|---------|---------|
-  RLPx   [TCP     ][auth/ack][Status  ]
-  TCP +  [TCP     ][/noise  ][Noise XX][muxer   ][stream  ][Status  ]
-  Noise
-  QUIC   [QUIC+TLS][stream  ][Status  ]
-
-  RLPx sends Hello and Status in its third round trip (Chapter 9).
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat x
+    axisFormat %L ms
+    tickInterval 100millisecond
+    section RLPx
+    TCP         :0, 100
+    auth/ack    :100, 200
+    Status      :200, 300
+    section TCP + Noise
+    TCP         :0, 100
+    /noise      :100, 200
+    Noise XX    :200, 300
+    muxer       :300, 400
+    stream      :400, 500
+    Status      :500, 600
+    section QUIC
+    QUIC+TLS    :0, 100
+    stream      :100, 200
+    Status      :200, 300
 ```
+
+Each bar is one round trip of 100 ms. RLPx sends Hello and Status in its third round trip (Chapter 9).
 
 > **Design decision: a fixed cipher suite, or negotiated algorithms**
 >
@@ -827,17 +860,29 @@ direction.
 libp2p combines the last two in **DCUtR** (Direct Connection Upgrade through Relay). Two nodes first connect through
 a relay. Then:
 
-```text
-  B (behind NAT, opened relayed conn)          A
-     |--- Connect: my observed addresses ------->|  B starts an RTT timer
-     |<-- Connect: my observed addresses --------|  B now knows the RTT
-     |--- Sync --------------------------------->|  B waits RTT / 2
-     |                                           |  A dials on receiving Sync
-     |=== both dial at the same moment ==========|
-         TCP: simultaneous open
-         QUIC: A dials; B sends UDP packets of random bytes
-               every 10-200 ms to open its mapping
+```mermaid
+sequenceDiagram
+    participant B as B (behind NAT,<br/>opened relayed conn)
+    participant A as A
+    B->>A: Connect: my observed addresses
+    Note left of B: B starts an RTT timer
+    A-->>B: Connect: my observed addresses
+    Note left of B: B now knows the RTT
+    B->>A: Sync
+    Note left of B: B waits RTT / 2
+    Note right of A: A dials on receiving Sync
+    Note over B,A: both dial at the same moment
+    alt TCP
+        Note over B,A: simultaneous open
+    else QUIC
+        A->>B: A dials
+        loop every 10-200 ms, to open B's mapping
+            B->>A: UDP packet of random bytes
+        end
+    end
 ```
+
+The box at the bottom shows how "both dial" works on each transport: TCP or QUIC.
 
 Waiting half a round trip after `Sync` makes the two dials meet in the middle. If a direct connection forms, the
 nodes move new streams to it and close the relay connection. If not, they keep the relay.
@@ -916,7 +961,7 @@ So the transition starts with key exchange, and it has started unevenly, as the 
 - **Bitcoin's BIP324** is ECDH-based too, and it reserved an upgrade path for a "PQC handshake upgrade".
 
 Identity is the harder half. Post-quantum signatures and keys are large, and no post-quantum signature fits the
-300-byte limit of the Ethereum Node Record. Chapter 34 (Secure channels and node identity after elliptic curves)
+300-byte limit of the Ethereum Node Record. Chapter 38 (Secure channels and node identity after elliptic curves)
 derives the sizes, compares hybrid against pure post-quantum key exchange, and discusses KEM-based authentication
 instead of large signatures.
 

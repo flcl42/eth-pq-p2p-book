@@ -336,7 +336,7 @@ Primary sources:
 Research and discussion:
 
 - M. B. Santos and D. Ferrin (Tectonic Labs), "Exploring Signature-Free Post-Quantum RLPx Handshake", 2026-03-17,
-  <https://ethresear.ch/t/24413> - security properties of today's handshake and three KEM-based designs (Chapter 34).
+  <https://ethresear.ch/t/24413> - security properties of today's handshake and three KEM-based designs (Chapter 38).
 - A. Bienvenido and G. Du, "Towards a Quantum-Safe P2P for Ethereum", PSE blog, 2025-04-22,
   <https://pse.dev/blog/towards_a_quantum-safe_p2p_for_ethereum> - size estimates for drop-in post-quantum handshakes.
 - E. Allman, "The Robustness Principle Reconsidered", 2011, <https://queue.acm.org/detail.cfm?id=1999945> - cited by
@@ -374,12 +374,53 @@ Research and discussion:
 - EIP-8189, snap/2 - https://eips.ethereum.org/EIPS/eip-8189 - BAL-based healing.
 - EIP-8408, eth/73 indexed cell requests (Draft; `sources/_clones/EIPs/EIPS/eip-8408.md`) - an honest example of an
   EIP that states its own weak evidence.
-- EIP-8437, eth/73 proof wrapper propagation (Draft) - https://github.com/ethereum/EIPs/pull/12423 - the competing
-  eth/73; discussion at https://ethereum-magicians.org/t/eip-8437-eth-73-proof-wrapper-propagation/29934.
-- EIP-8498, eth/74 dependency proof exchange (Draft, EIPs pull request #12551; `sources/raw/el-networking/eips/prs/`).
-- EIP-8479, post-quantum PeerDAS (Draft, EIPs pull request #12604; `sources/raw/el-networking/eips/prs/`) - the
-  third eth/73, with Merkle-authenticated `Cells`.
+- EIP-8512, eth/74 dependency proof exchange (Draft, merged 2026-11-23 through
+  https://github.com/ethereum/EIPs/pull/12551, which first carried it as EIP-8498; `sources/raw/eth-security/eips/eip-8512.md`)
+  - the version that "extends `eth/73` as defined in EIP-8408".
+- EIP-8437, eth/75 proof wrapper propagation (Draft, merged 2026-11-23; first proposed as eth/73 in
+  https://github.com/ethereum/EIPs/pull/12423; `sources/raw/eth-security/eips/eip-8437.md`) - proof wrappers and the
+  first numeric serving budget in an `eth` text; discussion at
+  https://ethereum-magicians.org/t/eip-8437-eth-75-proof-wrapper-propagation/29934. The narrowing proposed in
+  https://github.com/ethereum/EIPs/pull/12712 was open on 2026-11-27.
+- EIP-8518, eth/76 aggregated proof propagation (unmerged, https://github.com/ethereum/EIPs/pull/12713) - one of the
+  two eth/76 candidates.
+- EIP-8479, post-quantum PeerDAS (Draft, https://github.com/ethereum/EIPs/pull/12604, head `25542ad`;
+  `sources/raw/eth-security/eips/eip-8479-PR12604-25542ad.md`) - the other eth/76 candidate, with
+  Merkle-authenticated `Cells`; first proposed as eth/73.
 - EIP-7542, EIP-7639 and EIP-7801 (`sources/_clones/EIPs/EIPS/`) - the alternatives to eth/69's history range.
+- EIP-706 (Snappy and the 16 MiB limit) - https://eips.ethereum.org/EIPS/eip-706 - the rule behind measure B1.
+
+**Security measures (Section 10.17)**
+
+- Research notes `sources/notes/eth-protocol-security.md` (2026-11-27) - 78 of the 79 measures (all but A10) with file and line for each
+  client, the timeline of incidents, and the list of points not verified; raw excerpts in `sources/raw/eth-security/`.
+- `caps/eth.md`, `rlpx.md` and `caps/snap.md` at devp2p commit `277ceb399c15df86efb17d51eb58200c26879784`
+  (2026-11-20; copies in `sources/raw/eth-security/spec/`) - every normative sentence quoted in the measures.
+- devp2p issue #311 (EIP-2976 against `caps/eth.md` on invalid payloads) -
+  https://github.com/ethereum/devp2p/issues/311; issue #221 (inconsistent disconnect reasons); PR #280 (disconnect
+  peers that keep sending block messages) and PR #292 (per-transaction gas limit in block validity).
+- devp2p pull requests for eth/74, eth/75 and eth/76, opened 2026-11-26 - https://github.com/ethereum/devp2p/pull/322,
+  https://github.com/ethereum/devp2p/pull/323, https://github.com/ethereum/devp2p/pull/324.
+- go-ethereum - https://github.com/ethereum/go-ethereum - commit `6fe8b63d41be9218808adb9b25d6b21c55b37b54`
+  (2026-11-27); read `eth/protocols/eth/`, `eth/fetcher/tx_fetcher.go`, `p2p/tracker/tracker.go`, `p2p/server.go`.
+- Nethermind - https://github.com/NethermindEth/nethermind - commit `9f7193e51602998742c2dae5bdea6dfc464cfd1e`
+  (2026-11-27); read `TxFloodController.cs`, `MessageDictionary.cs`, `ProtocolValidator.cs`, `Eth68ProtocolHandler.cs`.
+- reth - https://github.com/paradigmxyz/reth - commit `856ba66e1478c880436355f80102a4c99a310180` (2026-11-26); read
+  `crates/net/network/src/session/active.rs`, `crates/net/network-types/src/peers/`, `crates/net/network/src/transactions/`.
+- Erigon - https://github.com/erigontech/erigon - commit `bb867db342292c231e43a2af319824eb348683a2` (2026-11-27);
+  read `p2p/sentry/sentry_grpc_server.go` and `txnprovider/txpool/fetch.go`.
+- Besu - https://github.com/besu-eth/besu - commit `b26bf7ff4a1e9158c89b7c2c511485095c2bc406` (2026-11-27); read
+  `EthProtocolManager.java`, `PeerReputation.java`, `EthServer.java`, `EthProtocolConfiguration.java`.
+- go-ethereum security advisories (local copy `sources/raw/eth-security/geth-security-advisories.md`) - GHSA-4xc9-8hmq-j652
+  (CVE-2024-32972, `GetBlockHeaders` overflow), GHSA-ppjg-v974-84cm (CVE-2023-40591, ping flood), GHSA-q26p-9cq4-7fc2
+  (CVE-2025-24883, invalid curve point), GHSA-m6j8-rg6r-7mv8 (CVE-2026-26315, ECIES key bits), GHSA-59hh-656j-3p7v
+  (CVE-2021-41173, `snap/1` crash), and the undisclosed 2026 advisories.
+- Besu security advisories (local copy `sources/raw/eth-security/besu-security-advisories.md`) - GHSA-rw6m-h55m-hggm
+  (no 128 KiB cap, disconnect cascade), GHSA-6r9q-wjp4-34gh (pre-`Status` connections), GHSA-j2j5-x2rr-cv75
+  (`NewBlockHashes` fan-out), GHSA-pcv4-pxhv-99m7 (`snap` threads), GHSA-mp5j-q856-vvx7 (receipt bytes outside the
+  root check), GHSA-hmg2-5mmq-gv7c (`gas = 2^63`).
+- Marcus, Heilman, Goldberg 2018 (ePrint 2018/236) and Henningsen et al. 2019 (arXiv 1908.10141), via
+  `sources/notes/el-networking.md` - the eclipse attacks behind the inbound cap and the 30 s throttle (K1, K2).
 
 **Discussions**
 
@@ -614,7 +655,9 @@ Primary sources:
 - EIP-7805, FOCIL, https://eips.ethereum.org/EIPS/eip-7805 - the original timing and the bandwidth argument.
 - EIP-8411, fast execution payload broadcast,
   https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - chunk format and
-  rationale.
+  rationale. Open pull requests of autumn 2026: https://github.com/ethereum/EIPs/pull/12535 (block access list first),
+  https://github.com/ethereum/EIPs/pull/12671 (over Waggle) and https://github.com/ethereum/EIPs/pull/12674
+  (descriptor and Reed-Solomon code).
 - EIP-8198, quick slots, https://eips.ethereum.org/EIPS/eip-8198 - the schedule and what must not be rescaled.
 - EIP-7782, 6-second slots, https://eips.ethereum.org/EIPS/eip-7782 - the earlier, more radical proposal.
 - EIP-7623, https://eips.ethereum.org/EIPS/eip-7623; EIP-7976, https://eips.ethereum.org/EIPS/eip-7976; EIP-7934,
@@ -1063,6 +1106,41 @@ Specifications and EIPs
 - EIP-8292, "Post-Quantum Attestation Aggregators" (draft): why hash-based signatures do not aggregate; the
   "about 1.17 KiB" instance. https://eips.ethereum.org/EIPS/eip-8292
 
+Stateless and stateful standards (Sections 26.10 and 26.11; summarised in `sources/notes/stateless-hash-signatures.md`)
+
+- NIST FIPS 205, "Stateless Hash-Based Digital Signature Standard" (13 August 2024): the algorithms, Table 2 with the
+  twelve parameter sets and the 7,856-byte size of 128s, footnotes 2, 20 and 22, the list of changes from SPHINCS+.
+  https://doi.org/10.6028/NIST.FIPS.205
+- SPHINCS+ submission, version 3.1 (10 June 2022): design rationale (FORS against HORST and Octopus, verifiable index
+  selection, R from a PRF), the security formula of Section 9, call counts and benchmarks.
+  https://sphincs.org/data/sphincs+-r3.1-specification.pdf
+- NIST SP 800-230 initial public draft, "Additional SLH-DSA Parameter Sets for Limited-Signature Use Cases" (Dang,
+  Moody, 13 April 2026): the six sets limited to 2^24 signatures, caching. https://csrc.nist.gov/pubs/sp/800/230/ipd
+- Public comments on SP 800-230 ipd (compiled by NIST, posted 1 July 2026): NSA, Cisco (Fluhrer), AWS, Google,
+  PQShield, MTG, Bank of America.
+  https://csrc.nist.gov/files/pubs/sp/800/230/ipd/docs/sp800-230_ipd_comments_received.pdf
+- NIST SP 800-208, "Recommendation for Stateful Hash-Based Signature Schemes" (October 2020): approval of LMS, HSS,
+  XMSS and XMSS^MT; the rules for state and hardware; the scope. https://doi.org/10.6028/NIST.SP.800-208
+- RFC 8391, "XMSS: eXtended Merkle Signature Scheme" (IRTF, Informational, May 2018): signature layout with the
+  randomness r, parameter sets and costs. https://www.rfc-editor.org/rfc/rfc8391
+- RFC 8554, "Leighton-Micali Hash-Based Signatures" (IRTF, Informational, April 2019): LM-OTS, LMS, HSS, sizes and
+  timings, the warning about state written through caches. https://www.rfc-editor.org/rfc/rfc8554
+- NSA, "The Commercial National Security Algorithm Suite 2.0 and Quantum Computing FAQ", version 2.1 (December 2024):
+  LMS and XMSS allowed, HSS, XMSS^MT and SLH-DSA not; dates.
+  https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0_FAQ_.PDF (read through a web.archive.org
+  copy, because the direct address refused the download)
+- leanSPHINCS specification, leanVM `doc/lean_sphincs/main.tex` at commit `3af32c76` (copy in
+  `sources/raw/hash-signatures/leanSPHINCS_spec_3af32c7.tex`): parameters, the 7,740-byte layout, the 515-permutation
+  cost, the security target.
+  https://github.com/leanEthereum/leanVM/blob/3af32c76ee3ac16e91212876dc48ff6d2e9bd28c/doc/lean_sphincs/main.tex
+- EIPs pull requests #12616 ("Update EIP-8141: add lean sphincs") and #12644 ("raise MAX_VERIFY_GAS to 300_000"),
+  both open on 2 December 2026: gas pricing and EVM verifier measurements. https://github.com/ethereum/EIPs/pull/12616
+  and https://github.com/ethereum/EIPs/pull/12644
+- BIP-360, "Pay-to-Merkle-Root (P2MR)", version 0.12.1: the output type and its changelog.
+  https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki
+- SHRINCS draft specification, `SHRINCS.md` at commit `ab78e53e` (30 November 2026): keys, the stateful and
+  stateless signature sizes. https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e/SHRINCS.md
+
 Papers
 
 - ePrint 2025/055, Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum":
@@ -1073,13 +1151,55 @@ Papers
   https://eprint.iacr.org/2026/016.pdf
 - ePrint 2026/306, "Skipping Class": the Poseidon2 attacks that triggered the hash change.
   https://eprint.iacr.org/2026/306
+- Bernstein, Hopwood, Hülsing, Lange, Niederhagen, Papachristodoulou, Schneider, Schwabe, Wilcox-O'Hearn, "SPHINCS:
+  practical stateless hash-based signatures" (ePrint 2014/795, EUROCRYPT 2015): Goldreich's tree, random leaves,
+  HORST, the hypertree, SPHINCS-256. https://eprint.iacr.org/2014/795 (full text:
+  https://sphincs.cr.yp.to/sphincs-20150202.pdf)
+- Hülsing, Rijneveld, Song, "Mitigating Multi-Target Attacks in Hash-based Signatures" (ePrint 2015/1256, PKC 2016).
+  https://eprint.iacr.org/2015/1256
+- Aumasson, Endignoux, "Improving Stateless Hash-Based Signatures" (ePrint 2017/933, CT-RSA 2018): PORS, Octopus,
+  Gravity-SPHINCS. https://eprint.iacr.org/2017/933
+- Castelnovi, Martinelli, Prest, "Grafting Trees: a Fault Attack against the SPHINCS framework" (ePrint 2018/102,
+  PQCrypto 2018). https://eprint.iacr.org/2018/102
+- Genêt, Kannwischer, Pelletier, McLauchlan, "Practical Fault Injection Attacks on SPHINCS" (ePrint 2018/674).
+  https://eprint.iacr.org/2018/674
+- Bernstein, Hülsing, Kölbl, Niederhagen, Rijneveld, Schwabe, "The SPHINCS+ Signature Framework" (ePrint 2019/1086,
+  CCS 2019): FORS and tweakable hashes. https://eprint.iacr.org/2019/1086
+- Zhang, Cui, Yu, "SPHINCS-α" (ePrint 2022/059, CRYPTO 2023): constant-sum WOTS+. https://eprint.iacr.org/2022/059
+- Hülsing, Kudinov, "Recovering the tight security proof of SPHINCS+" (ePrint 2022/346).
+  https://eprint.iacr.org/2022/346
+- Kudinov, Hülsing, Ronen, Yogev, "SPHINCS+C: Compressing SPHINCS+ With (Almost) No Cost" (ePrint 2022/778): WOTS+C
+  and FORS+C. https://eprint.iacr.org/2022/778
+- Perlner, Kelsey, Cooper, "Breaking Category Five SPHINCS+ with SHA-256" (ePrint 2022/1061, PQCrypto 2022).
+  https://eprint.iacr.org/2022/1061
+- Kölbl, Philipoom, "A note on SPHINCS+ parameter sets" (ePrint 2022/1725): fewer than 2^64 signatures.
+  https://eprint.iacr.org/2022/1725
+- Fluhrer, Dang, "Smaller Sphincs+" (ePrint 2024/018). https://eprint.iacr.org/2024/018
+- Abri, Katz, "Shorter Hash-Based Signatures Using Forced Pruning" (ePrint 2025/2069, CRYPTO 2026): PORS+FP.
+  https://eprint.iacr.org/2025/2069
+- Kudinov, Nick, "Hash-based Signature Schemes for Bitcoin" (ePrint 2025/2203): smaller sets at 2^20 to 2^40
+  signatures (sizes from the authors' announcement; the paper body could not be read).
+  https://eprint.iacr.org/2025/2203
+- Ren, Zhang, Yu, "Shorter Hash-based Signatures via Bucket Thinning" (ePrint 2026/1328).
+  https://eprint.iacr.org/2026/1328
+- Wang, Liu, Cui, Hu, Yu, "Shorter Few-Time Signatures from Hash Chains and Blockwise Forced Pruning" (ePrint
+  2026/2374). https://eprint.iacr.org/2026/2374
 
 Code
 
 - leanSig: README, instantiations, the `advance_preparation` API. https://github.com/leanEthereum/leanSig
 - leansig-test-keys: production-parameter test keys (52-byte public keys, about 8.39 MB of key material).
   https://github.com/leanEthereum/leansig-test-keys
-- The book's experiment `experiments/hash-sigs/` (README and `results/`): every toy table quoted in this chapter.
+- The book's experiment `experiments/hash-sigs/` (README and `results/`): every toy table quoted in this chapter;
+  `sphincs.py` for the birthday bound, FORS, the SPHINCS-like scheme, the size calculator and the security tables.
+- leanVM repository: the history of `doc/lean_sphincs` (commits `990b935`, `1753fde3`, `5e3ade21`) and the README
+  benchmarks of commit `f9182f4f` (23 November 2026). https://github.com/leanEthereum/leanVM
+- BlockstreamResearch/SPHINCS-Parameters (commit `b84af7a`): the parameter search behind the SHRINCS stateless set,
+  with compression counts for 128s. https://github.com/BlockstreamResearch/SPHINCS-Parameters
+- OpenSSL NEWS: SLH-DSA in 3.5.0, LMS verification in 3.6.0.
+  https://github.com/openssl/openssl/blob/master/NEWS.md
+- QRL qrllib README: the QRL-specific XMSS. https://github.com/theQRL/qrllib
+- PORS-FP tool README: the 3,492-byte example. https://github.com/MehdiAbri/PORS-FP
 
 Forum posts and notes
 
@@ -1097,6 +1217,12 @@ Forum posts and notes
 - Araghi, "Folding vs full-verifier recursion for PQ signature aggregation in leanVM" (November 2026): measured
   Keccak calls per signature inside leanVM. https://ethresear.ch/t/26227
 - pq.ethereum.org: the roadmap with the registry and post-quantum attestation forks. https://pq.ethereum.org
+- Kudinov, Nick, "Hash-Based Signatures for Bitcoin's Post-Quantum Future" (bitcoindev mailing list, 8 December
+  2025): sizes at 2^20, 2^30 and 2^40 signatures and the open questions.
+  https://gnusha.org/pi/bitcoindev/3e815d03-5e21-41ed-ba1a-4f9b2120a986n@googlegroups.com/raw
+- "SHRINCS: 324-byte stateful post-quantum signatures with static backups" (Delving Bitcoin topic 2158, December 2025
+  to November 2026): the design, board timings and the draft security analysis.
+  https://delvingbitcoin.org/t/shrincs-324-byte-stateful-post-quantum-signatures-with-static-backups/2158
 
 Discussions
 
@@ -1153,8 +1279,12 @@ Discussions
 ## Chapter 28. The attestation pipeline, redesigned
 
 - PQ-Gasper specification (branch `pq`): <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> -
-  read `p2p-interface.md` (size bounds, the "best aggregate" rule, subnet validation) and the aggregation committee in
-  `beacon-chain.md`. Copy in `sources/raw/consensus-evolution/spec-pq-gasper/`.
+  read `p2p-interface.md` (size bounds, the superset rule, subnet validation), `validator.md` (staggered aggregators,
+  `should_broadcast_aggregate`) and `beacon-chain.md` (aggregation committee, `MIN_ATTESTATION_INCLUSION_DELAY_PQ`).
+  State described: commit `b73c695` of 26 November 2026; copies of `validator.md` and `p2p-interface.md` at that
+  commit in `sources/raw/dc-networking/specs/`, earlier copy in `sources/raw/consensus-evolution/spec-pq-gasper/`. The
+  commit messages of `2c5edd4` and `ee867e9` (17 November; the abandoned balance rule), `98814e4` and `ec4e216`
+  (18 November) and `4595f0f` (19 November) give the reasons quoted in this chapter.
 - PQ-DC specification (branch `pq-dc`): <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> -
   read the TODOs at the top of `beacon-chain.md` and `validator.md`. Copy in `sources/raw/consensus-evolution/spec-pq-dc/`.
 - EIP-8292, "Post-Quantum Attestation Aggregators" (Draft, 7 June 2026), discussion:
@@ -1162,10 +1292,16 @@ Discussions
   aggregation, targets, hardware envelopes, open questions. Copy in `sources/raw/pq-signatures-aggregation/eip-8292.md`.
 - leanSpec: <https://github.com/leanEthereum/leanSpec> - `timeline.py` for the five intervals, the aggregation
   containers and the gossip topics.
-- leanVM: <https://github.com/leanEthereum/leanVM> - README and website benchmarks for proof sizes and proving times;
-  leanBench: <https://github.com/leanEthereum/leanBench> for the June 2026 measurements.
+- leanVM: <https://github.com/leanEthereum/leanVM> - README and website benchmarks for proof sizes and proving times
+  (<https://leanvm.org/benchmarks.json>; commit `be190e90a` of 24 November 2026, read on 27 November, copy in
+  `sources/raw/dc-networking/`); leanBench: <https://github.com/leanEthereum/leanBench> for the June 2026
+  measurements.
 - Post-quantum consensus-layer calls, agenda and notes: <https://github.com/ethereum/pm/issues/2310> - the working
   parameters of PQ-Gasper and the 6.25 MiB estimate; call notes in `sources/raw/lean-consensus/pqcl_001_notes.json`.
+  Transcripts of breakout calls #2 to #4 (18, 20 and 24 November 2026) are in the forkcast artifacts
+  `pqcl/2026-11-18_002` to `pqcl/2026-11-24_004` - the objections to the balance rule, the stagger, PQ devnet-0.
+- The dc-networking repository: <https://github.com/ethereum/dc-networking> - the Shadow study of one PQ-Gasper
+  subnet, the "avenues" post and the aggregator-selection analysis (Chapter 36 reports the study).
 - Kamil Salakhiev, "PQ Networking", Cambridge workshop, October 2026: <https://hackmd.io/@kamilsa/HyhQcqnszl> -
   datagram versus stream simulations, aggregation options, the AATC question. Workshop page:
   <https://consensus.ethereum.foundation/cambridge/>.
@@ -1176,7 +1312,10 @@ Discussions
 - Arian Araghi, folding versus full-verifier recursion in leanVM (November 2026): <https://ethresear.ch/t/26227> - the
   cost model for leaf proofs and merges, and the step in proving time that tree shape can avoid.
 - PQ public key registry (June 2026): <https://ethresear.ch/t/25040> - with the reply on sub-MTU signatures.
-- EIP-8334, "Bundled Attestation Propagation", discussion: <https://ethereum-magicians.org/t/29008>.
+- EIP-8334, "Bundled Attestation Propagation": the text under review is the head of
+  <https://github.com/ethereum/EIPs/pull/11905> (commit `f7f0cfb`, 29 October 2026, the Waggle version; copy in
+  `sources/raw/waggle/eip-8334-waggle-f7f0cfb.md`); discussion: <https://ethereum-magicians.org/t/29008>. The CFI
+  decision is in the transcript of ACDC #190 (forkcast artifacts `acdc/2026-10-29_190`).
 - `experiments/attestation-bandwidth/` - the calculator behind Tables 28.2, 28.3 and 28.7; its README lists every
   input and its source.
 
@@ -1242,7 +1381,10 @@ Background
 
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
   (introduction, constants, leaf indices), then `validator.md` and `p2p-interface.md`. State described here: commit
-  `ee867e91` of 17 November 2026; a copy is in `sources/raw/consensus-evolution/spec-pq-gasper/`.
+  `b73c695` of 26 November 2026 (copies of `validator.md` and `p2p-interface.md` in
+  `sources/raw/dc-networking/specs/`); the first state, commit `ee867e91` of 17 November 2026, is in
+  `sources/raw/consensus-evolution/spec-pq-gasper/`. The commits `98814e4` and `ec4e216` (18 November) and `4595f0f`
+  (19 November) changed the aggregate rules; read their messages.
 - PQ-DC: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit `bde2349e` of 17
   November 2026; copy in `sources/raw/consensus-evolution/spec-pq-dc/`. Read the commit message first.
 - EIP-8453, "Decoupled Consensus" (draft): <https://github.com/ethereum/EIPs/pull/12566> - motivation, rationale and
@@ -1262,9 +1404,11 @@ Background
   consensus into Hegotá, and the replies.
 - Agenda and notes of the post-quantum consensus-layer calls ("PQ-CL Breakout"): the first call of 17 November 2026
   is ethereum/pm issue 2304 (summary and transcript in the forkcast artifacts, `pqcl/2026-11-17_001`); the
-  following one is <https://github.com/ethereum/pm/issues/2310>.
+  following one is <https://github.com/ethereum/pm/issues/2310>. Transcripts of calls #2 to #4 (18 to 24 November)
+  are in `pqcl/2026-11-18_002` to `pqcl/2026-11-24_004`.
 - Summary and transcript of ACDC #191 (12 November 2026): forkcast artifacts `acdc/2026-11-12_191` - the
-  decisions on quick slots and on BLS decoupled consensus.
+  decisions on quick slots and on BLS decoupled consensus. Transcript of ACDC #192 (26 November 2026):
+  `acdc/2026-11-26_192` - the status of both drafts ("still in the research phase").
 - Papers: Gasper <https://arxiv.org/abs/2003.03052>; the availability-finality dilemma
   <https://arxiv.org/abs/2009.04987>; Goldfish <https://arxiv.org/abs/2209.03255>; RLMD-GHOST
   <https://arxiv.org/abs/2302.11326>; single-slot finality <https://arxiv.org/abs/2302.12745>; 3SF
@@ -1336,6 +1480,10 @@ Research posts:
 - "EIP-8411: payload segmentation under the Shadow simulator",
   https://ethresear.ch/t/eip-8411-payload-segmentation-under-the-shadow-simulator/26070 - the cross-check of Section
   33.8.3.
+- "SEACAST: fast, lean, sampled broadcast for Ethereum, with an executable spec and a formal model",
+  https://ethresear.ch/t/seacast-fast-lean-sampled-broadcast-for-ethereum-with-an-executable-spec-and-a-formal-model/26167,
+  and its living version https://notes.ethereum.org/@cskiraly/seacast - the comparison with ECBroadcast and gossipsub
+  in one simulator (Section 33.8.3; Chapter 35).
 - "Gossipsub's partial messages extension and cell-level dissemination",
   https://ethresear.ch/t/gossipsubs-partial-messages-extension-and-cell-level-dissemination/23017, and "Improving
   column propagation with cell-centric erasure network coding",
@@ -1345,6 +1493,12 @@ Research posts:
   https://ethresear.ch/t/number-duplicate-messages-in-ethereums-gossipsub-network/19921 - the duplicate measurement.
 - Solana Turbine, https://docs.anza.xyz/consensus/turbine-block-propagation, and Monad RaptorCast,
   https://docs.monad.xyz/monad-arch/consensus/raptorcast - coded broadcast with stake-weighted relays.
+- ACDC #192 (26 November 2026), transcript in forkcast,
+  https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdc/2026-11-26_192 - the review of Hegotá's
+  scope set for ACDC #193 (10 December 2026, https://github.com/ethereum/pm/issues/2322).
+- P2P networking call #12 (2 December 2026), https://github.com/ethereum/pm/issues/2326, transcript and chat in
+  forkcast, https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012 - the proof
+  broadcast of the post-quantum devnets (Chapter 36, Section 36.8.9).
 
 Experiments in this repository:
 
@@ -1353,7 +1507,292 @@ Experiments in this repository:
 - `experiments/erasure-coding/` - Reed-Solomon by hand, the coupon-collector table, RLNC decoding probabilities and
   recoding at relays.
 
-## Chapter 34. Secure channels and node identity after elliptic curves
+## Chapter 34. Waggle: a pubsub for objects made of pieces
+
+Primary sources:
+
+- libp2p/specs PR #732, "waggle: initial version" (open), https://github.com/libp2p/specs/pull/732 - the draft and its
+  whole review; the text at head:
+  https://github.com/libp2p/specs/blob/9328b68f8375c54dbe197e1814014a9c916ca5a4/pubsub/waggle.md
+- ethereum/EIPs PR #12671, "Update EIP-8411: Disseminate payload chunks over Waggle" (open, draft),
+  https://github.com/ethereum/EIPs/pull/12671 - the payload binding, with Csaba Kiraly's review and simulation table.
+- EIP-8411 on master, https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8411.md, and the pinned merge,
+  https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - the gossipsub text
+  for the side-by-side comparison; discussion:
+  https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613
+- ethereum/EIPs PR #12674 (draft), https://github.com/ethereum/EIPs/pull/12674 - chunking descriptor, Reed-Solomon
+  coding, and the schedule left to nodes.
+- ethereum/EIPs PR #11905 (EIP-8334, open), https://github.com/ethereum/EIPs/pull/11905 - the vote binding; read the
+  commit history to see the move from partial messages to Waggle; discussion:
+  https://ethereum-magicians.org/t/eip-8334-bundled-attestation-propagation/29008
+- libp2p/specs PR #685 (partial messages), https://github.com/libp2p/specs/pull/685, and PR #729 (Topic Streams),
+  https://github.com/libp2p/specs/pull/729 - the gossipsub extensions that Waggle starts from.
+- RFC 9218, Extensible Prioritization Scheme for HTTP, https://datatracker.ietf.org/doc/rfc9218/ - the priority scheme
+  that QUIC libraries copy for streams.
+
+Implementations and prototypes:
+
+- https://github.com/sigp/waggle - the reference Rust crate (engine design); its PR #2,
+  https://github.com/sigp/waggle/pull/2, and https://github.com/dknopik/waggle/tree/alternate-design - the
+  transport-only design.
+- https://github.com/dknopik/lighthouse/tree/waggle-eip-8411 and https://github.com/sigp/lighthouse/pull/10604 - the
+  Lighthouse prototype of EIP-8411 over Waggle; read `payload.rs` for the constants and their reasons.
+- https://github.com/sukunrt/go-waggle - the Go implementation; https://github.com/sukunrt/prysm/tree/eip-8334-waggle -
+  the Prysm prototype of EIP-8334 over Waggle.
+- https://github.com/iftech/nim-libp2p - the Nim implementation, with `docs/waggle.md` on framing and stream direction.
+- https://github.com/dknopik/waggleshop - the Devcon VIII workshop.
+- https://github.com/cskiraly/seacast-spec - SEACAST's specification; `seacast-bindings.md` §3 is its Waggle binding.
+- https://github.com/kamilsa/leansim - a signature-aggregation simulator that vendors the transport-only Waggle.
+- https://github.com/kamilsa/lighthouse/tree/leanvm-proof-broadcast - the Lighthouse prototype of WOOF.
+- https://github.com/sukunrt/go-waggle/blob/070f0112/spec/waggle.md - go-waggle's copy of the specification, with its
+  notes on framing.
+- https://github.com/cskiraly/seacast-go/blob/9ba782c6/README.md - SEACAST in Go, with its Waggle binding.
+
+The proof binding (WOOF):
+
+- Kamil Salakhiev, "Fast leanVM Proof Broadcast" (WOOF, draft of 23 November 2026),
+  https://notes.ethereum.org/@kamilsa/rk_I4TMJme - the whole binding: containers, validation, header rule,
+  dissemination, open questions and security considerations.
+- `leansim` report "Propagating committee proofs: three strategies", current version
+  https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html and the last
+  version with SEACAST,
+  https://github.com/kamilsa/leansim/blob/1b172434/leansim-html/reports/proof-propagation-report.html - the setup,
+  the tables and the author's caveats.
+- kamilsa/leansim PR #3, "add seacast node", https://github.com/kamilsa/leansim/pull/3 - the challenge to the
+  comparison.
+- Peer-to-peer call #12 of 2 December 2026, agenda https://github.com/ethereum/pm/issues/2326, recording
+  https://youtu.be/1glZeY1ocuE; transcript, chat and machine summary in
+  https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012 (`tldr.json` is the
+  machine summary).
+- PQ-CL breakouts of 18, 24 and 27 November and 1 December 2026, transcripts and chats in
+  https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/pqcl - the request for "8411 style propagation
+  ... for proofs", the first link to the draft, and the name.
+- SEACAST living post, version 3, https://notes.ethereum.org/@cskiraly/seacast - the other piece-based schedule
+  that the call compared with WOOF.
+
+Calls, notes and posts:
+
+- Sukun Tarachandani's notes for the call of 12 August 2026, https://hackmd.io/@sukunrt/rkaAZAeUfx, and the recording,
+  https://youtu.be/-428cUZ3Mfo - the presentation of Waggle and the discussion of mesh, priorities and upgrade path.
+- Peer-to-peer call of 18 November 2026, agenda "8411, waggle discussions", https://github.com/ethereum/pm/issues/2302.
+- Transcripts and chats of the peer-to-peer calls, https://github.com/ethereum/forkcast (directory
+  `public/artifacts/p2p/`); the transcript and summary of ACDC #190 are in `public/artifacts/acdc/2026-10-29_190/`.
+- SEACAST post, https://ethresear.ch/t/26167 - §3 positions Waggle; §5 on specifications that run.
+- "EIP-8411: what segmented payload diffusion is made of",
+  https://ethresear.ch/t/eip-8411-what-segmented-payload-diffusion-is-made-of/26025 - the mechanisms ("cards") that
+  Csaba Kiraly maps #12671's rules onto.
+- Decoupled-consensus networking repository, https://github.com/ethereum/dc-networking - `posts/pq-gasper-avenues.md`
+  (Waggle as avenue 4).
+- Li, Paramonov, Vonlanthen, "Attacking P2P Networks: Liveness Attacks on the GossipSub and DOG Gossip Protocols",
+  https://arxiv.org/abs/2611.03509 - how selective forwarding can be gamed.
+
+## Chapter 35. Informed diffusion and SEACAST: push a little, ask for the rest
+
+Primary sources (specifications, data, EIPs):
+
+- SEACAST specification repository (Csaba Kiraly), https://github.com/cskiraly/seacast-spec - `seacast-lite.md`,
+  `seacast.md`, `seacast-bindings.md`, `seacast-decisions.md`, `formal/`, `toy/`; read release v0.12.0 for constants,
+  the CHANGELOG for what each version changed. Release v0.12.0: https://github.com/cskiraly/seacast-spec/tree/v0.12.0
+- The CHANGELOG on `main` at commit `cda2a27` (30 November 2026), section "After v0.13.0-rc.1 — not yet released",
+  https://github.com/cskiraly/seacast-spec/blob/cda2a27/CHANGELOG.md - the unreleased rule changes and the new text on
+  the push degree (commit `3ec1ecd`, 26 November).
+- Branch `pq-block-type` at commit `aa302e0` (30 November 2026),
+  https://github.com/cskiraly/seacast-spec/tree/pq-block-type - Section 1.7, "The post-quantum block's proof".
+- seacast-go, https://github.com/cskiraly/seacast-go - the Go library (README read at commit `9ba782c6`); copy in
+  `sources/raw/broadcast-choice/seacast-go-README-9ba782c6.md`.
+- kamilsa/leansim, proof propagation report,
+  https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html, and pull request
+  #3, https://github.com/kamilsa/leansim/pull/3 - the independent SEACAST run on proofs and its removal; Chapter 36,
+  Section 36.8.9 tells it.
+- P2P networking call #12 (2 December 2026), https://github.com/ethereum/pm/issues/2326 - transcript and chat in
+  forkcast, https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012
+- Measurement data and scripts, https://github.com/cskiraly/eth-networking-studies/tree/main/seacast - tags
+  `seacast-u1`, `seacast-u2`, `seacast-u3`; every number of Sections 35.10-35.11.
+- EIP-8411 at `41ba25cc`,
+  https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - the base text
+  (Chapter 16).
+- EIPs pull request #12674, https://github.com/ethereum/EIPs/pull/12674 - chunking descriptor, envelope root,
+  Reed-Solomon scheme, scheduling left to nodes.
+- Waggle, libp2p/specs pull request #732, https://github.com/libp2p/specs/pull/732 - the transport of SEACAST's Waggle
+  binding (Chapter 34).
+- Batch publishing in go-libp2p-pubsub, https://github.com/libp2p/go-libp2p-pubsub/pull/607
+- Quint, https://quint-lang.org/ and Veil, https://github.com/verse-lab/veil - the tools of the formal model.
+
+Posts and notes, in order:
+
+- "Wen fast payload broadcast? Segment, code, push, pull, and everything in between" (September 2026),
+  https://ethresear.ch/t/wen-fast-payload-broadcast-segment-code-push-pull-and-everything-in-between/25913 - the
+  design space.
+- "EIP-8411: what segmented payload diffusion is made of" (17 September 2026),
+  https://ethresear.ch/t/eip-8411-what-segmented-payload-diffusion-is-made-of/26025 - tiers 1-3, variants A/B/C, chunk
+  size, withholding, network size.
+- "EIP-8411 payload segmentation under the Shadow simulator" (23 September 2026),
+  https://ethresear.ch/t/eip-8411-payload-segmentation-under-the-shadow-simulator/26070 - the cross-check.
+- "Informed Diffusion: making home builders publish fast" (13 October 2026),
+  https://ethresear.ch/t/informed-diffusion-making-home-builders-publish-fast/26151 - tier 4 and Table 1.
+- Card reference, https://notes.ethereum.org/@cskiraly/segmented-stack-cards - each card's rule, cost, lineage, and the
+  one-card-removed table.
+- "Informed Diffusion, measured", https://notes.ethereum.org/@cskiraly/informed-diffusion-measured - stress results and
+  what did not work.
+- "SEACAST: fast, lean, sampled broadcast for Ethereum, with an executable spec and a formal model" (21 October 2026,
+  replies 29 October and 26 November),
+  https://ethresear.ch/t/seacast-fast-lean-sampled-broadcast-for-ethereum-with-an-executable-spec-and-a-formal-model/26167
+- Living version of the SEACAST post (version 3, 26 November 2026), https://notes.ethereum.org/@cskiraly/seacast -
+  current numbers, Shadow, scale, size tuning, caveats.
+- "Hiding the source of a segmented payload" (early draft, 13 October 2026),
+  https://notes.ethereum.org/@cskiraly/segmented-source-privacy
+- FullDAS (2024), https://ethresear.ch/t/fulldas-towards-massive-scalability-with-32mb-blocks-and-beyond/19529 - the
+  origin of structured IDs, holding bitmaps and sampled diffusion.
+- PPPT (2025), https://ethresear.ch/t/pppt-fighting-the-gossipsub-overhead-with-push-pull-phase-transition/22118 -
+  the push-pull phase of cards 3 and 4.
+- Batch publishing for DAS (2025), https://ethresear.ch/t/improving-das-performance-with-gossipsub-batch-publishing/21713
+- EIP-8411 discussion, https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613
+
+Lineage (cited by the SEACAST post; not opened for this chapter):
+
+- Plumtree (Leitão, Pereira, Rodrigues, SRDS 2007), https://asc.di.fct.unl.pt/~jleitao/pdf/srds07-leitao.pdf
+- BitTorrent (Cohen, 2003), https://bittorrent.org/bittorrentecon.pdf
+- Digital fountain (Byers et al., SIGCOMM 1998), https://www.cs.bu.edu/fac/byers/pubs/digfoun.pdf
+
+## Chapter 36. Post-quantum votes on the wire: what the simulations found
+
+- dc-networking repository: <https://github.com/ethereum/dc-networking> - commit `5254f1af` of 25 November 2026. Read
+  `posts/pq-gasper-on-gossipsub.md` ("Can PQ Gasper run on gossipsub?") and `posts/pq-gasper-subnet-specs.md` ("What a
+  node needs to carry one PQ Gasper subnet") first, both drafts of 24 November; then the full reports in
+  `research/pq-gasper/gossipsub/results/` (`pq-gasper-one-subnet.md`, `pq-gasper-subnet-specs.md`,
+  `realism-calibration.md`). `posts/pq-gasper-avenues.md` lists the avenues; `posts/pq-gasper-builders.md` explores
+  aggregation by builders. Local copies: `sources/raw/dc-networking/`. The repository's later state, commit `2736814`
+  of 30 November 2026, adds `properties/` and the agent-written `research/pq-aggregation/` with the Weave draft:
+  <https://github.com/ethereum/dc-networking/blob/2736814/research/pq-aggregation/weave/draft-v0.md>. Copies:
+  `sources/raw/broadcast-choice/dc-networking-2736814-*.md`.
+- PQ-Gasper specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - state described
+  here: commit `b73c695` of 26 November 2026; `validator.md`, section "Construct aggregate", has the staggered timing
+  table; `p2p-interface.md` has the subnet and aggregate rules. Copies in `sources/raw/dc-networking/specs/`. The
+  branch head on 2 December 2026 is `66f143ec8` (1 December).
+- PQ-DC specification: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit
+  `bde2349`, unchanged from 17 November to 2 December 2026; head votes and the aggregation topics still to be
+  specified.
+- EIP-8453 on the `pq` branch: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> - added
+  in commit `241e84f19` (29 November 2026); its `p2p-interface.md` leaves `head_vote_aggregate` and
+  `attestation_aggregate` to be specified.
+- kamilsa/leansim, "Propagating committee proofs: three strategies":
+  <https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html> - the report of
+  Section 36.8.9, read at commit `8c91059d` (2 December 2026); the last version with SEACAST is at commit `1b172434`
+  (30 November). Copies: `sources/raw/broadcast-choice/leansim-proof-propagation-report-*.txt`.
+- kamilsa/leansim pull request #3, "add seacast node": <https://github.com/kamilsa/leansim/pull/3> - opened on 1
+  December 2026, open on 2 December.
+- Kamil Salakhiev, "Fast leanVM Proof Broadcast" (WOOF, draft EIP, 23 November 2026):
+  <https://notes.ethereum.org/@kamilsa/rk_I4TMJme> - the proof binding on Waggle; Chapter 34, Section 34.6. Copy:
+  `sources/raw/broadcast-choice/hm-kamilsa-woof-spec.md`.
+- P2P networking call #12 (2 December 2026): <https://github.com/ethereum/pm/issues/2326>; recording
+  <https://youtu.be/1glZeY1ocuE>; transcript, chat and machine summary
+  <https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012>. Copies:
+  `sources/raw/broadcast-choice/calls/p2p-012/`.
+- Post-quantum consensus-layer breakouts #5 (27 November 2026, <https://github.com/ethereum/pm/issues/2319>) and #6
+  (1 December 2026, <https://github.com/ethereum/pm/issues/2321>; transcript
+  <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/pqcl/2026-12-01_006>). Excerpts in
+  `sources/raw/broadcast-choice/calls/`.
+- EIP-7870, hardware and bandwidth recommendations: <https://eips.ethereum.org/EIPS/eip-7870> - the link classes.
+- EIP-8334, bundled attestation propagation (draft, open pull request): <https://github.com/ethereum/EIPs/pull/11905> -
+  the Waggle binding for votes; Chapter 34 explains it.
+- Waggle draft specification: <https://github.com/libp2p/specs/pull/732> - the framework; Chapter 34.
+- EIP-8292, post-quantum attestation aggregators (draft): <https://eips.ethereum.org/EIPS/eip-8292> - the opt-in
+  aggregator role and the super-aggregator.
+- Anton Nashatyrev, post-quantum attestation measurements and simulation:
+  <https://github.com/Nashatyrev/jvm-libp2p/blob/pq-gasper/pq-gasper.md> and the follow-up on mesh degree
+  <https://github.com/Nashatyrev/jvm-libp2p/blob/pq-gasper/pq-gasper-mesh-degree.md> - leanXMSS timings, a 1,000-node
+  simulation with home nodes off the subnets, and D = 4 against D = 8.
+- Barnabé Monnot, PQ aggregation model: <https://github.com/barnabemonnot/pq-aggregation-model> - an analytical model;
+  compare its copy assumption with the measured one.
+- Shadow simulator: <https://shadow.github.io/> - how the simulator works.
+- Wonderboom: <https://arxiv.org/abs/2602.06655> - the paper behind the WB-PQ design (not read for this chapter).
+- A. Kumar, P. Manolios, "Lean Gossip: Big Gains From Small Talk", DEBS '26: <https://doi.org/10.1145/3809481.3812610>
+  - gossip parameters under churn, with small messages; background for the lower-degree avenue.
+- Potuz, "My Thoughts on the PQ Roadmap" (9 November 2026): <https://www.potuz.net/posts/pq/> - the request for proofs
+  of concept and the exit condition.
+- Ethlabs, "pqai27": <https://ethlabs.org/writings/pqai27.html> - the plan for post-quantum consensus in Hegotá.
+- Call transcripts: forkcast, <https://github.com/ethereum/forkcast> - P2P networking calls #10 (21 October 2026)
+  and #11 (18 November 2026), post-quantum consensus-layer breakouts #1 to #4 (17, 18, 20 and 24 November), ACDC
+  #191 and #192. Excerpts in `sources/raw/dc-networking/calls/`; the closing summary of breakout #4 is in the full
+  transcript (`public/artifacts/pqcl/2026-11-24_004/transcript_corrected.vtt`).
+- Csaba Kiraly, SEACAST: <https://ethresear.ch/t/26167> - the large-object broadcast of Chapter 35.
+
+## Chapter 37. Choosing the broadcast layer
+
+Calls, positions and decisions:
+
+- P2P networking call #12, 2 December 2026: ethereum/pm issue <https://github.com/ethereum/pm/issues/2326>; recording
+  <https://youtu.be/1glZeY1ocuE>; transcript
+  <https://github.com/ethereum/forkcast/blob/12987333/public/artifacts/p2p/2026-12-02_012/transcript_corrected.vtt>,
+  chat and machine summary (`chat.txt`, `tldr.json`) in the same forkcast folder. Copies:
+  `sources/raw/broadcast-choice/calls/p2p-012/`.
+- P2P networking call #11, 18 November 2026:
+  <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/p2p/2026-11-18_011>.
+- PQ-CL breakouts #1 to #6, 17 November to 1 December 2026:
+  <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/pqcl>; #6:
+  <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/pqcl/2026-12-01_006>. Agendas of #5 and #6:
+  <https://github.com/ethereum/pm/issues/2319>, <https://github.com/ethereum/pm/issues/2321>. Copies:
+  `sources/raw/broadcast-choice/calls/`.
+- ACDC #193, 10 December 2026, where the scope of Hegotá is to be revisited:
+  <https://github.com/ethereum/pm/issues/2322>.
+- ACDT #105, 30 November 2026:
+  <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdt/2026-11-30_105>.
+- Potuz, his post on the post-quantum fork: <https://www.potuz.net/posts/pq/>. Copy:
+  `sources/raw/consensus-evolution/potuz_pq.md`.
+- The strawmap: <https://strawmap.org>.
+
+Specifications and proposals:
+
+- Waggle, libp2p/specs PR #732: <https://github.com/libp2p/specs/pull/732>; text at
+  <https://github.com/libp2p/specs/blob/9328b68f8375c54dbe197e1814014a9c916ca5a4/pubsub/waggle.md>.
+- EIP-8411: <https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8411.md>, the version read here at
+  <https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md>; the Waggle
+  binding, PR #12671: <https://github.com/ethereum/EIPs/pull/12671>, with Kiraly's comparison in its thread; the
+  descriptor and Reed-Solomon variant, PR #12674: <https://github.com/ethereum/EIPs/pull/12674>; discussion
+  <https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613>.
+- EIP-8334 on Waggle, PR #11905: <https://github.com/ethereum/EIPs/pull/11905>; discussion
+  <https://ethereum-magicians.org/t/eip-8334-bundled-attestation-propagation/29008>.
+- WOOF, "Fast leanVM Proof Broadcast" draft: <https://notes.ethereum.org/@kamilsa/rk_I4TMJme>. Copy:
+  `sources/raw/broadcast-choice/hm-kamilsa-woof-spec.md`. Prototype:
+  <https://github.com/kamilsa/lighthouse/tree/leanvm-proof-broadcast>.
+- SEACAST specification: <https://github.com/cskiraly/seacast-spec>, release
+  <https://github.com/cskiraly/seacast-spec/tree/v0.13.0-rc.1> (the unreleased changes of `main` at `cda2a27` are in
+  its `CHANGELOG.md`; the draft block type is on the branch `pq-block-type`); implementation
+  <https://github.com/cskiraly/seacast-go>; living post <https://notes.ethereum.org/@cskiraly/seacast>; announcement
+  <https://ethresear.ch/t/seacast-fast-lean-sampled-broadcast-for-ethereum-with-an-executable-spec-and-a-formal-model/26167>.
+- ethp2p: <https://github.com/ethp2p/ethp2p>; overview
+  <https://github.com/ethp2p/ethp2p/blob/main/specs/001-ethp2p.md>; its own comparison, PR #27:
+  <https://github.com/ethp2p/ethp2p/pull/27>; the Prysm deployment plan, issue #12:
+  <https://github.com/ethp2p/ethp2p/issues/12>.
+- gossipsub v1.1: <https://github.com/libp2p/specs/blob/master/pubsub/gossipsub/gossipsub-v1.1.md>; all versions and
+  extensions: <https://github.com/libp2p/specs/tree/master/pubsub/gossipsub>.
+- Waggle implementations: <https://github.com/sukunrt/go-waggle>, <https://github.com/sigp/waggle>; the payload
+  binding in Lighthouse: <https://github.com/dknopik/lighthouse/tree/waggle-eip-8411>; EIP-8334 in Prysm:
+  <https://github.com/sukunrt/prysm/tree/eip-8334-waggle>.
+- The post-quantum consensus specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq>.
+- The networking specification repository: <https://github.com/ethereum/network-specs>.
+
+Measurements:
+
+- `leansim`, "Propagating committee proofs: three strategies":
+  <https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html>; the last
+  version with SEACAST:
+  <https://github.com/kamilsa/leansim/blob/1b172434/leansim-html/reports/proof-propagation-report.html>; vladimir-ea's
+  pull request #3 in the same repository, "add seacast node" (summarised in `sources/notes/broadcast-choice.md`,
+  Section 7.8).
+- The EIP-8411 authors' posts: <https://ethresear.ch/t/eip-8411-what-segmented-payload-diffusion-is-made-of/26025>
+  and <https://ethresear.ch/t/eip-8411-payload-segmentation-under-the-shadow-simulator/26070>.
+- Csaba Kiraly, "Informed diffusion: making home builders publish fast":
+  <https://ethresear.ch/t/informed-diffusion-making-home-builders-publish-fast/26151>.
+- ethereum/dc-networking, including the agent-written research files: <https://github.com/ethereum/dc-networking>.
+- The book's first model: `experiments/gossip-sim/gossip_sim.py` (Chapter 33, Section 33.8.2).
+- The book's `choice` experiment: `experiments/gossip-sim/choice_sim.py`; its README section "The choice experiment:
+  one model for all candidates" in `experiments/gossip-sim/README.md`; full results in
+  `experiments/gossip-sim/results/choice-*.txt` (and `-quick` versions). How to run it: Chapter 44, Section 44.4.5.
+
+The research note behind this chapter, with every source key and commit: `sources/notes/broadcast-choice.md`.
+
+## Chapter 38. Secure channels and node identity after elliptic curves
 
 Specifications and standards
 - devp2p RLPx specification - https://github.com/ethereum/devp2p/blob/master/rlpx.md - the handshake, secrets and
@@ -1361,7 +1800,7 @@ Specifications and standards
 - devp2p ENR specification - https://github.com/ethereum/devp2p/blob/master/enr.md - the 300-byte limit and identity
   schemes.
 - devp2p discv5 wire specification (`discv5/discv5-wire.md` in https://github.com/ethereum/devp2p) - the handshake
-  packet layout used in Section 34.4.2.
+  packet layout used in Section 38.4.2.
 - devp2p PR #276, QUIC transport draft - https://github.com/ethereum/devp2p/pull/276 - TLS 1.3 with an `id-proof`.
 - FIPS 203 (ML-KEM) - https://csrc.nist.gov/pubs/fips/203/final - the KEM behind every proposal here.
 - NIST SP 800-227 - https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf - the KEM-based
@@ -1395,7 +1834,7 @@ Forum posts, surveys and calls
   ENR-growth remark.
 - `experiments/wire-formats` - real ENR sizes and their growth with post-quantum identities.
 
-## Chapter 35. Post-quantum transactions and the execution-layer network
+## Chapter 39. Post-quantum transactions and the execution-layer network
 
 Primary sources:
 
@@ -1405,8 +1844,10 @@ Primary sources:
   block proof, wrappers, fold order, FOCIL extension, DoS limits.
 - EIPs pull request #12616 (leanSPHINCS in EIP-8141) - https://github.com/ethereum/EIPs/pull/12616 - the 7,740-byte
   signature and the 12,600-gas derivation.
-- EIPs pull request #12423 (EIP-8437, eth/73 proof wrapper propagation) - https://github.com/ethereum/EIPs/pull/12423 -
-  the proposed wire messages.
+- EIPs pull request #12423 (EIP-8437, eth/75 proof wrapper propagation; opened as eth/73, merged 2026-11-23) -
+  https://github.com/ethereum/EIPs/pull/12423 - the proposed wire messages.
+- EIPs pull request #12551 (EIP-8512, eth/74 dependency proof exchange; opened as EIP-8498, merged 2026-11-23) -
+  https://github.com/ethereum/EIPs/pull/12551 - the block-proof messages.
 - EIPs pull requests #12590 and #12595 (EIP-8288 updates) - https://github.com/ethereum/EIPs/pull/12590 and
   https://github.com/ethereum/EIPs/pull/12595 - wrapper splitting, dependency caps, proof reuse.
 - EIP-8355, Precompiles for ML-DSA Verification - `sources/raw/pq-transport/eips/eip-8355.md` - ML-DSA sizes and the
@@ -1420,7 +1861,7 @@ Primary sources:
 Forum posts and calls:
 
 - Csaba Kiraly, "EIP-8288: the networking side of recursive aggregation" - https://ethresear.ch/t/26263 - the
-  simulation behind Section 35.6; read it for the five transport designs and the four questions for the EIPs.
+  simulation behind Section 39.6; read it for the five transport designs and the four questions for the EIPs.
 - Simulator - https://github.com/cskiraly/stark-mempool-sim/tree/netsim/v2 - to rerun those experiments.
 - Vitalik Buterin, "Recursive-STARK-based bandwidth-efficient mempool" - https://ethresear.ch/t/23838 - the original
   idea and the constant-overhead argument.
@@ -1430,16 +1871,17 @@ Forum posts and calls:
 - "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers" - https://ethresear.ch/t/26003 - the case for
   lattices.
 - PQTS breakout calls #1-#18 (2026-02-04 to 2026-11-11), forkcast digests - `sources/raw/pq-transport/calls/
-  forkcast_pqts_tldr_digest.md` - the decision sequence of Section 35.2.3 and the lifetime debate.
+  forkcast_pqts_tldr_digest.md` - the decision sequence of Section 39.2.3 and the lifetime debate.
 - ACDE #244 (2026-08-27) and #247 (2026-10-08), forkcast artifacts - `sources/_clones/ethereum_forkcast/public/
   artifacts/acde/` - the scheduling of EIP-8141 and the decline of EIP-8355.
 
-## Chapter 36. Data availability after KZG
+## Chapter 40. Data availability after KZG
 
 Primary sources:
 
 - EIP-8479 draft, "Post-Quantum PeerDAS and Variable-Size Blobs", https://github.com/ethereum/EIPs/pull/12604 (copy in
-  `sources/raw/pq-transport/eip-pr-12604-pq-peerdas.diff`) - the constants, containers, `eth/73` messages,
+  `sources/raw/pq-transport/eip-pr-12604-pq-peerdas.diff`) - the constants, containers, `eth/73` messages (a
+  provisional `eth/76` since 23 November 2026),
   `engine_getBlobsV5`, gas rule and security considerations used throughout this chapter. Discussion thread:
   https://ethereum-magicians.org/t/eip-8479-post-quantum-peerdas-and-variable-size-blobs/30167.
 - EIP-7594, PeerDAS, https://eips.ethereum.org/EIPS/eip-7594 - sender-computed cell proofs, the security bound, the
@@ -1457,7 +1899,7 @@ Research posts and code:
 - Meng, Wagner, Kadianakis, Risitano, "LeanDA: Design and Benchmark", https://ethresear.ch/t/25642 - the construction,
   the membership check and the benchmark summary.
 - LeanDA prototype and supplementary tables, https://github.com/LongMeng-Crypto/PQ-DAS (branch `V2/V3-Demo`, file
-  `PQ-DAS Docs/Supplementary.md`) - the per-profile proof sizes and timings of Tables 36.2 and 36.7.
+  `PQ-DAS Docs/Supplementary.md`) - the per-profile proof sizes and timings of Tables 40.2 and 40.7.
 - Wagner, "Formally Verified Security for PQ-DAS", https://ethresear.ch/t/25746, and https://github.com/b-wagn/fv-pq-da
   - the machine-checked position- and code-binding proofs and their limits.
 - Kiraly, "EIP-8288: the networking side of recursive aggregation", https://ethresear.ch/t/26263 - simulated proof
@@ -1468,7 +1910,7 @@ Research posts and code:
   fallback and the proposed fork for post-quantum data availability.
 - The strawmap, https://strawmap.org (version of 2026-11-02), and https://pq.ethereum.org - the planned forks.
 
-## Chapter 37. Migration: changing the engine in flight
+## Chapter 41. Migration: changing the engine in flight
 
 - PQ fork drafts: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> and
   <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - read `fork.md` first: the transition
@@ -1498,7 +1940,7 @@ Research posts and code:
 - The strawmap: <https://strawmap.org> - fork placements; pq.ethereum.org: <https://pq.ethereum.org> - the EF
   post-quantum team's roadmap and risk ordering (its fork table is older than the strawmap).
 
-## Chapter 39. Open problems and how to follow the research
+## Chapter 43. Open problems and how to follow the research
 
 Specifications and EIPs
 
@@ -1506,6 +1948,13 @@ Specifications and EIPs
   https://ethereum-magicians.org/t/eip-7723-network-upgrade-inclusion-stages/20281) - the PFI, CFI, SFI, DFI stages.
 - https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq - the PQ-Gasper draft.
 - https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq - the PQ-DC draft.
+- https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453 - EIP-8453, decoupled consensus, on the
+  `pq` branch since commit `241e84f19` (29 November 2026).
+- https://notes.ethereum.org/@kamilsa/rk_I4TMJme - "Fast leanVM Proof Broadcast" (WOOF), draft EIP of 23 November
+  2026: aggregate proofs in pieces on Waggle (Chapter 34, Section 34.6).
+- https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html - leansim's
+  report on proof propagation, and https://github.com/kamilsa/leansim/pull/3, the pull request that would put SEACAST
+  back (Chapter 36, Section 36.8.9).
 - https://github.com/ethereum/devp2p - devp2p specifications and open pull requests (#276 QUIC, #281-#289).
 - https://github.com/libp2p/specs - gossipsub extensions, hybrid Noise, ML-DSA peer IDs (open PRs).
 - https://github.com/ethereum/execution-apis - Engine API, including the open questions of EIP-8070.
@@ -1514,6 +1963,13 @@ Specifications and EIPs
 - https://github.com/leanEthereum/leanSpec and https://github.com/leanEthereum/leanVM - lean consensus and the
   proving system; read the leanVM README for current parameters and benchmarks.
 - https://github.com/ethp2p/ethp2p - ethp2p specification, reference code and open issues.
+- https://github.com/libp2p/specs/pull/732 - the Waggle draft and its review (Chapter 34).
+- https://github.com/ethereum/EIPs/pull/12671, https://github.com/ethereum/EIPs/pull/12674 and
+  https://github.com/ethereum/EIPs/pull/12535 - the open changes to EIP-8411 (Chapters 34 and 35).
+- https://github.com/ethereum/EIPs/pull/11905 - EIP-8334, bundled attestation propagation, in its Waggle form.
+- https://github.com/cskiraly/seacast-spec - SEACAST's executable specification, formal models and toy simulator.
+- https://github.com/ethereum/dc-networking - the decoupled-consensus networking repository with the simulations of
+  post-quantum votes (Chapter 36).
 
 Forum posts and plans
 
@@ -1526,6 +1982,8 @@ Forum posts and plans
 - https://ethresear.ch/t/26227 - folding against full-verifier recursion: measurements and negative results.
 - https://ethresear.ch/t/25913 - "Wen fast payload broadcast? Segment, code, push, pull".
 - https://ethereum-magicians.org/t/29613 - EIP-8411 discussion.
+- https://ethresear.ch/t/seacast-fast-lean-sampled-broadcast-for-ethereum-with-an-executable-spec-and-a-formal-model/26167
+  and its living version https://notes.ethereum.org/@cskiraly/seacast - SEACAST and the one-simulator comparison.
 - https://ethresear.ch/t/26263 - "EIP-8288: the networking side of recursive aggregation".
 - https://ethresear.ch/t/26003 - "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers".
 - https://ethresear.ch/t/19157 - attestation traffic and gossiping `AttestationData` separately.
@@ -1538,6 +1996,14 @@ Calls
 
 - https://github.com/ethereum/pm/issues/2310 - PQ-CL breakout agenda (November 2026): 16 subnets, four aggregators.
 - https://ethereum-magicians.org/t/28500 and https://ethereum-magicians.org/t/30433 - P2P Networking calls #1 and #11.
+- https://github.com/ethereum/pm/issues/2326 and https://ethereum-magicians.org/t/30557 - P2P Networking call #12
+  (2 December 2026); transcript, chat and machine summary in forkcast,
+  https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012.
+- https://github.com/ethereum/pm/issues/2319 and https://github.com/ethereum/pm/issues/2321 - PQ-CL breakouts #5
+  (27 November 2026) and #6 (1 December 2026); transcripts in forkcast,
+  https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/pqcl/2026-12-01_006 (#6).
+- https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdc/2026-11-26_192 - ACDC #192 (26 November
+  2026), where the review of Hegotá's scope was set for two weeks later.
 - https://forkcast.org/calls/p2p/009/?summary=notes - forkcast page of P2P call #9 (machine-made summary).
 - https://forkcast.org/calls/pqi/031/ - an example PQ Interop call page.
 - https://github.com/leanEthereum/pm - lean consensus project management, devnet plans and meeting notes.
@@ -1556,7 +2022,7 @@ Roadmaps, archives and tools
 - In this repository: `sources/links.md` (forum, Discord and repository index), `sources/discord/archive/INDEX.md`
   (channels), `sources/notes/*.md` section 6 of each file (open questions with their sources).
 
-## Chapter 40. Laboratory: experiments you can run
+## Chapter 44. Laboratory: experiments you can run
 
 The experiments themselves are the primary sources for this chapter:
 
@@ -1564,8 +2030,10 @@ The experiments themselves are the primary sources for this chapter:
 - `experiments/wire-formats/README.md` - encodings, node records, fork IDs and digests, with all test vectors listed.
 - `experiments/kademlia-sim/README.md` - the discovery model, the eclipse experiments and the published attacks they
   reproduce.
-- `experiments/gossip-sim/README.md` - the seven strategies, all result tables, and the comparison with ethp2p's own
-  simulations.
+- `experiments/gossip-sim/README.md` - the seven strategies, all result tables, the comparison with ethp2p's own
+  simulations, and the `choice` experiment (`choice_sim.py`): the rules of each arm with the sentence of the draft
+  they come from, the results, and the validation against the published figures of SEACAST, Kiraly's go-waggle runs,
+  leansim and ethp2p.
 - `experiments/erasure-coding/README.md` - Reed-Solomon, coupon collector, RLNC and sampling, with exact formulas.
 - `experiments/hash-sigs/README.md` - the toy schemes and the size table of real leanSig and leanXMSS instances.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
@@ -1590,4 +2058,4 @@ Real tools and measurements:
   observations to test a model against.
 - ProbeLab, <https://probelab.io/ethereum/> - node counts and network health reports.
 - ProbeLab, "Gossipsub Network Diameter Estimate", <https://ethresear.ch/t/21561>, and "Number Duplicate Messages in
-  Ethereum's Gossipsub Network", <https://ethresear.ch/t/19921> - the measured anchors of Table 40.1.
+  Ethereum's Gossipsub Network", <https://ethresear.ch/t/19921> - the measured anchors of Table 44.2.

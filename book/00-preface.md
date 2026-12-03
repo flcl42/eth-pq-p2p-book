@@ -48,8 +48,12 @@ After the book you should be able to:
 
 ## The state of the world: November 2026
 
-The book describes Ethereum as it was in the middle of November 2026. The last research was done on 18 and 19
-November 2026. Much of Part V describes work that is unfinished, so some of it will be out of date when you read it.
+The book describes Ethereum as it was in the second half of November 2026. Most chapters were researched on 18 and 19
+November 2026. The list of security measures in Chapter 10 (Section 10.17) and the revision of Chapters 28 and 31
+were researched on 27 November 2026. The parts that move fastest were researched again on 2 December 2026: the
+stateless signatures of Chapter 26 (Sections 26.10 and 26.11), the broadcast designs of Chapters 33 to 37, and the
+open problems of Chapter 43. Where the dates give different answers, the text says which date it describes. Much
+of Part V describes work that is unfinished, so some of it will be out of date when you read it.
 To help you, every mechanism carries one of these status labels, with a fork or a date:
 
 | Label | Meaning |
@@ -62,7 +66,7 @@ To help you, every mechanism carries one of these status labels, with a fork or 
 | **Idea** | Discussed in calls or chat; no written design |
 | **Abandoned** | Was specified or deployed, then removed or given up |
 
-When a sentence begins "as of November 2026", it is a signal: check whether this is still true. Chapter 39 lists the
+When a sentence begins "as of November 2026", it is a signal: check whether this is still true. Chapter 43 lists the
 open problems in one place and tells you where to look for news.
 
 ## How the book is organised
@@ -80,11 +84,14 @@ as a schedule of deadlines.
 attestation subnets and BLS aggregation, request/response and sync, blobs and data availability, and attacks,
 privacy and measurement.
 
-**Part V, The post-quantum era (Chapters 25-37).** The threat, hash-based signatures, aggregation by proofs, the
+**Part V, The post-quantum era (Chapters 25-41).** The threat, hash-based signatures, aggregation by proofs, the
 redesigned vote pipeline, lean consensus and its network, the two roads to post-quantum finality, ethp2p in two
-chapters, secure channels and node identity, transactions, data availability, and migration.
+chapters, the other new broadcast designs (Waggle with its bindings, informed diffusion and SEACAST), the simulations
+that ask whether the network can carry post-quantum votes and proofs, a chapter that puts all the broadcast designs
+side by side for the reader who has to choose between them, secure channels and node identity, transactions, data
+availability, and migration.
 
-**Part VI, Synthesis (Chapters 38-40).** Every design decision of the book in one catalogue, the open problems and
+**Part VI, Synthesis (Chapters 42-44).** Every design decision of the book in one catalogue, the open problems and
 how to follow the research, and a laboratory chapter for the experiments.
 
 **Appendices.** A glossary, a timeline, message catalogues, parameters, an index of EIPs, the sources, and a guide to
@@ -96,11 +103,12 @@ The chapters build on each other, and the best way is to read them in order. If 
 
 | If you are... | Read | Then |
 |---|---|---|
-| new to Ethereum networking | everything, in order | the experiments of Chapter 40 as you go |
-| an execution-layer engineer | 1, then 2-6, then 8-13 | 25, 34, 35, 37 for the post-quantum side |
+| new to Ethereum networking | everything, in order | the experiments of Chapter 44 as you go |
+| an execution-layer engineer | 1, then 2-6, then 8-13 | 25, 38, 39, 41 for the post-quantum side |
 | a consensus-layer engineer | 1, then 2-7, then 14-24 | all of Part V |
-| already at home in both networks | 1, 16 and 21 as a refresher | Part V in order: 25-37 |
-| short of time | 1, 21, 28, 31 | Chapter 38 (the decision catalogue) and Chapter 39 (open problems) |
+| already at home in both networks | 1, 16 and 21 as a refresher | Part V in order: 25-41 |
+| here to choose the broadcast layer | 5, 19, 20, then 32-36 | Chapter 37 (the candidates side by side), then the experiments of Section 44.4 |
+| short of time | 1, 21, 28, 31 | Chapter 42 (the decision catalogue) and Chapter 43 (open problems) |
 
 Each chapter begins with two lines, "You need" and "You will meet again", so you can also jump in anywhere and see
 what you have skipped.
@@ -118,7 +126,7 @@ solution fails. Then it explains the real design, with the real messages, sizes 
 > - **If we had chosen differently.** A concrete consequence for each alternative.
 > - **Status.** One of the labels above.
 
-Decision boxes like this one are the backbone of the book. There are more than two hundred of them, and Chapter 38
+Decision boxes like this one are the backbone of the book. There are more than two hundred of them, and Chapter 42
 collects them all.
 
 Other boxes are marked **Example** (a worked example with real values), **Try it** (a command or script you can run),
@@ -137,7 +145,7 @@ sources.
 
 The folder `experiments/` contains six small programs in Python: wire formats, a discovery simulator, a gossip and
 coded-broadcast simulator, erasure coding and sampling, hash-based signatures, and a bandwidth calculator for the vote
-pipeline. The chapters quote their real output. Chapter 40 is a guided tour with exercises. They need Python 3.13;
+pipeline. The chapters quote their real output. Chapter 44 is a guided tour with exercises. They need Python 3.13;
 two of them also need numpy, and the wire-format tools need pycryptodome for the Keccak hash.
 
 A warning that the book repeats often: these are models. A number from a simulation is not a measurement of

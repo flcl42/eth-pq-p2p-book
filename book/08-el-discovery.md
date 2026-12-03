@@ -11,7 +11,7 @@
 **You need:** Chapter 2 (hash functions, ECDSA, ECDH, key derivation), Chapter 3 (RLP), Chapter 4 (Kademlia, Sybil
 and eclipse attacks, bootstrapping).  **You will meet again:** Chapter 9 (RLPx uses the key learned here), Chapter 10
 (the fork ID in the `eth` handshake), Chapter 18 (discv5 and ENR fields on the consensus layer), Chapter 24 (attacks
-and crawls), Chapter 34 (node identity after elliptic curves).
+and crawls), Chapter 38 (node identity after elliptic curves).
 
 ## 8.1 The problem: from nothing to fifty useful peers
 
@@ -213,16 +213,27 @@ target. Neither has talked to the other in the last 12 hours. The specification 
 "can never be sure whether the recipient has seen a recent enough pong", and describes geth's way out: ping first,
 wait for the reverse ping, answer it, then send FindNode.
 
-```text
-Lisbon (A)                                      Frankfurt (B)
-  |-- 1 Ping      [4, from, to, exp, seq]    128 B -->| recovers A's key
-  |<- 2 Pong      [to, ping-hash, exp, seq]  150 B ---| A: proof for B
-  |<- 3 Ping      (B has no proof for A)     128 B ---|
-  |-- 4 Pong      (echoes B's ping hash)     150 B -->| B: proof for A
-  |-- 5 FindNode  [target, exp]              171 B -->| checks the bond
-  |<- 6 Neighbors [12 nodes, exp]          1,057 B ---| 16 closest to
-  |<- 7 Neighbors [4 nodes, exp]             425 B ---| keccak256(target)
+```mermaid
+sequenceDiagram
+    participant A as Lisbon (A)
+    participant B as Frankfurt (B)
+    autonumber
+    A->>B: Ping [4, from, to, exp, seq], 128 B
+    Note right of B: recovers A's key
+    B-->>A: Pong [to, ping-hash, exp, seq], 150 B
+    Note left of A: A: proof for B
+    B->>A: Ping (B has no proof for A), 128 B
+    A-->>B: Pong (echoes B's ping hash), 150 B
+    Note right of B: B: proof for A
+    A->>B: FindNode [target, exp], 171 B
+    Note right of B: checks the bond
+    B-->>A: Neighbors [12 nodes, exp], 1,057 B
+    B-->>A: Neighbors [4 nodes, exp], 425 B
+    Note right of B: 16 closest to<br/>keccak256(target)
 ```
+
+Time runs from top to bottom. A solid arrow is a request, a dashed arrow its answer, and the numbers on the arrows
+are the steps below.
 
 Step by step:
 
@@ -496,24 +507,38 @@ tree of DNS TXT records. The client needs only a URL:
 
 ```text
 enrtree://AM5FCQLWIZX2QFPNJAP7VUERCCRNGRHWZG3YYHIUV7BVDQ5FDPRT2@
-          <--- base32 of the compressed signing key ---------->
-          nodes.example.org      <- DNS name (same line in a real URL)
+nodes.example.org
 ```
 
-The key part is 53 base32 characters, which decode to 33 bytes. (The specification text says "compressed 32-byte",
+In a real URL the two lines are one line. Between `enrtree://` and `@` stands the base32 form of the compressed
+signing key; after `@` stands the DNS name. The key part is 53 base32 characters, which decode to 33 bytes. (The specification text says "compressed 32-byte",
 but its own example decodes to 33 bytes, the size of a compressed secp256k1 key.) The tree, from the specification's
 example zone:
 
+```mermaid
+flowchart TD
+    R["<b>root</b><br/>nodes.example.org<br/>enrtree-root:v1<br/>seq=1, sig=o908..."]
+    B["<b>ENR subtree</b><br/>JWXY...<br/>enrtree-branch"]
+    L["<b>link subtree</b><br/>C7HR...<br/>enrtree:// link to<br/>morenodes.example.org"]
+    R -- "e=" --> B
+    R -- "l=" ---> L
+    B --> E1["<b>2XS2...</b><br/>enr: record"]
+    B --> E2["<b>H4FH...</b><br/>enr: record"]
+    B --> E3["<b>MHTD...</b><br/>enr: record"]
+```
+
+The root names its two subtrees by their hashes: `e=` points to the ENR subtree and `l=` to the link subtree. The
+branch entry lists the hashes of its three leaves, and each leaf holds one record. The boxes show only the first
+four characters of each name. The TXT records of the example zone in full:
+
 ```text
-nodes.example.org   TXT enrtree-root:v1 e=JWXYDBPXYWG6FX3GMDIBFA6CJ4
-                        l=C7HRFPF3BLGF3YR4DY5KX3SMBE seq=1 sig=o908...
- |-- e= ENR subtree
- |    JWXYDBPXYWG6FX3GMDIBFA6CJ4  TXT enrtree-branch:2XS2...,H4FH...,MHTD...
- |      |-- 2XS2367YHAXJFGLZHVAWLQD4ZY  TXT enr:-HW4QOFzoVLaFJnN...
- |      |-- H4FHT4B454P6UXFD7JCYQ5PWDY  TXT enr:-HW4QAggRauloj2S...
- |      +-- MHTDO6TMUBRIA2XWG5LUDACK24  TXT enr:-HW4QLAYqmrwllBE...
- +-- l= link subtree
-      C7HRFPF3BLGF3YR4DY5KX3SMBE  TXT enrtree://AM5F...@morenodes.example.org
+nodes.example.org           TXT enrtree-root:v1 e=JWXYDBPXYWG6FX3GMDIBFA6CJ4
+                                l=C7HRFPF3BLGF3YR4DY5KX3SMBE seq=1 sig=o908...
+JWXYDBPXYWG6FX3GMDIBFA6CJ4  TXT enrtree-branch:2XS2...,H4FH...,MHTD...
+2XS2367YHAXJFGLZHVAWLQD4ZY  TXT enr:-HW4QOFzoVLaFJnN...
+H4FHT4B454P6UXFD7JCYQ5PWDY  TXT enr:-HW4QAggRauloj2S...
+MHTDO6TMUBRIA2XWG5LUDACK24  TXT enr:-HW4QLAYqmrwllBE...
+C7HRFPF3BLGF3YR4DY5KX3SMBE  TXT enrtree://AM5F...@morenodes.example.org
 ```
 
 - The **root** record holds the hashes of two subtrees (`e=` for records, `l=` for links to other lists), a sequence
@@ -678,17 +703,22 @@ Node A (the home node in Lisbon) wants to PING node B in Frankfurt for the first
 A. The sizes below are those of the official test vectors in `discv5-wire-test-vectors.md`, which we unmasked with
 `dest-id[:16]` to read the fields.
 
-```text
-Lisbon (A)                                                    Frankfurt (B)
-  |-- 1 ordinary packet, flag 0: src-id, random message     95 B --->|
-  |      (A has no session; B cannot decrypt)                         |
-  |<- 2 WHOAREYOU, flag 1: id-nonce, enr-seq=0              63 B ----|
-  |      (nonce = nonce of packet 1; B stores the challenge)          |
-  |-- 3 handshake, flag 2: id-signature, eph-pubkey, ENR,  321 B --->|
-  |      PING encrypted with initiator-key                            |
-  |<- 4 ordinary packet: PONG encrypted with recipient-key 103 B ----|
-  |========= session established: AES-GCM, about 2 µs per packet ====|
+```mermaid
+sequenceDiagram
+    participant A as Lisbon (A)
+    participant B as Frankfurt (B)
+    autonumber
+    A->>B: ordinary packet, flag 0, 95 B:<br/>src-id, random message
+    Note over A,B: A has no session, B cannot decrypt
+    B-->>A: WHOAREYOU, flag 1, 63 B:<br/>id-nonce, enr-seq=0
+    Note over A,B: nonce = nonce of packet 1, B stores the challenge
+    A->>B: handshake, flag 2, 321 B:<br/>id-signature, eph-pubkey, ENR, PING
+    Note over A,B: the PING is encrypted with initiator-key
+    B-->>A: ordinary packet, 103 B:<br/>PONG encrypted with recipient-key
+    Note over A,B: session established: AES-GCM, about 2 µs per packet
 ```
+
+The numbers on the arrows are the packet numbers used in the text below. The dashed arrows are B's answers.
 
 **Packet 1 (95 bytes).** A has no keys for B, so it sends an ordinary packet whose message is random bytes (it cannot
 encrypt the real PING yet). Layout: 16-byte IV, 23-byte static header (`"discv5"`, `0x0001`, flag 0, a 12-byte nonce,
@@ -1045,7 +1075,7 @@ A Falcon-512 record is about 5.5 times the 300-byte limit and larger than a whol
 record is about 12.7 times the limit and three packets long. Such a record could not travel in a NODES message, in a
 discv5 handshake, or in a 512-byte DNS TXT entry. A post-quantum discv5 handshake also needs a key encapsulation
 mechanism instead of ECDH, which means new handshake code. As of November 2026 nobody has proposed a post-quantum
-wire format for discv5 or a new ENR identity scheme in the devp2p repository. Chapter 34 compares the candidate
+wire format for discv5 or a new ENR identity scheme in the devp2p repository. Chapter 38 compares the candidate
 directions: node IDs as hashes of large keys fetched separately, signature-free KEM-based authentication (the
 "Tectonic" RLPx proposal of March 2026, which would even drop signatures from discovery packets), and a move to QUIC
 with hybrid key exchange.
@@ -1061,7 +1091,7 @@ and its own external address from PONG.
 Three problems remain. The node knows its peers' claims, not their honesty: a fork ID can be copied and a lookup can
 still be steered by lying answers (Chapter 24). The topic system that would find specific services is specified but
 unused. And the whole identity layer rests on one elliptic curve and a 300-byte record that cannot hold a
-post-quantum key (Chapter 34). The next step is the connection itself: the dialer knows a public key and an address,
+post-quantum key (Chapter 38). The next step is the connection itself: the dialer knows a public key and an address,
 and Chapter 9 shows how RLPx turns them into an encrypted, authenticated session.
 
 ## Summary
@@ -1086,7 +1116,7 @@ and Chapter 9 shows how RLPx turns them into an encrypted, authenticated session
 - FINDNODE by log-distance lets the requester verify answers; NODES answers are split because 16 records can take up
   to 4,800 bytes; topic advertisement failed twice and was re-specified as TopDisc in June 2026, not deployed.
 - Every key and signature in discovery is broken by a quantum computer, and post-quantum records would be 5 to 13
-  times the 300-byte limit; the fix needs protocol changes (Chapter 34).
+  times the 300-byte limit; the fix needs protocol changes (Chapter 38).
 
 ## Check yourself
 

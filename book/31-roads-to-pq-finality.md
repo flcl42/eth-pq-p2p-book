@@ -1,7 +1,7 @@
 # Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives
 
 > **In one paragraph.** Chapters 26 to 28 showed the new building blocks: signatures of about 2.4 kB (leanXMSS, 2,404 bytes) that cannot be
-> added together, and proofs of a few hundred kilobytes that take seconds to compute. This chapter asks which
+> added together, and proofs of a few hundred kilobytes that take about a second to compute. This chapter asks which
 > consensus protocol can live with them. In November 2026 two specification drafts compete. PQ-Gasper keeps today's
 > protocol and replaces only the cryptography. PQ-DC changes the protocol itself: it separates the votes that choose
 > the head of the chain from the votes that finalise it. We derive the network load of each design from its constants,
@@ -10,7 +10,7 @@
 
 **You need:** Chapter 14 (Gasper I), Chapter 15 (Gasper II), Chapter 16 (The slot as a schedule), Chapter 21
 (Attestations on the wire), Chapters 26-28 (hash-based signatures, proof-based aggregation, the redesigned pipeline).
-**You will meet again:** Chapter 37 (Migration), Chapter 38 (The decision catalogue), Chapter 39 (Open problems).
+**You will meet again:** Chapter 41 (Migration), Chapter 42 (The decision catalogue), Chapter 43 (Open problems).
 
 ## 31.1 The constraint, as arithmetic
 
@@ -109,24 +109,34 @@ in D'Amato's post "Unblocking faster finality with decoupled consensus", and it 
 finality in Cambridge in October 2026. It splits the single attestation of Gasper into two kinds of votes, sent by
 different groups at different speeds. Figure 31.1 shows the two pipelines.
 
-```text
 Figure 31.1 - The two pipelines of decoupled consensus
 
- every slot (12 s)                          every round (8 slots = 96 s)
-
- +-----------------------------+            +-------------------------------+
- | AVAILABLE CHAIN "Goldilocks"|            | FINALITY GADGET               |
- |                             |            |                               |
- | head vote committee:        |            | every validator votes once    |
- |   1,024 validators per slot |            |   per round; the committees   |
- | message: head vote          |  reads     |   of a round are spread over  |
- | topic:   head_vote (global) | ---------> |   its 8 slots                 |
- | decides: the head, now      |  two       | message: attestation with     |
- | deadline: 25 % of the slot  |  blocks    |   target, timeout, finality   |
- |                             |            | decides: what is final        |
- | CRITICAL PATH               |            | NOT ON THE CRITICAL PATH      |
- +-----------------------------+            +-------------------------------+
+```mermaid
+flowchart LR
+    subgraph AC["AVAILABLE CHAIN, every slot (12 s)"]
+        direction TB
+        a1["<b>Goldilocks</b><br/>head vote committee:<br/>1,024 validators<br/>per slot"]
+        a2["message: head vote<br/>topic: head_vote<br/>(global)"]
+        a3["decides: the head, now<br/>deadline: 25 % of<br/>the slot"]
+        a4["<b>CRITICAL PATH</b>"]:::shown
+        a1 ~~~ a2 ~~~ a3 ~~~ a4
+    end
+    subgraph FG["FINALITY GADGET, every round (8 slots = 96 s)"]
+        direction TB
+        f1["every validator votes<br/>once per round"]
+        f2["the committees of a<br/>round are spread over<br/>its 8 slots"]
+        f3["message: attestation<br/>with target, timeout,<br/>finality"]
+        f4["decides: what is final"]
+        f5["<b>NOT ON THE<br/>CRITICAL PATH</b>"]
+        f1 ~~~ f2 ~~~ f3 ~~~ f4 ~~~ f5
+    end
+    AC -- "reads<br/>two blocks" --> FG
+    classDef shown stroke-width:4px
 ```
+
+The left frame runs in every slot and is on the critical path (the box with the thick border); the right frame runs
+once per round and is not. The arrow says that the finality gadget reads two blocks from the available chain (Section 31.3.2 says
+which ones).
 
 ### 31.3.1 The available chain: Goldilocks
 
@@ -239,16 +249,21 @@ can be unlucky or attacked.
 >   strawmap of 2 November 2026 places it in the fork I*, in 2028. Chapter 14 describes today's coupled attestation.
 
 One more status note belongs here. The machine-made summary of the consensus-layer developers' call of 12 November
-2026 (ACDC #191) records "BLS decoupled Consensus declared dead" and adds that any decoupled-consensus work "must target PQ-DC
-directly". So decoupled consensus is now prepared only together with post-quantum signatures. No specification
-change records this decision; the `pq-dc` branch of 17 November is consistent with it.
+2026 (ACDC #191) records "BLS decoupled Consensus declared dead" and adds that any decoupled-consensus work "must
+target PQ-DC directly". The transcript confirms it. Potuz said: "it doesn't look like we have any future in which we
+ship DC first, and then we move PQ". Ben Edgington answered: "I think, BLS, decoupled Consensus is dead. And we do
+need to jump straight to PQ decoupled Consensus, if we're gonna do it at all." So decoupled consensus is now
+prepared only together with post-quantum signatures. No specification change records this decision; the `pq-dc`
+branch of 17 November is consistent with it.
 
 ## 31.4 PQ-Gasper: keep the protocol, replace the cryptography
 
 **PQ-Gasper** is the informal name of the feature specification in the branch `pq` of the consensus-specifications
-repository, in the folder `specs/_features/pq/`. Justin Traglia started it on 10 November 2026; this chapter
-describes its state on 17 November. It is built on top of the Gloas fork and of a small earlier step, EIP-8483,
-in which validators register a post-quantum public key while BLS is still trusted (Chapter 37).
+repository, in the folder `specs/_features/pq/`. Justin Traglia started it on 10 November 2026. This chapter
+describes its state at commit `b73c695` of 26 November 2026. The branch changed fast in its second week: three
+commits of 18 and 19 November rewrote how aggregates are forwarded, timed and included, and Section 31.4.4 marks
+them. It is built on top of the Gloas fork and of a small earlier step, EIP-8483, in which validators register a
+post-quantum public key while BLS is still trusted (Chapter 41).
 
 The introduction of the draft states its purpose in one sentence: the upgrade "replaces the BLS signatures used by
 validators and builders with leanXMSS" and is "meant as an emergency fork for when elliptic curve cryptography can
@@ -258,9 +273,10 @@ down in full, so that it can be measured.
 ### 31.4.1 What stays
 
 The attestation data stay the same: head, source, target. LMD-GHOST and Casper FFG stay. Slots stay 12 seconds long,
-with the deadlines of Gloas: attestations due at 25 % of the slot (3 s), aggregates at 50 % (6 s). The builder
-payments of Gloas, which depend on the attestations of the same slot, stay. A client team can keep most of its fork
-choice and state transition code. This is the main argument for PQ-Gasper.
+and attestations stay due at 25 % of the slot (3 s), as in Gloas. Aggregates no longer use the Gloas deadline of
+50 % (6 s); since 19 November they follow a staggered schedule of their own (Section 31.4.4). The builder payments of
+Gloas, which depend on the attestations of the same slot, stay. A client team can keep most of its fork choice and
+state transition code. This is the main argument for PQ-Gasper.
 
 ### 31.4.2 Signatures with a state
 
@@ -272,18 +288,19 @@ restart or on two machines.
 
 The draft solves this with a fixed map from duties to leaf numbers:
 
-```text
-leaf index
-0 ............... 32,767            reserved              (XMSS_RESERVED_LEAVES = 2**15)
-32,768 + epoch                      attestations          (XMSS_ATTESTATION_LEAVES = 2**29)
-next 2**30 leaves                   builder bids          (XMSS_BUILDER_BID_LEAVES = 2**30)
-then, for each slot, 8 leaves       slot duties           (XMSS_LEAVES_PER_SLOT = 8)
-     offset 0  beacon block proposal
-     offset 1  aggregate-and-proof
-     offset 2  payload timeliness vote
-     offset 3  proposer preferences
-     offset 4  execution payload envelope
-```
+| Leaf index | Used for | Constant |
+|---|---|---|
+| 0 to 32,767 | reserved | `XMSS_RESERVED_LEAVES = 2**15` |
+| 32,768 + epoch | attestations | `XMSS_ATTESTATION_LEAVES = 2**29` |
+| the next 2**30 leaves | builder bids | `XMSS_BUILDER_BID_LEAVES = 2**30` |
+| then, for each slot, 8 leaves | slot duties | `XMSS_LEAVES_PER_SLOT = 8` |
+| slot leaf, offset 0 | beacon block proposal | |
+| slot leaf, offset 1 | aggregate-and-proof | |
+| slot leaf, offset 2 | payload timeliness vote | |
+| slot leaf, offset 3 | proposer preferences | |
+| slot leaf, offset 4 | execution payload envelope | |
+
+The rows run from the first leaf of the key to the last. The last five rows divide the 8 leaves of one slot.
 
 > **Example.** Mainnet is at slot 15,682,720 on 18 November 2026, which is epoch 490,085. A validator's attestation
 > in that epoch would use leaf 32,768 + 490,085 = 522,853. A block proposal in that slot would use leaf
@@ -330,11 +347,25 @@ RANDAO: the signature is not unique, so the result could be chosen. In the draft
 and stored in the beacon state. An aggregator publishes a `SignedAggregateAndProof` that covers exactly one
 committee; the message may be up to about 1 MiB.
 
-**Gossip of aggregates: only the best.** The draft adds a forwarding rule for the aggregate topic. During the slot
-of the attestation, a node forwards an aggregate only if it contains more attesting balance than the best one it has
-seen for that committee and the same vote data. After that slot, the old rule returns: a node ignores an aggregate
-whose participants are a subset of an aggregate it has already seen. With proofs of hundreds of kilobytes, the network cannot afford to pass on four overlapping
-aggregates per committee as it does today with BLS.
+**Gossip of aggregates: the superset rule, and fewer aggregates sent.** With proofs of hundreds of kilobytes, the
+network cannot afford to pass on four overlapping aggregates per committee as it does today with BLS. The draft
+first tried a receiver-side rule. From 17 to 18 November, during the slot of the attestation, a node forwarded an
+aggregate only if it contained more attesting balance than the best one seen for that committee and vote data. The
+rule was dropped after about 19 hours (commit `98814e4`). On the breakout call of the same day, developers had
+objected that an aggregate with most of the stake would stop other aggregates that held different votes (Chapter
+28, Section 28.8.1). Since then the topic uses today's
+superset rule at all times: a node ignores an aggregate only if one already seen contains all of its attesters.
+The limit moved to the sender on 19 November (commit `4595f0f`). The four aggregators of a committee now take turns.
+The aggregator at position p stops collecting votes at 40 % of the slot plus 5 % per position (4.8, 5.4, 6.0 or
+6.6 s). It broadcasts 2.4 s later (7.2 to 9.0 s). Three new constants set this schedule:
+`AGGREGATION_CUTOFF_BPS = 4000`, `AGGREGATE_DUE_BPS_PQ = 6000` and `AGGREGATOR_DELAY_BPS = 500`. An aggregator that
+has already received an aggregate containing all of its attesters does not broadcast. So a committee sends between
+one and four aggregates.
+
+**Inclusion two slots later.** Since 18 November (commit `ec4e216`) a block includes attestations only from at least
+two slots before it (`MIN_ATTESTATION_INCLUSION_DELAY_PQ = 2`). The votes of slot N enter the chain at the earliest
+in block N+2, whose proposer has until 24 s to receive the aggregates and merge their proofs. The timely-head reward
+now requires an inclusion delay of exactly two slots.
 
 **Removed.** Sync committees and the light-client protocol are removed. The draft's reason: their "hundreds of
 signatures per slot serve only light clients". Payload timeliness votes are still gossiped and used in the fork
@@ -353,8 +384,9 @@ exited.
 >   hash-based signature is not unique, so a validator could search for a signature that makes it an aggregator. The
 >   draft gives no further reason; the small number follows from the cost of proving.
 > - **If we had chosen differently.** With (a), had it been possible, aggregators would stay unknown until they
->   publish, which protects them from targeted attacks; in (b) they are public in advance, and an attacker who takes
->   4 known machines offline for 3 seconds silences a whole committee for that slot. With (c) and (d) the hardware
+>   publish, which protects them from targeted attacks. In (b) they are public in advance. An attacker who takes
+>   4 known machines offline for about 6 seconds (from the vote deadline at 3 s to the last broadcast at 9 s)
+>   silences a whole committee for that slot. With (c) and (d) the hardware
 >   question is solved, since only willing and capable nodes aggregate, but the protocol then depends on a role
 >   that it does not select, and it must be shown that these parties cannot delay or censor votes. For this reason
 >   the post-quantum networking session at the Cambridge workshop asked whether a further committee is needed that
@@ -362,7 +394,8 @@ exited.
 >   Option (b) with balance-weighted sampling also means that the largest operators aggregate most often. They can
 >   afford the hardware, but small validators will sometimes be selected too and must be able to prove in time.
 > - **Status.** Specified in the `pq` branch (not merged, not reviewed). The `pq-dc` branch leaves aggregator
->   selection open. EIP-8292 is a draft.
+>   selection open. EIP-8292 is a draft. The breakout call of 24 November 2026 discussed a separate aggregator role
+>   and postponed it.
 
 > **Design decision: remove sync committees in the post-quantum fork**
 >
@@ -389,9 +422,9 @@ today's validator count. The arithmetic is ours; the draft does not state it.
 signature: 2,548 bytes. There are about 24,600 per slot.
 
 ```text
-network:     24,600 × 2,548 B  ≈ 62.7 MB per slot      (today with BLS: 5.9 MB)
+network:     24,600 × 2,548 B  ≈ 62.7 MB per slot     (today with BLS: 5.9 MB)
 per subnet:  24,600 / 16       ≈ 1,540 attestations
-             1,540 × 2,548 B   ≈ 3.9 MB per slot       (today: 92 kB)
+             1,540 × 2,548 B   ≈ 3.9 MB per slot      (today: 92 kB)
 deadline:    3 s into the slot
 ```
 
@@ -400,55 +433,89 @@ and a subnet carries about 5 MB per slot.
 
 What does 3.9 MB mean for the home node? In a gossip mesh a node receives each message from one peer and passes it
 on to several others; Chapter 19 showed that a node typically uploads a few copies of every message. Assume four,
-the low end of Table 19.3 for small messages (the corrected model gives up to 7-8, so these figures are lower bounds).
+the low end of Table 19.3 for small messages. The corrected model gives up to 7-8, and simulations of 2.4 kB votes
+measured 4.2-5.5 copies per message (Chapter 36), so these figures are lower bounds.
 Then Bob's node uploads about 15.7 MB in every slot for each subnet that it relays. Averaged over the slot this is
 10.5 Mbit/s per subnet, half of his line. A beacon node today subscribes to two long-lived subnets
 (`SUBNETS_PER_NODE = 2`, Chapter 21). If the draft keeps this rule, Bob relays two of the 16 subnets: about 31 MB
 per slot, 21 Mbit/s on average, which is more than his whole upload. And the messages do not arrive evenly.
 Validators attest when they have seen the block, so most of the 3.9 MB of a subnet appears within a second or two
 before the deadline. To forward 15.7 MB in two seconds Bob would need about 63 Mbit/s of upload for one subnet, and
-about 125 Mbit/s for two. He has 20.
+about 125 Mbit/s for two. He has 20. A simulation of one such subnet on gossipsub agrees (Chapter 36). In the worst
+slot only 23 % of the home nodes on 50/15 Mbit/s lines and 53 % of those on 50/25 lines held every signature in
+time. To pass, a home node needed about 100 Mbit/s down and 75-100 Mbit/s up on an almost loss-free line.
 
-**Step 2: the compression time.** There are 16 committees with 4 aggregators each, so 64 proofs are produced per
-slot. An aggregator must collect about 1,540 signatures, prove them, and publish the result between the 3-second
-and the 6-second mark. Two published measurements bracket the proving time. EIP-8292 (June 2026) reports 2.6
-seconds on 16 cores, 3.7 seconds on 8 cores and 11.0 seconds on 2 cores to prove 1,000 signatures. The benchmark
-tables of the proving software (leanVM) from 17 November 2026, after it changed its internals, report 0.24 to about
-1.1 seconds for 1,400 signatures with all cores of the machine in use, and up to about 2 seconds when it is limited
-to 4 threads (Chapter 27 discusses both sets and why they differ). Scaled to a committee of about 1,540, the June
-numbers give about 4 seconds even on 16 cores, so in June this step did not fit into 3 seconds. In November it fits
-on strong machines.
+**Step 2: the compression time.** There are 16 committees with 4 aggregators each, so up to 64 proofs are produced
+per slot. An aggregator collects the signatures of its committee, about 1,540, until its cut-off (4.8 to 6.6 s). It
+then has exactly 2.4 seconds to prove them before its broadcast time. In the first version of the draft all four
+aggregators had to collect, prove and publish between the 3-second and the 6-second mark. Two published
+measurements bracket the proving time. EIP-8292 (June 2026) reports 2.6 seconds on 16 cores, 3.7 seconds on 8 cores
+and 11.0 seconds on 2 cores to prove 1,000 signatures. The benchmark tables of the proving software (leanVM) from
+17 November 2026, after it changed its internals, report 0.24 to about 1.1 seconds for 1,400 signatures with all
+cores of the machine in use, and up to about 2 seconds when it is limited to 4 threads (Chapter 27 discusses both
+sets and why they differ). One week later, at commit `be190e90a` (24 November 2026), the tables give 0.70 to 1.27 s
+on the four machines then listed; the 32-core server of the earlier table is no longer among them. Scaled to a
+committee of about 1,540, the June numbers give about 4 seconds even on 16 cores, so in June this step did not fit.
+The November numbers give about 0.8 to 1.4 s, which fits the 2.4-second window on all four benchmark machines.
 
-**Step 3: the result.** The 64 proofs go on the global aggregate topic. The first call of the working group on the
+**Step 3: the result.** Up to 64 proofs go on the global aggregate topic. The first call of the working group on the
 post-quantum consensus layer, on 17 November 2026, assumed about 100 KiB per proof, estimated the total at about
 6.25 MiB per slot, and recorded it as the main open bandwidth problem. The 100 KiB per proof is the call's own
 assumption (its notes, forkcast `pqcl/2026-11-17_001`). The leanVM benchmarks of the same day measure 209 KiB for a
-proof of 1,400 signatures, about one committee (Chapter 27). With that size the 64 proofs are about 64 × 209 KiB ≈
-13 MiB per slot, twice the call's estimate. The "only the best" forwarding rule exists
-to cut this down. Then the proposer of the next block merges one proof per committee into the block's single proof.
-Potuz, a developer of the Prysm client, writes in his post of 9 November 2026 that "The final STARK recursion can
-take between 2 and 3 seconds", and that "the CL block will take at least 300KB just for the attestation STARK". The
-call of 17 November estimated 2 to 2.5 seconds for this 16-to-1 merge; the leanVM tables of the same day report
-0.37 to 1.33 seconds with all cores in use. Today's beacon block is mostly its execution payload, which averaged
-about 79 KiB compressed in October 2026 (Chapter 1); Potuz speaks of "150KB blocks" for today.
+proof of 1,400 signatures, about one committee (Chapter 27). With that size 64 proofs are about 64 × 209 KiB ≈
+13 MiB per slot, twice the call's estimate; with the 204 KiB of 24 November they are 12.75 MiB. For one day the
+draft tried to cut this down with an "only the best" forwarding rule. Since 19 November it relies on the aggregators
+instead: they take turns, and one that has nothing to add stays silent. A committee that received all its votes on
+time then sends one proof, not four. Then the proposer of slot N+2, no longer the next block, merges one proof per
+committee into the block's single proof. Potuz, a developer of the Prysm client, writes in his post of 9 November
+2026 that "The final STARK recursion can take between 2 and 3 seconds", and that "the CL block will take at least
+300KB just for the attestation STARK". The call of 17 November estimated 2 to 2.5 seconds for this 16-to-1 merge.
+The leanVM tables of the same day report 0.37 to 1.33 seconds with all cores in use, those of 24 November 0.65 to
+1.27 seconds. With the two-slot inclusion delay the proposer has 15 to 16.8 seconds between the broadcasts and its
+block, so the merge is no longer the tight step. Today's beacon block is mostly its execution payload, which
+averaged about 79 KiB compressed in October 2026 (Chapter 1); Potuz speaks of "150KB blocks" for today.
 
-Put the three steps on the slot's time line:
+Put the three steps on the time line. Since 18 November it spans more than one slot:
 
-```text
-Figure 31.2 - PQ-Gasper in a 12-second slot (sizes for 786,795 validators)
+Figure 31.2 - PQ-Gasper in 12-second slots (sizes for 786,795 validators; branch pq at b73c695, 26 November 2026)
 
- 0 s        3 s                    6 s                           12 s
- |----------|----------------------|-----------------------------|
- block      attestations due       aggregates due                next block
- spreads    62.7 MB on 16 subnets  64 proofs, 6 to 13 MiB        must contain
-            (3.9 MB per subnet)    on one global topic           one merged proof
-                                                                 (>= 300 kB;
-            <- collect and prove ->  <- deliver, merge 2-3 s ->   limit 1 MiB)
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 3second
+    section Slots
+    slot N                                 :0, 12000
+    slot N+1                               :12000, 24000
+    section Block N
+    block N starts to spread               :milestone, 0, 0
+    section Votes
+    votes due, 62.7 MB on 16 subnets       :crit, milestone, 3000, 3000
+    section Aggregators
+    cut off in turn                        :4800, 6600
+    prove, 2.4 s each                      :4800, 9000
+    up to 64 proofs sent                   :7200, 9000
+    section Slot N+1
+    fork choice counts the votes of slot N :12000, 15000
+    section Slot N+2
+    block N+2 includes slot N              :milestone, 24000, 24000
 ```
 
+The votes of slot N are 3.9 MB on each of the 16 subnets. The aggregators cut off between 4.8 and 6.6 s and send
+between 7.2 and 9.0 s: up to 64 proofs, up to 13 MiB on one topic. Each aggregator proves for 2.4 s between its
+cut-off and its broadcast, so the proving bar covers all four positions, from 4.8 to 9.0 s. The bar in slot N+1
+runs from its start (12 s) to the votes of its attesters (15 s), the time in which the fork choice of slot N+1 counts
+the votes of slot N. Block N+2, at 24 s, carries one merged proof for slot N (at least 300 kB; limit 1 MiB).
+
 Nothing in this picture is impossible in principle. But every stage is close to its limit at the same time, and
-the limits are those of home connections and ordinary machines. This is why the question "is PQ-Gasper viable?" is
-answered by measurement, not by reading the specification.
+the limits are those of home connections and ordinary machines. The inclusion delay relieved the proposer. The
+tight step is now the fork choice: it needs the aggregates of slot N by the start of slot N+1 (12 s), and before
+the attesters of N+1 vote (15 s). This is why the question "is PQ-Gasper viable?" is answered by measurement, not by
+reading the specification. The first answer of this kind is a simulation of one subnet, not yet a measurement on
+a real network (Chapter 36). On
+today's gossipsub, home nodes cannot carry the 1,600 votes per subnet of 800,000 validators. Every class of node
+passes up to about 300.
 
 ## 31.5 PQ-DC: move the large broadcast off the critical path
 
@@ -560,7 +627,9 @@ for the plan: "We will withdraw quick slots from Hegotá and commit to dedicatin
 cost of change. Decoupled consensus is "a very large change affecting every aspect of the clients, and is very
 likely to require much more effort than Gasper". He reports: "A preliminary exploration we did during Devcon shows
 that Gasper may be viable. If it is, I believe we should focus on shipping PQ + Gasper, and only later upgrade to
-DC, as it will unlock further improvements and stabilization." No data from that exploration is public. His position has a clear exit condition: "if Gasper cannot handle
+DC, as it will unlock further improvements and stabilization." No data from that exploration is public. A separate
+simulation study of one PQ-Gasper subnet on gossipsub, posted as a draft on 24 November, is the first public answer
+to his question (Chapter 36). His position has a clear exit condition: "if Gasper cannot handle
 the attestation load with 12-second slots, and we need to start tweaking slots per epoch, slot duration, or any of
 those parameters that will blow up our codebases, I would rather invest in moving to DC at that point and delay the
 fork." And he names the experiment that is missing: "We need POCs on the CL right now to see whether gossipsub is
@@ -574,7 +643,10 @@ members, with signatures simply listed and not proven, is "solvable with existin
 that a PQ-Gasper specification is being drafted on top of Glamsterdam (building on Glamsterdam, not the choice of
 PQ-Gasper, was "decided at Devcon as an emergency-preparedness measure"), that
 the 64 proofs per slot on the global topic are the main open bandwidth problem, and that the fallback, if the timing
-cannot be met, is to "move directly to Decoupled Consensus".
+cannot be met, is to "move directly to Decoupled Consensus". The breakout calls of the following week (18, 20 and
+24 November) moved the draft on. The "only the best" rule was dropped, and Potuz's staggered aggregators were
+adopted. A separate aggregator role was discussed and postponed. And a first small devnet of the `pq` branch,
+PQ devnet-0, was reported.
 
 Notice that the two sides agree on more than they disagree. Both accept that decoupled consensus is the better
 final design. Both accept that PQ-Gasper is less work. Both accept that the question is empirical. The disagreement
@@ -586,7 +658,9 @@ is about the order and about the risk of each order.
 > - **The options.** (a) PQ-Gasper: Gasper with hash-based signatures and proofs, 16 committees, 4 sampled
 >   aggregators each. (b) PQ-DC: decoupled consensus (EIP-8453) with the same cryptography. (c) First a
 >   post-quantum head-vote committee alone, and finality votes later.
-> - **The choice and the reason.** None yet. Both drafts are unmerged branches as of 17 November 2026.
+> - **The choice and the reason.** None yet. Both drafts were still unmerged branches at the developers' call of
+>   26 November 2026 (ACDC #192). A researcher summarised there: "The PQ Consensus, either it be PQGasper or PQDC,
+>   is still in the research phase."
 > - **If we choose PQ-Gasper.** Clients change least and the fork can be ready sooner, which matters if the
 >   quantum threat comes early. The risk is that the load of Section 31.4.5 does not fit a 12-second slot on real
 >   networks. Then the choices are to weaken the home-node constraint, to lengthen slots or epochs, or to change to
@@ -599,10 +673,12 @@ is about the order and about the risk of each order.
 > - **What would settle it.** Four measurements, on a test network with realistic latency and bandwidth: (1) the
 >   time for about 25,000 messages of 2.5 kB to cover 16 subnets, and for 1,024 such messages to cover a global
 >   topic; (2) proving time for a committee of 1,500 to 2,000 signatures on the hardware that aggregators are
->   expected to have; (3) delivery time of the proofs to the next proposer under the "only the best" rule; (4) the
->   time of the final merge. One simulation from the Cambridge workshop gives a first data point for (1): with
->   1,024 nodes and messages of about 1.4 kB, the time until 95 % of nodes held 90 % of the messages was about
->   1.7 seconds.
+>   expected to have; (3) delivery time of the staggered proofs to every node before the fork choice of the next
+>   slot, and how many of the four per committee are actually sent; (4) the time of the final merge. One
+>   simulation from the Cambridge workshop gave a first data point for (1): with 1,024 nodes and messages of about
+>   1.4 kB, the time until 95 % of nodes held 90 % of the messages was about 1.7 seconds. A Shadow simulation of one
+>   PQ-Gasper subnet now answers (1) for one subnet (Chapter 36). It fails for home nodes on the lines of EIP-7870.
+>   It passes for nodes on 1 Gbit/s and on loss-free 100/100 Mbit/s lines.
 > - **Status.** Under debate.
 
 > **Design decision: shorter slots or post-quantum signatures first**
@@ -614,7 +690,9 @@ is about the order and about the risk of each order.
 > - **The choice and the reason.** On 12 November 2026 quick slots were moved from "considered" to "declined" for
 >   Hegotá, at the request of the proposal's own champion. The transcript records Potuz's argument: "If we had
 >   10-second slots, I'm pretty certain that Gasper and PQ would not work with 10 seconds". Every deadline in
->   Figure 31.2 is a fraction of the slot; a shorter slot shrinks the 3 seconds for proving to 2.5.
+>   Figure 31.2 is a fraction of the slot. At the time of the decision, a 10-second slot would have shrunk the
+>   3 seconds for proving to 2.5. With the staggered schedule adopted a week later, it would shrink each
+>   aggregator's 2.4 seconds to 2.0.
 > - **If we had chosen differently.** With (a), users would get faster blocks in 2027 and a post-quantum consensus
 >   layer later; the cost is exposure if a quantum computer arrives early. Option (c) is what one reply in the
 >   forum thread demands: "Ethereum cannot win with 12-second slots, and it cannot win unless it's post-quantum. We
@@ -638,12 +716,13 @@ Table 31.2 - Consensus designs compared by what they ask of the network (Novembe
 | 3SF | all validators, 1 phase | the whole validator set | 1 round per slot for everybody | 3 slots | Proposed 2024 |
 | 3SF-mini (lean) | all validators (devnets: tens to hundreds) | all votes, in one 800 ms interval | proofs within an 800 ms interval | a few slots | Devnet (pq-devnet-0 to 5) |
 | Decoupled consensus, BLS | 1,024 head votes + 98,300 finality votes | 1,024 small votes on one topic | none for head votes; additions for finality | about 3-4 min | Specified (draft EIP-8453) |
-| PQ-Gasper | about 24,600 | 62.7 MB on 16 subnets, due at 3 s | 64 proofs in 3 s, then one merged proof | 12.8 min at best | Specified (branch `pq`) |
+| PQ-Gasper | about 24,600 | 62.7 MB on 16 subnets, due at 3 s | up to 64 proofs, staggered, 2.4 s of proving each (broadcast 7.2-9.0 s); one merged proof in block N+2 | 12.8 min at best | Specified (branch `pq`) |
 | PQ-DC | 1,024 head votes + 98,300 finality votes | 2.5 MB on one topic, due at 3 s | open (head votes: list or proof; finality: proofs over several slots) | about 3-4 min | Specified (branch `pq-dc`), with open TODOs |
 
 Read the table by columns. The column of votes shows that PQ-DC has the most messages. The column of critical-path
 bytes shows that it has the fewest where it matters. The fourth column shows where each design puts its unsolved
-problem: PQ-Gasper in the 3 seconds between two deadlines, PQ-DC in a pipeline that is not yet designed.
+problem: PQ-Gasper in the seconds between the vote deadline and the fork choice of the next slot, PQ-DC in a
+pipeline that is not yet designed.
 
 The row for lean consensus is a warning from experience. Its specification gives aggregators 800 milliseconds. The
 devnets measured 3 to 4 seconds (Chapter 28). A deadline written into a specification is a wish until a network has
@@ -671,7 +750,7 @@ decoupling the step that unlocks the others.
 
 ## 31.9 What is decided and what is open
 
-Decided, as far as public sources show on 18 November 2026:
+Decided, as far as public sources show on 26 November 2026:
 
 - The signature scheme for consensus will be hash-based, and aggregation will be done with proofs (Chapters 26, 27).
 - A post-quantum specification for the beacon chain is being written now, not after the lean chain is finished.
@@ -693,27 +772,33 @@ Open:
 7. **Light clients** after sync committees.
 8. **The validator count.** Every number in this chapter is proportional to it. Consolidation (EIP-7251) reduces
    it slowly; the strawmap carries both a note about a cap of 128,000 attesters and a long-term wish to "return to
-   1M attesters".
+   1M attesters". The gossip simulations of Chapter 36 point the same way from the network side: home nodes carry
+   about 300 votes per subnet, which with 16 subnets "means consolidating to about 150k validators".
 
 Return to the question of Section 31.1. Three numbers must fit into a slot: the burst of signatures, the time to
 compress them, and the size of the result. PQ-Gasper tries to fit them by reducing committees, aggregators and
 message types. PQ-DC changes which votes are subject to the slot at all. The first is a smaller change with a larger
 risk of not fitting. The second fits the critical path with room to spare and moves the hard problem to a place
-where it has more time. Neither has been run on a network. When you read this, the measurements may exist; the
-method of this chapter - write down the constants, multiply, and place the result on the time line of the slot - is
-how to read them.
+where it has more time. PQ-Gasper has run only on a small test network (PQ devnet-0, by 24 November 2026) and, for
+one subnet, in a 2,048-node simulation (Chapter 36); PQ-DC on neither. When you read this, more measurements may
+exist; the method of this chapter - write down the constants, multiply, and place the result on the time line of
+the slot - is how to read them.
 
 Both roads make the same demand of the layer below: move a few megabytes of small messages to thousands of nodes in
 about a second, and deliver proofs of hundreds of kilobytes without sending each one eight times. Gossipsub was not
-designed for either. The next two chapters describe the stack that was: ethp2p.
+designed for either. The next chapters describe stacks that were: ethp2p (Chapters 32 and 33), Waggle (Chapter 34)
+and informed diffusion with SEACAST (Chapter 35). Chapter 36 then shows what simulations found when post-quantum
+votes were put on today's gossipsub.
 
 ## Summary
 
 - Gasper couples two votes in one attestation. With BLS this costs 5.9 MB of small messages per slot and almost no
-  aggregation time; with 2,404-byte hash-based signatures and proof-based aggregation, the same structure costs
-  62.7 MB before a 3-second deadline and 64 proofs in the 3 seconds after it.
-- PQ-Gasper (branch `pq`, November 2026) keeps Gasper and reduces everything around it: 16 committees and subnets
-  instead of 64, exactly 4 sampled aggregators per committee, one proof per block, no sync committees.
+  aggregation time. With 2,404-byte hash-based signatures and proof-based aggregation, the same structure costs
+  62.7 MB before a 3-second deadline and up to 64 proofs, each made in a 2.4-second window between 4.8 and 9.0 s.
+- PQ-Gasper (branch `pq`, commit `b73c695` of 26 November 2026) keeps Gasper and reduces everything around it. It has
+  16 committees and subnets instead of 64, and exactly 4 sampled aggregators per committee that take turns and skip
+  redundant aggregates. One proof per block carries the votes two slots later, and sync committees are gone. A
+  receiver-side "only the best" rule was tried for one day and abandoned.
 - A stateful signature forces the protocol to assign a leaf to every duty. PQ-Gasper uses one leaf per epoch for
   attestations, so the one-time rule and the slashing rule forbid the same act.
 - Signatures that are not unique can no longer select aggregators secretly or feed the RANDAO. Both mechanisms
@@ -744,8 +829,9 @@ designed for either. The next two chapters describe the stack that was: ethp2p.
 6. What weakness of Goldfish do locks repair? Describe the situation in one or two sentences.
 7. The draft for PQ-DC lists the aggregation of attestations over several slots as "TODO". Using the numbers of
    Section 31.5.2, explain why this is a central design question and not a detail.
-8. Suppose slots were shortened to 6 seconds with PQ-Gasper's deadlines kept as fractions. How long would
-   aggregators have to prove? Compare it with the two published proving times.
+8. Suppose slots were shortened to 6 seconds with PQ-Gasper's deadlines kept as fractions of the slot. How long would
+   the first aggregator of a committee have to collect votes, and how long to prove? Compare it with the published
+   proving times.
 
 ### Answers
 
@@ -768,10 +854,12 @@ designed for either. The next two chapters describe the stack that was: ethp2p.
 7. Raw finality votes are about 247 MB per slot (98,300 × 2,509 bytes), about 15.4 MB or 10 Mbit/s per subnet without pause. Home nodes
    cannot relay that. So raw votes must be turned into proofs close to their source, and the protocol must define
    who does it, with which leaf rules, and how proofs of different slots are combined.
-8. Attestations due at 1.5 s, aggregates at 3 s: 1.5 seconds to collect and prove. The June 2026 measurements
-   (2.6 to 11 s per 1,000 signatures) do not fit. The November 2026 measurements (0.24 to about 1.1 s per 1,400,
-   all cores) fit
-   only on fast machines, and leave almost no time for the signatures to arrive.
+8. Attestations are due at 25 % of 6 s = 1.5 s. The first aggregator cuts off at 40 % = 2.4 s and broadcasts at
+   60 % = 3.6 s: 0.9 seconds to collect and 1.2 seconds to prove. The June 2026 measurements (2.6 to 11 s per
+   1,000 signatures) do not fit. The measurements of 24 November 2026 give 0.70 to 1.27 s per 1,400 signatures with
+   all cores, about 0.8 to 1.4 s for a committee of 1,540. They fit on three of the four machines (not on the
+   16-core mini-PC, about 1.4 s), with little margin, and the 0.9 s of collection is less than a second for the
+   signatures to arrive.
 
 ## Terms introduced
 
@@ -806,7 +894,10 @@ designed for either. The next two chapters describe the stack that was: ethp2p.
 
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
   (introduction, constants, leaf indices), then `validator.md` and `p2p-interface.md`. State described here: commit
-  `ee867e91` of 17 November 2026; a copy is in `sources/raw/consensus-evolution/spec-pq-gasper/`.
+  `b73c695` of 26 November 2026 (copies of `validator.md` and `p2p-interface.md` in
+  `sources/raw/dc-networking/specs/`); the first state, commit `ee867e91` of 17 November 2026, is in
+  `sources/raw/consensus-evolution/spec-pq-gasper/`. The commits `98814e4` and `ec4e216` (18 November) and `4595f0f`
+  (19 November) changed the aggregate rules; read their messages.
 - PQ-DC: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit `bde2349e` of 17
   November 2026; copy in `sources/raw/consensus-evolution/spec-pq-dc/`. Read the commit message first.
 - EIP-8453, "Decoupled Consensus" (draft): <https://github.com/ethereum/EIPs/pull/12566> - motivation, rationale and
@@ -826,9 +917,11 @@ designed for either. The next two chapters describe the stack that was: ethp2p.
   consensus into Hegotá, and the replies.
 - Agenda and notes of the post-quantum consensus-layer calls ("PQ-CL Breakout"): the first call of 17 November 2026
   is ethereum/pm issue 2304 (summary and transcript in the forkcast artifacts, `pqcl/2026-11-17_001`); the
-  following one is <https://github.com/ethereum/pm/issues/2310>.
+  following one is <https://github.com/ethereum/pm/issues/2310>. Transcripts of calls #2 to #4 (18 to 24 November)
+  are in `pqcl/2026-11-18_002` to `pqcl/2026-11-24_004`.
 - Summary and transcript of ACDC #191 (12 November 2026): forkcast artifacts `acdc/2026-11-12_191` - the
-  decisions on quick slots and on BLS decoupled consensus.
+  decisions on quick slots and on BLS decoupled consensus. Transcript of ACDC #192 (26 November 2026):
+  `acdc/2026-11-26_192` - the status of both drafts ("still in the research phase").
 - Papers: Gasper <https://arxiv.org/abs/2003.03052>; the availability-finality dilemma
   <https://arxiv.org/abs/2009.04987>; Goldfish <https://arxiv.org/abs/2209.03255>; RLMD-GHOST
   <https://arxiv.org/abs/2302.11326>; single-slot finality <https://arxiv.org/abs/2302.12745>; 3SF

@@ -1,0 +1,760 @@
+Source: https://sphincs.cr.yp.to/sphincs-20150202.pdf (ePrint 2014/795; EUROCRYPT 2015)
+Title: SPHINCS: practical stateless hash-based signatures, Bernstein et al., version 2015-02-02
+Fetched: 2026-12-02
+Note: excerpts converted from the original to text (pdftotext; Unicode math letters normalised). Line ranges of the extracted text: 1,340 430,500 675,700 720,770 870,940 955,1040 1070,1165
+
+----- [extract lines 1,340] -----
+      SPHINCS: practical stateless hash-based
+                             signatures
+
+   Daniel J. Bernstein1,3, Daira Hopwood2, Andreas Hülsing3, Tanja Lange3,
+      Ruben Niederhagen3, Louiza Papachristodoulou4, Michael Schneider,
+                      Peter Schwabe4, and Zooko Wilcox-O’Hearn2
+
+           1 Department of Computer Science, University of Illinois at Chicago,
+                                      Chicago, IL 60607–7045, USA
+                                                djb@cr.yp.to
+
+           2 Least Authority, 3450 Emerson Ave. Boulder, CO 80305–6452 USA
+                  daira@leastauthority.com, zooko@leastauthority.com
+
+     3 Department of Mathematics and Computer Science, Technische Universiteit
+              Eindhoven, P.O. Box 513, 5600 MB Eindhoven, The Netherlands
+                     tanja@hyperelliptic.org, ruben@polycephaly.org,
+                                 andreas.huelsing@googlemail.com
+                   4 Radboud University Nijmegen, Digital Security Group,
+                      P.O. Box 9010, 6500 GL Nijmegen, The Netherlands
+                       louiza@cryptologio.org, peter@cryptojedi.org
+
+         Abstract. This paper introduces a high-security post-quantum stateless
+         hash-based signature scheme that signs hundreds of messages per second
+         on a modern 4-core 3.5GHz Intel CPU. Signatures are 41 KB, public
+         keys are 1 KB, and private keys are 1 KB. The signature scheme is de-
+         signed to provide long-term 2128 security even against attackers equipped
+         with quantum computers. Unlike most hash-based designs, this signature
+         scheme is stateless, allowing it to be a drop-in replacement for current
+         signature schemes.
+
+         Keywords: post-quantum cryptography, one-time signatures, few-time
+         signatures, hypertrees, vectorized implementation
+
+1 Introduction
+
+It is not at all clear how to securely sign operating-system updates, web-site
+certificates, etc. once an attacker has constructed a large quantum computer:
+
+ – RSA and ECC are perceived today as being small and fast, but they are
+     broken in polynomial time by Shor’s algorithm. The polynomial is so small
+     that scaling up to secure parameters seems impossible.
+
+   This work was supported by the National Science Foundation under grant 1018836
+   and by the Netherlands Organisation for Scientific Research (NWO) under grant
+   639.073.005 and Veni 2013 project 13114 and by the European Commission through
+   the ICT program under contract INFSO-ICT-284833 (PUFFIN). Permanent ID of
+   this document: 5c2820cfddf4e259cc7ea1eda384c9f9. Date: 2015.02.02.
+ – Lattice-based signature schemes are reasonably fast and provide reasonably
+     small signatures and keys for proposed parameters. However, their quanti-
+     tative security levels are highly unclear. It is unsurprising for a lattice-based
+     scheme to promise “100-bit” security for a parameter set in 2012 and to
+     correct this promise to only “75-80 bits” in 2013 (see [19, footnote 2]). Fur-
+     thermore, both of these promises are only against pre-quantum attacks, and
+     it seems likely that the same parameters will be breakable in practice by
+     quantum computers.
+
+ – Multivariate-quadratic signature schemes have extremely short signatures,
+     are reasonably fast, and in some cases have public keys short enough for
+     typical applications. However, the long-term security of these schemes is
+     even less clear than the security of lattice-based schemes.
+
+ – Code-based signature schemes provide short signatures, and in some cases
+     have been studied enough to support quantitative security conjectures. How-
+     ever, the schemes that have attracted the most security analysis have keys
+     of many megabytes, and would need even larger keys to be secure against
+     quantum computers.
+
+    Hash-based signature schemes are perhaps the most attractive answer. Every
+signature scheme uses a cryptographic hash function; hash-based signatures use
+nothing else. Many hash-based signature schemes offer security proofs relative to
+comprehensible, and plausible, properties of the hash function, properties that
+have not been broken even when the hash function is MD5. (We do not mean to
+suggest that MD5 is a good choice of hash function; it is easy to make, and we
+recommend, much more conservative parameter choices.) A recent result by Song
+[35] shows that these proofs are still valid for quantum adversaries; this is not
+known to be the case for many other post-quantum signature proposals. Hash-
+based signing is reasonably fast, even without hardware acceleration; verification
+is faster; signatures and keys are reasonably small.
+
+    However, every practical hash-based signature scheme in the literature is
+stateful. Signing reads a secret key and a message and generates a signature but
+also generates an updated secret key. This does not fit standard APIs; it does
+not even fit the standard definition of signatures in cryptography. If the update
+fails (for example, if a key is copied from one device to another, or backed up
+and later restored) then security disintegrates.
+
+    It has been known for many years that, as a theoretical matter, one can build
+hash-based signature schemes without a state. What we show in this paper is that
+high-security post-quantum stateless hash-based signature systems are practical,
+and in particular that they can sign hundreds of messages per second on a
+modern 4-core 3.5GHz Intel CPU using parameters that provide 2128 security
+against quantum attacks. In particular, we
+
+ – introduce SPHINCS, a new method to do randomized tree-based stateless
+     signatures;
+
+ – introduce HORS with trees (HORST), an improvement of the HORS few-
+     time signature scheme;
+
+                                                   2
+ – propose SPHINCS-256, an efficient high-security instantiation of SPHINCS;
+     and
+
+ – describe a fast vectorized implementation of SPHINCS-256.
+
+SPHINCS is carefully designed so that its security can be based on weak standard-
+model assumptions, avoiding collision resistance and the random-oracle model.
+
+Hash-based Signatures. The idea of hash-based signatures goes back to a pro-
+posal from 1979 by Lamport [30]. In Lamport’s scheme, the public key consists
+of two hash outputs for secret inputs; to sign bit 0, reveal the preimage of the
+first output; to sign bit 1, reveal the preimage of the second output. Obviously
+the secret key in this scheme can be used only once: signing a total of T bits of
+messages requires a sequence of T public keys and is therefore highly impractical.
+
+    To allow a short public key to sign many messages, Merkle [32] proposed
+what are now called Merkle trees. Merkle starts with a one-time signature scheme
+(OTS), i.e. a signature scheme where a key pair is used only once. To construct
+a many-time signature scheme, Merkle authenticates 2h OTS key pairs using a
+binary hash tree of height h. The leaves of this tree are the hashes of the OTS
+public keys. The OTS secret keys become the secret key of the new scheme and
+the root of the tree the public key. A key pair can be used to sign 2h messages.
+
+    A signature of the many-time signature scheme is also called a full signature
+if necessary to distinguish it from other kinds of signatures. A full signature
+contains the index of the used OTS key pair in the tree; the OTS public key; the
+OTS signature; and the authentication path, i.e., the set of sibling nodes on the
+path from the OTS public key to the root. (If a Winternitz-style OTS is used,
+the OTS public key can be computed from the OTS signature. Hence, the OTS
+public key can be omitted in the full signature in that case.) To guarantee that
+each OTS key pair is used only once, the OTS key pairs are used in a predefined
+order, using the leaves of the tree from left to right. To verify the signature,
+one verifies the OTS signature on the message, and verifies the authenticity of
+the OTS key pair by checking whether the public key is consistent with the
+authentication path and the hash of the OTS public key.
+
+    This approach generates small signatures, small secret keys (using pseudo-
+random generation of the OTS secret keys), and small public keys. However,
+key generation and signature time are exponential in h as the whole tree has to
+be built in the key generation. Recent practical hash-based signature systems
+[27,15,18,16,17] solve these two performance problems. First, key generation time
+is significantly reduced using a hyper-tree of several layers of trees, i.e. a certifi-
+cation tree where a single hash tree of height h1 is used to sign the public keys of
+2h1 hash-based key pairs and so on. During key generation only one tree on each
+layer has to be generated. Using d layers of trees with height h/d reduces the
+key-generation time from O(2h) to O(d2h/d). Second, signing time is reduced
+from O(2h) to O(h) using stateful algorithms that exploit the ordered use of the
+OTS key pairs. When combined with hyper-trees, the ordered use of the trees
+reduces the signing time even further to O(h/d).
+
+From Stateful to Stateless. Goldreich [23] (elaborating upon [22]) proposed
+a stateless hash-based signature scheme, using a binary certification tree built
+
+                                                   3
+out of one-time signature keys. In Goldreich’s system, each OTS key pair corre-
+sponding to a non-leaf node is used to sign the hash of the public keys of its two
+child nodes. The leaf OTS key pairs are used to sign the messages. The OTS
+public key of the root becomes the overall public key. The secret key is a seed
+value that is used to pseudorandomly generate all the OTS key pairs of the tree.
+
+    It is important to ensure that a single OTS key pair is never used to sign two
+different messages. One approach is to sign message M using a tree of height n
+as follows: compute an n-bit hash of M , view the hash as an integer h between
+0 and 2n − 1, and use the leaf at index h to sign. The full signature contains
+all the OTS public keys in the path from leaf h to the root, all the public keys
+of the sibling nodes on this path, and the one-time signatures on the message
+and on the public keys in the path. Security obviously cannot be better than the
+collision resistance of the hash function, at most 2n/2.
+
+    For this scheme, key generation requires a single OTS key generation. Sign-
+ing takes 2n OTS key generations and n OTS signatures. This can be done in
+reasonable time for secure parameters. Keys are also very short: one OTS public
+key (O(n2)) for the public key and a single seed value (O(n)) for the secret key.
+However, the signature size is cubic in the security parameter. Consider, for ex-
+ample, the Winternitz OTS construction from [26], which has small signatures
+for a hash-based OTS; taking n = 256 as we do for SPHINCS-256, and applying
+some straightforward optimizations, produces a Goldreich signature size that is
+still above 1 MB.
+
+    One way to evaluate the real-world impact of particular signature sizes is to
+compare those sizes to the sizes of messages being signed. For example, in the
+Debian operating system (September 2014 Wheezy distribution), the average
+package size is 1.2 MB and the median package size is just 0.08 MB. Debian
+is designed for frequent updates, typically upgrading just one package or a few
+packages at a time, and of course each upgrade has to check at least one new
+signature. As another example, the size of an average web page in the Alexa Top
+1000000 is 1.8 MB, and HTTPS typically sends multiple signatures per page;
+the exact number depends on how many HTTPS sites cooperate to produce the
+page, how many certificates are sent, etc. A signature size above 1 MB would
+often dominate the traffic in these applications and would also add user-visible
+latency on typical network connections.
+
+    Goldreich also proposes randomized leaf selection: instead of applying a pub-
+lic hash function to the message to determine the index of the OTS key pair,
+select an index randomly. It is then safe for the total tree height h to be somewhat
+smaller than the hash output length n: the hash output length protects against
+offline computations by the attacker, while the tree height protects against ac-
+cidental collisions in indices chosen by the signer. For example, choosing h as
+128 instead of 256 saves a factor of 2 in signature size and signing speed, if it is
+acceptable to have probability roughly 2−30 of OTS reuse (presumably breaking
+the system) within 250 signatures.
+
+The SPHINCS Approach. SPHINCS introduces two new ideas that together
+drastically reduce signature size. First, to increase the security level of random-
+
+                                                   4
+ized index selection, SPHINCS replaces the leaf OTS with a hash-based few-time
+signature scheme (FTS). An FTS is, as the name suggests, a signature scheme
+designed to sign a few messages; in the context of SPHINCS this allows a few
+index collisions, which in turn allows a smaller tree height for the same security
+level. For our FTS (see below) the probability of a forgery after γ signatures
+gradually increases with γ, while the probability that the signer uses the same
+FTS key γ times gradually decreases with γ; we choose parameters to make sure
+that the product of these probabilities is sufficiently small for all γ ∈ N. For
+example, SPHINCS-256 reduces the total tree height from 256 to just 60 while
+maintaining 2128 security against quantum attackers.
+
+    Second, SPHINCS views Goldreich’s construction as a hyper-tree construc-
+tion with h layers of trees of height 1, and generalizes to a hyper-tree with d layers
+of trees of height h/d. This introduces a tradeoff between signature size and time
+controlled by the number of layers d. The signature size is |σ| ≈ d|σOTS| + hn
+assuming a hash function with n-bit outputs. Recall that the size of a one-time
+signature |σOTS| is roughly O(n2), so by decreasing the number of layers we get
+smaller full signatures. The tradeoff is that signing time increases exponentially
+in the decrease of layers: signing takes d2h/d OTS key generations and d2h/d − d
+hash computations. For example, in SPHINCS-256, with h = 60, we reduce d
+from 60 to 12, increasing d2h/d from 120 to 384.
+
+    We accompany our construction with an exact security reduction to some
+standard-model properties of hash functions. For parameter selection, we analyze
+the costs of generic attacks against these properties when the attacker has access
+to a large-scale quantum computer. For SPHINCS-256 we select parameters
+that provide 128 bits of security against quantum attackers and keep a balance
+between signature size and time.
+
+HORS and HORST. HORS [34] is a fast hash-based FTS. For message hashes
+of length m, HORS uses two parameters t = 2τ for τ ∈ N and k ∈ N such that
+m = k log t = kτ . For practical secure parameters t k. HORS uses a secret
+key consisting of t random values. The public key consists of the t hashes of
+these values. A signature consists of k secret key elements, with indices selected
+as public functions of the message being signed.
+
+    In the context of SPHINCS, each full signature has to include not just an
+FTS signature but also an FTS public key. The problem with HORS is that it
+has large public keys. Of course, one can replace the public key in any signature
+system by a short hash of the original public key, but then the original public
+key needs to be included in the signature; this does not improve the total length
+of key and signature.
+
+    As a better FTS for SPHINCS we introduce HORS with trees (HORST).
+Compared to HORS, HORST sacrifices runtime to reduce the public key size
+and the combined size of a signature and a public key. A HORST public key is
+the root node of a binary hash tree of height log t, where the leaves are the public
+key elements of a HORS key. This reduces the public key size to a single hash
+value. For this to work, a HORST signature contains not only the k secret key
+elements but also one authentication path per secret key element. Now the public
+
+                                                   5
+key can be computed given a signature. A full hash-based signature thus includes
+just k log t hash values for HORST, compared to t hash values for HORS. We
+also introduce some optimizations that further compress signatures.
+
+    For the SPHINCS-256 parameters, switching from HORS to HORST reduces
+the FTS part of the full signature from 216 hash values to fewer than 16 · 32 = 29
+hash values, i.e., from 2 MB to just 16 KB.
+
+    The same idea applies in more generality. For example, HORS++ [33] is a
+variant of HORS that gives stronger security guarantees but that has bigger
+keys; the changes from HORS to HORST can easily be adapted to HORS++,
+producing HORST++.
+
+Vectorized Software Implementation. We also present an optimized im-
+plementation of SPHINCS-256. Almost all hash computations in SPHINCS are
+highly parallel and we make extensive use of vector instructions. On an Intel
+Xeon E3-1275 (Haswell) CPU, our hashing throughput is about 1.6 cycles/byte.
+Signing a short message with SPHINCS-256 takes 51 636 372 cycles on a single
+core; simultaneous signing on all 4 cores of the 3.5 GHz CPU has a throughput
+of more than 200 signatures per second, fast enough for most applications. Ver-
+ification takes only 1 451 004 cycles; key-pair generation takes 3 237 260 cycles.
+
+    We placed the software described in this paper into the public domain to
+maximize reusability of our results. We submitted the software to eBACS [10]
+for independent benchmarking; the software is also available online at http:
+//cryptojedi.org/crypto/#sphincs.
+
+Notation. We always use the logarithm with base 2 and hence write log instead
+of log2. We write [x] for the set {0, 1, . . . , x}. Given a bit string x we write x(i)
+for the ith bit of x and x(i, j) for the j-bit substring of x that starts with the
+ith bit.
+
+2 The SPHINCS Construction
+
+In this section we describe our main construction. We begin by listing the param-
+eters used in the construction, reviewing the one-time signature scheme WOTS+,
+and reviewing binary hash trees. In Section 2.1 we present our few-time signature
+scheme HORST, and in Section 2.2 we present our many-time signature scheme
+SPHINCS.
+
+Parameters. SPHINCS uses several parameters and several functions. The
+main security parameter is n ∈ N. The functions include two short-input cryp-
+tographic hash functions F : {0, 1}n → {0, 1}n and H : {0, 1}2n → {0, 1}n; one
+arbitrary-input randomized hash function H : {0, 1}n × {0, 1}∗ → {0, 1}m, for
+m = poly(n); a family of pseudorandom generators Gλ : {0, 1}n → {0, 1}λn
+for different values of λ; an ensemble of pseudorandom function families Fλ :
+{0, 1}λ × {0, 1}n → {0, 1}n; and a pseudorandom function family F : {0, 1}∗ ×
+{0, 1}n → {0, 1}2n that supports arbitrary input lengths. Of course, these func-
+tions can all be built from a single cryptographic hash function, but it is more
+natural to separate the functions according to their roles.
+
+                                                   6
+    SPHINCS uses a hyper-tree (a tree of trees) of total height h ∈ N, where h
+is a multiple of d and the hyper-tree consists of d layers of trees, each having
+height h/d. The components of SPHINCS have additional parameters which
+influence performance and size of the signature and keys: the Winternitz one-time
+signature WOTS naturally allows for a space-time tradeoff using the Winternitz
+parameter w ∈ N, w > 1; the tree-based few-time signature scheme HORST has
+a space-time tradeoff which is controlled by two parameters k ∈ N and t = 2τ
+with τ ∈ N and kτ = m.
+
+    As a running example we present concrete numbers for SPHINCS-256; the
+choices are explained in Section 4. For SPHINCS-256 we use n = 256, m =
+512, h = 60, d = 12, w = 16, t = 216, k = 32.
+
+WOTS+. We now describe the Winternitz one-time signature (WOTS+) from
+[26]. We deviate slightly from the description in [26] to describe the algorithms as
+they are used in SPHINCS. Specifically, we include pseudorandom key generation
+and fix the message length to be n, meaning that a seed value takes the place of
+a secret key in our description. Given n and w, we define
+
+          n       2 = log( 1(w − 1)) + 1,         = 1 + 2.
+1 = log(w) ,                  log(w)
+
+For the SPHINCS-256 parameters this leads to = 67. WOTS+ uses the function
+F to construct the following chaining function.
+
+Chaining function ci(x, r): On input of value x ∈ {0, 1}n, iteration counter i ∈ N,
+and bitmasks r = (r1, . . . , rj) ∈ {0, 1}n×j with j ≥ i, the chaining function works
+the following way. In case i = 0, c returns x, i.e., c0(x, r) = x. For i > 0 we define
+
+
+----- [extract lines 430,500] -----
+
+2.1 HORST
+
+HORST signs messages of length m and uses parameters k and t = 2τ with
+kτ = m (typical values as used in SPHINCS-256 are t = 216, k = 32). HORST
+improves HORS [34] using a binary hash-tree to reduce the public key size from
+tn bits to n bits5 and the combined signature and public key size from tn bits to
+(k(τ − x + 1) + 2x)n bits for some x ∈ N\{0}. The value x is determined based
+on t and k such that k(τ − x + 1) + 2x is minimal. It might happen that the
+expression takes its minimum for two successive values. In this case the greater
+value is used. For SPHINCS-256 this results in x = 6.
+
+    In contrast to a one-time signature scheme like WOTS, HORST can be used
+to sign more than one message with the same key pair. However, with each
+signature the security decreases. See Section 3 for more details. Like for WOTS+
+our description includes pseudorandom key generation. We now describe the
+algorithms for HORST:
+
+Key Generation Algorithm (pk ← HORST.kg(S, Q)): On input of seed S ∈
+{0, 1}n and bitmasks Q ∈ {0, 1}2n×log t the key generation algorithm first com-
+putes the internal secret key sk = (sk1, . . . , skt) ← Gt(S). The leaves of the tree
+are computed as Li = F(ski) for i ∈ [t − 1] and the tree is constructed using
+bitmasks Q. The public key pk is computed as the root node of a binary tree of
+height log t.
+
+5 Here we assume that the used bitmasks are given as they are used for several key
+   pairs. Otherwise, public key size is (2τ + 1)n bit including bitmasks, which is still
+   less than tn bits.
+
+                                                   9
+                             Fig. 2. The authentication path for leaf Li
+
+Signature Algorithm ((σ, pk) ← HORST.sign(M, S, Q)): On input of a message
+M ∈ {0, 1}m, seed S ∈ {0, 1}n, and bitmasks Q ∈ {0, 1}2n×log t first the internal
+secret key sk is computed as described above. Then, let M = (M0, . . . , Mk−1)
+denote the k numbers obtained by splitting M into k strings of length log t
+bits each and interpreting each as an unsigned integer. The signature σ =
+(σ0, . . . , σk−1, σk) consists of k blocks σi = (skMi , AuthMi ) for i ∈ [k − 1] contain-
+ing the Mith secret key element and the lower τ −x elements of the authentication
+path of the corresponding leaf (A0, . . . , Aτ−1−x). The block σk contains all the
+2x nodes of the binary tree on level τ − x (N0,τ−x, . . . , N2x−1,τ−x). In addition
+to the signature, HORST.sign also outputs the public key.
+
+Verification Algorithm (pk ← HORST.vf(M, σ, Q)): On input of message M ∈
+{0, 1}m, a signature σ, and bitmasks Q ∈ {0, 1}2n×log t, the verification algorithm
+first computes the Mi, as described above. Then, for i ∈ [k−1], yi = Mi/2τ − x
+it computes Nyi,τ−x using Algorithm 1 with index Mi, LMi = F(σi1), and
+AuthMi = σi2. It then checks that ∀i ∈ [k − 1] : Nyi,τ−x = Nyi,τ−x, i.e., that the
+computed nodes match those in σk. If all comparisons hold it uses σk to compute
+and then return Root0, otherwise it returns fail.
+
+Theoretical Performance. In the following we give rough theoretical perfor-
+mance values for HORST when used in a many-time signature scheme. We ignore
+the space needed for bitmasks, assuming they are provided. For runtimes we only
+count PRG calls and the number of hash evaluations without distinguishing the
+different hash functions.
+
+Sizes: A HORST secret key consists of a single n bit seed. The public key
+contains a single n bit hash. A signature contains k secret key elements and
+authentication paths of length (log t) − x (Recall t = 2τ is a power of two). In
+addition it contains 2x nodes in σk, adding up to a total of (k((log t)−x+1)+2x)n
+bits.
+
+Runtimes: Key generation needs one evaluation of Gt and t hashes to compute
+the leaf values and t − 1 hashes to compute the public key, leading to a total of
+2t − 1. Signing takes the same time as we require the root is part of the output.
+Verification takes k times one hash to compute a leaf value plus (log t)−x hashes
+
+                                                   10
+to compute the node on level (log t) − x. In addition, 2x − 1 hashes are needed to
+compute the root from σk. Together these are k((log t) − x + 1) + 2x − 1 hashes.
+
+----- [extract lines 675,700] -----
+Theoretical Performance. In the following we give rough theoretical perfor-
+mance values. We count runtimes counting the number of PRF, PRG and hash
+evaluations without distinguishing the different PRFs, PRGs, and hashes.
+
+Sizes: A SPHINCS secret key consists of two n bit seeds and the p = max{w −
+1, 2(h + log ), 2 log t} n bit bitmasks, summing up to (2 + p)n bits. The public
+key contains a single n bit hash and the bitmasks: (1 + p)n bits. A signature
+contains one h bit index and n bits of randomness. Moreover, it contains a
+HORST signature ((k((log t) − x + 1) + 2x)n bits), d WOTS signatures ( n bits
+each), and a total of h authentication path nodes (n bits each). This gives a
+signature size of ((k((log t) − x + 1) + 2x) + d + h + 1) n + h bits.
+
+Runtimes: SPHINCS key generation consists of building the top tree. This takes
+for leaf generation 2h/d times the following: One PRF call, one PRG call, one
+WOTS+ key generation ( w hashes), and one L-Tree ( − 1 hashes). Building
+the tree adds another 2h/d − 1 hashes. Together these are 2h/d PRF and PRG
+calls and ( (w + 1))2h/d − 1 hashes. Signing requires one PRF call to generate
+the index and the randomness for the message hash as well as the message hash
+itself. Then one PRF call to generate a HORST seed and a HORST signature.
+In addition, d trees have to be built, adding d times the time for key generation.
+The WOTS+ signatures can be extracted while running WOTS+ key generation,
+hence they add no extra cost. This sums up to d2h/d + 2 PRF calls, d2h/d + 1
+PRG calls, and 2t + d(( (w + 1))2h/d − 1) hashes. Finally, verification needs
+the message hash, one HORST verification, and d times a WOTS+ verification
+(< w hashes), computing an L-Tree, and h/d − 1 hashes to compute the root.
+This leads to a total of k((log t) − x + 1) + 2x + d( (w + 1) − 2) + h hashes.
+
+----- [extract lines 720,770] -----
+maximum success probability of any adversary against property p of primitive s,
+running in time ≤ t, and (if given oracle access, e.g. to a signing oracle) making
+no more than q queries. To avoid the non-constructive high-probability attacks
+discussed in [11], we measure time with the AT metric rather than the RAM
+metric. Properties are one-wayness (ow), second-preimage resistance (spr), un-
+detectability (ud), secure pseudorandom generator (prg), secure pseudorandom
+function family (prf), and γ-subset resilience (γ-sr).
+
+Theorem 1. SPHINCS is existentially unforgeable under qs-adaptive chosen
+message attacks if
+
+– F is a second-preimage resistant, undetectable one-way function,
+– H is a second-preimage resistant hash function,
+– Gλ is a secure pseudorandom generator for values λ ∈ { , t},
+– Fλ is a pseudorandom function family for λ = a,
+– F is a pseudorandom function family, and
+
+– for the subset-resilience of Hk,t it holds that
+
+ ∞       2γ(log qs−h)+h, 1  · SuccHk,t γ-sr (A) = negl(n)
+
+    min
+
+γ=1
+
+     for any probabilistic polynomial-time adversary A, where SuccHk,t γ-sr (A) de-
+     notes the success probability of A against the γ-subset resilience of Hk,t.
+
+More specifically, the insecurity function InSecEU-CMA (SP HIN CS; ξ, qs) de-
+scribing the maximum success probability of all adversaries against the existen-
+tial unforgeability under qs-adaptive chosen message attacks, running in time
+≤ ξ, is bounded by
+
+InSeceu-cma (SP HIN CS; ξ, qs)
+     ≤ InSecprf (F ; ξ, qs) + InSecprf (Fa; ξ, #fts + #ots)
+     + #ots · InSecprg (G ; ξ) + #fts · InSecprg (Gt; ξ)
+
+     + #tree · 2h/d+ log · InSecspr (H; ξ)
+     + #ots · ( w2 · InSecud (F; ξ) + w · InSecow (F; ξ) + w2 · InSecspr (F; ξ))
+     + #fts · 2t · InSecspr (H; ξ) + #fts · t · InSecow (F; ξ)
+
+             ∞
+
+     + min 2γ(log qs−h)+h, 1 · InSecγ-sr (Hk,t; ξ) ,
+
+           γ=1
+
+where #ots = min di=1 2ih/d, dqs denotes the maximum number of WOTS+
+key pairs, #fts = min 2h, qs denotes the maximum number of HORST key
+pairs, and #tree = min i=1 d−1 2ih/d, (d − 1)qs denotes the maximum number
+of subtrees used answering qs signature queries.
+
+----- [extract lines 870,940] -----
+published before. The latter case can only appear with negligible probability.
+Otherwise, A could be turned into a preimage finder for F that has non-negligible
+success probability. Finally, we can limit the probability that all indices have been
+published as parts of previous signatures.
+
+    Recall, when computing the signatures on the query messages, the indices
+were chosen uniformly at random. Hence, the probability that a given index
+reoccurs γ times, i.e., is used for γ signatures, is equal to the probability of the
+event C(2h, qs, γ) that after qs samples from a set of size 2h at least one value
+was sampled γ times. This probability can in turn be bound by
+
+       1 qs                       qsγ
+
+h                                                         γ(log qs−h)+h
+Pr[C(2 , qs, γ)] ≤ h(γ−1)         ≤ h(γ−1) = 2                           (1)
+    2                      γ2
+
+                           17
+as shown in [36]. Using Equation (1), the probability for this last case can be
+written as
+
+                                     ∞
+
+                              min 2γ(log qs−h)+h, 1 · SuccHk,t γ-sr (A) ,
+
+                                   γ=1
+
+i.e. the sum over the probabilities that there exists at least one index that was
+used γ times multiplied by A’s success probability against the γ-subset resilience
+of Hk,t. This sum is negligible per assumption. Hence the success probability of
+A is negligible which concludes the asymptotic proof.
+
+    Probabilities. Now we take a look at the exact success probability =
+Succsphincs eu-cma (A) of an adversary A that runs in time ξ and makes qs signature
+queries. Per definition, A’s probability of winning Game 1 is . In what fol-
+lows let #ots = min di=1 2ih/d, dqs denote the maximum number of WOTS+
+key pairs, #fts = min 2h, qs the maximum number of HORST key pairs,
+and #tree = min i=1 d−1 2ih/d, (d − 1)qs the maximum number of subtrees
+used while answering signature queries. Now, from the definition of the inse-
+curity functions we get that the differences in the success probabilities of A
+playing two neighboring games from the above series of games are bounded
+by InSecprf (F ; ξ, qs), InSecprf (Fa; ξ, #fts + #ots), #ots · InSecprg (G ; ξ), #fts ·
+InSecprg (Gt; ξ), respectively. Hence, is bounded by A’s probability of winning
+Game 5 plus the sum of the above bounds.
+
+    It remains to limit A’s success probability in Game 5. A more detailed anal-
+ysis shows that the case that i∗ was not used before is also covered by the
+following cases. (The reason is that at some point the path from the message to
+the root must meet a path which was used in the response to a query before.) So
+we only have to consider the four cases. The probability that A succeeds with
+a Case 1 forgery is limited by #tree · 2h/d+ log · InSecspr (H; ξ). This bound
+can be obtained by first guessing a tree and then following the proof in [18].
+The combined probability that A succeeds with a Case 2 or Case 3 forgery is
+limited by #ots · InSeceu-cma WOTS+; t, 1 ≤ #ots · ( w2 · InSecud (F; ξ) + w ·
+InSecow (F; ξ) + w2 · InSecspr (F; ξ)). Similarly to the last case, this bound can
+be obtained by first guessing the WOTS+ key pair A will forge a signature for
+and then following the proof from [26]6.
+
+    Case 4 consists of another three mutually exclusive cases. The probability
+that A succeeds by inserting new leaves into the HORST tree can be bounded by
+#fts ·2t·InSecspr (H; ξ). This can be seen, first guessing the HORST key pair and
+then following again the proof in [18]. The probability that A succeeds by provid-
+ing a valid value for an index not included in previous signatures can be bounded
+by #fts · t · InSecow (F; ξ). This can be shown, first guessing the HORST key pair
+and afterwards, guessing the index. Finally, the probability that A succeeds find-
+ing a message for which it already knows the values to be opened from previous
+signatures can be bounded by ∞ γ=1 min 2γ(log qs−h)+h, 1 · InSecγ-sr (Hk,t; ξ).
+
+6 The used bound is actually an improved bound from [25].
+
+                                                   18
+
+----- [extract lines 955,1040] -----
+
+interpreted as an unsigned integer. Thus, the output of Hk,t is an ordered subset
+of k values out of the set [t − 1] (possibly with repetitions).
+
+Subset-Resilience. The main attack vector against SPHINCS is targeting
+
+subset-resilience. The obvious first attack is to simply replace (R, M ) in a valid
+
+signature with (R , M ), hoping that Hk,t(R, M ) = Hk,t(R , M ). This violates
+
+strong unforgeability if (R, M ) = (R , M ), and it violates existential unforge-
+
+ability if M = M . Finding a second preimage of (R, M ) under Hk,t costs 2m
+pre-quantum but only 2m/2 post-quantum (Grover’s algorithm). To reach success
+probability p takes time √p2m/2.
+
+   The attacker does succeed in reusing Hk,t(R, M ) if Hk,t(R , M ) contains
+
+the same indices as Hk,t(R, M ), because then he can permute the HORST sig-
+
+nature for (R, M ) accordingly to obtain the HORST signature for (R , M ). If
+
+k2 is considerably smaller than t then the k indices in a hash are unlikely to
+
+contain any collisions, so there are about 2m/k! equivalence classes of hashes
+
+under permutations. It is easy to map each hash to a numerical representative
+
+of its equivalence class, effectively reducing the pre-quantum second-preimage
+
+cost from 2m to 2m/k!, and the post-quantum second-preimage cost from 2m/2
+
+to 2m/k!.
+
+   More generally, when γ valid signatures use the same HORST key, the at-
+
+tacker can mix and match the HORST signatures. All the attacker needs is to
+
+break γ-subset-resilience: i.e., find Hk,t(R , M ) so that the set of k indices in it
+
+is a subset of the union of the indices in the γ valid signatures. The union has
+
+size about γk (at most γk, and usually close to γk if γk is not very large com-
+
+pared to t), so a uniform random number has probability about γk/t of being
+
+in the union, and if the k indices were independent uniform random numbers
+
+then they would have probability about (γk)k/tk of all being in the union. The
+
+expected cost of a pre-quantum attack is about tk/(γk)k, and the expected cost
+
+of a post-quantum attack is about tk/2/(γk)k/2.
+
+   Of course, this attack cannot start unless the signer in fact produced γ
+
+valid signatures using the same HORST key. After a total of q signatures, the
+
+probability of any particular HORST key being used exactly γ times is exactly
+
+q  (1 − 1/2h)q−γ (1/2h)γ .  This  probability  is  bounded  above  by  (q/2h)γ  in  the
+γ
+
+                                  19
+above proof; a much tighter approximation is (q/2h)γ exp(−q/2h)/γ!. If the ra-
+tio ρ = q/2h is significantly smaller than 1 then there will be approximately q
+keys used once, approximately ρq/2 keys used twice, approximately ρ2q/6 keys
+used three times, and so on. The chance that some key will be used γ times, for
+γ = h/ log(1/ρ) + δ, is approximately ρδ/γ!.
+
+    For example, consider t = 216, k = 32, h = 60, and q = 250. There is a
+noticeable chance, approximately 2−9.5, that some HORST key is used 6 times.
+For γ = 6 the expected cost of a pre-quantum attack is 2269 and the expected
+cost of a post-quantum attack is 2134. Increasing γ to 9 reduces the post-quantum
+cost below 2128, specifically to 2125.3, but the probability of a HORST key being
+used 9 times is below 2−48. Increasing γ to 10, 11, 12, 13, 14, 15 reduces the cost to
+2122.8, 2120.6, 2118.6, 2116.8, 2115.1, 2113.5 respectively, but reduces the probability
+to 2−61, 2−75, 2−88, 2−102, 2−116, 2−130 respectively.
+
+    Security degrades as q grows closer to 2h. For example, for q = 260 the
+attacker finds γ = 26 with probability above 2−30, and then a post-quantum
+attack costs only about 2100. Of course, the signer is in control of the number
+of messages signed: for example, even if the signer’s key is shared across enough
+devices to continuously sign 220 messages per second, signing 250 messages would
+take more than 30 years.
+
+
+----- [extract lines 1070,1165] -----
+                                                   20
+a number of rounds of the chaining function. All generic attacks again cost 2n
+pre-quantum and 2n/2 post-quantum.
+
+4 SPHINCS-256
+
+In addition to the general construction of SPHINCS, we propose a specific in-
+stantiation called SPHINCS-256. The parameters, functions, and resulting key
+and signature sizes of SPHINCS-256 are summarized in Table 1. This section
+describes how these parameters and functions were chosen.
+
+Parameters. The parameters for SPHINCS-256 were selected with two goals
+in mind: (1) long-term 2128 security against attackers with access to quantum
+computers; (2) a good tradeoff between speed and signature size. The first goal
+determined the security parameter n = 256, which in turn determined the name
+SPHINCS-256. Optimizing the remaining parameters required deciding on the
+relative importance of speed and signature size. After searching a large parameter
+space we settled on the parameters m = 512, h = 60, d = 12, w = 16, t = 216,
+and k = 32, implying = 67, x = 6, and a = 64. These choices are small enough
+and fast enough for a wide range of applications. Of course, one can also define
+different SPHINCS instantiations, changing the remaining parameters in favor
+of either speed or signature size.
+
+Security of SPHINCS-256. SPHINCS-256 uses n = 256, m = 512, h =
+60, d = 12, w = 16, t = 216, k = 32 as parameters. Hence, considering attackers
+that have access to a large scale quantum computer this means the following.
+Assuming the best attacks against the used hash functions are generic attacks as
+described in the last section, Hk,t provides security above 2128 regarding subset-
+resilience, F and H provide 2128 security against preimage, second-preimage and
+in case of F undetectability attacks. Similarly, the used PRFs and PRGs pro-
+vide security 2128. Summing up, SPHINCS-256 provides 2128 security against
+post-quantum attackers under the assumptions above.
+
+Fast Fixed-Size Hashing. The primary cost metric in the literature on cryp-
+tographic hash functions, for example in the recently concluded SHA-3 com-
+petition, is performance for long inputs. However, what is most important for
+SPHINCS and hash-based signatures in general is performance for short inputs.
+The hashing in SPHINCS consists primarily of applying F to n-bit inputs and
+secondarily of applying H to 2n-bit inputs.
+
+    Short-input performance was emphasized in a recent MAC/PRF design [1]
+from Aumasson and Bernstein. We propose short-input performance as a simi-
+larly interesting target for hash-function designers.
+
+    Designing a new hash function is not within the scope of this paper: we
+limit ourselves to evaluating the short-input performance of previously designed
+components that appear to have received adequate study. Below we explain our
+selection of specific functions F : {0, 1}n → {0, 1}n and H : {0, 1}2n → {0, 1}n
+for n = 256.
+
+                                                   21
+Parameter Value Meaning
+
+n                256 bitlength of hashes in HORST and WOTS
+
+m                512 bitlength of the message hash
+
+h                60 height of the hyper-tree
+
+d                12 layers of the hyper-tree
+
+w                16 Winternitz parameter used for WOTS signatures
+
+t                216 number of secret-key elements of HORST
+
+k                32 number of revealed secret-key elements per HORST sig.
+
+                              Functions
+
+Hash H:  H(R, M ) = BLAKE-512(R M )
+
+PRF Fa: Fa(A, K) = BLAKE-256(K A)
+
+PRF F:   F(M, K) = BLAKE-512(K M )
+
+PRG Gλ:  Gλ(Seed) = ChaCha12Seed(0)0,...,λ−1                       , 256
+Hash F:
+Hash H:  F(M1) = Chop(πChaCha(M1 C), 256)
+         H(M1 M2) = Chop πChaCha πChaCha (M1 C) ⊕ M2 0256
+
+                              Sizes
+
+Signature size:  41000 bytes
+
+Public-key size: 1056 bytes
+
+Private-key size: 1088 bytes
+
+Table 1. SPHINCS-256 parameters and functions for the 128-bit post-quantum secu-
+rity level and resulting signature and key sizes.
+
+Review of Permutation-Based Cryptography. Rivest suggested strength-
+ening the DES cipher by “whitening” the input and output: i.e., encrypting a
+block M under key (K, K1, K2) as EK (M ⊕ K1) ⊕ K2, where EK means DES
+using key K. Even and Mansour [21] suggested eliminating the original key K:
+i.e., encrypting a block M under key (K1, K2) as E(M ⊕ K1) ⊕ K2, where E is
+

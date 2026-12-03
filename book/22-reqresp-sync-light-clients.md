@@ -12,7 +12,7 @@
 (libp2p: streams and multistream-select), Chapter 19 (Gossipsub I), Chapter 21 (sync committees, Section 21.10).
 **You will meet again:** Chapter 12 (execution-layer sync), Chapter 13 (the Engine API and optimistic import),
 Chapter 23 (req/resp for blob sidecars and data columns), Chapter 24 (attacks), Chapter 30 (the lean chain's
-req/resp), Chapter 31 (the post-quantum drafts), Chapter 37 (migration).
+req/resp), Chapter 31 (the post-quantum drafts), Chapter 41 (migration).
 
 ## 22.1 What gossip cannot do
 
@@ -236,16 +236,15 @@ dialing client MUST send a `Status` request upon connection." So the first req/r
 
 `Status` v2, the version since Fulu (3 December 2025), has six fixed-size fields:
 
-```text
-(
-  fork_digest: ForkDigest              4 bytes
-  finalized_root: Root                32 bytes
-  finalized_epoch: Epoch               8 bytes
-  head_root: Root                     32 bytes
-  head_slot: Slot                      8 bytes
-  earliest_available_slot: Slot        8 bytes   [New in Fulu]
-)                                     92 bytes
-```
+| Field | Type | Bytes |
+|---|---|---|
+| `fork_digest` | `ForkDigest` | 4 |
+| `finalized_root` | `Root` | 32 |
+| `finalized_epoch` | `Epoch` | 8 |
+| `head_root` | `Root` | 32 |
+| `head_slot` | `Slot` | 8 |
+| `earliest_available_slot` | `Slot` | 8 (new in Fulu) |
+| total | | 92 |
 
 The request and the response have the same type: each side tells the other what it sees. `fork_digest` is computed
 for the node's *wall-clock* epoch, "not necessarily the epoch to which the node is sync[ed]". `finalized_root` and
@@ -306,24 +305,28 @@ The request is the same without the result byte: 1 + 10 + 8 + 92 = 111 bytes. No
 picture, including the stream negotiation of Chapter 17. Alice and Bob already share an encrypted, multiplexed
 connection.
 
-```text
 Figure 22.1 - A complete Status exchange on an open connection
 
-Alice (dialer)                                              Bob
-  |-- new stream (yamux SYN or QUIC stream) --------------->|
-  |-- "/multistream/1.0.0\n"                       20 B --->|
-  |-- "/eth2/beacon_chain/req/status/2/ssz_snappy\n" 44 B ->|
-  |<- "/multistream/1.0.0\n" + same protocol ID    64 B ----|   1 RTT
-  |-- 5c | ff 06 00 00 sNaPpY | 01 60 00 00 crc | 92 B ---->|
-  |      (111 B request)                                    |
-  |-- close write side (half-close) ----------------------->|
-  |                      Bob checks: varint <= 92? 92 B, EOF?
-  |                      digest equal? finalized checkpoint
-  |                      on my chain?
-  |<- 00 | 5c | ff 06 00 00 sNaPpY | 01 60 00 00 crc | 92 B-|   1 RTT
-  |      (112 B response chunk)                             |
-  |<- close write side (stream fully closed) ---------------|
+```mermaid
+sequenceDiagram
+    participant A as Alice (dialer)
+    participant B as Bob
+    Note over A,B: round trip 1: negotiate the protocol
+    A->>B: new stream (yamux SYN or QUIC stream)
+    A->>B: "/multistream/1.0.0\n", 20 B
+    A->>B: "/eth2/beacon_chain/req/status/2/ssz_snappy\n", 44 B
+    B-->>A: "/multistream/1.0.0\n" + same protocol ID, 64 B
+    Note over A,B: round trip 2: request and response
+    A->>B: request, 111 B:<br/>5c | ff 06 00 00 sNaPpY | 01 60 00 00 crc | 92 B
+    A->>B: close write side (half-close)
+    Note over B: Bob checks: varint ≤ 92? 92 B, EOF?
+    Note over B: digest equal? finalized checkpoint<br/>on my chain?
+    B-->>A: response chunk, 112 B:<br/>00 | 5c | ff 06 00 00 sNaPpY | 01 60 00 00 crc | 92 B
+    B-->>A: close write side (stream fully closed)
 ```
+
+Time runs down the page; each note across both columns marks the start of a round trip. In the request and the
+response, `|` separates the parts of Section 22.3.2, and "crc" stands for the 4-byte masked CRC-32C.
 
 The payload of the request is 92 bytes. The framing adds 19 bytes, the result byte 1 more, and the stream negotiation
 128 bytes. On a connection that already exists, the exchange costs two round trips; if Alice sends the request
@@ -351,19 +354,27 @@ round trips on TCP and three on QUIC until this first answer arrives.
 
 ### 22.3.3 A response with many chunks
 
-A block request returns a list, so the response is a sequence of chunks, one block each. For a `BeaconBlocksByRange`
-v2 request for slots [13,440,000, 13,440,064), Bob writes:
+A block request returns a list, so the response is a sequence of chunks, one block each. When Alice sends a
+`BeaconBlocksByRange` v2 request for slots [13,440,000, 13,440,064), Bob writes:
 
-```text
 Figure 22.2 - A multi-chunk response (blocks by range, version 2)
 
- chunk 1: 00 | 8c 9f 62 fe | varint(len) | frames | block, slot 13,440,000
- chunk 2: 00 | 8c 9f 62 fe | varint(len) | frames | block, slot 13,440,001
-          (slot 13,440,002 was empty: no chunk)
- chunk 3: 00 | 8c 9f 62 fe | varint(len) | frames | block, slot 13,440,003
- ...
- EOF
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    participant B as Bob
+    A->>B: BeaconBlocksByRange v2,<br/>slots [13,440,000, 13,440,064)
+    Note over A,B: every chunk: 00 | 8c 9f 62 fe |<br/>varint(len) | frames | block
+    B-->>A: chunk 1: block, slot 13,440,000
+    B-->>A: chunk 2: block, slot 13,440,001
+    Note over A,B: slot 13,440,002 was empty: no chunk
+    B-->>A: chunk 3: block, slot 13,440,003
+    B-->>A: ... one chunk per block
+    B-->>A: EOF
 ```
+
+Every chunk has the same parts, given once in the first note: the result code, the 4 context bytes, the length
+header, the Snappy frames and one block.
 
 Each chunk carries the context bytes of its own block's epoch. Here all blocks are in the same fork period (after
 BPO 2), so all carry `8c9f62fe`; a range that crosses a fork boundary would switch digests in the middle, and the
@@ -753,25 +764,25 @@ head. We expect the latter to be the dominant UX strategy." This is **checkpoint
 finalised `BeaconState`, verifies it against a trusted root, and starts its fork choice from it, as if that state were
 genesis.
 
-```text
 Figure 22.4 - Checkpoint sync
 
-  trusted sources (explorer, friend's     any beacon API server (untrusted):
-  node, client team, several providers)   GET /eth/v2/debug/beacon/states/
-            |                                       finalized
-            | root of the finalized                    |
-            | block/state                              | SSZ state
-            v                                          v
-        +----------------------------------------------------------+
-        | Carol: hash_tree_root(state) matches the trusted root?   |
-        | yes -> anchor fork choice at this state (epoch E)        |
-        +----------------------------------------------------------+
-            |                                 |
-            | forward: range sync E -> head   | backward: backfill blocks
-            | (req/resp, Section 22.6)        | E -> E - 33,024 epochs (22.8)
-            v                                 v
-        following the head in minutes     serving history, later
+```mermaid
+flowchart TD
+    T["trusted sources:<br/>explorer, friend's node,<br/>client team, several<br/>providers"]
+    S["any beacon API server<br/>(untrusted):<br/>GET /eth/v2/debug/<br/>beacon/states/finalized"]
+    C["<b>Carol checks</b><br/>hash_tree_root(state)<br/>matches the trusted root?"]
+    A["anchor fork choice<br/>at this state (epoch E)"]
+    F["following the head<br/>in minutes"]
+    H["serving history, later"]
+    T -- "root of the finalized<br/>block/state" --> C
+    S -- "SSZ state" --> C
+    C -- "yes" --> A
+    A -- "forward: range sync<br/>E → head (req/resp,<br/>Section 22.6)" --> F
+    A -- "backward: backfill<br/>blocks E → E - 33,024<br/>epochs (Section 22.8)" --> H
 ```
+
+Carol's node takes two inputs from two kinds of source: the root from sources that she trusts, and the state itself
+from a server that she does not need to trust. After the check, the node syncs in both directions from epoch E.
 
 The state itself does not come over req/resp. It is an HTTP download from the standard beacon API. A 2022 proposal
 to standardise the client options shows the intended separation of roles: `--checkpoint-sync-state-urls` for servers
@@ -1033,20 +1044,31 @@ validator in the current sync committee SHOULD publish them, `get_sync_message_d
 forwards an update only if it "matches the locally computed one exactly"; a light client forwards it only if it is
 valid and advances its store.
 
-```text
 Figure 22.5 - Dave's light client, from trusted root to head
 
- Dave                                          full node (server)
-  | trusted block root R (weak subjectivity!)        |
-  |-- light_client_bootstrap(R) -------------------->|
-  |<- header(R), current_sync_committee, branch -----|  24,896 B (Altair)
-  |   check: hash(header) == R; branch proves committee
-  |-- light_client_updates_by_range(p, n) ---------->|
-  |<- one LightClientUpdate per period --------------|  about 25 kB each
-  |   check: >= 2/3 of committee signed; branch proves next committee
-  |== subscribe light_client_finality_update ========|  584 B per epoch
-  |== subscribe light_client_optimistic_update ======|  280 B per slot
+```mermaid
+sequenceDiagram
+    participant D as Dave
+    participant S as full node (server)
+    Note over D: trusted block root R<br/>(weak subjectivity!)
+    D->>S: light_client_bootstrap(R)
+    S-->>D: header(R), current_sync_committee, branch<br/>24,896 B (Altair)
+    Note over D: check: hash(header) == R,<br/>branch proves committee
+    D->>S: light_client_updates_by_range(p, n)
+    S-->>D: one LightClientUpdate per period,<br/>about 25 kB each
+    Note over D: check: ≥ 2/3 of committee signed,<br/>branch proves next committee
+    D->>S: subscribe light_client_finality_update
+    D->>S: subscribe light_client_optimistic_update
+    par every epoch
+        S-->>D: finality update, 584 B
+    and every slot
+        S-->>D: optimistic update, 280 B
+    end
 ```
+
+The first two exchanges are req/resp; the notes on Dave's side are the checks he makes before he trusts an answer.
+The last part is gossip: after the two subscriptions, the two kinds of update arrive in parallel, without a
+request.
 
 > **Example.** Dave's daily traffic, with Altair sizes. Finality updates: 225 epochs per day × 584 B ≈ 131 kB.
 > Optimistic updates: 7,200 slots × 280 B ≈ 2.0 MB. One period update: about 25 kB. In total about 2.2 MB per day,
@@ -1128,7 +1150,7 @@ does. Social trust in a recent checkpoint, chosen for convenience in 2022, becom
 
 **The channel and the checkpoint download.** Req/resp runs inside libp2p connections, whose Noise handshake over TCP
 is still classical. QUIC connections negotiate the hybrid X25519MLKEM768 key exchange when both sides support it
-(Chapter 34). How many consensus-layer connections do so today is not measured: "about 80 %" is an oral estimate
+(Chapter 38). How many consensus-layer connections do so today is not measured: "about 80 %" is an oral estimate
 recorded in the summary of the core developers' call of 2026-11-12. The
 checkpoint state comes over HTTPS, which inherits whatever the server's TLS stack offers.
 

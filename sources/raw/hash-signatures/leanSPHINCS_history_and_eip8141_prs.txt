@@ -1,0 +1,234 @@
+Source: https://github.com/leanEthereum/leanVM (git history of doc/lean_sphincs/main.tex and README.md) + https://github.com/ethereum/EIPs/pull/12616 + https://github.com/ethereum/EIPs/pull/12644
+Title: leanSPHINCS version history (990b935, 1753fde3, 5e3ade21, 3af32c76) and EIP-8141 pull requests
+Fetched: 2026-12-02 (git fetch; gh pr view/diff)
+
+### git log of doc/lean_sphincs/main.tex, 990b935..3af32c76
+2729b13c 2026-11-29 17:02:41 -0500 docs(sphincs): distinguish signed bytes from context checking (#927)
+b6167fe4 2026-11-09 21:42:09 +0000 formal verif: vendor [leanerVM/main](https://github.com/Verified-zkEVM/leanerVM) and [leanerVM/mumbai](https://github.com/Verified-zkEVM/leanerVM/tree/mumbai)
+5e3ade21 2026-11-08 05:02:49 +0100 leanSphincs closer to FIPS205 (#662)
+1753fde3 2026-11-04 02:24:18 +0530 new sphincs parameters (#655)
+
+### 990b935:doc/lean_sphincs/main.tex abstract (2026-10-29 02:52:38 +0400)
+\begin{abstract}
+
+This specification defines leanSPHINCS, a stateless hash-based signature scheme whose few-time signature is built from small WOTS keys and whose hash inputs are laid out in 16-byte words (Section~\ref{sec:layout}).
+
+\begin{itemize}
+  \item \textbf{NIST security level~1}~\cite{NISTPQC}, 127 bits of classical security in the Random Oracle model, and a target of $\approx 64$ bits in the Quantum Random Oracle model (Section~\ref{sec:security}).
+  \item \textbf{Public key: 32 bytes.}
+  \item \textbf{Signature: 4276 bytes.}
+  \item \textbf{Verification: 267 permutations} of Keccak-f.
+  \item \textbf{Lifetime: up to 1.3B signatures per key pair}, less for a key that trades lifetime for a faster key generation (Section~\ref{sec:security}).
+\end{itemize}
+\end{abstract}
+
+The scheme has the shape of SLH-DSA-128-24~\cite{SP800230}, a single Merkle tree of one-time keys, each signing one few-time key. The one-time signature is WOTS$^+$C~\cite{HK22C}. The few-time signature is not FORS but a two-level forest of small WOTS keys, an idea inspired by ~\cite{siggolf}. A key may be pruned~\cite{conduition}. The definitions below specify the scheme completely.
+
+\section{Hashing and parameters}
+\label{sec:parameters}
+
+Write $\bits r$ for $r$-bit strings, $0^r$ for $r$ zero bits, $\concat$ for concatenation, $\LE_r(z)$ for the unsigned $r$-bit little-endian encoding of $z$, and $\LE^{-1}$ for its inverse. Write $x\getsr A$ for a uniform sample from $A$. Indices and bit positions start at zero; $\bot$ denotes failure.
+
+Let $\hash:\bits{*}\to\bits{256}$ be Keccak-256~\cite{keccak}, Ethereum's hash, which is the $256$-bit hash of FIPS~202~\cite{fips202} but for its padding's first byte, $\mathtt{0x01}$ where the standard has $\mathtt{0x06}$. Most operations use its first $n=128$ output bits:
+\[
+
+### 1753fde3:doc/lean_sphincs/main.tex abstract (2026-11-04 02:24:18 +0530)
+\begin{abstract}
+
+This specification defines leanSPHINCS, a stateless hash-based signature scheme whose few-time signature is FORS and whose one-time keys form a hypertree of three layers, with hash inputs laid out in 16-byte words (Section~\ref{sec:layout}).
+
+\begin{itemize}
+  \item \textbf{NIST security level~1}~\cite{NISTPQC}, 127 bits of classical security in the Random Oracle model, and a target of $\approx 64$ bits in the Quantum Random Oracle model (Section~\ref{sec:security}).
+  \item \textbf{Public key: 32 bytes.}
+  \item \textbf{Signature: 7740 bytes.}
+  \item \textbf{Verification: 492 permutations} of Keccak-f.
+  \item \textbf{Lifetime: $2^{30}$ signatures per key pair}, proved up to 1.18B (Section~\ref{sec:security}).
+\end{itemize}
+\end{abstract}
+
+A message digest picks a bottom leaf, and so one FORS instance~\cite{FIPS205} without its root hash, and one leaf in each of its trees. The openings sign the message, and a hypertree of WOTS$^+$C~\cite{HK22C} keys signs the FORS key up to the public key. The definitions below specify the scheme completely.
+
+\section{Hashing and parameters}
+\label{sec:parameters}
+
+Write $\bits r$ for $r$-bit strings, $0^r$ for $r$ zero bits, $\concat$ for concatenation, $\LE_r(z)$ for the unsigned $r$-bit little-endian encoding of $z$, and $\LE^{-1}$ for its inverse. Write $x\getsr A$ for a uniform sample from $A$. Indices and bit positions start at zero; $\bot$ denotes failure.
+
+Let $\hash:\bits{*}\to\bits{256}$ be Keccak-256~\cite{keccak}, Ethereum's hash, which is the $256$-bit hash of FIPS~202~\cite{fips202} but for its padding's first byte, $\mathtt{0x01}$ where the standard has $\mathtt{0x06}$. Most operations use its first $n=128$ output bits:
+\[
+
+### 5e3ade21:doc/lean_sphincs/main.tex abstract (2026-11-08 05:02:49 +0100)
+\begin{abstract}
+
+LeanSPHINCS is inspired by SLH-DSA~\cite{FIPS205}: it runs on Keccak-256, with WOTS$^+$C~\cite{HK22C} one-time signatures and a three-layer hypertree. It follows FIPS~205 except where Section~\ref{sec:overview} says otherwise.
+
+\begin{itemize}
+  \item \textbf{NIST security level~1}~\cite{NISTPQC}: a target of 127 bits of classical security in the random-oracle model and about 64 bits in the quantum random-oracle model (Section~\ref{sec:security}).
+  \item \textbf{Public key: 32 bytes.}
+  \item \textbf{Signature: 7740 bytes.}
+  \item \textbf{Verification: 515 permutations} of Keccak-f.
+  \item \textbf{Lifetime: $2^{30}$ signatures per key pair.}
+\end{itemize}
+\end{abstract}
+
+\section{Overview and differences from FIPS 205}
+\label{sec:overview}
+
+The message digest selects a FORS instance and one leaf in each of its trees; FORS signs the digest, and a hypertree of WOTS$^+$C keys signs the FORS public key up to $\pkroot$. The table lists every departure from FIPS~205; everything else is FIPS~205's: the address and its types $0$ to $6$; the input layouts of $\mathsf F$, $\mathsf H$, $\mathsf T_\ell$, $\PRF$ and $\PRFmsg$; FORS, its secrets, its trees and the compression of its roots by $\mathsf T_k$; the hashing of the hypertree's nodes; the split of the digest into FORS leaves, tree index and leaf index; pure SLH-DSA's framing of the message for $\PRFmsg$; deterministic signing with $\mathit{opt\_rand}=\pkseed$; the public key $\pkseed\concat\pkroot$; and the order of a signature.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+
+### 3af32c76:doc/lean_sphincs/main.tex abstract (2026-12-02 01:45:37 -0500)
+\begin{abstract}
+
+LeanSPHINCS is inspired by SLH-DSA~\cite{FIPS205}: it runs on Keccak-256, with WOTS$^+$C~\cite{HK22C} one-time signatures and a three-layer hypertree. It follows FIPS~205 except where Section~\ref{sec:overview} says otherwise.
+
+\begin{itemize}
+  \item \textbf{NIST security level~1}~\cite{NISTPQC}: a target of 127 bits of classical security in the random-oracle model and about 64 bits in the quantum random-oracle model (Section~\ref{sec:security}).
+  \item \textbf{Public key: 32 bytes.}
+  \item \textbf{Signature: 7740 bytes.}
+  \item \textbf{Verification: 515 permutations} of Keccak-f.
+  \item \textbf{Lifetime: $2^{30}$ signatures per key pair.}
+\end{itemize}
+\end{abstract}
+
+\section{Overview and differences from FIPS 205}
+\label{sec:overview}
+
+The message digest selects a FORS instance and one leaf in each of its trees; FORS signs the digest, and a hypertree of WOTS$^+$C keys signs the FORS public key up to $\pkroot$. The table lists every departure from FIPS~205; everything else is FIPS~205's: the address and its types $0$ to $6$; the input layouts of $\mathsf F$, $\mathsf H$, $\mathsf T_\ell$, $\PRF$ and $\PRFmsg$; FORS, its secrets, its trees and the compression of its roots by $\mathsf T_k$; the hashing of the hypertree's nodes; the split of the digest into FORS leaves, tree index and leaf index; pure SLH-DSA's framing of the message for $\PRFmsg$; deterministic signing with $\mathit{opt\_rand}=\pkseed$; the public key $\pkseed\concat\pkroot$; and the order of a signature.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+
+### 990b935:crates/signatures/src/lean_sphincs/mod.rs lines 1-8
+//! leanSPHINCS over Keccak-256: the stateless scheme specified in
+//! `doc/lean_sphincs/main.tex`. One Merkle tree of height `h = 26` over WOTS+C keys,
+//! each signing the key of a few-time signature built from small WOTS keys, the
+//! two-level WOTS forest. A public key is 32 bytes, a signature 4276, and a
+//! verification 267 permutations.
+//!
+//! `Th(P, A, M) = H(P | A | M)` truncated to `n = 16` bytes, `H` the leanVM hash,
+//! the 16-byte address `A` naming one hash call in the whole structure (the
+
+### 3af32c76:README.md leanSPHINCS aggregation
+### leanSPHINCS aggregation
+
+The leanSPHINCS parameters are specified in [leanSPHINCS.pdf](https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanSPHINCS.pdf), with a [security proof in Lean 4](formal/Statement/LeanSphincs.lean). **This is not the definitive parameter set.**
+
+```bash
+cargo leanvm-bench --prover experimental aggregate --sphincs 500 --log-inv-rate 1 --repeat 3
+```
+
+```
+aggregation, 500 leanSPHINCS signatures
+  cycles (VM steps)           : 2,753,300 = 2^21.393
+    details                   : XOR 2^19.752 (32.1%)  MUL 2^19.42 (25.5%)  SET 2^19.393 (25.0%)  KECCAK 2^17.976 (9.4%)  DEREF 2^17.233 (5.6%)  JUMP 2^16.058 (2.5%)  MEMORY 2^21.803  BYTECODE 2^18.52  TOTAL_COMMITTED 2^26.205
+  proof size                  : 285.6 KiB
+  proving time                : 0.722 s ± 0.3%      peak memory 5.429 GiB
+  per signature               : 692.09 signatures/s
+  verifying                   : 6.046 ms
+```
+
+### 990b935:README.md leanSPHINCS aggregation
+### leanSPHINCS aggregation
+
+The leanSPHINCS parameters are specified in [leanSPHINCS.pdf](https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanSPHINCS.pdf), with a [(ROM) security proof in Lean 4](formal/lean_sphincs/README.md). **This is not the definitive parameter set.**
+
+```bash
+cargo leanvm aggregate --sphincs 975 --log-inv-rate 1 --repeat 3
+```
+
+```
+aggregation, 975 leanSPHINCS signatures
+  cycles (VM steps)           : 1,774,523 = 2^20.759
+    details                   : XOR 2^18.916 (27.9%)  SET 2^18.533 (21.4%)  MUL 2^18.192 (16.9%)  KECCAK 2^17.993 (14.7%)  DEREF 2^17.75 (12.4%)  JUMP 2^16.871 (6.8%)  MEMORY 2^22.769  BYTECODE 2^18.473  TOTAL_COMMITTED 2^26.313
+  proof size                  : 330.8 KiB
+  proving time                : 1.113 s ± 2.7%      peak memory 9.118 GiB
+  per signature               : 875.984 signatures/s
+  verifying                   : 7.458 ms
+```
+
+### data availability
+
+### gh pr view 12616 / 12644 (state on 2026-12-02)
+{"createdAt":"2026-11-04T05:26:05Z","mergedAt":null,"number":12616,"state":"OPEN","title":"Update EIP-8141: add lean sphincs","updatedAt":"2026-11-17T07:38:48Z"}
+{"createdAt":"2026-11-10T01:58:36Z","mergedAt":null,"number":12644,"state":"OPEN","title":"Update EIP-8141: raise MAX_VERIFY_GAS to 300_000","updatedAt":"2026-11-20T14:10:52Z"}
+
+### PR 12616 body
+Just sketching out how we might want to add lean sphincs to frame tx.
+
+### PR 12616 diff, selected lines
+10:+- `signer` -- scheme-dependent signer metadata; for `SECP256K1` and `P256`, this is a 20-byte address, and for `LEANSPHINCS`, a 32-byte public key.
+18:+    elif sig.scheme == LEANSPHINCS:
+38:+| 0x3        | `LEANSPHINCS` | leanSPHINCS signature (7740 bytes)             | 12600    |
+42:+For `LEANSPHINCS`, `signer` MUST be a 32-byte leanSPHINCS public key, and the resolved signer is that key.
+50:+For `LEANSPHINCS`, `signature` is a leanSPHINCS signature, and a leanSPHINCS public key is the 16-byte root of its top tree followed by its 16-byte public parameter. leanSPHINCS is the stateless hash-based signature scheme over Keccak-256 specified by the Cryptography/Sphincs module of the ethereum/EthLib repository at commit 03b7e4ddba3c6f09cbfe290930116d9dae75e708, which also fixes both encodings. `leansphincs_verify(pk, msg, signature)` is that module's `verify`: it returns whether `signature` is a valid signature of the 32-byte `msg` under the public key `pk`.
+65:+LEANSPHINCS = 0x3
+74:+    if sig.scheme == LEANSPHINCS:
+86:+    elif sig.scheme == LEANSPHINCS:
+89:+        # Every 7740-byte string encodes exactly one leanSPHINCS signature, and the scheme is
+91:+        return leansphincs_verify(resolved_signer, msg, sig.signature)
+100:+    if sig.scheme == LEANSPHINCS:
+109:+- For `LEANSPHINCS` signature entries, `resolved_signer` is the full 32-byte public key `signer`.
+118:+The canonical signature hash therefore commits to the length of elided bytes, and the intrinsic cost prices them by length alone. Committing to the length alone is insufficient: if a witness contains bytes its verifier ignores, those bytes can still be rewritten from zero to non-zero to raise `tokens_in`. With both rules, the payer's charge depends only on data covered by `compute_sig_hash(tx)`, and a wallet can compute the exact intrinsic gas before any signature exists. For `SECP256K1` and `P256` entries the uniform pricing adds `12` gas per zero byte, which is typically zero to two bytes, and for a `LEANSPHINCS` signature about 35 of its 7740 bytes.
+126:+### leanSPHINCS signatures
+128:+leanSPHINCS gives frame transactions a post-quantum scheme that the protocol validates itself. It is stateless: unlike a stateful hash-based scheme, its signer keeps no index whose reuse would break the key, so one key can sign from several devices and be restored from a backup. Its only hash is Keccak-256, which every client already implements.
+130:+A `LEANSPHINCS` entry carries its public key in `signer` instead of an address derived from it. The key is 32 bytes, so an address would save only 12 bytes while reducing the binding between signer and key to 160 bits. As `signer`, the key stays covered by `compute_sig_hash(tx)` even when the signature bytes are elided, and `SIGPARAM` returns it in one word, so an account can store and compare the key itself. `resolved_signer` is thus an address for `SECP256K1` and `P256` entries but a public key for `LEANSPHINCS` entries, which an account tells apart by `scheme`. Since `tx.sender` is an address, a `LEANSPHINCS` `signer` cannot be left empty.
+132:+Verification takes a constant 492 Keccak-f[1600] permutations, whatever the message and signature. The gas cost charges each 136-byte permutation 25.5 gas, the rate of 6 gas per 32-byte word at which `KECCAK256` (`0x20`) hashes, and rounds the resulting 12,546 gas up to 12,600.
+141:+### leanSPHINCS Signature Limit
+143:+A leanSPHINCS key is specified for at most 2^30 signatures. Each message digest selects one of the key's few-time Forest of Random Subsets (FORS) instances at random, so instances are reused across messages, and each further signature from an instance weakens it. Signing is deterministic, so signing the same message again reveals nothing new, but every distinct message counts toward the limit. The protocol does not count signatures: a high-volume signer, such as a paymaster that signs an explicit `msg` for every sponsored transaction, must count its own and move to a new key before reaching the limit.
+
+### PR 12644 body
+raises `MAX_VERIFY_GAS` from `100_000` to `300_000` and adds a short rationale.
+
+why:
+- 100k leaves out validation that real apps need. a groth16 privacy pool declares 233,000 to 235,800 gas for its validation prefix. hash-based signature verifiers written in EVM code need 101k to 223k in a VERIFY frame today: 101k and 112k for two compact SPHINCS- sets, 145k to 155k for SLH-DSA-SHA2-128-24 (20 signatures), 209k to 223k for a vanilla SPHINCS+ set with 2^20 signatures (24 signatures; verifiers from https://github.com/nconsigny/SPHINCS- at 4c76aaf1, run on nethermind master). for the two vanilla sets the cost changes with the signature. the June version of the last one, the 276k in https://ethresear.ch/t/25165, needs 264k to 290k over 24 signatures, so it fits with little room. these numbers are execution gas of the frame. they do not include the signature calldata, which does not count against this limit once #12617 is in. the standard SLH-DSA-128s set is not covered: we have not measured it, and it is expected to be above 300k.
+- the benchmark (https://ethresear.ch/t/26224, https://hackmd.io/@0Eo_JbIrQIKnf-o35CQ9EQ/H12MW5GsMg) measured caps from 100k to 500k. at equal failing gas per second the harm to the node is the same at every cap, the cap only scales what one peer can push. on current Nethermind master (one pinned core, EPYC 9645, 3 runs), ~100 failing tx/s per peer at 300k adds a worst-case 24–25 ms to block building, i.e. at the 25 ms budget with no margin; at 250k the same rate adds ~18 ms.
+- nethermind already defaults to 300k for its own mempool.
+
+independent of #12301, which is about whether the value is a floor or a max. whichever lands second rebases the table row.
+
+
+
+
+### leanVM README benchmark change, commit f9182f4f (2026-11-23 'benchmarks'); machine line from 3af32c76:README.md line 80
+**machine**: M4 Max MacBook Pro (12 performance cores, 4 efficiency cores, 48GB RAM, CPU only, i.e. no metal GPU)
+ 
+ ```
+ aggregation, 32 blobs
+-  cycles (VM steps)           : 2,602,234 = 2^21.311
+-    details                   : XOR 2^20.063 (42.1%)  MUL 2^19.392 (26.4%)  DEREF 2^19.25 (24.0%)  SET 2^16.717 (4.1%)  KECCAK 2^16.088 (2.7%)  JUMP 2^14.14 (0.7%)  MEMORY 2^21.88  BYTECODE 2^18.801  TOTAL_COMMITTED 2^26.291
+-  proof size                  : 289.8 KiB
+-  proving time                : 0.643 s ± 2.6%      peak memory 4.28 GiB
+-  blob throughput             : 49.757 blobs/s, 6.22 MiB/s
+-  verifying                   : 5.466 ms
++  cycles (VM steps)           : 2,571,529 = 2^21.294
++    details                   : XOR 2^20.063 (42.6%)  DEREF 2^19.321 (25.5%)  MUL 2^19.248 (24.2%)  SET 2^16.769 (4.3%)  KECCAK 2^16.088 (2.7%)  JUMP 2^14.096 (0.7%)  MEMORY 2^21.868  BYTECODE 2^18.52  TOTAL_COMMITTED 2^26.291
++  proof size                  : 290.4 KiB
++  proving time                : 0.582 s ± 2.6%      peak memory 4.229 GiB
++  blob throughput             : 54.965 blobs/s, 6.871 MiB/s
++  verifying                   : 6.333 ms
+ ```
+ 
+ ### recursion
+@@ -139,11 +139,11 @@ cargo leanvm-bench --prover experimental recursion --n 2 --xmss-per-leaf 1400 --
+ 
+ ```
+ recursion 2→1, over leaves of 1,400 leanXMSS signatures, leaf rate = 1/4, recursion rate = 1/2
+-  cycles (VM steps)           : 431,087 = 2^18.718
+-    details                   : MUL 2^17.185 (34.6%)  XOR 2^16.726 (25.1%)  DEREF 2^16.641 (23.7%)  SET 2^15.409 (10.1%)  JUMP 2^13.797 (3.3%)  KECCAK 2^13.747 (3.2%)  MEMORY 2^19.394  BYTECODE 2^18.812  TOTAL_COMMITTED 2^23.611
+-  proof size                  : 270.5 KiB
+-  proving time                : 0.146 s ± 3.9%      peak memory 0.917 GiB
+-  verifying                   : 6.921 ms
++  cycles (VM steps)           : 405,960 = 2^18.631
++    details                   : MUL 2^16.955 (31.3%)  XOR 2^16.72 (26.6%)  DEREF 2^16.66 (25.5%)  SET 2^15.308 (10.0%)  KECCAK 2^13.743 (3.4%)  JUMP 2^13.675 (3.2%)  MEMORY 2^19.05  BYTECODE 2^18.52  TOTAL_COMMITTED 2^23.405
++  proof size                  : 260.0 KiB
++  proving time                : 0.134 s ± 1.9%      peak memory 0.751 GiB
++  verifying                   : 8.846 ms
+ ```
+ 
+ ### Proving KECCAK

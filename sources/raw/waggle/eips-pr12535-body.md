@@ -1,0 +1,1 @@
+Separate the EIP-7928 block access list from the rest of the EIP-8411 payload envelope before serialization and place its bytes first in the authenticated chunk stream, allowing earlier BAL reconstruction without another gossip topic or Merkle commitment.

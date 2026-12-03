@@ -11,8 +11,8 @@
 
 **You need:** Chapters 14 and 15 (Gasper, checkpoints, justification, finality), 16 (the slot as a schedule), 26
 (hash-based signatures), 27 (aggregation by proofs). Chapter 28 helps but is not required.
-**You will meet again:** Chapter 30 (the lean network protocol), Chapter 31 (PQ-Gasper and PQ-DC), Chapter 37
-(migration), Chapter 39 (open problems).
+**You will meet again:** Chapter 30 (the lean network protocol), Chapter 31 (PQ-Gasper and PQ-DC), Chapter 41
+(migration), Chapter 43 (open problems).
 
 ## 29.1 A chain designed from a blank page
 
@@ -50,7 +50,10 @@ commit `0b7d33e` of 2 September 2026, the last commit on its `main` branch.
 > post-quantum consensus for mainnet happens in two branches of `ethereum/consensus-specs` (PQ-Gasper and PQ-DC,
 > Chapter 31). They reuse the lean signature scheme, the lean aggregation engine and the lean aggregator role, but they
 > do not use the lean chain or 3SF-mini. Keep the two tracks apart when you read numbers: this chapter gives lean
-> numbers.
+> numbers. Keep the names apart too: the small devnet of the PQ-Gasper branch, running in late November 2026, is also
+> called PQ devnet-0 (Chapter 36, Section 36.10.3), and the SEACAST test images of 25 November 2026, tagged
+> `pq-devnet-0-seacast`, are built from a Prysm branch and from Gattaca's Rust client `pq-silver`, not from lean
+> clients (Chapter 35, Section 35.13.3). Neither belongs to the lean track.
 
 > **Design decision: a new consensus layer, tested in its own devnet series**
 >
@@ -569,15 +572,19 @@ source moves to slot 1.
 
 From slot 4 on, the pipeline is regular. Block B(k) justifies B(k−2) and finalizes B(k−3):
 
-```text
-slot  n          n+1          n+2              n+3
-      Bn ------> votes in n+1 target Bn
-                              B(n+2) carries them: Bn justified
-                              votes in n+2: Bn -> B(n+1)
-                                               B(n+3) carries them:
-                                               B(n+1) justified, Bn FINAL
-time  0 s        4 s          8 s              12 s
+```mermaid
+flowchart TD
+    B0["<b>slot n, 0 s</b><br/>block Bn"]
+    V1["<b>slot n+1, 4 s</b><br/>votes in n+1<br/>target Bn"]
+    B2["<b>slot n+2, 8 s</b><br/>B(n+2) carries them:<br/>Bn justified"]
+    V2["<b>slot n+2, 8 s</b><br/>votes in n+2:<br/>Bn → B(n+1)"]
+    B3["<b>slot n+3, 12 s</b><br/>B(n+3) carries them:<br/>B(n+1) justified,<br/>Bn final"]:::shown
+    B0 --> V1 --> B2 --> V2 --> B3
+    classDef shown stroke-width:4px
 ```
+
+The first line of each box is the slot and its start time. A vote "Bn → B(n+1)" has source Bn and target B(n+1).
+The box with the thick border is the moment when Bn becomes final, three slots after it was proposed.
 
 So in the best case a block is final about 3 slots, 12 s, after it is proposed. That matches the "3-slot finality"
 of the name. Compare Gasper: 64 to 95 slots of 12 s, 12.8 to 19 minutes. Devnet reports measured "finality delay" in
@@ -878,7 +885,7 @@ longer shows that. Read both as plans, not schedules.
 This whole chapter is about the post-quantum era, so this section only collects the dependencies. Lean consensus has
 no elliptic curves and no pairings in its consensus objects: votes and blocks are signed with XMSS (Chapter 26) and
 combined by hash-based proofs (Chapter 27). Two parts are still classical. The node identity in the network layer is a
-secp256k1 key, and the transport is QUIC with TLS 1.3 (Chapters 30 and 34). The lesson of the track is that the
+secp256k1 key, and the transport is QUIC with TLS 1.3 (Chapters 30 and 38). The lesson of the track is that the
 signature swap is the easy part. The hard part is the number of signatures per second that the consensus protocol
 asks for, which is a property of the protocol, not of the signature. That is why the next step, Chapter 31, changes
 the protocol.

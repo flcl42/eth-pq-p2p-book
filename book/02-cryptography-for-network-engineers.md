@@ -8,8 +8,8 @@
 > with sizes in bytes. The chapter ends with a first look at what a quantum computer breaks, which Part V develops.
 
 **You need:** Chapter 1 (the map).  **You will meet again:** Chapters 3 and 4 (hashes and Merkle trees), 6, 9 and 17
-(secure channels), 8 and 18 (node identity), 21 (BLS aggregation on the wire), 23 (KZG and blobs), 25 to 27 and 34 to
-36 (the post-quantum replacements).
+(secure channels), 8 and 18 (node identity), 21 (BLS aggregation on the wire), 23 (KZG and blobs), 25 to 27 and 37 to
+39 (the post-quantum replacements).
 
 ## 2.1 What a network asks of cryptography
 
@@ -136,18 +136,29 @@ A **Merkle tree** hashes a list of items in pairs, then hashes pairs of those re
 **branch** or **authentication path**): the sibling hash at each level on the way from the item to the root. The
 verifier recomputes the path and compares the result with the root it already trusts.
 
-```text
-                     root = H(h0123 || h4567)
-                   /                         \
-     [h0123] = H(h01 || h23)           h4567 = H(h45 || h67)
-         /            \                   /              \
-      h01             h23          h45 = H(h4 || h5)    [h67]
-     /   \           /   \            /        \        /   \
-   h0     h1       h2     h3       [h4]        h5      h6    h7
-                                             item 5
-
-   [ ] = the three sibling hashes that form the proof for item 5
+```mermaid
+flowchart LR
+    R(["root =<br/>H(h0123 || h4567)"])
+    R --> A["h0123 =<br/>H(h01 || h23)"]:::path
+    R --> B["h4567 =<br/>H(h45 || h67)"]
+    A --> A1["h01"]
+    A --> A2["h23"]
+    B --> B1["h45 =<br/>H(h4 || h5)"]
+    B --> B2["h67"]:::path
+    A1 --> L0["h0"]
+    A1 --> L1["h1"]
+    A2 --> L2["h2"]
+    A2 --> L3["h3"]
+    B1 --> L4["h4"]:::path
+    B1 --> L5["h5<br/>item 5"]:::shown
+    B2 --> L6["h6"]
+    B2 --> L7["h7"]
+    classDef shown stroke-width:4px
+    classDef path stroke-width:3px,stroke-dasharray:7 4
 ```
+
+The root is on the left and the eight leaves are on the right. Item 5 has a thick border. The three nodes with a
+dashed border, h4, h67 and h0123, are the sibling hashes that form the proof for item 5.
 
 For 8 items the proof has 3 hashes; for n items it has ⌈log₂ n⌉ hashes. Proving one of 1,048,576 items takes 20
 hashes, or 640 bytes, instead of 32 MiB of leaves. The work for the verifier is also ⌈log₂ n⌉ hash evaluations.
@@ -209,7 +220,7 @@ and without trusting the sender.
 The same idea gives light clients (Chapter 22), which check single fields of the beacon state against a root signed
 by validators, and SSZ, whose `hash_tree_root` makes every consensus object a Merkle tree (Chapter 3). It also runs
 through Part V: a hash-based signature is a Merkle proof that a one-time key belongs to a validator's public key
-(Chapter 26), and post-quantum data availability replaces KZG proofs by Merkle paths (section 2.8 and Chapter 36).
+(Chapter 26), and post-quantum data availability replaces KZG proofs by Merkle paths (section 2.8 and Chapter 40).
 
 What a Merkle tree cannot do is say anything about how the leaves relate to each other. A root proves "this cell is
 leaf 5 of the tree that I committed to". It does not prove "the cells are a correct error-correcting extension of
@@ -524,7 +535,7 @@ bitfields.
 >   With (c), any validator could forge votes of others, as in the example. The honest cost of (a): every system that
 >   accepts keys must remember to check the proof; a missing check is a silent, total break.
 > - **Status.** Mainnet since genesis (2020-12-01). The proposed post-quantum key registry also asks for a proof of
->   possession, for a different reason: to catch broken key generation years before the keys are used (Chapter 37).
+>   possession, for a different reason: to catch broken key generation years before the keys are used (Chapter 41).
 
 Two more properties of BLS appear later in the book. First, a BLS signature is **deterministic**: the same key and
 message always give the same signature, because σ = sk·H(m) has no random part. The aggregator lottery uses this:
@@ -735,7 +746,7 @@ one participant destroyed theirs.
 >   own timing assumptions. With (b), there would be no trusted setup and no elliptic curve, so the scheme would
 >   survive a quantum computer. The cost is a larger proof and a heavy prover: the leanVM prover reports a 289.8 KiB
 >   proof for the encoding of 32 blobs, proven in 0.643 s on an Apple M4 Max (November 2026). This is the road that the
->   post-quantum data-availability draft EIP-8479 takes, with a 224-byte Merkle path per cell (Chapter 36).
+>   post-quantum data-availability draft EIP-8479 takes, with a 224-byte Merkle path per cell (Chapter 40).
 > - **Status.** KZG mainnet since Deneb (2024-03-13); cell proofs since Fulu (2025-12-03). EIP-8479 is a draft
 >   (October 2026).
 
@@ -799,11 +810,11 @@ Table 2.8 - What a quantum computer does to this chapter's tools
 
 | Tool | Ethereum uses | Effect | Replacement in |
 |---|---|---|---|
-| ECDSA on secp256k1 | accounts, node IDs, ENR, discv4 | broken: keys recoverable from public keys | Chapters 34, 35 |
-| ECDH, ECIES on secp256k1 | RLPx, discv5 handshakes | broken: recorded sessions decryptable, nodes impersonable | Chapter 34 |
-| X25519 + identity signatures | libp2p Noise, TLS | broken unless a hybrid key exchange is used | Chapter 34 |
+| ECDSA on secp256k1 | accounts, node IDs, ENR, discv4 | broken: keys recoverable from public keys | Chapters 38, 39 |
+| ECDH, ECIES on secp256k1 | RLPx, discv5 handshakes | broken: recorded sessions decryptable, nodes impersonable | Chapter 38 |
+| X25519 + identity signatures | libp2p Noise, TLS | broken unless a hybrid key exchange is used | Chapter 38 |
 | BLS signatures | validators | broken, and with them aggregation | Chapters 26, 27 |
-| KZG commitments | blobs, PeerDAS cells | broken: proofs of wrong cells become possible | Chapter 36 |
+| KZG commitments | blobs, PeerDAS cells | broken: proofs of wrong cells become possible | Chapter 40 |
 | Keccak-256, SHA-256, Merkle trees | everywhere | weakened (preimage about 2¹²⁸) | stay |
 | AES-256, ChaCha20 | RLPx frames, Noise | weakened (about 128 bits) | stay |
 
@@ -813,7 +824,7 @@ CRQC at the time of the attack, and past signatures stay valid. As of November 2
 negotiate hybrid key exchange (X25519MLKEM768, classical X25519 combined with the post-quantum ML-KEM) when both
 sides support it. A figure of "about 80 %" of the consensus-layer network was given orally on a core developers'
 call (2026-11-12); it is an estimate, not a measurement. Noise over TCP and all of devp2p are still classical
-(Chapter 34). The Ethereum Foundation's
+(Chapter 38). The Ethereum Foundation's
 post-quantum site states that "Most engineering roadmaps place cryptographic relevance in the early-to-mid 2030s".
 
 ### 2.10.2 The sizes of what comes next
@@ -854,15 +865,17 @@ At the home node's upload of 2.5 MB/s, relaying 59 MB once takes about 24 s, two
 > 4. Why hash-based signatures do not aggregate: 1000 signers
 >                     what is sent / checked       bytes on the wire                                   verification                                       basis
 > ------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
-> 1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.34 s measured (Python; keygen 0.7 s)            every signature sent and checked
+> 1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.33 s measured (Python; keygen 0.7 s)            every signature sent and checked
 >      1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
 >                  1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
 >        1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
->     1,400 leanXMSS gen-2, leanVM aggregate    209.4 KiB + bitfield                 proving 0.885 s; verify 4.5 ms                 leanVM README (notes s.3.8)
+>     1,400 leanXMSS gen-2, leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
+>          500 leanSPHINCS, leanVM aggregate    285.6 KiB + bitfield                 proving 0.722 s; verify 6.0 ms         leanVM README f9182f4f (2026-11-23)
 > ```
 >
 > The BLS line is 96 bytes of aggregate plus 125 bytes of bitfield (1,000 bits). One thousand unaggregated
-> hash-based signatures are about 11,000 times larger.
+> hash-based signatures are about 11,000 times larger. The last line is leanSPHINCS, the hash-based signature
+> proposed for accounts (Chapter 39).
 
 ### 2.10.3 A preview of hash-based signatures and proof-based aggregation
 
@@ -876,8 +889,9 @@ leanSig and leanXMSS.
 
 Such signatures have no algebra: two of them cannot be added into one. The replacement for aggregation is a
 **succinct proof**: a node proves "I have checked these signatures and they are valid" in one object that others
-verify quickly. The leanVM prover reports 209.4 KiB for a proof over 1,400 leanXMSS signatures, made in 0.885 s and
-verified in 4.5 ms on an Apple M4 Max (November 2026). That is about 2,200 times larger than a BLS aggregate and
+verify quickly. The leanVM prover reports 203.6 KiB for a proof over 1,400 leanXMSS signatures, made in 0.702 s and
+verified in 5.4 ms on an Apple M4 Max (README of 23 November 2026; five days earlier the same benchmark gave
+209.4 KiB and 0.885 s). That is about 2,200 times larger than a BLS aggregate and
 costs a second of proving instead of microseconds of point additions. Chapter 27 explains these proofs, and Chapters
 28 and 31 ask whether the attestation pipeline can afford them within a slot.
 

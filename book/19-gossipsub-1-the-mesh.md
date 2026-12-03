@@ -11,7 +11,8 @@
 **You need:** Chapter 5 (Spreading messages), Chapter 14 (Gasper I, for blocks and attestations), Chapter 17 (libp2p
 as Ethereum uses it), Chapter 18 (Discovery and peer management on the consensus layer).
 **You will meet again:** Chapter 20 (Gossipsub II: scoring, attacks and evolution), Chapter 21 (Attestations on the
-wire), Chapter 23 (Blobs and data availability), Chapter 30 (Lean networking), Chapters 32-33 (ethp2p).
+wire), Chapter 23 (Blobs and data availability), Chapter 30 (Lean networking), Chapters 32-33 (ethp2p), Chapters 34
+and 35 (Waggle and SEACAST), Chapter 36 (post-quantum votes on gossipsub, simulated).
 
 ## 19.1 The problem: one block, 8,000 nodes, a few seconds
 
@@ -461,7 +462,8 @@ answered with IWANT, it tracks one random requested ID and penalises the announc
 >   one. In the simulator of section 19.12, announce-and-pull sends exactly one copy per node but needs 0.84 s to reach
 >   all nodes with a 1 kB message, against 0.31 s for the mesh: 2.7 times slower. For large messages on slow links
 >   the picture changes, because duplicates then cost seconds of upload; this is why later designs revisit the choice
->   (IDONTWANT, partial messages, coded broadcast; Chapters 20 and 33).
+>   (IDONTWANT, partial messages, coded broadcast; Chapters 20 and 33), and why the 2026 proposals for payload chunks
+>   push each chunk to only a few peers and let the others pull (Chapters 34 and 35).
 > - **Status.** Mainnet since genesis (2020-12-01). A lazy-push mode for gossipsub (v2.0 draft, `IANNOUNCE`/`INEED`)
 >   is a draft that was not merged (Chapter 20).
 
@@ -693,21 +695,25 @@ same moment (Chapter 23).
 
 A block on the wire has four layers. From the inside out:
 
-```text
-+--------------------------------------------------------------+
-| RPC  (protobuf; field 2 "publish", repeated)                 |
-|  +--------------------------------------------------------+  |
-|  | Message (protobuf)                                     |  |
-|  |   topic = "/eth2/8c9f62fe/beacon_block/ssz_snappy" 38 B|  |
-|  |   data  = Snappy block format of ...                   |  |
-|  |     +----------------------------------------------+   |  |
-|  |     | SSZ SignedBeaconBlock  (about 150 KiB)       |   |  |
-|  |     +----------------------------------------------+   |  |
-|  +--------------------------------------------------------+  |
-+--------------------------------------------------------------+
-   carried on the /meshsub/1.1.0 stream (yamux over Noise/TCP,
-   or a QUIC stream; Chapter 17)
+```mermaid
+flowchart TD
+    subgraph S["carried on the /meshsub/1.1.0 stream"]
+        subgraph R["RPC (protobuf; field 2 #quot;publish#quot;, repeated)"]
+            subgraph M["Message (protobuf)"]
+                direction LR
+                T["<b>topic</b>, 38 B<br/>/eth2/8c9f62fe/<br/>beacon_block/ssz_snappy"]
+                subgraph D["data = Snappy block format of ..."]
+                    B["<b>SSZ SignedBeaconBlock</b><br/>about 150 KiB"]:::shown
+                end
+                T ~~~ B
+            end
+        end
+    end
+    classDef shown stroke-width:4px
 ```
+
+Each frame wraps the one inside it. The block itself, with the thick border, is the innermost layer. The outer frame
+is the `/meshsub/1.1.0` stream: yamux over Noise/TCP, or a QUIC stream (Chapter 17).
 
 Chapter 21 does the same count for a 240-byte attestation and arrives at about 297 bytes per copy, of which 47 bytes
 are the topic string. For a block, the envelope is negligible; for small votes, it is a fifth of the payload.
@@ -831,27 +837,40 @@ seed-to-seed spread for home publishers.
 
 ### 19.11.2 Bob's view during two heartbeats
 
-```text
- t (s)   Bob, topic /eth2/8c9f62fe/beacon_block/ssz_snappy (mesh = 10)
- 1.111  <-- Alice  RPC{publish: block}     ID not in seen: new message
- 1.131      validation done: ACCEPT        (assumed 20 ms) -> block import
- 1.131  --> 9 mesh peers (not Alice)       9 x 1.2 ms = 11 ms on 1 Gbit/s
- 1.16   <-- Dave   RPC{publish: block}     ID in seen: duplicate, dropped
- 1.19   <-- Heidi  RPC{publish: block}     duplicate, dropped
- 1.25   <-- Erin   GRAFT(beacon_block)     subscribed, no backoff, 10 < 12:
-                                           accept, mesh = 11
- 1.30   <-- Ivan   IHAVE([block ID])       ID in seen: no IWANT
- ----------------------- heartbeat H1, t = 1.40 ---------------------------
- 1.40       mesh: 11 is within 6..12       nothing to do on this topic
- 1.40   --> 22 non-mesh peers  IHAVE([block ID])   0.25 x (98 - 11) = 22
- 1.40       mcache.shift()                 block now in window 2 of 6
- 1.46   <-- Frank  IWANT([block ID])       Frank lacks the block
- 1.46   --> Frank  RPC{publish: block}     served from mcache, 1.2 ms
- ----------------------- heartbeat H2, t = 2.10 ---------------------------
- 2.10       mesh: 11, no change
- 2.10   --> 22 other random peers  IHAVE([block ID])  2nd of 3 rounds
- 2.10       mcache.shift()                 block now in window 3 of 6
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    participant B as Bob (mesh = 10)
+    participant P as Bob's other peers
+    Note over A,P: topic /eth2/8c9f62fe/beacon_block/ssz_snappy
+    A->>B: 1.111 s: RPC{publish: block}
+    Note over B: ID not in seen: new message
+    Note over B: 1.131 s: validation done: ACCEPT<br/>(assumed 20 ms) -> block import
+    B->>P: 1.131 s: block to 9 mesh peers (not Alice)<br/>9 x 1.2 ms = 11 ms on 1 Gbit/s
+    P-xB: 1.16 s: Dave: RPC{publish: block}
+    Note over B: ID in seen: duplicate, dropped
+    P-xB: 1.19 s: Heidi: RPC{publish: block}
+    Note over B: duplicate, dropped
+    P->>B: 1.25 s: Erin: GRAFT(beacon_block)
+    Note over B: subscribed, no backoff, 10 #lt; 12:<br/>accept, mesh = 11
+    P->>B: 1.30 s: Ivan: IHAVE([block ID])
+    Note over B: ID in seen: no IWANT
+    Note over A,P: heartbeat H1, t = 1.40 s
+    Note over B: mesh: 11 is within 6..12:<br/>nothing to do on this topic
+    B->>P: 1.40 s: IHAVE([block ID]) to 22 non-mesh peers<br/>0.25 x (98 - 11) = 22
+    Note over B: mcache.shift(): block now<br/>in window 2 of 6
+    P->>B: 1.46 s: Frank: IWANT([block ID])
+    Note over B: Frank lacks the block
+    B->>P: 1.46 s: RPC{publish: block} to Frank<br/>served from mcache, 1.2 ms
+    Note over A,P: heartbeat H2, t = 2.10 s
+    Note over B: mesh: 11, no change
+    B->>P: 2.10 s: IHAVE([block ID]) to 22 other random peers<br/>2nd of 3 rounds
+    Note over B: mcache.shift(): block now<br/>in window 3 of 6
 ```
+
+Time runs down the page, and every arrow starts with its time. The right column stands for all of Bob's other
+peers; the label names the peer. A crossed arrow is a copy that Bob drops as a duplicate. The notes over Bob are his
+own work, and the wide notes mark his two heartbeats.
 
 The same heartbeats also maintain Bob's other topics. On his attestation subnet 12, one mesh peer disconnected at
 t = 1.2 s, which leaves 5 mesh peers, below `D_low` = 6. At H1 Bob selects 8 - 5 = 3 peers from
@@ -1058,7 +1077,7 @@ The cryptography that does break sits around gossipsub:
 - **Below it**, the secure channel and the node identity. Noise XX uses X25519 and secp256k1 identity keys. QUIC uses
   TLS 1.3, and a QUIC connection negotiates the hybrid X25519MLKEM768 key exchange when both sides support it. A
   core developer estimated on a call (2026-11-12) that this covers about 80 % of the consensus-layer network; that is
-  an oral estimate, not a measurement. Peer IDs are secp256k1 keys. Chapter 34 covers the replacements.
+  an oral estimate, not a measurement. Peer IDs are secp256k1 keys. Chapter 38 covers the replacements.
 - **Inside it**, the payloads. Every block, attestation and aggregate carries BLS signatures, and validation before
   forwarding checks them at every hop. Chapters 26 to 28 replace them with hash-based signatures and proofs.
 
@@ -1067,15 +1086,18 @@ validation time. A validator signature in the November 2026 drafts is 2,404 byte
 26), so a single vote grows from 240 bytes to about 2.5 kB. A rough count with today's subnet layout: about 384 votes
 per subnet and slot × 2.5 kB = about 960 kB per slot, and with 4 to 8 copies per message (Table 19.3) a subnet
 member downloads 3.8 to 7.7 MB per slot, 2.6 to 5.1 Mbit/s for one subnet. Chapters 28 and 31 do the real arithmetic
-for the proposed designs, which change the committee layout. Votes of 2.5 kB also cross the 1 KB threshold below
+for the proposed designs, which change the committee layout, and Chapter 36 reports a simulation of one such subnet on
+gossipsub with home links. Votes of 2.5 kB also cross the 1 KB threshold below
 which go-libp2p sends no IDONTWANT, so the v1.2 mechanism starts to apply to them. An aggregate proof of about
-209 KiB for 1,400 signatures (Chapter 27) is the size of today's blocks, and a home relay needs about 86 ms of upload
+209 KiB for 1,400 signatures (leanVM, 17 November 2026; 204 KiB a week later; Chapter 27) is the size of today's
+blocks, and a home relay needs about 86 ms of upload
 per copy at 20 Mbit/s; with flood publishing or a large mesh, the uplink arithmetic of section 19.1 returns. And
 because nodes validate before they forward, the verification time of a proof is paid once per hop, five to seven
 times on the path to the farthest node.
 
 Lean consensus keeps a cut-down gossipsub (Chapter 30). The ethp2p work replaces store-and-forward of full messages
-with erasure-coded broadcast exactly because of the duplicate and uplink costs measured here (Chapters 32 and 33).
+with erasure-coded broadcast exactly because of the duplicate and uplink costs measured here (Chapters 32 and 33);
+Waggle and SEACAST attack the same costs in other ways (Chapters 34 and 35).
 
 ## Summary
 

@@ -79,7 +79,7 @@ exports a channel to JSON, text or HTML.
    This writes `sources/discord/target/<channel>.md` and appends the links to `sources/discord/target/links.tsv`.
 7. Clear the token from the shell: `Remove-Item Env:DISCORD_TOKEN`.
 
-Chapters 28, 31 and 39 are the ones to update from the channel once it is in.
+Chapters 28, 31 and 42 are the ones to update from the channel once it is in.
 
 ### Option B - the graphical version
 

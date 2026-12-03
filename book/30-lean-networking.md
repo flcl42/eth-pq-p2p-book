@@ -11,7 +11,7 @@
 **You need:** Chapters 17 (libp2p), 18 (discovery and peer management), 19 and 20 (gossipsub), 21 (attestation
 subnets and aggregation), 22 (request/response), 27 (aggregation by proofs), 29 (lean consensus).
 **You will meet again:** Chapter 28 (the attestation pipeline in depth), Chapter 31 (PQ-Gasper and PQ-DC), Chapters 32
-and 33 (ethp2p), Chapter 34 (post-quantum channels and identity), Chapter 39 (open problems).
+and 33 (ethp2p), Chapter 38 (post-quantum channels and identity), Chapter 43 (open problems).
 
 ## 30.1 A network for a chain that does not exist yet
 
@@ -84,31 +84,31 @@ Table 30.2 - The lean network compared with the beacon-chain network (leanSpec `
 Before we look at each layer, here is the whole stack of a lean node as the specification defines it. The Python
 reference node in leanSpec implements every layer; the client teams wrote their own (section 30.10).
 
-```text
-+-------------------------------------------------------------+
-| consensus: SignedBlock, SignedAttestation,                  |
-|            SignedAggregatedAttestation, Status, requests    |
-+-------------------------------------------------------------+
-| encoding: SSZ, then snappy (block format on gossip,         |
-|           frame format on req/resp)                         |
-+------------------------------+------------------------------+
-| gossipsub v1.2               | req/resp: status,            |
-| /meshsub/1.2.0               | blocks_by_root,              |
-| topics block, aggregation,   | blocks_by_range              |
-| attestation_{subnet_id}      | (one stream per request)     |
-+------------------------------+------------------------------+
-| multistream-select 1.0 (protocol name per stream)           |
-+-------------------------------------------------------------+
-| QUIC v1 streams, TLS 1.3 inside QUIC, ALPN "libp2p"         |
-+-------------------------------------------------------------+
-| UDP / IPv4                                                  |
-+-------------------------------------------------------------+
-  peers come from a static list of ENRs or multiaddrs
+```mermaid
+flowchart TD
+    C["<b>consensus</b><br/>blocks, votes and<br/>aggregates; Status<br/>and requests"]
+    E["<b>encoding</b><br/>SSZ, then snappy<br/>(block format: gossip,<br/>frame format: req/resp)"]
+    G["<b>gossipsub v1.2</b><br/>/meshsub/1.2.0<br/>three topics"]
+    R["<b>req/resp</b><br/>status, blocks_by_root,<br/>blocks_by_range,<br/>one stream per request"]
+    M["<b>multistream-select 1.0</b><br/>protocol name per stream"]
+    Q["<b>QUIC v1 streams</b><br/>TLS 1.3 inside QUIC<br/>ALPN #quot;libp2p#quot;"]
+    U["<b>UDP / IPv4</b>"]
+    P(["peers come from a static<br/>list of ENRs or multiaddrs"])
+    C --- E
+    E --- G & R
+    G & R --- M
+    M --- Q --- U
+    U ~~~ P
 ```
+
+Read the picture from the top down: each layer uses the one below it. The consensus messages are `SignedBlock`,
+`SignedAttestation`, `SignedAggregatedAttestation`, `Status` and the requests. The middle row holds the two ways in
+which they travel: gossipsub with its three topics `block`, `aggregation` and `attestation_{subnet_id}`, and
+request/response. The rounded box at the bottom is not a layer: it says where a node gets its peers.
 
 Compare it with the beacon-chain stack of Chapter 17. The upper half is the same design. The lower half lost its
 alternatives: there is one transport, no separate security layer (Noise) and no separate multiplexer (yamux or
-mplex). The side of the picture lost discovery entirely.
+mplex). Discovery is gone entirely: the static list in the rounded box takes its place.
 
 ## 30.3 Transport and identity: QUIC only
 
@@ -177,7 +177,7 @@ that stream only.
 > **Common mistake.** "QUIC only means the lean network is post-quantum at the transport layer." It does not. The
 > node identity is a secp256k1 key, and the libp2p TLS certificate is signed with classical cryptography. TLS 1.3
 > libraries may negotiate a hybrid post-quantum key exchange, but the sources do not record which lean clients do
-> so. Chapter 34 treats post-quantum channels and identity.
+> so. Chapter 38 treats post-quantum channels and identity.
 
 ## 30.4 Finding peers: a static list instead of discovery
 
@@ -468,21 +468,35 @@ aggregator role, its hardware and its risks in full; here we only need the topic
 Chapter 29 (section 29.4, Table 29.2) defines the five 800 ms intervals and the duty at each one. For the network
 they are a list of delivery deadlines. Figure 30.1 shows them for slot N.
 
-```text
 Figure 30.1 - Delivery deadlines in a lean slot (5 x 800 ms)
 
-t = 0 ms     800         1600        2400        3200        4000
-    |-----------|-----------|-----------|-----------|-----------|
-    | int. 0    | int. 1    | int. 2    | int. 3    | int. 4    |
-    block -----> votes ----> aggregates -> safe        accept
-    gossiped    signed and  proved and    target      votes,
-    (proposer)  gossiped on gossiped on   from        new head
-                attestation_ aggregation  aggregates
-                {subnet_id}
-    deadline:   block must  votes must    aggregates  aggregates  next prop.
-                reach most  reach the     must reach  must reach  needs them
-                validators  aggregator    every node  every node  before 4000
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat x
+    axisFormat %Q ms
+    tickInterval 800millisecond
+    section int. 0
+    block gossiped (proposer)                   :0, 800
+    block must reach most validators            :crit, milestone, 800, 800
+    section int. 1
+    votes signed, gossiped                      :800, 1600
+    votes must reach the aggregator             :crit, milestone, 1600, 1600
+    section int. 2
+    aggregates proved, gossiped                 :1600, 2400
+    aggregates must reach every node (safe target) :crit, milestone, 2400, 2400
+    section int. 3
+    safe target from aggregates                 :2400, 3200
+    aggregates must reach every node (head)     :crit, milestone, 3200, 3200
+    section int. 4
+    accept votes, new head                      :3200, 4000
+    next proposer needs them before 4000        :crit, milestone, 4000, 4000
 ```
+
+Each section is one interval of 800 ms. The bar is the duty of the interval, and the diamond at its end is the
+delivery deadline that the duty sets. Each duty uses the result of the one before: the block, then the votes
+(gossiped on `attestation_{subnet_id}`), then the aggregates (gossiped on `aggregation`). The aggregates have two deadlines: the safe target at 2,400 ms and
+the new head at 3,200 ms both use them (Chapter 29, section 29.4).
 
 The network budget for each message follows from the figure. A block must reach most validators within about 800 ms;
 a validator waits at most 8 × 50 ms = 400 ms more for it. A vote has about 800 ms on the subnet mesh. An aggregate is
@@ -519,7 +533,7 @@ could become a bottleneck". Section 30.9 shows that the warning was right.
 >   every subnet's proof. With k subnets and about 230 KiB per proof, that is k × 230 KiB per slot. For 8 subnets:
 >   8 × 230 KiB = 1,840 KiB, and 1,840 × 1,024 × 8 bits / 4 s = about 3.8 Mbit/s for the first copies only. Gossipsub
 >   duplicates multiply this, as section 30.9 measures. The beacon-chain post-quantum draft of November 2026 meets the
->   same problem at a larger scale: 64 proofs on one global topic, about 6.25 MiB per slot if each proof is 100 KiB,
+>   same problem at a larger scale: up to 64 proofs on one global topic, about 6.25 MiB per slot if each proof is 100 KiB,
 >   called the "main open blocker" in the machine-generated summary of its first breakout call (Chapter 31).
 > - **Status.** Devnet (pq-devnet-3 to pq-devnet-5, leanSpec `lstar`). Multi-subnet devnets never ran stably (section
 >   30.9).
@@ -948,7 +962,7 @@ Table 30.12 - Temporary and lasting parts of the lean network (as of November 20
 | 4 s slots, 5 × 800 ms | the decision of 24 June 2026 to lengthen slots was never written into the specification |
 | QUIC only | likely to last: the beacon chain made QUIC primary in July 2026 |
 | Beacon wire formats (SSZ, snappy, message-id, response codes) | likely to last; the beacon-chain drafts use them anyway |
-| secp256k1 identity, classical TLS certificates | lasts until the identity migration of Chapter 34 |
+| secp256k1 identity, classical TLS certificates | lasts until the identity migration of Chapter 38 |
 
 ## 30.13 What changes in the post-quantum era
 
@@ -957,17 +971,18 @@ and every size and time in this chapter follows from them. Its own security laye
 a secp256k1 key, the ENR is signed with secp256k1, and the libp2p TLS certificate is classical. A quantum attacker who
 can forge secp256k1 signatures could impersonate any lean node. The sources do not record whether lean clients'
 TLS libraries negotiate the hybrid X25519MLKEM768 key exchange that many consensus-layer QUIC connections already use.
-Chapter 34 covers both questions: post-quantum key exchange and the problem that no post-quantum signature fits the
+Chapter 38 covers both questions: post-quantum key exchange and the problem that no post-quantum signature fits the
 300-byte ENR limit.
 
 The more important change is where the lessons go. As of November 2026 the mainnet path to post-quantum consensus is
 not the lean chain but the beacon-chain branches of Chapter 31. They take over the lean ideas that this chapter
 measured: an aggregator role, proofs gossiped on a global topic, fewer subnets (16 instead of 64), and the removal
 of gossip messages that would carry large XMSS signatures, such as voluntary exits. They also inherit the lean
-problems in a larger form. The PQ-Gasper draft must carry 64 proofs on one global topic. Its first breakout (17
-November 2026) assumed about 100 KiB per proof, about 6.25 MiB per slot, and its machine-generated summary calls this
-the "main open blocker"; the leanVM benchmarks of the same day give about 209 KiB per proof, so the real load may be
-about 13 MiB per slot (Chapter 31). The same day the PQ-DC branch moved most votes off the critical path. Chapter 28 redoes the pipeline arithmetic for those numbers, and
+problems in a larger form. The PQ-Gasper draft must carry up to 64 proofs on one global topic. Its first breakout
+(17 November 2026) assumed about 100 KiB per proof, about 6.25 MiB per slot, and its machine-generated summary calls
+this the "main open blocker"; the leanVM benchmarks of the same day give about 209 KiB per proof (204 KiB a week
+later), so the real load may be about 13 MiB per slot (Chapter 31). The same day the PQ-DC branch moved most votes
+off the critical path. Chapter 28 redoes the pipeline arithmetic for those numbers, and
 Chapter 33 asks whether coded broadcast can remove the duplicates that gossipsub could not.
 
 ## Summary

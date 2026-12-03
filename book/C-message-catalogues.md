@@ -1,6 +1,6 @@
 # Appendix C. Message catalogues
 
-Every value in this appendix is copied from a specification file, read at these commits: `devp2p` 88f1c80 (2026-10-30), `consensus-specs` 2ea9d96 (2026-11-17), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7 (2026-10-19) and its unmerged specification branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17).
+Every value in this appendix is copied from a specification file, read at these commits: `devp2p` 88f1c80 (2026-10-30), `consensus-specs` 2ea9d96 (2026-11-17), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7 (2026-10-19) and its unmerged specification branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). Sections C.10 to C.12, added on 2026-11-27, read libp2p/specs PR #732 at `9328b68`, ethereum/EIPs PR #12671 at `cb6bac6` and PR #11905 at `f7f0cfb`, and `cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`.
 Status words follow the book's list: Mainnet, Scheduled, Specified, Devnet, Proposed, Idea, Abandoned. The state is November 2026.
 Appendix E indexes the EIPs named here. Appendix D holds the constants. The last column of each table gives the chapter that explains the entry.
 
@@ -62,7 +62,7 @@ Table C.3 - `eth/72` messages. "Introduced" names the first version that carried
 | `0x14` | `GetCells` | request, answered by `0x15` | cells of blob transactions, selected by a `cells` bitmap | eth/72 (EIP-8070) | 64 hashes | 10, 11 |
 | `0x15` | `Cells` | response to `0x14` | cells of 2,048 bytes; bitmap must be a subset of the request's | eth/72 (EIP-8070) | 2 MiB | 10, 11 |
 
-Status of the versions as of November 2026: eth/70 is Mainnet (Chapter 10). eth/71 and eth/72 are merged in the specification; the sources do not confirm that mainnet clients negotiate them. Three competing drafts exist for eth/73 (EIP-8408, EIP-8437, EIP-8479); none is in `eth.md`.
+Status of the versions as of November 2026: eth/70 is Mainnet (Chapter 10). eth/71 and eth/72 are merged in the specification; the sources do not confirm that mainnet clients negotiate them. Until mid-November 2026 three drafts claimed the name eth/73. Since 2026-11-23 they form a chain, none of it in `eth.md`: eth/73 is EIP-8408 (indexed forms of `GetCells` `0x14` and `Cells` `0x15`; Draft); eth/74 is EIP-8512 (`GetDependencyProofs` `0x16`, `DependencyProofs` `0x17`; Draft, until then numbered EIP-8498); eth/75 is EIP-8437 (`NewProofWrapperHashes` `0x18`, `GetProofWrappers` `0x19`, `ProofWrappers` `0x1a`, `GetProofWrapperManifests` `0x1b`, `ProofWrapperManifests` `0x1c`; Draft, version and IDs "provisional"); and the open pull request of EIP-8479 introduces a provisional eth/76 that keeps `0x14` and `0x15` for its cells (Chapters 10, 39, 40).
 
 Table C.4 - messages removed or reassigned in earlier versions (`devp2p/caps/eth.md`, Change Log).
 
@@ -278,7 +278,7 @@ Table C.15 - gossip topics in the `pq` branch (Specified draft). The branch adds
 | `sync_committee_contribution_and_proof` | removed | - | 0 | 28 |
 | `sync_committee_{subnet_id}` | removed | - | 0 (was 4) | 28 |
 
-The branch also raises the size bounds `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` (1,055,231), `MAX_ATTESTER_SLASHING_SIZE_PQ` (2,621,720) and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` (199,240), all in bytes. The `attester_slashing` topic is not listed as modified in the `pq` file, although its size bound changes.
+The branch also raises the size bounds `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` (1,055,231), `MAX_ATTESTER_SLASHING_SIZE_PQ` (2,621,720) and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` (199,240), all in bytes. The `attester_slashing` topic is not listed as modified in the `pq` file, although its size bound changes. At commit b73c695 (2026-11-26) the topic list of the `pq` branch is unchanged. For aggregates, the rule of ee867e9 that ignored, during the slot, an aggregate without more attesting balance than the best one seen was removed on 2026-11-18 (commit 98814e4), and the superset rule applies again at all times (Chapter 28, Section 28.8.1). Two other changes reached the `pq` networking file by b73c695: the signature checks call `xmss_verify` and `stark_verify_aggregates` (renamed on 2026-11-20, commit 9bd63ad), and `execution_payload_bid` gained an IGNORE rule for a bid received before the payload attestation deadline of the previous slot (merged from master on 2026-11-26, commit 1c624b3; master PR #5803).
 
 Table C.16 - gossip topics and protocols in the `pq-dc` branch (Specified draft). Its networking file lists them in its table of contents.
 
@@ -329,3 +329,92 @@ Table C.18 - the broadcast wire of the merged `main` specifications (`specs/002-
 | `CHUNK` | `PROTOCOL_CHUNK` = 3 | `Chunk.Header` (`channel`, `message_id`, `chunk_id`, `data_length`), then `data_length` raw bytes | one unidirectional stream per chunk | 33 |
 
 On `main`, a receiver that reconstructed the message resets its inbound `SESS` streams with application error code `0x01` (`reconstructed`). In the branch the same signal is the code `Reconstructed`, written `0x03` on the wire. The constants of both sets are in Appendix D.
+
+## C.10 Waggle
+
+Waggle is a libp2p draft for objects that peers rebuild from pieces (libp2p/specs PR #732, file `pubsub/waggle.md` at head `9328b68`, text unchanged since 2026-08-06; open on 2026-12-02). Chapter 34 explains it. The draft defines two protobuf messages and nothing else: no framing, no request message, no control messages. All three fields of `ObjectPieces` are opaque bytes whose meaning each application defines. Proposed; nothing here runs on Mainnet or on a public testnet.
+
+Table C.19 - the Waggle wire (`pubsub/waggle.md`, "Wire Format"; protocol string `/waggle/1.0`).
+
+| Message | Fields (protobuf number) | When it is sent | Status | Chapter |
+|---|---|---|---|---|
+| `TopicSubscription` | `required bytes topicID = 1` | once, when a peer opens the dedicated stream of one topic; closing the stream unsubscribes | Proposed | 34 |
+| `ObjectPieces` | `required bytes objectID = 2`, `optional bytes piecesMetadata = 3`, `optional bytes pieces = 4` | every later message on the topic's stream: about one object, with metadata, pieces or both | Proposed | 34 |
+
+Framing and stream direction are not in the draft. The Rust, Go and Nim implementations prefix each message with an unsigned varint length. sigp/waggle, go-waggle, nim-libp2p and a JavaScript fork let the subscriber read `ObjectPieces` on the stream it opened; the `seacast-waggle` branch of pq-silver lets each side write on its own stream. As of 2026-12-02 the draft does not say which reading is right (Chapter 34, Section 34.2.3).
+
+## C.11 The three Ethereum bindings onto Waggle
+
+A binding fills Waggle's opaque fields for one kind of object. The first two texts below are open pull requests against Draft EIPs; the third is a draft EIP outside the EIPs repository (2 December 2026).
+
+Table C.20 - EIP-8411 over Waggle (ethereum/EIPs PR #12671, commit `cb6bac6`; open draft pull request). Proposed.
+
+| Element | Name | Content | Notes | Chapter |
+|---|---|---|---|---|
+| Waggle topic | `/eth2/{fork_digest}/execution_payload/ssz_snappy` | UTF-8 topic ID, 43 bytes with an 8-character fork digest | replaces the gossipsub topic `execution_payload`; a block's payload goes on the topic of the fork digest of the block's epoch | 34 |
+| `objectID` | block root | the `hash_tree_root` of the `BeaconBlock` whose bid commits to the payload, 32 bytes | one object per tracked payload | 34 |
+| `piecesMetadata` | `ChunkMetadata` | `slot: Slot`, `have: Bitvector[64]`, `request: Bitvector[64]`; SSZ, 24 bytes | announcements and requests are the same message | 34 |
+| `pieces` | `PayloadChunk` | `index: ChunkIndex` (`uint8`), `chunk: ByteList[MAX_PAYLOAD_CHUNK_SIZE]`, `chunk_inclusion_proof: Vector[Bytes32, 6]`; SSZ, compressed with Snappy block compression | exactly one chunk per message; verified against `payload_chunks_root` in the bid of a validated block | 34 |
+| req/resp | `ExecutionPayloadEnvelopesByRange` v2, `ExecutionPayloadEnvelopesByRoot` v2 | `/eth2/beacon_chain/req/execution_payload_envelopes_by_range/2/` and `/eth2/beacon_chain/req/execution_payload_envelopes_by_root/2/`; response chunks are `ExecutionPayloadEnvelopeWithRoot` (`beacon_block_root`, `envelope`) | the envelope carries no signature and no block root | 34 |
+
+The stacked draft PR #12674 replaces `payload_chunks_root` by a `PayloadChunksDescriptor` and an `envelope_root` in the bid, and reserves a flags byte in `ChunkMetadata` and a kind byte before the message in `piecesMetadata` (Chapter 35, Section 35.13.2).
+
+Table C.21 - EIP-8334 over Waggle, "Bundled Attestation Propagation" (ethereum/EIPs PR #11905, commit `f7f0cfb`; open pull request of a Draft EIP). Specified (draft).
+
+| Element | Name | Content | Notes | Chapter |
+|---|---|---|---|---|
+| Waggle topic | `beacon_attestation_{subnet_id}` | "a waggle topic with the same name" as each gossipsub attestation topic | the EIP gives no full topic string and does not mention Snappy | 34 |
+| `objectID` | slot | the slot as a little-endian `uint64`, 8 bytes | one object per subnet and slot | 34 |
+| `piecesMetadata` | `CommitteeAttestationPartsMetadata` | `committee_index`, `available: List[ValidatorIndex, MAX_VALIDATORS_PER_COMMITTEE]`, `requests: List[ValidatorIndex, MAX_VALIDATORS_PER_COMMITTEE]`; SSZ | lists of validator indices, not bitmaps; `available` may be sent as a delta | 34 |
+| `pieces` | `AttestationBundle` | `committee_index`, `attestation_data`, `attester_indices`, `signatures: List[BLSSignature, MAX_VALIDATORS_PER_COMMITTEE]`; SSZ; at most `MAX_ATTESTATIONS_PER_BUNDLE` = 50 | votes of one committee with the same `attestation_data`; 144 + 104 n bytes for n votes (Chapter 34's arithmetic) | 34 |
+| Bridging | `SingleAttestation` on gossipsub | upgraded nodes run both protocols and forward valid votes between the Waggle and gossipsub topics | support negotiated by `/waggle/1.0`; no fork needed | 34 |
+
+Table C.22 - WOOF, "Fast leanVM Proof Broadcast" (draft EIP by Kamil Salakhiev on notes.ethereum.org, created 2026-11-23, fetched 2026-12-02; not in the EIPs repository; requires EIP-8450). Proposed.
+
+| Element | Name | Content | Notes | Chapter |
+|---|---|---|---|---|
+| Waggle topic | `/eth2/{fork_digest}/beacon_aggregate_and_proof/ssz_snappy` | UTF-8 topic ID, 52 bytes with an 8-character fork digest | replaces the gossipsub topic `beacon_aggregate_and_proof`, which nodes MUST NOT use after the fork; an aggregate goes on the topic of the fork digest of the epoch of `aggregate.data.slot` | 34 |
+| `objectID` | `AggregateID` | `slot: Slot`, `aggregator_index: ValidatorIndex`, `header_root: Root` (the `hash_tree_root` of the `AggregateHeader`); SSZ, 48 bytes | one object per aggregate; a node keeps the first valid header per slot and aggregator | 34 |
+| `piecesMetadata` | `ProofChunkMetadata` | `have: Bitvector[64]`, `request: Bitvector[64]`; SSZ, 16 bytes | no slot field; a node that holds no chunk sends it only to request | 34 |
+| `pieces` | `AggregatePiece` | `signed_header: List[SignedAggregateHeader, 1]`, `chunk: ProofChunk`; SSZ, compressed with Snappy block compression | one chunk per message; the header is included for a peer not known to hold it, and SHOULD NOT be otherwise | 34 |
+| inside `AggregatePiece` | `ProofChunk` | `index: ChunkIndex` (`uint8`), `chunk: ByteList[MAX_PROOF_CHUNK_SIZE]`, `chunk_inclusion_proof: Vector[Bytes32, 6]` | verified against `proof_chunks_root` in the header; 197 bytes plus the chunk | 34 |
+| inside `AggregatePiece` | `SignedAggregateHeader` | `message: AggregateHeader` (`aggregator_index`, `aggregate: Attestation`, `proof_chunks_root: Root`), `signature: XMSSSignature` | replaces `SignedAggregateAndProof`; signed at the aggregator's leaf for the slot with `DOMAIN_AGGREGATE_AND_PROOF`; 2,843 bytes for a committee of 2,048 (the draft), 2,779 for 1,537 (Chapter 34's arithmetic) | 34 |
+| req/resp | none | "There is no request/response method for aggregates." | a node can fetch an aggregate over Waggle until its tracking window ends | 34 |
+
+## C.12 SEACAST
+
+SEACAST is Csaba Kiraly's broadcast design for large objects (Chapter 35). It exists only in its author's specification repository `cskiraly/seacast-spec`, so it is Proposed. The tables follow release v0.12.0 (2026-11-22) of `seacast-lite.md`, and `seacast.md` and `seacast-bindings.md` at `main` `de083e75` (2026-11-26), whose changelog says that no rule changed against v0.12.0.
+
+Table C.23 - SEACAST Lite on gossipsub's wire (`seacast-lite.md` §1-§2, v0.12.0). It adds no protobuf field: chunks are gossipsub messages on one topic, and bitmaps travel as message-ID strings inside existing control fields. Every peer on the topic must run it. Proposed.
+
+| Carried in | Name | Content | Meaning | Chapter |
+|---|---|---|---|---|
+| gossipsub `Message.data` | `Chunk` | `slot`, `beacon_block_root`, `group` (the group key), `descriptor` (design A only), `index: uint32`, `proof: List[Bytes32, 14]`, `data: ByteList[MAX_SEGMENT_SIZE]`; SSZ, snappy-compressed | one coded or plain chunk with its Merkle proof | 35 |
+| message ID | structured ID | `group` (32) ‖ `index` (4, little-endian) ‖ content ID (20) = 56 bytes | lets a node match an announcement to a group and an index | 35 |
+| bid (design B) or every chunk (design A) | `SegmentDescriptor` | `version` (2 coded, 1 plain), `hash_id` (0 = SHA-256), `encoding` (1 = snappy before coding), `count`, `segment_size`, `total_length`, `root` | the commitment to the group's N chunks | 35 |
+| `IDONTWANT` | `HaveBitmap`, MAGIC `HAVE`, VERSION 1 | `group: Bytes32`, `bits: ByteList[1024]` | a holding: "I hold these chunks" | 35 |
+| `IHAVE` | `HaveBitmap` | as above | an offer: "I can send you these" | 35 |
+| `IWANT` | `WantIndex`, MAGIC `WANT`, VERSION 1 | `group: Bytes32`, `index: uint32` | an ask for one chunk by index | 35 |
+
+Table C.24 - SEACAST messages (`seacast.md` §2; `seacast-bindings.md` §1.1, §1.2 and §1.4). An encoded message is one kind byte followed by the body's SSZ; chunk bodies are snappy-compressed. The bound is the body's largest uncompressed size. Proposed.
+
+| Kind | Message | Body fields | Bound (bytes) | Chapter |
+|---|---|---|---|---|
+| `0x01` | JOIN | `object_type`, `fork_digest`, `interest` (ALL, DERIVED, DECLARED), `custody_count`, `duty` (NONE, FORWARD), `colours` | 17 | 35 |
+| `0x02` | GRAFT | `object_type`, `family`, `colour`, `direction` (OUT, IN, BOTH), `answer` | 7 | 35 |
+| `0x03` | PRUNE | `object_type`, `family`, `colour`, `direction` | 6 | 35 |
+| `0x04` | HAVE | `group` (a 35-byte `GroupId`: type, key, index), `flags` (bit 0 offer, bit 1 claim_all, bit 2 complete), `bits` | 1,064 | 35 |
+| `0x05` | WANT | `group`, `flags` (bit 0 standing, bit 1 probe), `hops`, `bits` | 1,065 | 35 |
+| `0x06` | CHUNK of the payload | `seacast-lite.md`'s `Chunk` | 33,351 (design A), 33,300 (design B) | 35 |
+| `0x07` | CHUNK of a cell | `CellChunk`: `group`, `index`, `cell` (2,048 bytes), `proof` (KZG), `header` | 199,091 | 35 |
+| `0x08` | EVIDENCE | reserved: none in this version | - | 35 |
+
+Table C.25 - SEACAST bindings (`seacast-bindings.md`, `main` `de083e75`). All Proposed.
+
+| Binding | How SEACAST's messages travel | Chapter |
+|---|---|---|
+| libp2p stream, `/seacast/2.0.0` | encoded messages in frames on a stream of its own | 35 |
+| Waggle (`/waggle/1.0`) | one topic per object type; each message is one `ObjectPieces`: `objectID` = the 35-byte `GroupId` (the one byte `0x00` for JOIN, GRAFT and PRUNE), `piecesMetadata` = the encoded message (for a chunk, its kind byte alone), `pieces` = the compressed chunk body | 34, 35 |
+| gossipsub | SEACAST Lite's strings (Table C.23), with flags under version 4 of the strings | 35 |
+| gossipsub partial messages | `partsMetadata.available` and `partsMetadata.requests`, `partialMessage`, with extension fields | 35 |
+| native QUIC (draft) | one stream per chunk, so that a written chunk can be cancelled by resetting its stream | 35 |

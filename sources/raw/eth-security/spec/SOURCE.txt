@@ -1,0 +1,1 @@
+Copied from ethereum/devp2p commit 277ceb399c15df86efb17d51eb58200c26879784 (2026-11-20) on 2026-11-27

@@ -12,7 +12,7 @@
 **You need:** Chapter 5 (push, pull and announce-and-request), Chapter 9 (RLPx connections), Chapter 10 (the messages
 `Transactions`, `NewPooledTransactionHashes`, `GetPooledTransactions`, `GetCells` and their formats). **You will meet
 again:** Chapter 13 (the Engine API and `getBlobs`), Chapter 16 (FOCIL inclusion lists), Chapter 23 (blob data on the
-consensus layer), Chapter 24 (transaction-origin privacy), Chapter 35 (post-quantum transactions), Chapter 36 (data
+consensus layer), Chapter 24 (transaction-origin privacy), Chapter 39 (post-quantum transactions), Chapter 40 (data
 availability after KZG).
 
 ## 11.1 The problem: a transaction must find an unknown block producer
@@ -318,8 +318,12 @@ score(peer) = siphash(key, self-ID || peer-ID || tx-sender)
 sorts the peers by score and pushes to the first ⌈√n⌉ (`broadcastChoice` in `eth/handler.go`). The 16-byte `key` is
 drawn at random when the node starts. All transactions of one sender now leave a given node on the same links, in
 nonce order, so they tend to arrive in order everywhere. Different nodes, with different keys, choose different
-peers, so the network as a whole still spreads each sender's traffic over random paths. Pull request #31714 (2025)
-added hysteresis so that the set does not jump when a single peer connects or disconnects.
+peers, so the network as a whole still spreads each sender's traffic over random paths. Pull request #31714 ("eth:
+stabilize tx relay peer selection", merged 2025-08-28) introduced this ranking. The rule before it pushed to a peer
+when `hash mod d² < d`, with d = ⌊√n⌋, so a change of d reshuffled the whole set. Intermediate commits of the pull request
+added hysteresis against that, but the merged code has none: the stability comes from the ranking itself. A peer that
+connects or disconnects changes the chosen set by one or two members (`choosePeers`, `eth/handler.go` l.783-806 at
+commit `6fe8b63d`, 2026-11-27).
 
 > **Design decision: choose push peers per sender, not per transaction**
 >
@@ -359,7 +363,8 @@ is the job of the **transaction fetcher**, a client component. Geth's (`eth/fetc
 stages and keeps each hash in exactly one of them:
 
 1. **Wait list.** A newly announced hash waits `txArriveTimeout = 500 ms`, because the full transaction may still
-   arrive as a push from another peer, and a pull now would download it twice.
+   arrive as a push from another peer, and a pull now would download it twice. Blob transactions skip this wait,
+   because they are never pushed.
 2. **Queue.** After the wait, hashes that have not arrived in full become candidates for a request to one of the
    peers that announced them.
 3. **Fetching.** A peer that has no request in flight gets a request for queued hashes it announced: at most
@@ -399,9 +404,10 @@ delivering peer (the `violation` field of a delivery).
 > ```
 >
 > On the second path B holds the transaction about 740 ms after Alice's push instead of about 110 ms. The 500 ms wait is the price of avoiding duplicate
-> downloads, and it falls only on nodes that no push reached. In the Geth code excerpt we read, every newly announced
-> hash enters the wait list; whether Geth shortens the wait for transactions that will never be pushed (blob and large
-> transactions) is not visible there.
+> downloads, and it falls only on nodes that no push reached. Every newly announced hash enters the wait list, but
+> blob transactions skip the wait: the fetcher dates their entry 500 ms in the past, "for blob transactions, skip the
+> wait time since they are only announced" (`eth/fetcher/tx_fetcher.go` l.683-690 at commit `6fe8b63d`, 2026-11-27).
+> Large non-blob transactions, which Geth also never pushes, still wait the full 500 ms.
 
 On a new connection the two pools must be synchronised. Both peers announce their whole pool, in messages of up to
 4,096 hashes (Chapter 10), and each side fetches what it lacks through the same fetcher.
@@ -461,12 +467,25 @@ The block contains only the signed transaction body, which refers to each blob b
 
 The wrapper changed at Fusaka (Osaka, 3 December 2025), when EIP-7594 (PeerDAS) required senders to add a proof for
 every cell. In the pool a type 3 transaction now travels as
+`0x03 || rlp([tx_payload_body, wrapper_version, blobs, commitments, cell_proofs])`:
 
-```text
-0x03 || rlp([tx_payload_body, wrapper_version, blobs, commitments, cell_proofs])
-           signed body       1 (since Osaka)  128 KiB  48 bytes   128 × 48 bytes
-                                              each     per blob   per blob
+```mermaid
+flowchart TD
+    subgraph r1["the type byte, then the RLP list ..."]
+        direction LR
+        T["<b>type</b><br/>0x03"] ~~~ b["<b>tx_payload_body</b><br/>signed body"]
+        b ~~~ v["<b>wrapper_version</b><br/>1 (since Osaka)"]
+    end
+    subgraph r2["... the RLP list, continued"]
+        direction LR
+        bl["<b>blobs</b><br/>128 KiB each"] ~~~ c["<b>commitments</b><br/>48 bytes per blob"]
+        c ~~~ p["<b>cell_proofs</b><br/>128 × 48 bytes<br/>per blob"]
+    end
+    r1 ~~~ r2
 ```
+
+Read the parts from left to right, first the upper row, then the lower row: the type byte and then the five fields
+of the RLP list, in the order in which they are encoded.
 
 Per blob that is 131,072 + 48 + 6,144 = 137,264 bytes. EIP-7594 also limits a transaction to six blobs, so the largest
 blob transaction in a pool is about 6 × 137,264 = 823,584 bytes (about 804 KiB) plus its body; Geth's blob pool caps a
@@ -567,7 +586,8 @@ avoid gaps entirely, which matters more as nodes start holding only part of the 
 as we scale mempool capacity and nodes start to have partial views." The EIP names the risks itself: announced
 metadata is unverified until the transaction is fetched (a mismatch is a protocol violation), and a node must not
 answer announcements by reading each sender's nonce from state, which an attacker could turn into a state-read
-amplification. In the eth/73 discussion of Chapter 10 this proposal has no version number yet ("eth/XX").
+amplification. In the queue of drafts of Chapter 10 (eth/73 to eth/76, Section 10.13) this proposal has no version
+number yet ("eth/XX").
 
 ## 11.6 What PeerDAS changed: the pool feeds the consensus layer
 
@@ -753,8 +773,8 @@ client chooses its own heuristics.
 ### 11.7.4 One step further: per-transaction cell requests
 
 A sampler's request applies one mask to all transactions it lists. After partial responses, different transactions
-can miss different cells, and the node must send several requests. EIP-8408 (Draft, September 2026), one of the three
-eth/73 candidates of Chapter 10 (Section 10.13 gives its format and its own weak evidence of need), would add a table
+can miss different cells, and the node must send several requests. EIP-8408 (Draft, created 2026-09-01, merged
+2026-10-21), the draft that holds the number eth/73 (Section 10.13 gives its format and its own weak evidence of need), would add a table
 of masks with one index byte per transaction. For the pool it has a privacy cost: per-transaction masks "reveal more
 information about a requester's missing data".
 
@@ -841,7 +861,7 @@ per-sender choice of push peers - starts with recovering the sender from an ECDS
 algorithm breaks that signature (Chapter 25). The replacement under discussion is account abstraction: frame
 transactions (EIP-8141, type 6, scheduled for Hegotá) with a list of signatures in several schemes, and a proposed
 hash-based scheme, leanSPHINCS, whose signature is 7,740 bytes with a 32-byte public key (EIPs pull request #12616,
-2026-11-04). Chapter 35 treats the choice. Here we only look at what the size does to the pool.
+2026-11-04). Chapter 39 treats the choice. Here we only look at what the size does to the pool.
 
 - **Propagation.** A single-signature transaction becomes larger than 4,096 bytes, so under today's Geth policy every
   such transaction would be announced only, with the 500 ms wait and a round trip per hop (Section 11.4.4), and the
@@ -856,11 +876,12 @@ hash-based scheme, leanSPHINCS, whose signature is 7,740 bytes with a 32-byte pu
   proof (224-262 KiB in the simulation) about once per second, and forward transactions without signatures plus the
   proof. The simulation found that pushing proofs costs 11-13 Mbit/s of upload per node at 6 peers "regardless of
   load", and an announce-and-fetch design for proofs 7.9-8.1 Mbit/s at 15 transactions per second. The pool would
-  become a proving network, and EIP-8437 (an eth/73 candidate, Chapter 10) would add messages to announce and fetch
+  become a proving network, and EIP-8437 (the eth/75 draft, merged 2026-11-23, Section 10.13) would add messages to announce and fetch
   the proofs: once more, a large object leaves the push path.
 - **Blobs.** KZG commitments and cell proofs use pairings and are not post-quantum. EIP-8479 (Draft, unmerged pull
   request) would replace the 48-byte cell proof by a 224-byte Merkle authentication path (7 × 32 bytes) in `Cells`
-  responses, as its own version of eth/73 (Chapter 10). Chapter 36 treats
+  responses, in a provisional eth/76 that EIP-8518 (unmerged pull request #12713) also claims (Section 10.13).
+  Chapter 40 treats
   data availability after KZG.
 
 ## Summary

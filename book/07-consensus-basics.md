@@ -178,17 +178,33 @@ synchronous assumption with Δ of a few seconds, written as a constant. Vitalik 
 today's slot in units of δ (his symbol for the delay bound) and reads δ as about 4 s. Figure 7.1 shows the slot as
 a sequence of delay bounds.
 
-```text
 Figure 7.1 - Slot N as a chain of delay bounds (pre-Gloas deadlines)
 
- t = 0 s          t = 4 s             t = 8 s                t = 12 s
- |----------------|-------------------|----------------------|
- proposer         every committee     aggregators send       next proposer
- sends block      member votes for    aggregates; the next   needs the
-                  the head it sees    proposer collects them aggregates
- |<-- block must  |<-- votes must     |<-- aggregates must  -|
- |  arrive (Δ1)   |  arrive (Δ2)      |  arrive (Δ3)         |
+```mermaid
+%%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
+gantt
+    dateFormat x
+    axisFormat %s s
+    tickInterval 4second
+    section Proposer
+    sends the block                    :milestone, 0, 0
+    block must arrive (Δ1)             :0, 4000
+    section Committee
+    every member votes for its head    :milestone, 4000, 4000
+    votes must arrive (Δ2)             :4000, 8000
+    section Aggregators
+    send the aggregates                :milestone, 8000, 8000
+    aggregates must arrive (Δ3)        :8000, 12000
+    section Next proposer
+    collects the aggregates            :8000, 12000
+    needs the aggregates               :crit, milestone, 12000, 12000
 ```
+
+Read the picture from left to right, from t = 0 s to t = 12 s. Each diamond is a moment when a validator acts; the
+last one, at t = 12 s, is the deadline of the slot. Each bar is a time span: the time that a message has to arrive,
+or the time in which the next proposer collects the aggregates. The proposer sends the block at t = 0 s. At t = 4 s every committee
+member votes for the head it sees. At t = 8 s the aggregators send aggregates, and the next proposer collects them;
+it needs them at t = 12 s.
 
 Each interval is a bet that one kind of message spreads in time. What happens when a bet is lost? Suppose Alice is
 the proposer of slot N and her block reaches Bob's validator at t = 4.5 s. Bob's validator has already voted at
@@ -356,19 +372,27 @@ Put both families through the same test. The reference network spans Europe and 
 each side. At slot N a cable failure and a routing error cut the Atlantic links. Alice and Bob are in Lisbon;
 Carol is in New York. For one hour, no message crosses.
 
-```text
 Figure 7.2 - The same partition, two kinds of protocol
 
-           Europe (50 % of stake)        America (50 % of stake)
-           Alice, Bob                    Carol
-
- longest   ... - N - N+1e - N+2e ...      ... - N - N+1a - N+2a ...
- chain:    both sides keep growing; after the cut heals, one branch
-           wins and the other side's blocks are reorged out
-
- BFT:      ... - N   (no 2/3 quorum)      ... - N   (no 2/3 quorum)
-           both sides stop; nothing conflicting is ever decided
+```mermaid
+flowchart TD
+    subgraph LC["Longest chain: both sides keep growing"]
+        direction LR
+        N1["... slot N"] --> E1["N+1e<br/>Europe"] --> E2["N+2e<br/>Europe"] --> E3["..."]
+        N1 --> A1["N+1a<br/>America"] --> A2["N+2a<br/>America"] --> A3["..."]
+    end
+    subgraph BFT["BFT: both sides stop"]
+        direction LR
+        N2["... slot N"] -.-> E4["Europe:<br/>no 2/3 quorum"]
+        N2 -.-> A4["America:<br/>no 2/3 quorum"]
+    end
+    LC ~~~ BFT
 ```
+
+Europe holds 50 % of the stake (Alice and Bob); America holds the other 50 % (Carol). With the longest chain, the
+chain forks after slot N: both sides keep growing, and after the cut heals, one branch wins and the other side's
+blocks are reorged out. With BFT, both sides stop at slot N (the dashed arrows lead to no block), and nothing
+conflicting is ever decided.
 
 **The longest-chain protocol** keeps going on both sides. Alice's payment to Bob sits in the European branch. When
 the cable returns, the fork-choice rule picks one branch. If it picks the American one, Bob's confirmation
@@ -428,20 +452,32 @@ when the network heals". The authors call protocols of this kind **ebb-and-flow 
 construction is modular: nodes run "an off-the-shelf dynamically available protocol, take snapshots of the growing
 available ledger, and input them into a separate off-the-shelf BFT protocol to finalize a prefix".
 
-```text
 Figure 7.3 - Ebb and flow: the finalised prefix trails the available chain
 
- normal network:
-   [====== finalised ======][--- available, not yet final ---]>  head
-   the gap is about 63-95 blocks on Ethereum today
-
- partition or > 1/3 asleep:
-   [=== finalised ===][------------ available keeps growing --------]>
-                     ^ finality stops here; the chain does not
-
- network heals, 2/3 vote again:
-   [============= finalised catches up ============][-- available --]>
+```mermaid
+flowchart TD
+    subgraph S1["normal network"]
+        direction LR
+        F1["finalised"]:::shown --> V1["available,<br/>not yet final"] --> H1(["head"])
+    end
+    subgraph S2["partition or more than 1/3 asleep"]
+        direction LR
+        F2["finalised"]:::shown -- "finality stops here;<br/>the chain does not" --> V2["available"]
+        V2 --> V3["available<br/>keeps growing"] --> H2(["head"])
+    end
+    subgraph S3["network heals, 2/3 vote again"]
+        direction LR
+        F3["finalised"]:::shown --> F4["finalised<br/>catches up"]:::shown --> V4["available"]
+        V4 --> H3(["head"])
+    end
+    S1 ~~~ S2 ~~~ S3
+    classDef shown stroke-width:4px
 ```
+
+Each row is the chain at one moment, from the oldest block on the left to the head on the right; the thick border
+marks the finalised part. In a normal network the gap between the finalised part and the head is about 63-95 blocks
+on Ethereum today. During a partition the available part grows and the finalised part does not. When the network
+heals, the finalised part catches up.
 
 Run the partition test again on this design. During the hour, both sides grow their available chains, and neither
 side finalises anything. When the cable returns, one available branch wins and the other is reorged. But everything

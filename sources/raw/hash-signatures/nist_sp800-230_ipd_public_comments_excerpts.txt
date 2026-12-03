@@ -1,0 +1,448 @@
+Source: https://csrc.nist.gov/files/pubs/sp/800/230/ipd/docs/sp800-230_ipd_comments_received.pdf
+Title: Public Comments on SP 800-230 ipd (compiled by NIST; posted 2026-07-01)
+Fetched: 2026-12-02
+Note: excerpts converted from the original to text (pdftotext; Unicode math letters normalised). Line ranges of the extracted text: 1,34 87,120 120,176 177,240 1102,1140 1386,1512 1647,1720
+
+----- [extract lines 1,34] -----
+                       Public Comments on initial public draft of NIST SP 800-230,
+                 Additional SLH-DSA Parameter Sets for Limited Signature Use Cases
+
+                                 Comment Period: April 13, 2026 - June 17, 2026
+On April 13, 2026, NIST posted the initial public draft of NIST SP 800-230 (SP 800-230 ipd), Additional
+SLH-DSA Parameter Sets for Limited Signature Use Cases. NIST accepted public comments
+through June 17, 2026. This document compiles the received public comments. Personalized
+headers and footers have been removed.
+
+LIST OF COMMENTS
+  1. Comment from Arne Padmos, 6/17/2026. .........................................................................2
+  2. Comment from PQShield (Thom Wiggers), 6/12/2026 ........................................................4
+  3. Comment from National Security Agency (NSA) (Denisha Warren), 6/11/2026 ....................5
+  4. Comment from Garth Smith, 6/11/2026 ............................................................................7
+  5. Comment from Microsoft (Mark Svancarek), 6/11/2026 .....................................................9
+  6. Comment from US Department of Energy (Tasha Barnes), 6/11/2026 ...............................15
+  7. Comment from FAZON Foundation (Meir Goldman), 6/10/2026 .......................................23
+  8. Comment from Google (Victor Escobedo), 6/8/2026........................................................28
+  9. Comment from MTG AG (Falko Strenzke), 6/8/2026 .........................................................29
+  10. Comment from Bank of America (Ryan Appel), 6/5/2026 ..............................................30
+  11. Comment from Anitha Dakamarri, 6/1/2026 ................................................................35
+  12. Comment from AWS (Panos Kampanakis), 5/26/2026..................................................37
+  13. Comment from Mike Drake, 5/20/2026........................................................................38
+  14. Comment from Cisco (Scott Fluhrer), 5/6/2026 ...........................................................39
+  15. Comment from Niranjan Sharma, 5/6/2026 .................................................................42
+  16. Comment from Prof. Dr. Abel C. H. Chen, 5/5/2026 .....................................................44
+  17. Comment from Ericsson AB (John Mattsson), 5/4/2026................................................47
+  18. Comment from SignalLink Protocol LLC (Drew Phillips), 4/13/2026 ..............................55
+
+                                                                                       1
+1. Comment from Arne Padmos, 6/17/2026.
+
+Dear Quynh and Dustin,
+
+
+----- [extract lines 87,120] -----
+2. Comment from PQShield (Thom Wiggers), 6/12/2026
+
+Hi all,
+Thanks all at NIST for making progress on this. The following are my comments on IPD SP 800-230.
+
+    ∑ I appreciate that we finally have a first decision. I believe that smaller SLH-DSA parameters
+         can be very useful to avoid people reaching for stateful schemes. I think it's important that
+         these parameters are available as soon as possible.
+
+    ∑ I think SLH-DSA with smaller parameters is mainly useful in embedded use cases.
+         Optimizing for verification time instead of signing time is the right call.
+
+    ∑ That said, I do think that 2^24 signatures is a lot for some use cases. ~17M signatures
+         seems like way too much for embedded firmware releases. I would consider going lower,
+         but some quick exploration with the slh-dsa-rls tool suggests you'd save up to ~400 bytes
+         (see below -- this parameterset has some nice gradual decay even though it only supports
+         2^10 signatures nominally). I am not sure if that 400 bytes is a game changer here, but I
+         think supporting additional parameters in SLH-DSA is cheap enough that I feel we should
+         support those who need that smaller size.
+
+    ∑ Including the performance metrics from slh-dsa-rls would be a nice service to people
+         considering whether these are appropriate for their use case.
+
+    ∑ I think that some amount of guidance surrounding how these schemes can be safely
+         deployed would not be wasted effort. This could be some pointers such as not allowing
+         open signing oracles (such as TLS servers), limiting signing rate, and limiting the number of
+         signers that operate in parallel using the same key material.
+
+I am looking forward to the final release of SP 800-230.
+
+Regards,
+Thom Wiggers, PQShield
+
+                                                                                       4
+
+----- [extract lines 120,176] -----
+                                                                                       4
+3. Comment from National Security Agency (NSA) (Denisha Warren), 6/11/2026
+
+Dear NIST,
+
+Thank you for providing the opportunity to comment on the initial public draft of Special Publication
+(SP) 800-230, Additional SLH-DSA Parameter Sets for Limited-Signature Use Cases. The NSA would
+like to thank Mr. Moody and Mr. Dang for their work on this draft publication.
+
+The comments below have been collected and provided by the NSA Center for Cybersecurity
+Standard. The summary represents comments from SMEs across the NSA.
+
+--------------------
+
+As ML-DSA and stateful hash-based signatures are contained in CNSA, we do not have a use case
+for SLH-DSA. Even with the smaller parameter sets, the signature size is still larger than algorithms
+already available in CNSA 2.0. Further, the proposed parameter sets carry risk involving state.
+
+Our main concerns revolve around the enforcement of the signature limit.
+    ∑ The current parameters lead to the algorithm precisely hitting the security target. That
+         means that any overuse will immediately lead to a security degradation. Perhaps a cushion
+         could be built into the parameters to allow for some accidental misuse.
+    ∑ We ask that more specifics regarding use cases be included in this document. This could
+         include citing cases where this parameter set should not be used because users would not
+         be able to guarantee adherence to the signing limit based purely on heuristics.
+    ∑ The rate limiting of signatures could help prevent a key from being used too many
+         times. Alternatively, the speed of signing could be used to inform the lifetime of the
+         key. Assuming it takes at least a minute to generate a signature, one could generate
+         signatures for 30 years straight and stay under the 2^24 limit.
+    ∑ Multiple devices sharing a signing key adds to the risk of key overuse. Tracking key use over
+         multiple devices could be even more complicated than tracking state management in
+         LMS/XMSS. Perhaps adopt weaker forms of restrictions from SP 800-208; for example,
+         require use in physical modules, and/or disallow key export except in order to securely
+         back up.
+    ∑ We view the slower (relative to FIPS 205) signing time as a benefit to the security of the
+         newly proposed parameter set. As such, the final paragraph in Section 3 which suggests
+         caching values in order to speed up signature time seems misguided and should be
+         removed.
+
+Nit:
+    ∑ Change "lower limit" in line 168 to simply "limit" so as not to imply that 2^24 is a minimum.
+
+--------------------
+
+Thank you for your consideration.
+
+Should you have any questions, please contact Mike Boyle (cc'ed) and myself.
+
+Regards,
+
+                                                                                       5
+Denisha Warren
+Denisha Jackson Warren
+Center for Cybersecurity Standards
+Cybersecurity Collaboration Center
+
+                                                                                       6
+
+----- [extract lines 177,240] -----
+4. Comment from Garth Smith, 6/11/2026
+Thank you for publishing the Initial Public Draft of SP 800-230, Additional SLH-DSA Parameter Sets
+for Limited-Signature Use Cases.
+
+I support NIST's effort to standardize limited-signature SLH-DSA parameter sets for sign-
+once/verify-many use cases where verification cost and signature size directly affect deployment
+of post-quantum signatures, including software signing, firmware signing, and digital certificates.
+
+I respectfully suggest that the final publication strengthen the operational guidance around the
+2^24 signatures-per-signing-key limit. The draft correctly states that security depends on never
+exceeding that limit, but implementers would benefit from additional guidance on how to make
+that requirement auditable and fail-closed in real deployments.
+
+Specifically, I suggest that the final SP include guidance on:
+
+1. Per-key signature accounting and retirement controls
+
+The final publication should recommend that implementations maintain auditable per-key
+issuance counts, define warning thresholds below the 2^24 limit, and automatically retire or
+disable a signing key before the limit can be exceeded. This is especially important for build
+systems, package repositories, certificate authorities, firmware pipelines, and other automated
+signing environments.
+
+2. Multi-device and virtualized signing environments
+
+The final publication should explicitly address cases where the same signing key may be present on
+multiple physical devices, HSM partitions, virtual machines, replicas, backup systems, or disaster-
+recovery systems. Guidance should require the operational evaluation to account for all devices
+and workflows capable of generating signatures under the same key.
+
+3. Retry, test, and automation effects
+
+The final publication should clarify that the signature count should include not only production
+signatures, but also failed jobs, retries, test signatures, duplicate pipeline executions, staged
+release candidates, and any other process that consumes a signature under the same signing key.
+
+4. Distinct identification of limited-use keys and parameter sets
+
+Because these parameter sets are not approved for general-purpose use, the final publication
+should encourage clear algorithm and policy identification wherever these keys are represented.
+This may include parameter-set names, validation labels, object identifiers or equivalent
+identifiers, certificate profiles where applicable, and software supply-chain metadata that makes it
+clear that the key is limited-use and subject to a 2^24 lifetime cap.
+
+                                                                                       7
+5. Deployment examples and calculation templates
+A short appendix with example lifetime calculations would help implementers determine whether
+the limited-signature parameter sets are appropriate. Useful examples could include firmware
+release signing, code-signing certificate issuance, package repository signing, and high-volume
+automated build systems. Each example could account for signing rate, number of devices,
+expected key lifetime, retry behavior, test signatures, reserve margin, and incident response if
+accounting uncertainty occurs.
+6. Fallback decision rule
+The final publication should make clear that applications with high-volume online signing, poorly-
+accounted duplicate signers, uncertain key replication, or long-lived shared signing keys should
+use the general-purpose FIPS 205 parameter sets or another approved alternative instead of the
+limited-signature parameter sets.
+These additions would not require changing the proposed cryptographic parameter sets. They
+would improve implementability and reduce the primary operational risk introduced by the 2^24
+lifetime signature limit.
+Respectfully,
+Garth Smith
+
+                                                                                       8
+
+----- [extract lines 1102,1140] -----
+8. Comment from Google (Victor Escobedo), 6/8/2026
+Thank you for the opportunity to comment on SP 800-230 and the suitability of the additional
+parameter sets.
+The inclusion of these additional parameter sets for SLH-DSA (FIPS 205), optimized for limited-
+signature use cases, is highly recommended. These sets are particularly useful for firmware
+signing, where fast verification is a prerequisite for meeting strict boot-time requirements and only
+a small number of signatures are needed for a key pair.
+Additional or more specific operational requirements will be helpful to limit the risk of overuse
+here, as their usefulness will depend heavily on the specific use case. The current requirement that
+a user must perform an evaluation of their use case and mechanisms to enforce the limit is
+sufficient in our opinion. Furthermore, the proposed parameters offer two inherent mitigating
+factors: 1) the significant computational cost of signing makes accidental exhaustion of the
+signature limit highly unlikely, 2) security degrades gracefully should that limit be exceeded.
+Thank you,
+Victor Escobedo
+US Lead, Standards Development & Intelligence
+
+                                                                                      28
+9. Comment from MTG AG (Falko Strenzke), 6/8/2026
+Dear NIST PQC Team,
+On behalf of MTG AG, I submit the following comments regarding SP 800-230 IPD:
+
+    1. We would like to see also the standardization of SLH-DSA-16 with a signature count limit of
+         2π. The incentive behind this is the further reduction of the signature size. Since these
+         parameter sets are mainly relevant for use cases where signature generation happens with
+         a constrained frequency, signature generation time is of minor relevance. SLH-DSA
+         signature verification generally has acceptable performance and is typically not considered
+         a problematic aspect of this algorithm. This leaves signature size as the parameter to
+         optimise. A signature count of 2π  65k is sufficient for many PKI applications. A root CA
+         that issues daily CRLs could easily reserve the corresponding signature capacity and still
+         issue several 10,000 certificates.
+
+    2. For the same reasons as given above we suggest that NIST revisits the concrete parameter
+         choices in the IPD. We suggest to check if also for SLH-DSA-24, further minimisation of the
+         signature size can be achieved. Possibly there can also be small and fast parameter
+         variants in SP 208-230.
+
+                                                                                      29
+10.Comment from Bank of America (Ryan Appel), 6/5/2026
+
+----- [extract lines 1386,1512] -----
+12.Comment from AWS (Panos Kampanakis), 5/26/2026
+Dear Quynh, NIST,
+
+We applaud the introduction of the new SLH-DSA parameter sets in SP800-230-ipd. Below are
+some suggestions for the draft publication.
+
+Security levels 1, 3, and 5 are introduced in Section without a reference. I suggest adding a small
+sentence like "The security categories 1-5 are defined in SP 800-57, Part 1 [7]."
+
+The "security level" of the new SLH-DSA parameters does not collapse if someone goes over 2^24
+signatures. I understand that NIST may not want to make that concrete for users that could
+mistakenly go way over the limit, but I think there, at least, needs to be a paragraph in Section 3
+that discusses this briefly. FORS ensures that the security level drops slowly when going over the
+limit. Fig 4, 5, and 6 in Stefan's old manuscript show that the security degradation is slow. The
+technique to quantify it was introduced in the Sphincs+ Framework paper (end of Section 5). Again,
+NIST will probably not want to quantify this, but it is worth mentioning that the drop is different from
+reusing a key in stateful hash-based signatures, for example.
+
+It would be beneficial to give an intuition how much faster these signatures are compared to the
+ones in the original SLH-DSA. We have the Sage script that calculates the total hashes, so
+comparing with the total hashes of the SLH-DSA parameters, you could add a paragraph that says
+something like "40% faster verification, 50% faster key generation, 50% slower signing, and 50%
+smaller signatures". That could help adopters understand the benefits more intuitively.
+
+Consider replacing "lg_w=" with "log_2(w)=".
+
+The sentence "Implementers should note that these specific configurations utilize adjusted
+Winternitz values, specifically  = 4 or  = 8." in line 199-200 is a repetition since it is already
+broken down in lines 184-187. I think it can be removed.
+
+Thank you,
+Panos Kampanakis
+AWS
+
+                                                                                      37
+13.Comment from Mike Drake, 5/20/2026
+In my opinion, 2^24 is plenty of signing attemps on a public address.
+
+                                                                                      38
+14.Comment from Cisco (Scott Fluhrer), 5/6/2026
+This is about the NIST SP 800-230 initial public draft, and I'd like to point out two things:
+
+The first is an optimization to the SP800-230 parameter sets, which is allowed by the ipd. This
+optimization increases the size of the private key modestly, while providing a significant speed up
+during signature generation time.
+
+This implementation optimization is to store the Merkle tree nodes at level N from the top with the
+private key (with N being something like 6 or 8). That is, when you generate the private/public
+keypair, you generate the entire Merkle tree (because you have to compute the root); when you hit a
+node at level N, you store that node. This costs 2^N additional hash functions, so for N=8, this
+would be 4k-8k -- of course, the exact value of N can be an implementation decision - I used N=8 in
+my implementation because memory was cheap there (and larger N speed things up by less than
+1%)
+
+During signature generation, you need to generate the authentication path to the leaf node you are
+signing with. For the levels below level N, you generate that from scratch - if the total tree height is
+H (so H=22 for SLH-DSA-*-128-24) and N=8, the first H-N nodes in the authentication path can be
+computed by computing 2^{H-N} = 16,384 WOTS public keys, and 2^{H-N}-1 hashes to compute
+internal Merkle tree nodes (you could reduce this slightly, because you don't actually need to
+compute anything on the actual path - that's a tiny savings that's probably not worth worrying
+about). For the authentication path at level N and above, those can be computed using the level N
+nodes we stored with 2^{N}-2 hashes (and again, we could drop those on the direct path).
+
+This significantly reduces the cost of generating the Merkle tree authentication path (compared to
+recomputing everything from scratch), and drastically reduces the storage needed (compared to
+storing the entire Merkle tree). Of course, generating a signature also involves computing the FORS
+trees, and those can't be optimized. On my implementation (which optionally does this), this
+accelerates the signing time from a factor of 1.8 to 4.7, with the L1 parameter sets being improved
+significantly more - that's because the L1 parameter sets has smaller FORS trees (even if by a
+single level).
+
+This leads me to the second thing I wanted to point out - can we create parameter sets which are
+tailored around this improvement? I did some searching, and here's what I came up with:
+
+                                                                                      39
+Level 1: h=28 d=1 a=21 k=6 w=2 This has sigsize=3664 (compared to 3856), verify time = 299
+hashes (compared to 311), overuse at 112 level = 29.68 (compared to 27.25).
+
+      Signature time with N=8: 38M + 289M = 327M hashes, storage cost 4k
+      Signature time with N=9: 38M + 145M = 183M hashes, storage cost 8k
+      Signature time with N=10: 38M + 72M = 110M hashes, storage cost 16k
+      Signature time with N=11: 38M + 36M = 74M hashes, storage cost 32k
+Compared to original: signature time 302M + 1158M = 1460M hashes with no storage, 302M hashes
+with full storage, 302M + 5M = 307M hashes with N=8 (storage cost 4k).
+
+Level 3: h=28 d=1 a=24 k=8 w=3 This has sigsize=7104 (compared to 7752), verify time = 499
+(compared to 526), overuse at 128 level = 35.98 (compared to 31.77).
+
+      Signature time with N=8: 403M + 592M = 965M hashes, storage cost 6k
+      Signature time with N=9: 403M + 281M = 684M hashes, storage cost 12k
+      Signature time with N=10: 403M + 141M = 544M hashes, storage cost 24k
+Compared to original: signature time 906M + 1124M = 2030M hashes with no storage, 906M hashes
+with full storage, 906M + 4M = 910M hashes with N=8 (storage cost 6k)
+
+Level 5: h=27 d=1 a=24 k=11 w=2 This has sigsize=13952 (compared to 14944), verify time = 571
+(compared to 602), overuse at 192 level = 33.47 (compared to 29.98).
+
+      Signature time with N=7: 554M + 566M = 1120M hashes, storage cost 4k
+      Signature time with N=8: 554M + 283M = 837M hashes, storage cost 8k
+      Signature time with N=9: 554M + 142M = 696M hashes, storage cost 16k
+Compared to original: signature time 1208M + 1132M = 2340M hashes with no storage, 1208M
+hashes with full storage, 1208M + 4M = 1212M hashes with N=8 (storage cost 8k)
+
+BTW, when I cite the signing time as X+Y, the X is the number of hashes to build the FORS trees
+(which we can't cache) and Y is the number of hashes to build the Merkle authentication path
+(which we can)). And, by "overuse at xxx level", I mean to talk about the safety margin - that is, the
+situation where the signer doesn't respect the "no more than 2^{24} signatures" boundary, but
+continues; what is the log2 of the number of signatures he can generate and still retain xxx bits of
+security.
+
+So, we have improved most aspects (even if only somewhat). Of course, there are costs:
+
+                                                                                      40
+    ∑ The key generation is lengthy
+    ∑ There's more complexity in the authentication path generation. I don't personally see that
+
+         as all that much (and well worth the performance gain, even for the current parameter
+         sets), but it is there
+    ∑ There is a bit of storage needed. I believe that, even in a constrained (HSM or TPM)
+         environment, the amount is reasonable, but still, it's really needed to make these
+         parameter sets work reasonably well (compared to the original, which can function ok
+         without it).
+And, you have published the ipd - it might be too late to consider changing the parameter sets (and
+these might not be enough of an improvement to consider supporting a second set of
+parameters). Oh well...
+
+                                                                                      41
+
+----- [extract lines 1647,1720] -----
+17.Comment from Ericsson AB (John Mattsson), 5/4/2026
+Dear NIST,
+Thanks for your continuous efforts to produce well-written open-access security documents.
+Please find attached our comments on the Initial Public Draft of NIST SP 800-230, along with more
+general comments on NIST's quantum-resistant signatures.
+Best Regards,
+John Preuﬂ Mattsson,
+Expert Cryptographic Algorithms and Security Protocols
+
+                                                                                      47
+                                                                                             Date: May 4, 2026
+
+                                                                      Ericsson AB
+                                                                      Group Function Technology
+                                                                      SE-164 80 Stockholm
+                                                                      SWEDEN
+
+Comments on SP 800-230 IPD (Additional SLH-DSA Parameter Sets)
+
+Dear NIST,
+
+Thanks for your continuous efforts to produce well-written, user-friendly, and open-access security
+documents. We welcome NIST's plan to standardize additional SLH-DSA parameter sets. A limit
+of 224 signatures poses no issues for many use cases. Please find below our comments on the Initial
+Public Draft of NIST SP 800-230, along with more general comments on NIST's quantum-resistant
+signatures.
+
+Specific comments on the draft specification:
+
+- While we would welcome even more parameter sets [1], we consider it most important that
+    NIST publishes some additional SLH-DSA parameter sets as soon as possible. Any delay beyond
+    August 2024, when FIPS 203-205 were published, significantly limits the range of use cases in
+    which new algorithms can be deployed during the initial PQC migration. PKI and long-lived
+    devices are high priority areas for migration [2], and SP 800-230 is too late for some already
+    migrated systems [3]. The proposed parameter sets provide substantial value across many use
+    cases. We therefore encourage NIST to publish SP 800-230 without further delay, while
+    remaining open to additional parameter sets and refinements, provided they do not postpone
+    publication.
+
+- "For many use cases of transmitting and verifying the digital signatures of firmware, software,
+    and digital certificates, those signature sizes and/or their associated verification times are
+    highly undesirable."
+
+    This statement is accurate; however, "highly undesirable" is context-dependent and does not
+    apply universally. For many infrastructure use cases involving TLS and IPsec, the performance
+    of SLH-DSA as specified in FIPS 205 is adequate. We suggest the more precise formulation:
+    "may be highly undesirable in bandwidth- or latency-constrained environments."
+
+                                                                                  48
+                                                                                                             2(7)
+
+- The draft states that the parameter sets in FIPS 205 are designed to maintain full security for
+    up to 264 signatures. A corresponding statement is missing for the additional parameter sets. We
+    suggest that SP 800-230 explicitly state that the additional SLH-DSA parameter sets maintain
+    full security for up to 224 signatures.
+
+- While the changes in signature size are easy to understand, we suggest that the document also
+    includes a more detailed explanation of how signing and verification performance compares to
+    the already standardized "s" and "f" variants in Table 2 of FIPS 205 [4].
+
+- The specification clearly explains that users must perform a thorough evaluation to ensure that
+    the signature limit is never exceeded over the lifetime of any signing key. We suggest that the
+    document also explicitly state that no such limits apply to the verification key, as this
+    clarification would likely be helpful to readers.
+
+- While the primary advantage over LMS and XMSS is that SLH-DSA is stateless, the specification
+    should also discuss its advantages relative to ML-DSA and FN-DSA. In particular, the main
+    advantage of SLH-DSA lies in its security assumptions: it relies only on the strength of the
+    underlying hash function, whereas ML-DSA and FN-DSA additionally rely on the hardness of
+    underlying lattice problems.
+
+- We suggest stating explicitly that SLH-DSA shall be instantiated as specified in Section 11.1 of
+    FIPS 205 [4] for the SLH-DSA-SHAKE-128-24, SLH-DSA-SHAKE-192-24, and SLH-DSA-
+    SHAKE-256-24 parameter sets; as specified in Section 11.2.1 for the SLH-DSA-SHA2-128-24
+

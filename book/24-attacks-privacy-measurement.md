@@ -11,8 +11,8 @@
 **You need:** Chapter 4 (Sybil and eclipse attacks on discovery), Chapter 9 (RLPx), Chapter 11 (the transaction
 pool), Chapter 16 (the slot as a schedule), Chapter 17 (libp2p), Chapter 19 (the gossipsub mesh), Chapter 21
 (attestation subnets and the backbone).  **You will meet again:** Chapter 20 (peer scoring in full), Chapter 25 (the
-quantum threat), Chapter 32 (ethp2p and its privacy layer), Chapter 34 (node identity after elliptic curves),
-Chapter 39 (open problems).
+quantum threat), Chapter 32 (ethp2p and its privacy layer), Chapters 35 and 36 (two simulation studies), Chapter 38
+(node identity after elliptic curves), Chapter 43 (open problems).
 
 ## 24.1 Mallory's budget
 
@@ -438,15 +438,19 @@ Follow it step by step. Bob's beacon node has node ID b. By the rule of Chapter 
 subnets, say 12 and 13. Bob's node relays every attestation on subnets 12 and 13, from anybody. Bob also runs one
 validator. In slot N his validator is in a committee that votes on subnet 40.
 
-```text
-   Bob's node (backbone: 12, 13)               Mallory's listener
-        |                                      (subscribed to all 64)
-        |-- subnet 12: relays others' votes --------->|   expected
-        |-- subnet 13: relays others' votes --------->|   expected
-        |-- subnet 40: Bob's own vote (fanout) ------>|   suspicious:
-        |                                             |   b does not
-        |                                             |   serve 40
+```mermaid
+sequenceDiagram
+    participant B as Bob's node<br/>(backbone: 12, 13)
+    participant M as Mallory's listener<br/>(subscribed to all 64)
+    B->>M: subnet 12: relays others' votes
+    Note right of M: expected
+    B->>M: subnet 13: relays others' votes
+    Note right of M: expected
+    B->>M: subnet 40: Bob's own vote (fanout)
+    Note right of M: suspicious:<br/>b does not serve 40
 ```
+
+Each arrow is a message that Mallory's listener receives from Bob's node; the note next to it is what she concludes.
 
 Bob's node is not subscribed to subnet 40, so it publishes the vote through fanout to a few peers that are
 subscribed. Mallory's listener subscribes to every subnet, so it is a candidate for Bob's fanout. When it receives a
@@ -800,6 +804,12 @@ Some numbers come from outside the peer-to-peer network:
   virtual machines), the Shadow simulator (used for the fast payload broadcast study), simnet (SPREAD), Kurtosis
   devnets (partial messages). They can create attacks that nobody may run on mainnet, but they show the protocol, not
   the network.
+- **Two simulation studies of November 2026** stand behind later chapters. SEACAST's research harness runs the Prysm
+  client and a modified go-libp2p-pubsub over 500 simulated nodes on a virtual clock, with a cross-check under Shadow
+  (Chapter 35, Sections 35.2 and 35.10). The dc-networking study runs 2,048 rust-libp2p gossipsub nodes in a patched
+  Shadow, with packet loss, churn and client-specific scoring, to test post-quantum votes (Chapter 36, Section 36.3).
+  One of its patches fixed a Shadow bug that applied a host's download limit to its uploads, so older Shadow results
+  for home uplinks need that check. The dc-networking study simulates no attackers.
 
 ### 24.8.5 The main numbers
 
@@ -836,11 +846,11 @@ run many validators each (one located peer hosted over 19,000).
 ## 24.9 What changes in the post-quantum era
 
 A quantum attacker (Chapter 25) adds two capabilities to Mallory's budget of section 24.1: she can derive any node's
-private key from its public node ID, and she can decrypt recorded sessions. Chapter 34 works out the consequences for
+private key from its public node ID, and she can decrypt recorded sessions. Chapter 38 works out the consequences for
 each handshake. For the four goals of this chapter, the result is uneven:
 
 - **Isolate.** This goal gains the most. With forged identities Mallory can impersonate *specific* nodes: the
-  bootnodes hard-coded in clients, the signer of a DNS list, or the trusted peers of a validator. Chapter 34 (Table
+  bootnodes hard-coded in clients, the signer of a DNS list, or the trusted peers of a validator. Chapter 38 (Table
   34.1) ranks impersonation as the more damaging threat for the network for exactly this reason. Today a DNS list
   can be poisoned only by fooling its crawler (section 24.2.5); with a quantum computer, Mallory could sign a false
   list herself.

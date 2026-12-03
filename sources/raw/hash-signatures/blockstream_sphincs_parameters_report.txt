@@ -1,0 +1,200 @@
+Source: https://github.com/BlockstreamResearch/SPHINCS-Parameters (commit b84af7a, 2026-12-01), files README.md and document/content/{1-introduction,2-parameters,4-candidate,appendix}.tex
+Title: SHRINCS Stateless Parameter Search Methodology (Blockstream Research report source)
+Fetched: 2026-12-02
+
+===== README.md
+# SPHINCS-Parameters
+
+The model, the parameter searches and the report behind the parameters of SHRINCS. The model gives the size, the costs and the security of SLH-DSA, of its variants with WOTS+C, FORS+C, PORS+FP and BGS-CC, and of the stateful schemes XMSS, XMSS-MT and UXMSS. The searches sweep their parameters, and the explorer compares the candidates with SLH-DSA-128s.
+
+- Site: [Explorer](https://blockstreamresearch.github.io/SPHINCS-Parameters/site/)
+- Report: [report.pdf](https://blockstreamresearch.github.io/SPHINCS-Parameters/site/report.pdf), from [document/](document/)
+- Background: [Searching for SHRINCS parameters](https://blog.blockstream.com/searching-for-shrincs-parameters/)
+- Model: [docs/model.md](docs/model.md); BGS-CC search: [docs/bgs_cc.md](docs/bgs_cc.md)
+
+## Quick start
+
+Without Sage, with Python 3.12, numpy and Node 22, as in CI:
+
+    make check-local
+
+This generates the data from `model/model.py`, the model in Python, and runs the tests. The data are the sweep CSVs and the BGS-CC candidates in `build/`, `site/data.json`, and one `site/data-q<budget>.json` per other signature budget.
+
+With SageMath 10.4, as CI generates what it publishes:
+
+    make generate PYTHON="sage -python"
+
+This takes about 20 minutes and runs four steps:
+
+1. `make sweeps`: `scripts/sweep.sage` evaluates the grid of `parameters.json` with the model of `model/` and writes the two sweep CSVs into `build/`.
+2. `make data`: `scripts/bgs_cc_search.py` selects the BGS-CC candidates from the sets of `bgs_cc/`, under the current hypertree costs. `scripts/export_site_data.sage` then writes `site/data.json` and, per other signature budget, the `site/data-q<budget>.json` that the explorer loads when its budget slider moves there.
+3. `make figures`: `scripts/report_figures.py` draws the report's figures into `build/figures/`.
+4. `make test`: `tests/run.py`.
+
+The pages fetch the site data, so one of the two commands has to run before they open. Then serve the repository, for example with `python3 -m http.server`, and go to http://localhost:8000/site/.
+
+## Layout
+
+- `parameters.json`: the search grids, the S_wn table, the UXMSS bounds, the security target and the SLH-DSA-128s baseline.
+- `model/`: the model in Sage. `costs.sage` covers SLH-DSA and its variants, `bgs_cc.sage` BGS-CC under their hypertrees, `security.sage` FORS and PORS+FP, `stateful.sage` XMSS, XMSS-MT and UXMSS. `model.py` is the same model in Python, for the tests, the BGS-CC search and `make check-local`.
+- `scripts/`: the sweep, the export of the site data, the report's figures, and the BGS-CC search (`bgs_cc_search.py`) with the check of its security bound (`bgs_cc_check.py`).
+- `bgs_cc/`: the BGS-CC parameter sets the search kept, one file per signature budget. The candidates of the explorer are generated from them.
+- `site/`: the three pages. `index.html` shows the pinned parameters. `stateless.html` explores the candidates at a signature budget from 2^20 to 2^60 and compares one of your own. `stateful.html` compares XMSS, XMSS-MT and UXMSS with SLH-DSA-128s. `site/js/model.js` is the model in the browser.
+- `document/`: the report in LaTeX. CI builds it and publishes it with the site; a tag also attaches it, `site/data.json` and the sweep CSVs to a release.
+- `tests/`: the tests by area (`python3 tests/run.py [model] [generated] [site] [sage]`), the fixtures and the site snapshot.
+- `third_party/octopus_pmf.py`: the size distribution of the Octopus authentication set, for PORS+FP (MIT, from [PORS-FP](https://github.com/MehdiAbri/PORS-FP)). `site/js/octopus_pmf.js` ports it.
+- `reference/`: the parameter search script of the [SPHINCS+ specification](https://sphincs.org/data/sphincs+-specification.pdf), updated for SageMath 9.
+- `build/`: what the commands above generate, apart from the site data. Not in git.
+
+## Changing the model or the pages
+
+- The model exists three times: `model/*.sage` generates the data, `model/model.py` serves the tests and the BGS-CC search, and `site/js/model.js` the pages. A change goes into all three, and the tests compare them.
+- `tests/fixtures.json` pins values of the model. `make fixtures` lists those that differ from the code; after an intended change, `make fixtures WRITE=1` updates them.
+- `make site-snapshot` compares the numbers the pages show with `tests/site_snapshot.json`; CI runs it on every pull request. To run it yourself, it needs the site data and, once, `npm install && npx playwright install chromium`. After an intended change, `make site-snapshot UPDATE=1` records the new numbers.
+- Run `make check-local` before pushing.
+
+===== document/content/1-introduction.tex
+\section{Introduction} \label{sec:introduction}
+In the case of Bitcoin, hash-based signature schemes are the most compatible among all quantum-resistant signature algorithms. Still, the smallest stateless hash-based signature proposed by NIST (SLH-DSA-128s) is \emph{7,856} bytes \cite{nist}, which is more than $100\times$ larger than the current Schnorr signature. The question is whether we can have something smaller and more practical without significant deviation from the standard.
+
+SHRINCS \cite{delving-post} proposes a hybrid signature consisting of a stateful and a stateless part, with signature size ranging from \emph{548} bytes (the first stateful signature with $w = 16$, as in the reference implementation\footnote{\url{https://github.com/SHRINCS/shrincs-bip}}) to \emph{X} bytes (stateless). This document attempts to answer the question of what the value of \emph{X} might be while keeping other signature metrics (KeyGen, SigGen, SigVer, etc.) practical.
+
+In this document, we present the methodology for searching parameters of SLH-DSA-compatible signatures: how changes in the hyper-tree structure and other parameters affect the signature metrics. As mentioned above, we deliberately stay within very conservative bounds and avoid any changes to the signature sub-algorithms in order to keep the construction as compatible as possible with the SLH-DSA standard.
+
+\textit{Along the way, we will occasionally reference promising proposals such as hyper-tree pruning \cite{conduition-blog} and the +C compression technique \cite{mike-paper}, which allow for even better shrinking results. Although some of them can be considered partially compatible, we do not rely on them in the evaluation framework. We still think it is useful to outline the potential of such techniques and to let the reader tweak the parameters accordingly.}
+
+The main contributions of this report are (1) a sweep script, (2) the filtering pipeline, (3) a recommended candidate tuple, and (4) the framework itself.
+===== document/content/2-parameters.tex
+\section{Parameters Description}
+
+\subsection{Initial Bounds}
+As mentioned in the introduction, our objective is to find parameters that make the signature ``better'' than SLH-DSA. Before we can do so, we have to fix the strict boundaries that we will not cross:
+\begin{enumerate}
+    \item We obviously do not want a signature larger than SLH-DSA — otherwise, why bother in the first place?
+    \item For Bitcoin, we require at least a 128-bit security level. None of the parameters we select may degrade security below this floor.
+    \item At least $q_{s} = 2^{40}$ supported signatures. SLH-DSA-128s defines the maximum number of signatures as $q_{s} = 2^{64}$, which is generous. For Bitcoin, we assume that $q_{s} = 2^{40}$ is a practical compromise, comfortably covering the foreseeable needs of on-chain operations and the Lightning Network.
+    \item Sub-algorithms, hash, and addressing functions remain unchanged.
+\end{enumerate}
+
+\subsection{SLH-DSA Parameters}
+SLH-DSA uses a hyper-tree of eXtended Merkle Signature Schemes (XMSS) to authenticate the underlying one-time and few-time signature keys. We formally parameterize each candidate configuration using the tuple $(h, d, k, a, w)$, where each variable controls a distinct geometric trade-off within the overall structure.
+
+\paragraph{Hyper-Tree Geometry ($h$ and $d$).}
+The hyper-tree configuration determines the capacity and layer-traversal costs of the signature scheme.
+\begin{itemize}
+    \item $h$ is the total height of the multi-layered hyper-tree. This dictates the maximum number of few-time signature instances supported at the base layer, yielding a total capacity of $2^h$ unique leaf nodes.
+    \item $d$ is the number of independent tree layers comprising the hyper-tree.
+\end{itemize}
+To ensure a symmetric construction across all internal boundaries, our search pipeline requires that the total height $h$ be perfectly divisible by the layer count $d$. Consequently, each individual XMSS tree layer has a uniform height $h'$:
+\begin{equation*}
+    h' = \frac{h}{d}.
+\end{equation*}
+Adjusting the ratio between $h$ and $d$ governs the balance between signature size and key-generation cost. Reducing the number of layers $d$ shrinks the total number of intermediate public keys and authentication paths in the signature payload, saving valuable bytes. However, this increases the height $h'$ of each constituent tree, requiring exponentially more hash operations to compute the root node during key generation.
+
+\paragraph{Few-Time Signature Layer ($k$ and $a$).}
+The lowest layer of the hyper-tree authenticates the Forest of Random Subsets (FORS) few-time signature scheme, which directly signs the message digest.
+\begin{itemize}
+    \item $k$ is the number of independent, parallel Merkle trees in the FORS layer.
+    \item $a$ is the height of each individual FORS tree, so that each constituent tree contains exactly $t = 2^a$ leaves.
+\end{itemize}
+
+Increasing $k$ and $a$ strengthens the scheme against multi-target subset-forgery attacks and allows the structure to support larger capacities safely. However, expanding these dimensions directly increases the byte footprint of the appended authentication paths.
+
+\paragraph{One-Time Signature Base ($w$).}
+Internal tree roots are signed using the Winternitz One-Time Signature Plus (WOTS+) scheme. The base parameter $w$ defines the digit representation used to split the message digest during signing. Our framework evaluates candidate configurations across the SLH-DSA-compatible settings $w \in \{2, 4, 16, 256\}$: these are exactly the powers of two for which $\lg w$ divides $8$, so the \texttt{base\_2b} message digits remain byte-aligned and the SLH-DSA algorithm structure carries over unchanged (FIPS 205 standardizes $w = 16$; the remaining values are exploratory). The non-divisor powers of two ($w \in \{8, 32, 64, 128\}$) are deliberately excluded.
+
+Selecting a larger base reduces the number of parallel hash chains $\ell$, which in turn reduces the overall WOTS+ payload size. This spatial efficiency comes at the cost of local compute: larger base parameters require longer hash chains, resulting in higher execution costs during key and signature generation.
+
+We sweep the ranges as follows:
+\begin{equation*}
+    (h, d, k, a, w) \in \{40, \dots, 50\} \times \{2, \dots, 25\} \times \{6, \dots, 24\} \times \{8, \dots, 20\} \times \{2, 4, 16, 256\}.
+\end{equation*}
+
+The lower bound $k \geq 6$ discards only insecure configurations: with $a \leq 20$ and $h \leq 50$, any $k \leq 5$ falls short of the 128-bit security floor at $q_s = 2^{40}$, so smaller values of $k$ never survive the security filter. The same grid is used by the sweep script (\texttt{scripts/sweep.sage}) and the interactive explorer, so the counts reported below are reproducible in both.
+
+\textit{The SLH-DSA-128s baseline tuple (63, 7, 14, 12, 16) sits outside this range and is included for comparison.}
+===== document/content/4-candidate.tex
+\section{Recommended Candidate Tuple} \label{sec:ideal-examples}
+
+To demonstrate the full pipeline on a concrete parameter set, we fix the following filtering coefficients:
+\begin{equation*}
+    X_{\text{size}} = 0.74, \quad X_{\text{kg}} = 2.0, \quad X_{\text{sg}} = 2.0,
+    \quad X_{\text{sv}} = 0.8, \quad X_{\text{cb}} = 1.0.
+\end{equation*}
+These coefficients say that we really care about the signature size (a saving of at least 25\%) and the verification complexity. At the same time, key and signature generation of at most 2$\times$ the standard cost is an acceptable trade-off because (1) it is not very critical, given that even a hardware wallet takes 2--3 seconds to produce an SLH-DSA signature, and (2) we can apply the pruning technique \cite{conduition-blog} to reduce it further.
+
+Applying these constraints to the full parameter grid leaves exactly two surviving configurations, whose metrics are compared against the standard baseline in Table~\ref{tab:euclidean_candidate_metrics_ideal}.
+
+\begin{table}[htbp]
+\centering
+\small
+\raggedright
+\caption{Performance Comparison between the Standard Baseline and the Two Evaluated Candidates}
+\label{tab:euclidean_candidate_metrics_ideal}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Metric} & \textbf{Standard Baseline} & \textbf{Candidate 1} &
+\textbf{Ratio to Std.} & \textbf{Candidate 2} & \textbf{Ratio to Std.} \\
+\midrule
+Parameters $(h, d, k, a, w)$      & $(63, 7, 14, 12, 16)$ & $(45, 5, 10, 13, 16)$ & --             & $(45, 5, 8, 16, 16)$  & --             \\
+Size (B)            & $7{,}856$             & $5{,}776$             & $0.7352\times$ & $5{,}712$             & $0.7271\times$ \\
+KeyGen ($C$)               & $292{,}351$           & $292{,}351$           & $1.0000\times$ & $292{,}351$           & $1.0000\times$ \\
+SigGen ($C$)                      & $2{,}218{,}200$       & $1{,}707{,}229$       & $0.7696\times$ & $3{,}034{,}335$       & $1.3679\times$ \\
+SigVer ($C$)                 & $2{,}193$             & $1{,}578$             & $0.7196\times$ & $1{,}574$             & $0.7177\times$ \\
+$\rho$ ($C$/B)     & $0.2791$            & $0.2732$            & $0.9787\times$ & $0.2756$            & $0.9871\times$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Sizes are those of the SLH-DSA signature; SHRINCS adds a one-byte indicator (Appendix~\ref{app:framing}).
+
+As the table makes clear, the two survivors represent distinct operational trade-offs.
+\begin{itemize}
+    \item Candidate~1 offers a well-rounded improvement: signature size, signing cost, and verification cost all decrease relative to the standard.
+    \item Candidate~2 pushes further on size and verification, but at a concrete price — its signing cost exceeds the standard by roughly $1.37\times$, making it suitable only in contexts where signing latency is secondary.
+\end{itemize}
+
+Under the regular weighted distance of Equation~\eqref{eq:weighted_euclidean_distance}, Candidate~1 attains the smallest distance for any weight vector that does not entirely discount signing cost: Candidate~2's advantages are marginal ($64$~B of size, $4$ compressions of verification) while its signing cost is roughly $1.8\times$ higher. Note that the metric-normalized distance of Section~\ref{sec:normalized-weights} is not informative in this specific case: with only two survivors, every axis collapses to its endpoints $\{0, 1\}$, and the ranking degenerates into a bare comparison of weight sums.
+The results of the search are presented in Figure~\ref{fig:ideal_distance_plot}.
+\begin{figure}[htbp]
+\centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../build/figures/ideal_candidate_balanced.png}
+        \caption{Regular weighted distance: Candidate~1 wins}
+        \label{fig:ideal-balanced}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../build/figures/ideal_candidate_best.png}
+        \caption{Metric-normalized distance degenerates to Candidate~2}
+        \label{fig:ideal-best}
+    \end{subfigure}
+\caption{The Two Surviving Candidates under Both Distance Criteria}
+\label{fig:ideal_distance_plot}
+\end{figure}
+
+===== document/content/appendix.tex
+\section{Hash-Cost Convention} \label{app:hash-convention}
+All compression counts in this report use the \emph{midstate-cached} convention. The SHA-2 instantiation of FIPS~205 zero-pads $\mathsf{PK.seed}$ to a full 64-byte block precisely so that implementations can precompute the SHA-256 compression state after that block once per key pair and reuse it for every tweakable-hash call. Under this convention, each call therefore costs only its \emph{marginal} compressions over the compressed address $\mathsf{ADRS}_c$ (22 bytes) plus the payload and padding: a WOTS chain step or FORS leaf ($22 + 16$ bytes) costs one compression, and — importantly — a two-child Merkle node hash ($22 + 32$ bytes $= 497$ bits) also costs exactly \emph{one} compression. The two message functions are counted as the SHRINCS reference implementation\footnote{\url{https://github.com/SHRINCS/shrincs-bip}} executes them for a 32-byte message. The midstate trick does not apply to the message hash $H_{\mathsf{msg}}$, whose input begins with the randomizer $R$: it consists of two nested SHA-256 calls and costs four compressions. $\mathsf{PRF}_{\mathsf{msg}}$ is HMAC-SHA-256 and costs three compressions once its two key-pad blocks are cached in the same way as the $\mathsf{PK.seed}$ block.
+
+Under this convention the SLH-DSA-128s baseline costs are: KeyGen $292{,}351$, SigGen $2{,}218{,}200$, and SigVer $2{,}193$ (average) / $3{,}893$ (worst-case) compressions. The original convention of the accompanying scripts is kept at the repository tag \texttt{uncached-convention}: every call pays for its full input (a node hash then costs two compressions), the two message functions are single two-block hashes, and WOTS chain walks are averaged as $(w-1)/2$ steps per chain, giving the baseline SigVer $2{,}387$.
+
+\section{Average-Case and Worst-Case Costs} \label{app:average-case}
+All verification costs in this report are \emph{average-case}: they reflect the expected number of compressions for a uniformly random message.
+The expectation is exact. The message chains of a WOTS signature are walked for $(w-1)/2$ steps on average, but the checksum chains are not, because the leading base-$w$ digit of the checksum is almost always $0$ or $1$: for $w = 16$ a signature takes $267.1$ chain steps on average, rather than the $262.5$ that $(w-1)/2$ steps per chain would give.
+The \emph{worst-case} verification cost is approximately $1.78\times$ the average for the standard parameter set ($3{,}893$ vs.\ $2{,}193$ compressions): the WOTS chain-walk component alone grows by up to ${\approx}1.91\times$, while the FORS and authentication-path costs are message-independent.
+The worst case depends solely on the message being signed — it cannot be influenced by the verifier.
+We also use an \emph{average-case} signing cost; the \emph{worst case} does not significantly increase the number of compressions required to generate a signature.
+
+\section{Normalization within the Feasible Region} \label{app:normalization}
+The normalization is computed fresh from the survivors after each change to the filter coefficients.
+This means that the same weight vector $\mathbf{w}$ can produce a different winner when the filter is tightened, because the pool shrinks and the per-axis ranges change accordingly.
+This behavior is intentional: the weights express relative importance \emph{within the feasible region}, and that region is itself defined by the filter.
+
+\section{SHRINCS Framing} \label{app:framing}
+The sizes in this report are those of the SLH-DSA signature itself. SHRINCS places a one-byte indicator in front of every signature, so a stateless SHRINCS signature under Candidate~1 occupies $5{,}777$ bytes.
+

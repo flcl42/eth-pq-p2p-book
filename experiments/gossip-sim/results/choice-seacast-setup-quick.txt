@@ -1,0 +1,58 @@
+# seacast-setup / 500 nodes, 16 conns, all home 50/100 Mbit/s
+# N=500, peers~16, D=8, seeds=1..2  (times in s)
+arm                 t50    t90    t99   t100  <=1s  <=2s  <=3s  <=4s
+mesh+idontwant    1.425  1.746  1.925  1.978   12%  100%  100%  100%
+chunks-gossipsub  0.879  0.986  1.058  1.085   93%  100%  100%  100%
+waggle-8411       0.962  1.303  1.564  1.844   57%  100%  100%  100%
+seacast-lite      0.595  0.726  0.825  0.879  100%  100%  100%  100%
+rs-chunks         1.319  1.563  1.783  1.907   18%  100%  100%  100%
+rlnc              0.854  1.096  1.329  1.577   77%  100%  100%  100%
+
+# MiB per node (1st-s: MB, busiest home relay)
+arm                 up  p99h  1st-s    pub  recv  waste  ctrl
+mesh+idontwant    2.86  9.61   4.95  10.68  2.86   2.15    25
+chunks-gossipsub  3.79  4.96   5.47   4.79  3.79   3.06   569
+waggle-8411       1.13  2.09   2.47   2.21  1.13   0.41   328
+seacast-lite      1.66  3.39   3.95   4.09  1.66   0.93  1393
+rs-chunks         1.49  2.28   2.18   2.42  1.49   0.78  1013
+rlnc              1.21  1.87   2.17   2.23  1.21   0.36  1013
+
+# seacast-setup / dcb20: 20 % at 1 Gbit/s, data-centre publisher
+# N=500, peers~16, D=8, seeds=1..2  (times in s)
+arm                 t50    t90    t99   t100  <=1s  <=2s  <=3s  <=4s
+mesh+idontwant    0.738  0.978  1.128  1.242   87%  100%  100%  100%
+chunks-gossipsub  0.744  0.899  0.967  1.030   96%  100%  100%  100%
+waggle-8411       0.952  1.247  1.524  1.874   58%  100%  100%  100%
+seacast-lite      0.516  0.613  0.701  0.797  100%  100%  100%  100%
+rs-chunks         1.506  1.769  1.960  2.097   10%   98%  100%  100%
+rlnc              1.093  1.257  1.432  1.558   38%  100%  100%  100%
+
+# MiB per node (1st-s: MB, busiest home relay)
+arm                 up  p99h  1st-s   pub  recv  waste  ctrl
+mesh+idontwant    2.71  7.47   5.39  8.90  2.71   2.00    24
+chunks-gossipsub  3.62  5.02   5.64  8.97  3.62   2.89   568
+waggle-8411       1.15  1.98   2.38  1.81  1.15   0.43   301
+seacast-lite      1.99  3.15   3.59  9.55  1.99   1.26  1435
+rs-chunks         1.63  2.53   2.36  1.95  1.63   0.92  1014
+rlnc              1.58  2.41   2.51  1.83  1.58   0.72  1014
+
+# seacast-setup / 100 nodes, 16 conns, all home (Kiraly's runs)
+# N=100, peers~16, D=8, seeds=1..2  (times in s)
+arm                 t50    t90    t99   t100  <=1s  <=2s  <=3s  <=4s
+mesh+idontwant    1.065  1.389  1.552  1.586   40%  100%  100%  100%
+chunks-gossipsub  0.746  0.863  0.908  0.957  100%  100%  100%  100%
+waggle-8411       0.821  1.116  1.273  1.328   80%  100%  100%  100%
+seacast-lite      0.504  0.605  0.676  0.706  100%  100%  100%  100%
+rs-chunks         1.158  1.335  1.474  1.540   26%  100%  100%  100%
+rlnc              0.742  0.950  1.072  1.123   96%  100%  100%  100%
+
+# MiB per node (1st-s: MB, busiest home relay)
+arm                 up  p99h  1st-s    pub  recv  waste  ctrl
+mesh+idontwant    2.85  9.25   5.12  10.32  2.85   2.15    24
+chunks-gossipsub  3.61  4.65   4.88   5.94  3.61   2.88   564
+waggle-8411       1.19  2.10   2.35   2.08  1.19   0.47   305
+seacast-lite      1.60  3.10   3.25   3.67  1.60   0.88  1394
+rs-chunks         1.44  2.14   2.02   1.93  1.44   0.73   977
+rlnc              1.23  1.86   1.99   1.86  1.23   0.38   977
+
+# wall time 82 s
