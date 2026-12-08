@@ -680,7 +680,8 @@ Here we keep only the execution client's view.
 >   can feed it a wrong head; the node can then show wrong data to its users, although its validators stay silent.
 > - **Status.** Mainnet since the Merge (2022-09-15; the rules shipped with the Bellatrix fork of 2022-09-06). The
 >   specification was re-issued for the `heze` fork on the consensus-specs master branch in 2026
->   (`specs/heze/optimistic-sync.md`).
+>   (`specs/heze/optimistic-sync.md`). Since 5 December 2026 the file lives in `specs/_features/eip7805/` (the FOCIL
+>   feature, "built upon Heze"), after FOCIL left the Heze specification.
 
 ### 12.6.4 What did not survive: light clients on devp2p
 

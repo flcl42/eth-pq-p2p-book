@@ -815,7 +815,8 @@ the transactions, and n+1 post-execution calls and withdrawals (Chapter 12 shows
 >   developers questioned (Section 10.14).
 > - **Status.** Specified: EIP-8159 Last Call; devp2p text merged 2026-06-04; implemented by several clients; listed
 >   among the Glamsterdam networking EIPs. Its messages carry data only after Amsterdam, which is on the Sepolia
->   testnet (since 2026-10-06; the Hoodi fork was postponed) and not yet scheduled on mainnet (November 2026).
+>   testnet (since 2026-10-06; the Hoodi fork was postponed on 22 October and is set for 15 December 2026) and not yet
+>   scheduled on mainnet (November 2026; pencilled for 26 January 2027, ACDE #250, 3 December 2026).
 
 ## 10.12 eth/72: cells instead of blobs
 
@@ -896,16 +897,17 @@ it "within the context of a hard fork".
 > **Status (November 2026).** EIP-8070 is in Last Call (deadline 2026-11-01). The devp2p text was merged on
 > 2026-07-02 and Geth's implementation on 2026-07-15; other clients are implementing it. It ran on Glamsterdam devnets
 > (optional on devnet 7) and is listed among the Glamsterdam networking EIPs, not among the EIPs scheduled for the
-> fork. Glamsterdam itself has run on the Sepolia testnet since 6 October 2026 (its Hoodi fork was postponed); the sources do not say
-> whether clients enable the sparse blob pool there. Status label: **Devnet** (Glamsterdam devnets); not in use on
-> mainnet. Open: the request-ID layout (Section 10.6.3), the Engine API field that tells the execution client its
-> custody columns, and the effect of replace-by-fee.
+> fork. Glamsterdam itself has run on the Sepolia testnet since 6 October 2026 (its Hoodi fork was postponed and is set
+> for 15 December 2026); the sources do not say whether clients enable the sparse blob pool there. Status label:
+> **Devnet** (Glamsterdam devnets); not in use on mainnet. Open: the request-ID layout (Section 10.6.3), the Engine
+> API field that tells the execution client its custody columns, and the effect of replace-by-fee.
 
 ## 10.13 eth/73 and beyond: drafts that queue for numbers
 
 For most of the autumn of 2026, three different drafts called themselves eth/73. By 27 November 2026 their authors
-had arranged them in a chain instead: eth/73, eth/74, eth/75, and two candidates for eth/76. Two of the drafts define
-nothing but wire messages; the others change the wire as a side effect of a larger change.
+had arranged them in a chain instead: eth/73, eth/74, eth/75, and two candidates for eth/76 (only one of them has
+remained since 30 November, see below). Two of the drafts define nothing but wire messages; the others change the
+wire as a side effect of a larger change.
 
 **EIP-8408, "eth/73 - Indexed Cell Requests"** (Vikram Bhattacharjee, Draft, created 2026-09-01, merged 2026-10-21
 through EIPs pull request #12287). It answers the limit of
@@ -961,19 +963,27 @@ version extending the one before. This is the state on 2026-11-27, checked in ea
   ProofWrapperManifests    (0x1c): [request-id: P, [[hash₀, txs-meta₀], ...]]
   ```
 
-  An open pull request (#12712, 2026-11-24) would narrow EIP-8437 to "LeanSPHINCS Signature Propagation", keeping
-  `0x18`-`0x1a` and moving the rest to eth/76.
-- **eth/76: claimed twice.** Pull request #12713 (opened 2026-11-24) proposes EIP-8518, "eth/76 - Aggregated Proof
-  Propagation", which extends eth/75 and adds the manifest messages `0x1b`/`0x1c`. EIP-8479, now titled
+  On 2026-11-27 an open pull request (#12712, 2026-11-24) would have narrowed EIP-8437 to "LeanSPHINCS Signature
+  Propagation", keeping `0x18`-`0x1a` and moving the rest to eth/76. Its author closed it on 2026-11-30. On
+  2026-12-01 the same author opened pull request #12784, "Update EIP-8437: eth/75 aggregate-only propagation", which
+  would make EIP-8437 an aggregate-only mempool transport over eth/74. It is open (Proposed). A second pull request,
+  #12787, adapts EIP-8288 to the proof frames of EIP-8141.
+- **eth/76: claimed twice on 2026-11-27, once since 2026-11-30.** Pull request #12713 (opened 2026-11-24) proposed
+  EIP-8518, "eth/76 - Aggregated Proof Propagation", which extends eth/75 and adds the manifest messages
+  `0x1b`/`0x1c`. Its author closed it unmerged on 2026-11-30, a few seconds after #12712. Pull request #12784 (above),
+opened the next day from a branch named `eip8518-aggregate-only`, treats aggregate transport as an eth/75 text, not as
+a new version. EIP-8479, now titled
   "Post-Quantum PeerDAS" (pull request #12604, head `25542ad`, updated 2026-11-26), "provisionally introduces
   `eth/76`" for post-quantum cells: `GetCells` keeps its forms, but `Cells` returns cells of variable size with Merkle
   authentication paths instead of fixed 2,048-byte cells checked against KZG proofs (Chapter 40). Its text admits that
-  "the coordinated version/message identifiers remain pending".
+  "the coordinated version/message identifiers remain pending". Since 30 November 2026 it is the only candidate for
+  eth/76.
 
 The devp2p repository follows the same order: pull requests #322 (eth/74, EIP-8512, "built on eth/72"), #323 (eth/75,
 EIP-8437 as narrowed in #12712, stacked on #322) and #324 (eth/76, aggregated proof propagation, stacked on #323) were
-opened on 2026-11-26. All three are open. An earlier pull request, #288, which added proofs to block bodies for
-EIP-8288, was closed without merging on 2026-11-27.
+opened on 2026-11-26. All three were still open on 8 December 2026, with no change since 2026-11-27. The EIP pull
+requests that they follow were closed on 2026-11-30, so the text of #323 and #324 may be out of date. An earlier pull
+request, #288, which added proofs to block bodies for EIP-8288, was closed without merging on 2026-11-27.
 
 The history teaches the cost of a linear sequence (Section 10.14): unrelated features must queue for numbers, and a
 draft that is not scheduled (EIP-8408 itself says it is "not a claim that current network traffic requires a new
@@ -984,9 +994,10 @@ adds the sender address and nonce of each announced transaction, so that a fetch
 EIP-8094 ("eth/vhash") would send blob transactions without sidecars and fetch blobs by versioned hash, so that a
 fee replacement does not resend unchanged blobs; it was Declined for Inclusion in Hegotá.
 
-> **Status (November 2026).** eth/73 (EIP-8408), eth/74 (EIP-8512) and eth/75 (EIP-8437) are merged Drafts
-> (**Specified**); none is scheduled. eth/76 has two unmerged candidates, EIP-8518 and EIP-8479 (**Proposed**), and
-> the devp2p texts for eth/74 to eth/76 are open pull requests. The chain depends on things the sources do not settle:
+> **Status (November 2026; eth/76 updated 7 December 2026).** eth/73 (EIP-8408), eth/74 (EIP-8512) and eth/75
+> (EIP-8437) are merged Drafts (**Specified**); none is scheduled. eth/76 had two unmerged candidates, EIP-8518 and
+> EIP-8479. EIP-8518 was closed on 2026-11-30, so EIP-8479 (**Proposed**) is the only one left. The devp2p texts for
+> eth/74 to eth/76 were open pull requests on 2026-11-27. The chain depends on things the sources do not settle:
 > whether measurements show fragmented cell requests in practice (for EIP-8408, on which all later versions build),
 > whether EIP-8288 is scheduled (for eth/74 to eth/76), and whether post-quantum data availability is scheduled (for
 > EIP-8479).
@@ -1048,9 +1059,9 @@ harmless and ID space is abundant". snap/2 is not tied to a fork; clients roll i
 >   versions (eth/69 to eth/72). With (b) for everything, each small feature would need its own handshake or
 >   dependence rules, and a session would carry many capabilities. The cost of (a) is visible today: an unrelated
 >   feature cannot ship before the one ahead of it in the sequence. In the autumn of 2026 three unrelated proposals
->   competed for the number eth/73; in November they were put in a queue from eth/73 to eth/76, and two still compete
->   for eth/76 (Section 10.13). The cost of (b) is visible in `les`: separate capabilities can die quietly when nobody
->   serves them.
+>   competed for the number eth/73; in November they were put in a queue from eth/73 to eth/76, and two competed
+>   for eth/76 until 30 November 2026 (Section 10.13). The cost of (b) is visible in `les`: separate capabilities can
+>   die quietly when nobody serves them.
 > - **Status.** Linear `eth` plus satellite `snap` on mainnet; `etha` (EIP-7801) Draft; feature flags not proposed as
 >   an EIP.
 
@@ -1115,7 +1126,7 @@ Table 10.3 - `eth` versions, the problem each solved, and status (November 2026)
 | eth/73 | - | 8408 | indexed cell masks | fragmented cell requests | Specified (Draft, merged 2026-10-21) |
 | eth/74 | - | 8512 | dependency proof exchange | block-level proofs of EIP-8288 | Specified (Draft, merged 2026-11-23) |
 | eth/75 | - | 8437 | proof wrapper propagation | post-quantum signatures and proofs in the mempool | Specified (Draft, merged 2026-11-23) |
-| eth/76 | - | 8518 or 8479 | aggregated proofs, or Merkle-authenticated cells | proof aggregation; post-quantum data availability | Proposed: two unmerged candidates |
+| eth/76 | - | 8479 (8518 closed) | Merkle-authenticated cells (8518: aggregated proofs, closed) | proof aggregation; post-quantum data availability | Proposed: one unmerged candidate (EIP-8518 closed 2026-11-30) |
 
 ## 10.16 What changes in the post-quantum era
 
@@ -1130,7 +1141,8 @@ What breaks is the content that `eth` carries:
   signature", today an ECDSA signature on secp256k1. Shor's algorithm breaks it.
 - **Blob commitments and proofs.** `PooledTransactions` carries KZG commitments and cell proofs, and every cell in
   `Cells` is checked against them. KZG uses pairings on BLS12-381; it is not post-quantum. EIP-8479 (a draft for
-  post-quantum data availability and a candidate for eth/76, Chapter 40) would change what travels with each cell.
+  post-quantum data availability and the only candidate for eth/76 since 30 November 2026, Chapter 40) would change
+  what travels with each cell.
 
 The size problem is easy to compute. The post-quantum signature that the transaction track currently prefers,
 leanSPHINCS, is 7,740 bytes (Chapter 26). By our own arithmetic, not a published analysis: a single-signature
@@ -3782,7 +3794,8 @@ describes.
   specified and implemented in Geth, but their content is not in mainnet use in November 2026.
 - Three unrelated drafts claimed eth/73 in the autumn of 2026; by 27 November they were arranged as a chain (eth/73
   indexed cell masks, EIP-8408; eth/74 dependency proofs, EIP-8512; eth/75 proof wrappers, EIP-8437), with two drafts
-  still competing for eth/76, a direct cost of keeping one linear version sequence instead of feature capabilities.
+  competing for eth/76 until 30 November, a direct cost of keeping one linear version sequence instead of feature
+  capabilities.
 - The specification describes honest behaviour and sets few hard rules for defence (a message limit of "typically
   10 MiB", soft response limits, a few "should disconnect" sentences), so almost all of the 79 measures of Section 10.17
   are client policy: limits, timeouts, caches, rate limits and penalties.
@@ -3949,12 +3962,13 @@ describes.
   https://github.com/ethereum/EIPs/pull/12423; `sources/raw/eth-security/eips/eip-8437.md`) - proof wrappers and the
   first numeric serving budget in an `eth` text; discussion at
   https://ethereum-magicians.org/t/eip-8437-eth-75-proof-wrapper-propagation/29934. The narrowing proposed in
-  https://github.com/ethereum/EIPs/pull/12712 was open on 2026-11-27.
-- EIP-8518, eth/76 aggregated proof propagation (unmerged, https://github.com/ethereum/EIPs/pull/12713) - one of the
-  two eth/76 candidates.
+  https://github.com/ethereum/EIPs/pull/12712 was open on 2026-11-27 and closed on 2026-11-30; pull request
+  https://github.com/ethereum/EIPs/pull/12784 (2026-12-01, open) would make EIP-8437 aggregate-only.
+- EIP-8518, eth/76 aggregated proof propagation (https://github.com/ethereum/EIPs/pull/12713, closed unmerged by its
+  author on 2026-11-30) - one of the two eth/76 candidates on 2026-11-27.
 - EIP-8479, post-quantum PeerDAS (Draft, https://github.com/ethereum/EIPs/pull/12604, head `25542ad`;
-  `sources/raw/eth-security/eips/eip-8479-PR12604-25542ad.md`) - the other eth/76 candidate, with
-  Merkle-authenticated `Cells`; first proposed as eth/73.
+  `sources/raw/eth-security/eips/eip-8479-PR12604-25542ad.md`) - the other eth/76 candidate, and the only one since
+  2026-11-30, with Merkle-authenticated `Cells`; first proposed as eth/73.
 - EIP-7542, EIP-7639 and EIP-7801 (`sources/_clones/EIPs/EIPS/`) - the alternatives to eth/69's history range.
 - EIP-706 (Snappy and the 16 MiB limit) - https://eips.ethereum.org/EIPS/eip-706 - the rule behind measure B1.
 

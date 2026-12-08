@@ -1077,17 +1077,21 @@ The cryptography that does break sits around gossipsub:
 - **Below it**, the secure channel and the node identity. Noise XX uses X25519 and secp256k1 identity keys. QUIC uses
   TLS 1.3, and a QUIC connection negotiates the hybrid X25519MLKEM768 key exchange when both sides support it. A
   core developer estimated on a call (2026-11-12) that this covers about 80 % of the consensus-layer network; that is
-  an oral estimate, not a measurement. Peer IDs are secp256k1 keys. Chapter 38 covers the replacements.
+  an oral estimate, not a measurement. Since 2 December 2026 the elliptic-curve half of that hybrid (X25519) is the
+  half that one public reading doubts (Section 17.12 gives the attribution, Section 25.9.3 the statements; no attack
+  is published). Peer IDs are secp256k1 keys. Chapter 38 covers the replacements.
 - **Inside it**, the payloads. Every block, attestation and aggregate carries BLS signatures, and validation before
   forwarding checks them at every hop. Chapters 26 to 28 replace them with hash-based signatures and proofs.
 
 These replacements change the two numbers that this chapter showed to matter most: message size and per-hop
-validation time. A validator signature in the November 2026 drafts is 2,404 bytes instead of 96 (leanXMSS, Chapter
-26), so a single vote grows from 240 bytes to about 2.5 kB. A rough count with today's subnet layout: about 384 votes
-per subnet and slot × 2.5 kB = about 960 kB per slot, and with 4 to 8 copies per message (Table 19.3) a subnet
-member downloads 3.8 to 7.7 MB per slot, 2.6 to 5.1 Mbit/s for one subnet. Chapters 28 and 31 do the real arithmetic
+validation time. A validator signature in the November 2026 drafts was 2,404 bytes instead of 96 (leanXMSS, Chapter
+26); since 7 December 2026 it is 1,556 bytes, and the parameters are not final. So a single vote grows from 240 bytes to
+240 - 96 + 1,556 = 1,700 bytes, about 1.7 kB. A rough count with today's subnet layout: about 384 votes
+per subnet and slot × 1.7 kB = about 650 kB per slot, and with 4 to 8 copies per message (Table 19.3) a subnet
+member downloads 2.6 to 5.2 MB per slot, 1.7 to 3.5 Mbit/s for one subnet (with the 2,404-byte signature of the
+November drafts: 3.8 to 7.7 MB and 2.6 to 5.1 Mbit/s). Chapters 28 and 31 do the real arithmetic
 for the proposed designs, which change the committee layout, and Chapter 36 reports a simulation of one such subnet on
-gossipsub with home links. Votes of 2.5 kB also cross the 1 KB threshold below
+gossipsub with home links. Votes of 1.7 kB also cross the 1 KB threshold below
 which go-libp2p sends no IDONTWANT, so the v1.2 mechanism starts to apply to them. An aggregate proof of about
 209 KiB for 1,400 signatures (leanVM, 17 November 2026; 204 KiB a week later; Chapter 27) is the size of today's
 blocks, and a home relay needs about 86 ms of upload

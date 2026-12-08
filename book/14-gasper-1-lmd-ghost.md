@@ -959,12 +959,13 @@ BLS public keys. A large quantum computer would break this cryptography (Chapter
 votes, with the weight of other people's stake, for any branch. LMD-GHOST would follow the forger.
 
 The structures themselves (slots, epochs, committees, the fork-choice walk) do not depend on elliptic curves. What
-depends on them is the arithmetic of section 14.11. The post-quantum signatures in the November 2026 specification
-drafts are leanXMSS signatures of 2,404 bytes (`XMSS_SIGNATURE_SIZE`; Chapter 26), and they cannot be added together;
-they are compressed by proofs of several hundred kilobytes (Chapter 27). With today's validator set, the single votes
-of one slot would carry 24,587 × 2,404 B = 59,107,148 bytes, about 59 MB of signatures, against 2.36 MB with BLS.
-leanXMSS is also stateful: each key leaf may sign only one message, so the number and timing of a validator's votes
-become part of key management.
+depends on them is the arithmetic of section 14.11. The post-quantum signatures in the specification drafts are
+leanXMSS signatures. They were 2,404 bytes in November 2026; since 7 December 2026 the `pq` branch uses 1,556 bytes
+(`XMSS_SIGNATURE_SIZE`), a parameter set that is not yet final (Chapter 26, Section 26.8). They cannot be added
+together; they are compressed by proofs of several hundred kilobytes (Chapter 27). With today's validator set, the
+single votes of one slot would carry 24,587 × 1,556 B = 38,257,372 bytes, about 38.3 MB of signatures (59 MB with
+the November size), against 2.36 MB with BLS. leanXMSS is also stateful: each key leaf may sign only one message,
+so the number and timing of a validator's votes become part of key management.
 
 Two specification branches of `ethereum/consensus-specs`, both unmerged drafts as of 18 November 2026, answer this
 differently (Chapter 31):
@@ -973,10 +974,12 @@ differently (Chapter 31):
   once-per-epoch votes, LMD-GHOST and Casper FFG. It reduces the committees per slot from 64 to 16, selects 4
   aggregators per committee deterministically, and replaces the BLS-based RANDAO reveal with a hash-based scheme
   (a per-validator "VRF root").
-- **PQ-DC** (branch `pq-dc`, 2026-11-17) ports decoupled consensus (EIP-8453): a head-vote committee of 1,024
-  validators per slot with vote expiry instead of latest messages, and separate finality votes in which every
-  validator votes once per 8-slot round, off the critical path. It replaces three decisions of this chapter at once:
-  the coupled attestation, the once-per-epoch vote of every validator, and the latest-message rule.
+- **PQ-DC** (branch `pq-dc`, 2026-11-17) ports decoupled consensus (EIP-8453): in that version a head-vote
+  committee of 1,024 validators per slot, with vote expiry instead of latest messages, and separate finality votes
+  in which every validator votes once per 8-slot round, off the critical path. It replaces three decisions of this
+  chapter at once: the coupled attestation, the once-per-epoch vote of every validator, and the latest-message rule.
+  Since 29 November 2026 EIP-8453 is also written on the `pq` branch (`specs/_features/eip8453/`). There, head
+  voters are drawn by a per-slot lottery with 512 expected tickets, "an expectation, not a bound" (Chapter 31).
 
 The choice between them is open as of November 2026. Chapter 28 redoes the attestation pipeline with post-quantum
 signatures, Chapter 29 shows a fork choice built from scratch for them (lean consensus), and Chapter 31 compares the

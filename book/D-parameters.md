@@ -1,8 +1,18 @@
 # Appendix D. Parameters and constants
 
-Every value is copied from a specification file, read at these commits: `consensus-specs` 2ea9d96 (2026-11-17), `devp2p` 88f1c80 (2026-10-30), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7 (2026-10-19) and branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). The aggregation constants that the `pq` branch added on 18-20 November 2026 are read at `pq` b73c695 (2026-11-26) and marked with their commit.
-Names are written as in the specification. Source paths are relative to `sources/_clones/`, except the draft branches, which are saved in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`. A derived value says how it is computed. Status words follow the book's list; the state is November 2026.
-Appendix E indexes the EIPs named here. Appendix C holds the message catalogues.
+Every value is copied from a specification file, read at these commits: `consensus-specs` 2ea9d96 (2026-11-17), `devp2p`
+88f1c80 (2026-10-30), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7
+(2026-10-19) and branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc`
+bde2349 (both 2026-11-17). The aggregation constants that the `pq` branch added on 18-20 November 2026 are read at `pq`
+b73c695 (2026-11-26) and marked with their commit. Rows changed for the update of 8 December 2026 are read at
+`consensus-specs` 02c6914 (2026-12-05, tag `upd-new`), `pq` 67c1688 (2026-12-07, tag `upd-new` of the clone `cs-pq`) and
+EIP-8529 at d8b7046 (2026-12-04, ethereum/EIPs pull request #12792); each changed caption names its commit and date.
+Names are written as in the specification. Source paths are relative to `sources/_clones/`, except the draft branches of
+17 November, which are saved in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`; a path that starts
+with `cs-pq/` is read in the clone at 67c1688. A derived value says how it is computed, and a value that no
+specification states is marked "our arithmetic". Status words follow the book's list; the state is November 2026, with
+the changes up to 7 December 2026 that the captions name. Appendix E indexes the EIPs named here. Appendix C holds the
+message catalogues.
 
 ## D.1 Time
 
@@ -31,29 +41,33 @@ Table D.2 - slot deadlines in basis points of `SLOT_DURATION_MS` (`consensus-spe
 | `CONTRIBUTION_DUE_BPS_GLOAS` | 5000 | 6000 ms | Gloas (Specified) | contribution deadline | 16 |
 | `PAYLOAD_DUE_BPS` | 5000 | 6000 ms | Gloas (Specified) | the payload must be seen by this time to count as timely | 16 |
 | `PAYLOAD_ATTESTATION_DUE_BPS` | 7500 | 9000 ms | Gloas (Specified) | payload timeliness votes due | 16 |
-| `INCLUSION_LIST_DUE_BPS` | 7500 | 9000 ms | Heze (Specified) | inclusion lists due | 16 |
+| `INCLUSION_LIST_DUE_BPS` | 7500 | 9000 ms | EIP-7805 feature built on Heze (Specified); listed under `# EIP7805` in `configs/mainnet.yaml` since 3389435 (2026-12-05), before that under Heze | inclusion lists due | 16 |
 
-Table D.3 - rounds and slot components in the post-quantum drafts (Specified drafts, not merged).
+Table D.3 - rounds and slot components in the post-quantum drafts (Specified drafts, not merged). Rows of EIP-8453 read
+at `pq` 67c1688 (2026-12-07); the feature entered the `pq` branch with commit 241e84f (2026-11-29).
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
-| `SLOTS_PER_ROUND` | `Slot(2**3)` = 8 | slots | slots in one round of the finality gadget; derived: 8 × 12 s = 96 s | `spec-pq-dc/beacon-chain.md` | 31 |
-| `GENESIS_ROUND` | `Round(0)` | round | first round | `spec-pq-dc/beacon-chain.md` | 31 |
-| `TIMEOUT_DELAY_SLOTS` | `SLOTS_PER_ROUND` | slots | delay before a round times out | `spec-pq-dc/beacon-chain.md` | 31 |
-| `HEAD_VOTE_DUE_BPS` | `Uint64(2500)` | bps | head votes due: 25 % of `SLOT_DURATION_MS`, 3000 ms | `spec-pq-dc/fork-choice.md` | 31 |
-| `SUPPORT_CUTOFF_BPS` | `Uint64(5000)` | bps | support cutoff: 50 % of the slot, 6000 ms | `spec-pq-dc/fork-choice.md` | 31 |
-| `VIEW_FREEZE_BPS` | `Uint64(7500)` | bps | view freeze: 75 % of the slot, 9000 ms | `spec-pq-dc/fork-choice.md` | 31 |
-| `SLOW_LOCK_WINDOW` | `Slot(2**2)` = 4 | slots | slow-confirmation window | `spec-pq-dc/fork-choice.md` | 31 |
-| `PENDING_FINALITY_WINDOW` | `Uint64(2**2)` = 4 | rounds | pending finality window; must be at least 2 | `spec-pq-dc/beacon-chain.md` | 31 |
-| `MIN_ROUNDS_TO_INACTIVITY_LEAK` | `Round(2**4)` = 16 | rounds | rounds without finality before the leak starts | `spec-pq-dc/beacon-chain.md` | 31 |
-| `AGGREGATION_CUTOFF_BPS` | `Uint64(4000)` | bps | `pq` only: the aggregator at position 0 of an aggregation committee stops collecting at 40 % of the slot, 4800 ms; each later position adds `AGGREGATOR_DELAY_BPS` (4.8 / 5.4 / 6.0 / 6.6 s) | `pq` `validator.md`, `configs/mainnet.yaml` (commit 4595f0f, 2026-11-19) | 28, 31 |
-| `AGGREGATE_DUE_BPS_PQ` | `Uint64(6000)` | bps | `pq` only: the aggregator at position 0 broadcasts at 60 % of the slot, 7200 ms; later positions add `AGGREGATOR_DELAY_BPS` (7.2 / 7.8 / 8.4 / 9.0 s); replaces `AGGREGATE_DUE_BPS_GLOAS` | same | 28, 31 |
-| `AGGREGATOR_DELAY_BPS` | `Uint64(500)` | bps | `pq` only: stagger between the aggregators of a committee, 5 % of the slot, 600 ms | same | 28, 31 |
+| `SLOTS_PER_ROUND` | `Slot(2**3)` = 8 | slots | slots in one round of the finality gadget; derived: 8 × 12 s = 96 s. The PQ-DC networking design (dc-networking `research/strawman/README.md`) chose 32 on 3 December 2026; no specification has that value yet | `cs-pq/specs/_features/eip8453/beacon-chain.md`, `presets/mainnet/eip8453.yaml` | 31 |
+| `GENESIS_ROUND` | `Round(0)` | round | first round | `cs-pq/specs/_features/eip8453/beacon-chain.md` | 31 |
+| `TIMEOUT_DELAY_SLOTS` | `SLOTS_PER_ROUND` | slots | delay before a round times out | `cs-pq/specs/_features/eip8453/beacon-chain.md` | 31 |
+| `HEAD_VOTE_DUE_BPS` | `Uint64(2500)` | bps | head votes due: 25 % of `SLOT_DURATION_MS`, 3000 ms | `cs-pq/specs/_features/eip8453/fork-choice/local-store.md`, `configs/mainnet.yaml` | 31 |
+| `SUPPORT_CUTOFF_BPS` | `Uint64(5000)` | bps | support cutoff: 50 % of the slot, 6000 ms | same | 31 |
+| `VIEW_FREEZE_BPS` | `Uint64(7500)` | bps | view freeze: 75 % of the slot, 9000 ms | same | 31 |
+| `SLOW_LOCK_WINDOW` | `Slot(2**5)` = 32 | slots | slow-confirmation window and longest lock; was `Slot(2**2)` = 4 in `pq-dc` (2026-11-17) | `cs-pq/specs/_features/eip8453/fork-choice/available-chain.md` | 31 |
+| `FAST_LOCK_EXTENSION` | `Slot(2)` | slots | slots added to the latest live fast expiry; new in EIP-8453 | same | 31 |
+| `PENDING_FINALITY_WINDOW` | `Uint64(2**1)` = 2 | rounds | pending finality window; was `Uint64(2**2)` = 4 in `pq-dc` | `cs-pq/specs/_features/eip8453/beacon-chain.md`, `presets/mainnet/eip8453.yaml` | 31 |
+| `DEEP_FG_SOURCE_SLOTS` | `Slot(2**10)` = 1024 | slots | a depth bound for finality-gadget sources; the spec calls the mainnet value "experimental" and "not a certified production healing bound"; derived: 1024 × 12 s = 3.4 hours | same | 31 |
+| `FG_REWARD_WINDOW` | `Slot(16)` | slots | slots of delay after which the payments for a finality-gadget vote reach zero | `cs-pq/specs/_features/eip8453/beacon-chain.md` | 31 |
+| `MIN_ROUNDS_TO_INACTIVITY_LEAK` | `Round(2**4)` = 16 | rounds | rounds without finality before the leak starts | `cs-pq/specs/_features/eip8453/beacon-chain.md`, `presets/mainnet/eip8453.yaml` | 31 |
+| `AGGREGATION_CUTOFF_BPS` | `Uint64(4000)` | bps | PQ-Gasper only: the aggregator at position 0 of an aggregation committee stops collecting at 40 % of the slot, 4800 ms; each later position adds `AGGREGATOR_DELAY_BPS` (4.8 / 5.4 / 6.0 / 6.6 s) | `pq` `validator.md`, `configs/mainnet.yaml` (commit 4595f0f, 2026-11-19) | 28, 31 |
+| `AGGREGATE_DUE_BPS_PQ` | `Uint64(6000)` | bps | PQ-Gasper only: the aggregator at position 0 broadcasts at 60 % of the slot, 7200 ms; later positions add `AGGREGATOR_DELAY_BPS` (7.2 / 7.8 / 8.4 / 9.0 s); replaces `AGGREGATE_DUE_BPS_GLOAS` | same | 28, 31 |
+| `AGGREGATOR_DELAY_BPS` | `Uint64(500)` | bps | PQ-Gasper only: stagger between the aggregators of a committee, 5 % of the slot, 600 ms | same | 28, 31 |
 
-The `pq` branch (PQ-Gasper) has no round constants. It keeps the attestation deadline of Table D.2
-(`ATTESTATION_DUE_BPS_GLOAS`, 3 s). Since commit 4595f0f (2026-11-19) its aggregators no longer use
-`AGGREGATE_DUE_BPS_GLOAS` but the staggered schedule of the three rows above; at `ee867e9` (2026-11-17) all four
-aggregators of a committee broadcast at 6 s.
+PQ-Gasper itself (`specs/_features/pq/`) has no round constants; the round constants of the `pq` branch belong to its
+EIP-8453 feature. It keeps the attestation deadline of Table D.2 (`ATTESTATION_DUE_BPS_GLOAS`, 3 s). Since commit
+4595f0f (2026-11-19) its aggregators no longer use `AGGREGATE_DUE_BPS_GLOAS` but the staggered schedule of the three
+rows above; at `ee867e9` (2026-11-17) all four aggregators of a committee broadcast at 6 s.
 
 ## D.2 Gossipsub parameters as Ethereum sets them
 
@@ -103,15 +117,15 @@ Table D.6 - size limits (bytes unless stated).
 | `compute_max_request_blob_sidecars()` | `MAX_REQUEST_BLOCKS_DENEB * MAX_BLOBS_PER_BLOCK` = 768; Electra: `MAX_REQUEST_BLOCKS_DENEB * MAX_BLOBS_PER_BLOCK_ELECTRA` = 1,152 | sidecars | blob sidecars per request (deprecated since Fulu) | `deneb/p2p-interface.md`, `electra/p2p-interface.md` | 23 |
 | `compute_max_request_data_column_sidecars()` | `MAX_REQUEST_BLOCKS_DENEB * NUMBER_OF_COLUMNS` = 128 × 128 = 16,384 | sidecars | data column sidecars per request | `fulu/p2p-interface.md` | 23 |
 | `MAX_REQUEST_PAYLOADS` | `Uint64(2**7)` = 128 | envelopes | payload envelopes per request (Gloas) | `gloas/p2p-interface.md` | 22 |
-| `MAX_REQUEST_INCLUSION_LIST` | `Uint64(2**4)` = 16 | lists | inclusion lists per request (Heze) | `heze/p2p-interface.md` | 22 |
+| `MAX_REQUEST_INCLUSION_LIST` | `Uint64(2**4)` = 16 | lists | inclusion lists per request (EIP-7805 feature built on Heze; in Heze until 3389435, 2026-12-05) | `specs/_features/eip7805/p2p-interface.md` at 02c6914 | 22 |
 | `MAX_REQUEST_LIGHT_CLIENT_UPDATES` | `Uint64(2**7)` = 128 | updates | light-client updates per request | `altair/light-client/p2p-interface.md` | 22 |
 | `MAX_CONCURRENT_REQUESTS` | `Uint64(2)` | requests | concurrent requests per protocol ID that a client may issue | `phase0/p2p-interface.md` | 22 |
 | `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE` | `Uint64(16829)` | bytes | SSZ bound, Gloas | `gloas/p2p-interface.md`, `presets/mainnet/gloas.yaml` | 19 |
 | `MAX_ATTESTER_SLASHING_SIZE` | `Uint64(2097616)` | bytes | SSZ bound, Gloas | `gloas/p2p-interface.md` | 19 |
 | `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE` | `Uint64(196932)` | bytes | SSZ bound, Gloas | `gloas/p2p-interface.md` | 16 |
-| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_HEZE` | `Uint64(196934)` | bytes | SSZ bound, Heze | `heze/p2p-interface.md` | 16 |
-| `MAX_SIGNED_INCLUSION_LIST_SIZE` | `Uint64(41112)` | bytes | SSZ bound, Heze | `heze/p2p-interface.md` | 16 |
-| `MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST` | `Uint64(2**13)` = 8,192 | bytes | transactions in one inclusion list | `heze/p2p-interface.md` | 16 |
+| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_EIP7805` | `Uint64(196934)` | bytes | SSZ bound, EIP-7805; named `..._HEZE` with the same value until 3389435 (2026-12-05) | `specs/_features/eip7805/p2p-interface.md`, `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
+| `MAX_SIGNED_INCLUSION_LIST_SIZE` | `Uint64(41112)` | bytes | SSZ bound, EIP-7805 (Heze until 3389435, 2026-12-05) | same | 16 |
+| `MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST` | `Uint64(2**13)` = 8,192 | bytes | transactions in one inclusion list (EIP-7805; Heze until 3389435, 2026-12-05) | `specs/_features/eip7805/p2p-interface.md` at 02c6914 | 16 |
 | RLPx decompressed message limit | 16 MiB | bytes | "Messages carrying uncompressed data larger than 16 MiB should be rejected" | `devp2p/rlpx.md` | 9 |
 | RLPx `frame-size` | 24-bit big-endian; at most 16,777,215 | bytes | size of the frame data, compressed | `devp2p/rlpx.md` | 9 |
 | `eth` practical message limit | typically 10 MiB | bytes | larger messages: disconnect the peer | `devp2p/caps/eth.md` | 10 |
@@ -154,7 +168,7 @@ Table D.7 - attestation, committee and subnet constants (Mainnet unless the fork
 | `TARGET_AGGREGATORS_PER_SYNC_SUBCOMMITTEE` | `Uint64(2**4)` = 16 | validators | expected aggregators per sync subcommittee | `specs/altair/validator.md` | 21 |
 | `PTC_SIZE` | 512 | validators | payload timeliness committee (Gloas, Specified) | `presets/mainnet/gloas.yaml` | 16 |
 | `MAX_PAYLOAD_ATTESTATIONS` | 4 | attestations | per block (Gloas, Specified) | `presets/mainnet/gloas.yaml` | 16 |
-| `INCLUSION_LIST_COMMITTEE_SIZE` | 16 | validators | inclusion list committee (Heze, Specified) | `presets/mainnet/heze.yaml` | 16 |
+| `INCLUSION_LIST_COMMITTEE_SIZE` | 16 | validators | inclusion list committee (EIP-7805 feature built on Heze, Specified; in `heze.yaml` until 3389435, 2026-12-05) | `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
 | `PROPOSER_SCORE_BOOST` | 40 | percent | fork-choice weight of a timely block | `configs/mainnet.yaml` | 14 |
 
 ## D.5 Data availability
@@ -296,44 +310,71 @@ Table D.13 - lean XMSS instance `PROD_CONFIG` (`leanSpec/src/lean_spec/spec/cryp
 
 ## D.8 Post-quantum drafts
 
-Table D.14 - constants of the `pq` branch (PQ-Gasper) and the `pq-dc` branch. All are Specified drafts, not merged. "Both" means the same value in both branches. The instance is leanXMSS (Keccak) with a 2,404-byte signature and a 32-byte key; it is not the leanSpec instance of Table D.13.
+Table D.14 - constants of the `pq` branch (PQ-Gasper, EIP-8530) and of EIP-8453, which the same branch carries since
+commit 241e84f (2026-11-29) in `specs/_features/eip8453/`. Read at `pq` 67c1688 (2026-12-07); source paths start at
+`cs-pq/specs/_features/`, presets at `cs-pq/presets/mainnet/`. Two rows marked Heze come from consensus-specs master at
+02c6914 (2026-12-05) and say so. All are Specified drafts, not merged. The instance is leanXMSS (Keccak) with a
+1,556-byte signature and a 32-byte key; it is not the leanSpec instance of Table D.13. Its parameters are not final: the
+leanVM README still calls them "not the definitive parameter set" (7 December 2026).
 
 | Name | Value | Unit | Meaning | Branch and source file | Chapter |
 |---|---|---|---|---|---|
-| `XMSS_SIGNATURE_SIZE` | `Uint64(2404)` | bytes | leanXMSS signature | both, `beacon-chain.md` | 26, 28 |
-| `XMSSPubkey` | `Bytes32` | bytes | Merkle root followed by the public parameter | both, `beacon-chain.md` | 26, 28 |
-| `XMSS_RESERVED_LEAVES` | `Uint64(2**15)` = 32,768 | leaves | leaves kept for other uses | both, `beacon-chain.md` | 26, 31 |
-| `XMSS_ATTESTATION_LEAVES` | `Uint64(2**29)` = 536,870,912 | leaves | leaves for attestations (one per epoch) | both, `beacon-chain.md` | 26, 31 |
-| `XMSS_BUILDER_BID_LEAVES` | `Uint64(2**30)` = 1,073,741,824 | leaves | leaves for builder bids | both, `beacon-chain.md` | 26, 31 |
-| `XMSS_LEAVES_PER_SLOT` | `Uint64(2**3)` = 8 | leaves | leaves for slot duties | both, `beacon-chain.md` | 26, 31 |
-| `VRF_TREE_DEPTH` | `Uint64(31)` | levels | depth of the tree behind the selection proofs | both, `beacon-chain.md` | 31 |
-| `LEAF_OFFSET_BEACON_PROPOSER` | `Uint64(0)` | leaf offset | duty offset inside a slot's 8 leaves | both, `beacon-chain.md` | 26, 31 |
-| `LEAF_OFFSET_AGGREGATE_AND_PROOF` | `Uint64(1)` | leaf offset | duty offset | both, `beacon-chain.md` | 26, 31 |
-| `LEAF_OFFSET_PTC_ATTESTER` | `Uint64(2)` | leaf offset | duty offset | both, `beacon-chain.md` | 26, 31 |
-| `LEAF_OFFSET_PROPOSER_PREFERENCES` | `Uint64(3)` | leaf offset | duty offset | both, `beacon-chain.md` | 26, 31 |
-| `LEAF_OFFSET_EXECUTION_PAYLOAD_ENVELOPE` | `Uint64(4)` | leaf offset | duty offset | both, `beacon-chain.md` | 26, 31 |
-| `LEAF_OFFSET_HEAD_VOTE` | `Uint64(5)` | leaf offset | duty offset | `pq-dc` only, `beacon-chain.md` | 31 |
-| `AGGREGATORS_PER_COMMITTEE` | `Uint64(2**2)` = 4 | validators | sampled aggregators per committee | `pq` only, `beacon-chain.md` | 27, 28 |
-| `MIN_ATTESTATION_INCLUSION_DELAY_PQ` | `Slot(2**1)` = 2 | slots | earliest inclusion of an attestation; the timely head flag requires a delay of exactly 2 | `pq` only, `beacon-chain.md`, `presets/mainnet/pq.yaml` (commit ec4e216, 2026-11-18) | 28, 31 |
-| `X_MAX_COMMITTEE_COUNT_PER_SLOT` | 16 (mainnet) | committees | temporary, testing-only cap on committees per slot, so that a small devnet gets fewer, larger committees; may not exceed `MAX_COMMITTEES_PER_SLOT_PQ` | `pq` only, `configs/mainnet.yaml` (commit af898d0, 2026-11-20) | 28 |
-| `MAX_COMMITTEES_PER_SLOT_PQ` | `Uint64(2**4)` = 16 | committees | committees per slot | `pq` only, `beacon-chain.md` | 28, 31 |
-| `ATTESTATION_SUBNET_COUNT_PQ` | `Uint64(2**4)` = 16 | subnets | attestation subnets | both, `p2p-interface.md` | 28, 31 |
-| `MAX_ATTESTATIONS_PQ` | `Uint64(2**4)` = 16 | attestations | per block | both, `beacon-chain.md` | 27, 28 |
-| `MAX_STARK_PROOF_SIZE` | `Uint64(2**20)` = 1,048,576 | bytes | placeholder for a STARK proof; fits at most `MAX_STARK_PROOF_SIZE // XMSS_SIGNATURE_SIZE` = 436 reference signatures | both, `beacon-chain.md` | 27, 28 |
-| `SLOTS_PER_ROUND` | `Slot(2**3)` = 8 | slots | round length (96 s) | `pq-dc` only, `beacon-chain.md` | 31 |
-| `ATTESTATION_COMMITTEES_PER_ROUND` | `Uint64(2**11)` = 2,048 | committees | committees per round; must be a multiple of `SLOTS_PER_ROUND`; derived: 256 per slot | `pq-dc` only, `beacon-chain.md` | 31 |
-| `MAX_VALIDATORS_PER_AGGREGATE` | `Uint64(2**17)` = 131,072 | validators | one aggregate | `pq-dc` only, `beacon-chain.md` | 31 |
-| `HEAD_VOTE_COMMITTEE_SIZE` | `Uint64(2**10)` = 1,024 | validators | head-vote committee | `pq-dc` only, `beacon-chain.md` | 31 |
-| `MAX_HEAD_VOTES` | `Uint64(2**3)` = 8 | head votes | per block | `pq-dc` only, `beacon-chain.md` | 31 |
-| `PROGRESS_WEIGHT`, `FINALITY_WEIGHT` | 40, 14 | weight | participation flag weights | `pq-dc` only, `beacon-chain.md` | 31 |
-| `ROUND_REWARD_FACTOR` | `Uint64(2**4)` = 16 | - | reward factor per round | `pq-dc` only, `beacon-chain.md` | 31 |
-| `EJECTION_INACTIVITY_SCORE` | `Uint64(2**16)` = 65,536 | score | inactivity score for ejection | `pq-dc` only, `beacon-chain.md` | 31 |
-| `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` | `Uint64(1055231)` | bytes | SSZ bound | `pq` only, `p2p-interface.md` | 28 |
-| `MAX_ATTESTER_SLASHING_SIZE_PQ` | `Uint64(2621720)` in `pq`; `Uint64(4194506)` in `pq-dc` | bytes | SSZ bound | `p2p-interface.md` | 28, 31 |
-| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` | `Uint64(199240)` | bytes | SSZ bound | both, `p2p-interface.md` | 28 |
-| `PQ_FORK_VERSION`, `PQ_FORK_EPOCH` | `0xe0000000`; `18446744073709551615` **TBD** | - | fork identity; no epoch yet | both, `fork.md` | 28, 31 |
+| `XMSS_SIGNATURE_SIZE` | `Uint64(1556)` | bytes | leanXMSS signature: leaf index, randomizer, chain values, authentication path (one tree of height 32); `Uint64(2404)` until 67c1688 (2026-12-07) | `pq`, `pq/beacon-chain.md` | 26, 28 |
+| `XMSSPubkey` | `Bytes32` | bytes | Merkle root followed by the public parameter | `pq`, `pq/beacon-chain.md` | 26, 28 |
+| `VRF_TREE_DEPTH` | `Uint64(31)` | levels | depth of the tree whose leaf for a slot commits to the validator's secret for that slot; the secret followed by the leaf's branch, a `VRFProof` of `VRF_TREE_DEPTH + 1` = 32 × 32 bytes, is the RANDAO reveal, as already in the drafts of 17 November; until 8 December 2026 this row wrongly said "behind the selection proofs" | `pq`, `pq/beacon-chain.md` | 31 |
+| `VALIDATOR_PREREGISTRATION_REQUEST_TYPE`, `BUILDER_PREREGISTRATION_REQUEST_TYPE`, `VOLUNTARY_EXIT_REQUEST_TYPE` | `0x07`, `0x08`, `0x09` | request type | execution-layer requests of the PQ fork | `pq`, `pq/beacon-chain.md` | 28, 41 |
+| `MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | 64, 4, 16 | requests | per execution payload | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
+| `PREREGISTRATIONS_LIMIT` | `Uint64(2**19)` = 524,288 | entries | preregistrations kept in the state | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
+| `PREREGISTRATION_EXPIRY_EPOCHS` | `Epoch(2**13)` = 8,192 | epochs | lifetime of a preregistration; derived: 8,192 × 384 s, about 36 days; replaces `PREREGISTRATION_EXPIRY_SLOTS` = `Slot(2**18)` of b73c695 (2026-11-26) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
+| `VALIDATOR_PQ_REGISTRATION_REQUEST_TYPE`, `BUILDER_PQ_REGISTRATION_REQUEST_TYPE` | `0x05`, `0x06` | request type | PQ key registration requests of EIP-8483, which consensus-specs master holds in Heze since 02c6914 (2026-12-05); not the `pq` branch | Heze, `consensus-specs/specs/heze/beacon-chain.md` at 02c6914 | 41 |
+| `MAX_VALIDATOR_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD` | `Uint64(2**10)` = 1,024, `Uint64(2**10)` = 1,024 | requests | per execution payload | Heze, same, `presets/mainnet/heze.yaml` at 02c6914 | 41 |
+| `UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | `Epoch(2**14)` = 16,384 | epochs | withdrawability delay of a validator without a PQ registration | `pq`, `pq/beacon-chain.md` | 41 |
+| `AGGREGATORS_PER_COMMITTEE` | `Uint64(2**2)` = 4 | validators | sampled aggregators per committee | `pq`, `pq/beacon-chain.md` | 27, 28 |
+| `MIN_ATTESTATION_INCLUSION_DELAY_PQ` | `Slot(2**1)` = 2 | slots | earliest inclusion of an attestation; the timely head flag requires a delay of exactly 2 | `pq`, `pq/beacon-chain.md`, `pq.yaml` (commit ec4e216, 2026-11-18) | 28, 31 |
+| `X_MAX_COMMITTEE_COUNT_PER_SLOT` | `Uint64(2**4)` = 16 | committees | temporary, testing-only cap on committees per slot, so that a small devnet gets fewer, larger committees; may not exceed `MAX_COMMITTEES_PER_SLOT_PQ` | `pq`, `pq/beacon-chain.md`, `configs/mainnet.yaml` (commit af898d0, 2026-11-20) | 28 |
+| `X_COMMITTEE_COUNTS` | `tuple[Uint64, ...](())`; `[]` in `configs/mainnet.yaml` | committees | experimental rotation of committee counts, each entry held for eight epochs; the empty list keeps the cap rule; "supported only on a fresh PQ-from-genesis devnet"; example `[16, 8, 4, 2, 1]` for 65,536 validators (commit 66f143e, 2026-12-01) | `pq`, `pq/beacon-chain.md`, `configs/mainnet.yaml` | 28 |
+| `MAX_COMMITTEES_PER_SLOT_PQ` | `Uint64(2**4)` = 16 | committees | committees per slot | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 28, 31 |
+| `PTC_SIZE_PQ` | `Uint64(2**7)` = 128 | validators | payload timeliness committee of the PQ fork, against 512 in Gloas (Table D.7) (commit 3105519, 2026-12-05); a payload counts as timely or available with more than half of the block's committee (`len(...) // 2`, `pq/fork-choice.md`) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 16, 28 |
+| `ATTESTATION_SUBNET_COUNT_PQ` | `Uint64(2**4)` = 16 | subnets | attestation subnets | `pq`, `pq/p2p-interface.md` | 28, 31 |
+| `MAX_ATTESTATIONS_PQ` | `Uint64(2**4)` = 16 | attestations | per block | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
+| `MAX_STARK_PROOF_SIZE` | `Uint64(2**20)` = 1,048,576 | bytes | placeholder for a STARK proof; fits at most `MAX_STARK_PROOF_SIZE // XMSS_SIGNATURE_SIZE` = 673 reference signatures (our arithmetic; 436 with 2,404 bytes) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
+| `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` | `Uint64(1054383)` | bytes | SSZ bound; `Uint64(1055231)` until 67c1688 | `pq`, `pq/p2p-interface.md`, `pq.yaml` | 28 |
+| `MAX_ATTESTER_SLASHING_SIZE_PQ` | `Uint64(2621720)` | bytes | SSZ bound | `pq`, `pq/p2p-interface.md`, `pq.yaml` | 28 |
+| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` | `Uint64(198392)` (about 194 KiB) | bytes | SSZ bound; `Uint64(199240)` until 67c1688 | `pq`, `pq/p2p-interface.md`, `pq.yaml` | 28 |
+| `PQ_FORK_VERSION`, `PQ_FORK_EPOCH` | `0xe0000000`; `18446744073709551615` **TBD** | - | fork identity; no epoch yet | `pq`, `configs/mainnet.yaml` | 28, 31 |
+| `ATTESTATION_COMMITTEES_PER_ROUND` | `Uint64(2**11)` = 2,048 | committees | committees per round; must be a multiple of `SLOTS_PER_ROUND`; derived: 256 per slot | EIP-8453, `eip8453/beacon-chain.md`, `eip8453.yaml` | 31 |
+| `MAX_VALIDATORS_PER_AGGREGATE` | `Uint64(2**17)` = 131,072 | validators | one aggregate | EIP-8453, same | 31 |
+| `HEAD_VOTE_COMMITTEE_SIZE` | `Uint64(2**9)` = 512 | tickets | head-vote committee; "The committee size is an expectation, not a bound"; a power of two | EIP-8453, same | 31 |
+| `HEAD_VOTE_SEATS_PER_DYNASTY` | `Uint64(1)` | seats | seats per dynasty; `AC_SNAPSHOT_CYCLE_LENGTH` = `HEAD_VOTE_COMMITTEE_SIZE // HEAD_VOTE_SEATS_PER_DYNASTY` | EIP-8453, same | 31 |
+| `HEAD_VOTE_FAST_LOCK_THRESHOLD`, `HEAD_VOTE_UNLOCK_THRESHOLD`, `HEAD_VOTE_PAYMENT_TARGET` | 327, 277, `Uint64(2**8)` = 256 | tickets | fast lock, unlock of an older lock, builder payment target (half the expected committee) | EIP-8453, same | 31 |
+| `MAX_HEAD_VOTES` | `Uint64(2**3)` = 8 | head votes | per block | EIP-8453, same | 31 |
+| `HEAD_VOTE_WEIGHT`, `FG_ATTESTER_WEIGHT`, `FG_PROPOSER_WEIGHT` | 4, 24, 3 | weight | reward weights; they replace `PROGRESS_WEIGHT` and `FINALITY_WEIGHT` (40 and 14 in `pq-dc`) | EIP-8453, `eip8453/beacon-chain.md` | 31 |
+| `DOMAIN_HEAD_VOTE`, `DOMAIN_HEAD_VOTE_COMMITTEE`, `DOMAIN_FINALITY_ATTESTER` | `0x12000000`, `0x13000000`, `0x14000000` | domain | signature domains | EIP-8453, `eip8453/beacon-chain.md` | 31 |
+| `ROUND_REWARD_FACTOR` | `Uint64(2**4)` = 16 | - | reward factor per round | EIP-8453, `eip8453/beacon-chain.md`, `eip8453.yaml` | 31 |
+| `EJECTION_INACTIVITY_SCORE` | `Uint64(2**16)` = 65,536 | score | inactivity score for ejection | EIP-8453, same | 31 |
+| `MAX_ATTESTER_SLASHING_SIZE_EIP8453` | `Uint64(4194506)` | bytes | SSZ bound; the `pq-dc` branch gave the same value as `MAX_ATTESTER_SLASHING_SIZE_PQ` | EIP-8453, `eip8453/p2p-interface.md`, `eip8453.yaml` | 31 |
+| `EIP8453_FORK_VERSION`, `EIP8453_FORK_EPOCH` | `0xe1000000`; `18446744073709551615` **TBD** | - | fork identity of the feature | EIP-8453, `configs/mainnet.yaml` | 31 |
 
-Measured values that depend on these constants (62.7 MB per slot, 3.9 MB per subnet, 2,509-byte finality votes) are derived in Chapters 28 and 31 and are not specification values.
+**History, removed constants.** At `ee867e9` and `pq-dc` `bde2349` (both 2026-11-17), and until 4 December 2026, the
+specification fixed which leaf signs each message. It reserved `XMSS_RESERVED_LEAVES` = 2^15, `XMSS_ATTESTATION_LEAVES`
+= 2^29, `XMSS_BUILDER_BID_LEAVES` = 2^30 and `XMSS_LEAVES_PER_SLOT` = 8 leaves, with duty offsets
+`LEAF_OFFSET_BEACON_PROPOSER` 0 to `LEAF_OFFSET_EXECUTION_PAYLOAD_ENVELOPE` 4 (and `LEAF_OFFSET_HEAD_VOTE` 5 in
+`pq-dc`). Commit 9e6a7e4 (2026-12-04) stopped checking the leaf, 0e087ac (2026-12-04) moved the layout to the validator
+guide, and 60f3e77 (2026-12-05) replaced it there by a leaf counter. Since then the state transition does not check the
+leaf index. The validator guide gives `XMSSLeafCounter` and `get_next_xmss_leaf_index` only as "a minimal example of
+leaf management" (`pq/validator.md`).
+
+**History, the `pq-dc` branch.** The branch `pq-dc` keeps its version of 17 November 2026 (`bde2349`, unchanged since);
+the `pq` branch now carries its successor, EIP-8453. That older version has a head-vote committee of `Uint64(2**10)` =
+1,024, `SLOW_LOCK_WINDOW` 4, `PENDING_FINALITY_WINDOW` 4, the flag weights 40 and 14, `LEAF_OFFSET_HEAD_VOTE` 5 and
+2,404-byte signatures. The rows that this table listed for `pq-dc` before 8 December (`SLOTS_PER_ROUND`,
+`ATTESTATION_COMMITTEES_PER_ROUND`, `MAX_VALIDATORS_PER_AGGREGATE`, `MAX_HEAD_VOTES`, `ROUND_REWARD_FACTOR`,
+`EJECTION_INACTIVITY_SCORE` and the 4,194,506-byte slashing bound) have the same values in EIP-8453.
+
+Values that depend on these constants are derived in Chapters 28 and 31 and are not specification values. With
+1,556-byte signatures they are, by our arithmetic: a 1,700-byte PQ-Gasper vote, 41.8 MB of votes per slot on the network
+and 2.6 MB per subnet, a 2,629-byte head vote and a 1,661-byte finality vote. With the 2,404-byte signatures of November
+the same arithmetic gave 62.7 MB, 3.9 MB and a 2,509-byte finality vote.
 
 ## D.9 The book's reference values
 
@@ -364,7 +405,11 @@ Table D.15 - reference values.
 
 ## D.10 The Waggle bindings
 
-The Waggle draft itself (libp2p/specs PR #732 at `9328b68`) contains no number: no fanout, interval, timeout or size limit (Chapter 34, Section 34.2.5). The numbers live in the bindings: two open pull requests and one draft EIP outside the EIPs repository, as of 2 December 2026. Read at ethereum/EIPs PR #12671, commit `cb6bac6`, PR #11905, commit `f7f0cfb`, and the WOOF draft at notes.ethereum.org/@kamilsa/rk_I4TMJme (fetched 2026-12-02).
+The Waggle draft itself (libp2p/specs PR #732 at `9328b68`) contains no number: no fanout, interval, timeout or size
+limit (Chapter 34, Section 34.2.5). The numbers live in the bindings: three open pull requests to the EIPs repository.
+Read at ethereum/EIPs PR #12671, commit `cb6bac6`, PR #11905, commit `f7f0cfb`, and, for WOOF, PR #12792, commit
+`d8b7046` (2026-12-04). Until early December WOOF was a draft outside the EIPs repository
+(notes.ethereum.org/@kamilsa/rk_I4TMJme, fetched 2026-12-02); since then it is EIP-8529.
 
 Table D.16 - EIP-8411 over Waggle (PR #12671; open draft pull request, Proposed). The dissemination values are "Recommended value[s]", "not part of consensus"; nodes "SHOULD NOT use a lower `PUSH_PEERS`, nor a different `MAX_REQUESTS_PER_PEER`".
 
@@ -397,26 +442,37 @@ Table D.17 - EIP-8334 over Waggle (PR #11905; Draft EIP in an open pull request,
 
 The EIP sets no request timeout, retry or retention rule. Prysm's prototype uses its own (500 ms request timeout, at most 2 open requests per vote); they are implementation values, not specification values (Chapter 34, Section 34.5.4).
 
-Table D.18 - WOOF (draft EIP "Fast leanVM Proof Broadcast", created 2026-11-23, fetched 2026-12-02; Proposed). The dissemination values are "Recommended value[s]", "not part of consensus", with the same SHOULD NOT as Table D.16. The draft says they "are those proposed for execution payloads over Waggle, and were not tuned for proofs".
+Table D.18 - WOOF, EIP-8529 "Fast leanVM Proof Broadcast (WOOF)" (Draft, created 2026-11-23, requires EIP-8450;
+ethereum/EIPs PR #12792 at `d8b7046`, 2026-12-04, saved as
+`sources/raw/update-2026-12/networking/EIPs-pr12792_eip-8529-woof_d8b7046df4.md`; Proposed). The dissemination values
+are not part of consensus, with the same SHOULD NOT as Table D.16. The EIP still says they "are those proposed for
+execution payloads over Waggle, and were not tuned for proofs".
 
 | Name | Value | Unit | Meaning | Chapter |
 |---|---|---|---|---|
 | `TOTAL_PROOF_CHUNKS` | `64` | chunks | chunks per proof; the same count as EIP-8411 | 34 |
 | `PROOF_CHUNK_INCLUSION_PROOF_DEPTH` | `6` | hashes | Merkle proof per chunk | 34 |
 | `MAX_PROOF_CHUNK_SIZE` | `MAX_STARK_PROOF_SIZE // TOTAL_PROOF_CHUNKS` = 16,384 | bytes | largest chunk | 34 |
-| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | 6,683 | bytes | largest `SignedAggregateHeader`; derived: 1,055,231 − (1,048,576 + 4) + 32 | 34 |
+| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | `6683` | bytes | largest `SignedAggregateHeader`; the EIP derives it from the bound of 1,055,231 bytes: 1,055,231 − (1,048,576 + 4) + 32. With the `pq` bound of 1,054,383 bytes since 67c1688 (2026-12-07) the same formula gives 5,835 (our arithmetic); the EIP has not followed | 34 |
 | `ChunkIndex` | `uint8` | type | as in EIP-8411 over Waggle | 34 |
 | `PUSH_PEERS` | `2` | peers | "Number of peers each valid chunk is pushed to"; the peers need not have announced the aggregate | 34 |
-| `PUSH_PHASE` | `250` | ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks"; does not apply to the aggregator | 34 |
+| `PUSH_PHASE` | `0` | ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks"; does not apply to the aggregator; 250 ms until commit 1056c93 (2026-12-03) | 34 |
 | `ANNOUNCE_INTERVAL` | `50` | ms | "Longest time a node waits after a chunk becomes valid before it announces the chunk, so that one announcement covers several chunks" | 34 |
 | `MAX_REQUESTS_PER_PEER` | `1` | chunks | "Maximum number of chunks of an aggregate requested from a peer at a time, beyond which the peer need not serve requests" | 34 |
-| `REQUEST_DELAY` | `100` | ms | "Time after a node starts tracking an aggregate before it requests missing chunks" | 34 |
+| `REQUEST_DELAY` | `0` | ms | "Time after a node starts tracking an aggregate before it requests missing chunks"; 100 ms until commit 1ba46bf (2026-12-03) | 34 |
 | `REQUEST_TIMEOUT` | `500` | ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | 34 |
 | `REQUEST_TIMEOUT_PER_BYTE` | `16` | µs per byte | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk"; 553.5 ms in all for a 3,344-byte chunk | 34 |
-| Waggle message limit | `max_compressed_len(max_piece_length) + 1024` = 28,211 | bytes | derived: `max_piece_length` = 8 + (4 + 6,683) + (197 + 16,384) = 23,276 (the draft's figure); `max_compressed_len` = 32 + 23,276 + 3,879 = 27,187; "Nodes MUST set the maximum message size of Waggle for the topic to this limit" | 34 |
+| Waggle message limit | `max_compressed_len(max_piece_length) + 1024` = 28,211 | bytes | derived: `max_piece_length` = 8 + (4 + 6,683) + (197 + 16,384) = 23,276 (the EIP's figure); `max_compressed_len` = 32 + 23,276 + 3,879 = 27,187; "Nodes MUST set the maximum message size of Waggle for the topic to this limit". With a 5,835-byte header bound: 22,428 and 27,222 (our arithmetic) | 34 |
 | Tracking window | until `MAXIMUM_GOSSIP_CLOCK_DISPARITY` (500 ms) after the end of slot `slot + MIN_ATTESTATION_INCLUSION_DELAY_PQ` | - | derived: t = 36.5 s from the start of the aggregate's slot, with 12-second slots and a delay of 2 | 34 |
 
-WOOF has no `MAX_UNANSWERED_REQUESTS`, and it counts `MAX_REQUESTS_PER_PEER` per peer and aggregate. The `leansim` simulator ran WOOF with a request timeout of 550 ms (the 500 ms plus 16 µs × 3,125 bytes), 64 pieces of 3,125 bytes and a 2,400-byte signature; those are simulation values (Chapter 34, Section 34.6.7).
+WOOF has no `MAX_UNANSWERED_REQUESTS`, and it counts `MAX_REQUESTS_PER_PEER` per peer and aggregate. With `PUSH_PHASE`
+and `REQUEST_DELAY` at 0, only the aggregator pushes, and the EIP calls the protocol "essentially a segmented
+announce-and-pull protocol" (since 3 December 2026). The EIP still lists `XMSS_SIGNATURE_SIZE` as 2404, describes a
+2,843-byte header for a committee of 2,048, and signs at the slot leaf `compute_xmss_leaf_index(slot,
+LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the `pq` branch removed on 4-5 December (Table D.14). With 1,556-byte
+signatures the same header is 1,995 bytes (our arithmetic: 2,843 − 848). The `leansim` simulator ran WOOF with a request
+timeout of 550 ms (the 500 ms plus 16 µs × 3,125 bytes), 64 pieces of 3,125 bytes and a 2,400-byte signature; those are
+simulation values (Chapter 34, Section 34.6.7).
 
 ## D.11 SEACAST
 

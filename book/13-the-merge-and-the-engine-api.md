@@ -269,8 +269,8 @@ Table 13.3 - Engine API methods by fork (execution-apis, November 2026)
 | Cancun | `newPayloadV3`, `forkchoiceUpdatedV3`, `getPayloadV3`, `getBlobsV1` | blob versioned hashes and parent beacon block root; `getPayload` returns a `blobsBundle`; blobs from the pool | Mainnet since 2024-03-13 (`getBlobsV1` added after Cancun, 2024) |
 | Prague | `newPayloadV4`, `getPayloadV4` | `executionRequests`: requests triggered on the execution layer for the consensus layer (EIP-7685) | Mainnet since 2025-05-07 |
 | Osaka | `getPayloadV5`, `getBlobsV2`, `getBlobsV3` | 128 cell proofs per blob for PeerDAS; `getBlobsV2` all-or-nothing, `getBlobsV3` partial | Mainnet since 2025-12-03 (V3 specified, partly implemented) |
-| Amsterdam | `newPayloadV5`, `getPayloadV6`, `forkchoiceUpdatedV4`, `getBlobsV4`, `getPayloadBodiesBy...V2` | block access list and slot number in the payload; `slotNumber` and `targetGasLimit` in the payload attributes, `custodyColumns` in the fork-choice call; cells instead of blobs | Devnet: on Sepolia since 2026-10-06; not yet scheduled on mainnet (expected about January 2027) |
-| Bogota | `newPayloadV6`, `forkchoiceUpdatedV5`, `getInclusionListV1` | inclusion lists (FOCIL) | Specified (draft for Hegotá) |
+| Amsterdam | `newPayloadV5`, `getPayloadV6`, `forkchoiceUpdatedV4`, `getBlobsV4`, `getPayloadBodiesBy...V2` | block access list and slot number in the payload; `slotNumber` and `targetGasLimit` in the payload attributes, `custodyColumns` in the fork-choice call; cells instead of blobs | Devnet: on Sepolia since 2026-10-06; Hoodi fork set for 2026-12-15; mainnet not locked, pencilled for 2027-01-26 (7 December 2026) |
+| Bogota | `newPayloadV6`, `forkchoiceUpdatedV5`, `getInclusionListV1` | inclusion lists (FOCIL) | Specified (draft). FOCIL was scheduled for Hegotá; its champions withdrew it on 2026-12-03, decision pending |
 | all forks | `engine_exchangeCapabilities`, `engine_getClientVersionV1` | list of supported methods; client name and version for diversity statistics | Mainnet |
 
 Two mechanisms keep the pair in step. With `engine_exchangeCapabilities`, the consensus client sends the names of the
@@ -526,15 +526,18 @@ schedule (Tables 16.2 and 16.3) and refers back here. Under Glamsterdam the list
 
 ### 13.5.1 What Glamsterdam changes at the seam
 
-Glamsterdam is not on mainnet (Sepolia since 6 October 2026, mainnet expected around January 2027). Chapter 16 gives
-its schedule; three changes concern the seam. First, the payload travels in a separate envelope, due at 6 s, so Bob
+Glamsterdam is not on mainnet (Sepolia since 6 October 2026; since the first days of December 2026 the Hoodi fork is
+set for 15 December and mainnet is pencilled in for 26 January 2027, not locked). Chapter 16 gives its schedule; three
+changes concern the seam. First, the payload travels in a separate envelope, due at 6 s, so Bob
 calls `engine_newPayloadV5` when the envelope arrives, with a 6 s timeout, and his vote at 3 s no longer waits for it.
 Second, `ExecutionPayloadV4` adds the `blockAccessList`, about 92.1 KiB compressed on average at today's gas limit.
 Third, the fork-choice call carries policy: `PayloadAttributesV4.targetGasLimit` hands the gas limit chosen on the
 consensus layer to the execution client, and `engine_forkchoiceUpdatedV4` adds `custodyColumns` (Section 13.6).
 Outside builders build with `engine_getPayloadV6` on their own execution clients. For Hegotá, a Bogota draft adds
 `engine_getInclusionListV1` (timeout 1 s, at most 8,192 bytes of transactions) and `engine_newPayloadV6`, which
-reports whether a payload satisfied the inclusion lists; as of November 2026 this is a specified draft.
+reports whether a payload satisfied the inclusion lists; as of November 2026 this is a specified draft. FOCIL's
+champions withdrew it from Hegotá on 3 December 2026, so these calls may not ship with that fork; the decision is
+pending (10 and 17 December 2026).
 
 ## 13.6 Blobs and history across the seam
 

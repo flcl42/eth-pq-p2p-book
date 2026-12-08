@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bonsai: A post-quantum signature for Zcash transparent</title>
+    <meta name="description" content="Bonsai (ZPQ-B2SB-160): why a post-quantum signature for Zcash uses BLAKE2, 160-bit hashes and one signature format for two wallets: a pruned hardware wallet and a high-volume server." />
+    <link rel="canonical" href="https://bonsai.zakura.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bonsai" />
+    <meta property="og:title" content="Bonsai: A post-quantum signature for Zcash transparent" />
+    <meta property="og:description" content="Bonsai (ZPQ-B2SB-160): why a post-quantum signature for Zcash uses BLAKE2, 160-bit hashes and one signature format for two wallets: a pruned hardware wallet and a high-volume server." />
+    <meta property="og:url" content="https://bonsai.zakura.com/" />
+    <meta property="og:image" content="https://bonsai.zakura.com/bonsai-social-v1.png" />
+    <meta property="og:image:width" content="2400" />
+    <meta property="og:image:height" content="1260" />
+    <meta property="og:image:alt" content="The Bonsai tree mark beside the name Bonsai, with the words post-quantum signatures beneath." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" href="./lab/favicon-32.png" />
+    <link rel="apple-touch-icon" href="./lab/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./explainer.css?v=b17daf83fefd" />
+    <link rel="stylesheet" href="./skin.css?v=b17daf83fefd" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="mark" href="#top" aria-label="Back to top"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="12 2 104 114" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M64 94 C66 84 50 82 53 70 C56 58 70 56 63 44 C58 36 61 30 60 26 M58 47 C52 47 46 47 40 46 M57 62 C65 61 72 60 78 58 M54 76 C49 76 44 75 39 74" stroke="currentColor" stroke-width="6.5"/>
+  <g fill="currentColor"><path d="M39.3 26 C37.6 15.6 47.6 10.4 53.1 14.1 C57.2 4.4 62.8 4.4 66.9 14.1 C72.4 10.4 82.4 15.6 80.7 26 Z"/><path d="M22.2 46 C21.1 39 27.7 35.6 31.4 38.1 C34.2 31.6 37.8 31.6 40.6 38.1 C44.3 35.6 50.9 39 49.8 46 Z"/><path d="M67.9 58 C66.6 49.9 74.3 45.8 78.6 48.7 C81.9 41.2 86.1 41.2 89.4 48.7 C93.7 45.8 101.4 49.9 100.1 58 Z"/><path d="M17.9 74 C16.6 65.9 24.3 61.8 28.6 64.7 C31.9 57.2 36.1 57.2 39.4 64.7 C43.7 61.8 51.4 65.9 50.1 74 Z"/></g>
+  <path d="M22 96 H106 L99 112 H29 Z" fill="currentColor"/>
+</svg><span class="word">Bonsai</span></a>
+      <nav aria-label="Sections">
+        <a href="#why">Motivation</a>
+        <a href="#construction">How it is built</a>
+        <a href="#profiles">Signing lifetimes</a>
+        <a href="#layout">Layout</a>
+        <a href="#alternatives">Alternatives</a>
+      </nav>
+      <a class="lab page" href="./integration" target="_blank" rel="noopener" title="How it enters Zcash: bundle, output, script, fees">Integration ↗</a>
+      <a class="lab page" href="./networks" target="_blank" rel="noopener" title="Test networks with PQ payments: endpoints, explorer, heights">Networks ↗</a>
+      <a class="lab" href="./lab/#measurements" target="_blank" rel="noopener">Measurements ↗</a>
+      <a class="lab" href="https://github.com/valargroup/bonsai" target="_blank" rel="noopener" title="Specification and code">Code ↗</a>
+    </header>
+
+    <main id="top">
+      <section class="cover">
+        <div class="intro">
+          <h1>Bonsai</h1>
+          <p class="lede">Bonsai is a 160-bit secure SPHINCS variant whose parameters are chosen jointly for blockchain use: safe over a multi-decade horizon, while keeping signatures small, signing practical on hardware wallets, and verification cheap enough to prove in a SNARK.</p>
+          <p class="actions"><a class="go" href="#why">Read the proposal</a><a href="https://github.com/valargroup/bonsai" target="_blank" rel="noopener">GitHub ↗</a></p>
+        </div>
+        <div class="duo" id="hero" data-prerendered><div class="tiles two"><div class="tile"><div class="k">Signature size</div><div class="v">7,812<small>bytes</small></div><div class="meter" aria-hidden="true"><span class="fill" style="width:42.99186390532544%"></span><i style="left:89.28571428571428%"></i></div><div class="meter-label"><span style="right:10.714285714285722%">SHA2-192s 16,224</span></div></div><div class="tile"><div class="k">Verifier work</div><div class="v">4.0×<small>less than SHA2-192s</small></div><div class="meter" aria-hidden="true"><span class="fill" style="width:22.386457591889968%"></span><i style="left:89.28571428571428%"></i></div><div class="meter-label"><span style="right:10.714285714285722%">SHA2-192s</span></div></div></div>
+    <div class="tiles two"><div class="tile card"><div class="head"><b>Regular</b><span class="who">For everyday users, pruned</span><span>Ledger Nano S Plus</span></div><div class="stat"><div class="k">Signing, 90th pct.</div><div class="v">12.12<small>s</small></div><div class="meter" aria-hidden="true"><span class="fill" style="width:36.53504404765923%"></span><i style="left:89.28571428571428%"></i></div><div class="meter-label"><span style="right:10.714285714285722%">SHA2-192f 29.6 s</span></div></div><div class="stat"><div class="k">Key lifetime at 160 bits</div><div class="v">2²¹·⁵<small>signatures</small></div><div class="meter" aria-hidden="true"><span class="fill" style="width:31.660251178831423%"></span><i style="left:94.33962264150944%"></i></div><div class="meter-label"><span style="right:5.660377358490564%">SHA2-192s 2⁶⁴</span></div><div class="s"><span class="status ok"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m4.8 8.2 2.2 2.2 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>about 2.9 million signatures</span></div></div></div><div class="tile card"><div class="head"><b>High-volume</b><span class="who">For exchanges, mining pools and other very active servers</span><span>4 x86-64 vCPUs, earlier SHA-2 version</span></div><div class="stat"><div class="k">Signing, 90th pct.</div><div class="v">0.14<small>s</small></div><div class="meter" aria-hidden="true"><span class="fill" style="width:89.28571428571428%"></span><i style="left:47.859461040007915%"></i></div><div class="meter-label"><span style="left:47.859461040007915%;transform:translateX(-50%)">SHA2-192f 0.08 s</span></div></div><div class="stat"><div class="k">Key lifetime at 160 bits</div><div class="v">2²⁸·⁸<small>signatures</small></div><div class="meter" aria-hidden="true"><span class="fill" style="width:42.429503123715236%"></span><i style="left:94.33962264150944%"></i></div><div class="meter-label"><span style="right:5.660377358490564%">SHA2-192s 2⁶⁴</span></div><div class="s"><span class="status ok"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m4.8 8.2 2.2 2.2 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>about 462 million signatures</span></div></div></div></div></div>
+      </section>
+
+      <section id="why">
+        <h2>Motivation</h2>
+        <p>Configurations offered by the NIST standard are impractical: the 128-bit sets use hashes that are too short, and the 192-bit sets are too slow on the device or too large.</p>
+        <p>A unique cost for blockchain settings is that we have to support key generation and signing on constrained devices, namely hardware wallets. These can become prohibitively slow. Meanwhile NIST parameterizes for safety with signature counts far beyond what any blockchain wallet has ever used, so we can afford far lower signature counts. <a href="https://sphincs.art/">leanSPHINCS</a> is Ethereum's latest take optimizing towards this, with an eye towards optimizing recursive proof costs.</p>
+        <p>Instead we propose trade-offs targeting a higher security margin and easier wallet UX, at the cost of slightly higher bandwidth and verifier costs.</p>
+        <p>Security rests on two separate numbers:</p>
+        <ul>
+          <li><strong>Hash width</strong>, set at 160 bits, with a meaningful security buffer against worst-case <a href="#hash-width">attacker model estimates</a>.</li>
+          <li><strong>Key lifetime</strong> decides how many signatures a key can make before reused FORS secrets bring it below the 160 bits. Usage patterns vary across user profiles, so we set lifetime per the busiest key <a href="#profiles">within its profile</a> rather than the busiest across all wallets.</li>
+        </ul>
+        <div class="table-wrap" id="table-nist"></div>
+
+        <h3 id="hash-width">Why 160 bits?</h3>
+        <p>Today, based on the published data around Bitcoin's mining, it is estimated that a yearly expenditure of $10 billion produces about 2<sup>95.6</sup> SHA-2 invocations, split between $8 billion of electricity cost and $2 billion of replenishment ASIC manufacturing.<sup><button type="button" class="fn" aria-expanded="false" data-tip="This is inclusive of TSMC's ~67% margin, counting its R&amp;D spend, so just removing that already drops this cost." aria-label="Footnote 1: This is inclusive of TSMC's ~67% margin, counting its R&amp;D spend, so just removing that already drops this cost.">1</button></sup></p>
+        <p>In parallel, there are numerous reasons to believe that the cost of electricity<sup><button type="button" class="fn" aria-expanded="false" data-tip="SpaceX is publicly projecting the cost of electricity for its space data centers to be 10× lower than the state of the art, coming online in 2027. The general claim from SpaceX is that power will become negligible in the long term, as we rise from humanity's current 20 TW towards PW electricity production." aria-label="Footnote 2: SpaceX is publicly projecting the cost of electricity for its space data centers to be 10× lower than the state of the art, coming online in 2027. The general claim from SpaceX is that power will become negligible in the long term, as we rise from humanity's current 20 TW towards PW electricity production.">2</button></sup> and the cost of ASIC manufacturing<sup><button type="button" class="fn" aria-expanded="false" data-tip="Many more fabrication plants are coming online that will significantly reduce the cost of chip manufacturing, and we can keep expecting improvement in dedicated ASIC design. The last 10 years have seen a 10× improvement in the operational performance of SHA-2 ASICs, with no sign of stopping; better designs are limited by capital investment instead. The estimates here price today's fleet, which averages about 20 J/TH. The best shipping miners, on 3 nm chips, reach about 9.5 J/TH, and announced 2 nm designs target about 5–7 J/TH, roughly 3–4× better than the fleet being priced." aria-label="Footnote 3: Many more fabrication plants are coming online that will significantly reduce the cost of chip manufacturing, and we can keep expecting improvement in dedicated ASIC design. The last 10 years have seen a 10× improvement in the operational performance of SHA-2 ASICs, with no sign of stopping; better designs are limited by capital investment instead. The estimates here price today's fleet, which averages about 20 J/TH. The best shipping miners, on 3 nm chips, reach about 9.5 J/TH, and announced 2 nm designs target about 5–7 J/TH, roughly 3–4× better than the fleet being priced.">3</button></sup> will fall substantially over the coming decades. If you budget an aggressive hundred-thousand-fold improvement over the coming decades, and an attacker budget of $1 trillion in today's dollars per year, this leaves you with an attacker capability of about 2<sup>118.9</sup> SHA-2 invocations per year. If you look at a long-term adversary in terms of the percentage of the Sun's energy it can harness, you require more extraordinary buffers.<sup><button type="button" class="fn" aria-expanded="false" data-tip="Of course, at this point we are literally talking about the Kardashev scale of civilization. Kardashev type II (all of the Sun) immediately gets you to 150 bits of security, with no improvement in ASICs." aria-label="Footnote 4: Of course, at this point we are literally talking about the Kardashev scale of civilization. Kardashev type II (all of the Sun) immediately gets you to 150 bits of security, with no improvement in ASICs.">4</button></sup> These considerations leave 128-bit security feeling unsatisfactory once a cryptanalytic buffer is considered.</p>
+        <details id="sphincs-assumptions">
+          <summary>SPHINCS security assumptions</summary>
+          <ul>
+            <li>Second-preimage security of a truncated hash</li>
+            <li>Distinct-function multi-target second-preimage resistance (<strong>DM-SPR</strong>)</li>
+            <li>Interleaved target subset resilience (<strong>ITSR</strong>)</li>
+          </ul>
+          <p>Better-than-brute-force attacks on second-preimage security tend to inherit security from the hash function's full length, as observed with classical hash functions. Any common hash has a very high security margin here, as preimage resistance is far stronger than the collision resistance that bounds the untruncated hash length.</p>
+          <p><strong>DM-SPR</strong> depends upon there being no collisions in the <em>internal chaining state</em> of a hash function, so we must consider the hash function's <em>internal</em> state size. A collision of the internal chaining state is rated at most <code>len(chaining_state_bits) / 2</code>. We have seen notable reductions in collision security before, with SHA-0 having a 41-bit reduction and SHA-1 a 19-bit reduction. This suggests that to have a suitable margin, the internal state must be greater than 256 bits, which with common hash functions suggests a jump to a 512-bit internal state (SHA-512, BLAKE2b, SHA-3). This gives a very large cryptanalytic buffer against future improvements, near 100 bits of security margin. The common design pattern within SPHINCS is to only use the larger state size hash where collisions matter, and a 256-bit-state hash (SHA-256 in SLH-DSA, BLAKE2s here) for the WOTS+C chains and FORS leaves.</p>
+          <p><strong>ITSR</strong> captures the security problem SPHINCS faces as a user produces more signatures. Every signature a public key makes creates more preimage targets that an adversary can aim at to forge a signature. Higher security margins for ITSR increase the protection offered to users who go far beyond the signature limits, and to users who land in an unlucky 99th percentile.</p>
+        </details>
+        <p>These collectively lead to our suggestion of 160-bit security as the target for Bonsai.</p>
+        <p>One strong feature of SPHINCS is that its design is intended to protect against multi-user attacks, up to cryptanalytic improvements in hash function attacks.</p>
+
+        <details id="hash-choice">
+          <summary>Hash function choice: BLAKE2s and BLAKE2b</summary>
+          <p>Where security rests on <a href="#sphincs-assumptions">DM-SPR</a>, in the Merkle tree nodes and the hashes that compress a FORS or one-time public key, we use BLAKE2b-512 truncated to 20 bytes. Its 512-bit internal state keeps a chaining-state collision far out of reach. Everywhere else in a signature we use BLAKE2s-256, also truncated to 20 bytes: the one-time chain steps, the FORS leaves, the secrets and the digit hash. A chain step or a FORS leaf is one compression after the public seed's precomputed block, so a collision in BLAKE2s's 256-bit state gives an attacker nothing there. The digit hash covers two blocks. SLH-DSA makes the same split between SHA-256 and SHA-512 at its 192- and 256-bit levels. The message digest uses BLAKE2b-512, and the signer derives its secrets, randomizers and pruned siblings with BLAKE2b-512 in its keyed mode (<a href="https://www.rfc-editor.org/rfc/rfc7693">RFC 7693</a>).</p>
+          <p>An earlier version of this scheme used SHA-256 and SHA-512 in the same positions. Why we now suggest BLAKE2:</p>
+          <ul>
+            <li>Both functions are already used across Zcash: BLAKE2b for transaction digests, BLAKE2s in Sapling.</li>
+            <li>BLAKE2 has a keyed mode of its own and no length extension, so the signer needs no HMAC. The keyed mode also binds the key's length, which HMAC's zero padding does not.</li>
+            <li>It no longer costs signing time on a Ledger. With the short hash written in Thumb-2 assembly, the current signer measured 9.6 s key setup and 12.1 s for 90% of signatures on a Nano S Plus, against 11.1 s and 13.1 s for the SHA-2 signer on the same model. These are separate runs with different keys and sample sizes; the <a href="#profiles">signing lifetimes</a> section has both.</li>
+          </ul>
+          <p>What the choice costs, and what stays open:</p>
+          <ul>
+            <li>BLAKE2 is outside <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a>, which standardizes SLH-DSA with SHA-2 and SHAKE.</li>
+            <li>BLAKE2b's rated collision resistance covers the hash as a whole. That its 512-bit internal state resists collisions equally well is an assumption of this design, not an established result.</li>
+            <li>The speed depends on hand-written assembly. Compiled from portable Rust, the same signer took 17.1 s for key setup and for 90% of signatures. The assembly matches the Rust and Python implementations on every tested input but has not had an independent review.</li>
+            <li>BLAKE2b in every position, which would need no 256-bit-state hash at all, misses the Ledger limits: 42.8 s key setup. SHAKE256 signed 4.5 times slower than SHA-2 in its own experiment.</li>
+            <li>In an earlier comparison of the two short hashes, verifiers with SHA extensions ran SHA-256 about 3 times faster than BLAKE2s, and verifiers without them ran BLAKE2s faster. Verification took 100 to 300 µs either way.</li>
+            <li>Circuit costs, which matter for proving a signature in a SNARK, are not yet measured.</li>
+            <li>The construction has not had an independent cryptographic review, with either hash family.</li>
+          </ul>
+          <details id="hash-details">
+            <summary>All options considered</summary>
+            <figure>
+              <figcaption><strong>Ledger signing time, relative to SHA-2</strong><span>Four experiments, each against its own SHA-2 reference. The selected pair is highlighted.</span></figcaption>
+              <div class="chart" id="chart-hash"></div>
+            </figure>
+            <div id="table-hash"></div>
+            <p class="note" id="hash-sources"></p>
+          </details>
+        </details>
+      </section>
+
+      <section id="construction">
+        <h2>How a signature is built</h2>
+        <p>A <dfn>FORS</dfn> forest signs the message. A stack of one-time-key trees, the <dfn>hypertree</dfn>, links that forest to the public key.</p>
+        <div class="construction">
+          <ol class="steps" id="steps">
+            <li data-part="digest"><strong>Pick a position.</strong> The message hash, bound to the public key, picks a position and one leaf in each FORS tree.</li>
+            <li data-part="fors"><strong>Sign with FORS.</strong> Reveal those leaves and the hashes that rebuild each tree's root.</li>
+            <li data-part="layers"><strong>Climb the hypertree.</strong> Each layer signs the root of the layer below.</li>
+            <li data-part="top"><strong>Reach the public key.</strong> The top tree's root is the public key. It is built at key setup: whole on a server, a slice of it on a Ledger.</li>
+          </ol>
+          <figure class="tree-figure">
+            <div id="tree" class="tree"></div>
+            <p class="tree-caption" id="tree-caption" aria-live="polite">Point at a part to see its role and its share of the signature.</p>
+          </figure>
+        </div>
+        <figure>
+          <figcaption><strong id="bytes-title">Breaking down the signature</strong></figcaption>
+          <div class="chart" id="chart-bytes"></div>
+        </figure>
+
+        <h3 id="departures">One change to SLH-DSA</h3>
+        <div class="change">
+          <div>
+            <h4 class="change-title">Fixed digit sum (WOTS+C)</h4>
+            <dl class="facts">
+              <dt>Problem</dt>
+              <dd>The one-time signature in each hypertree layer turns the root below it into digits from 0 to 7 and reveals, for each digit <i>d</i>, a secret hashed <i>d</i> times; anyone can hash once more to turn <i>d</i> into <i>d</i> + 1 and sign a different root, which SLH-DSA prevents with 3 extra checksum digits.</dd>
+              <dt>How</dt>
+              <dd id="sum-how"></dd>
+              <dt>Trade-off</dt>
+              <dd id="sum-cost"></dd>
+              <dt>Origin</dt>
+              <dd>This is WOTS+C, a standard optimization of SPHINCS+ from <a href="https://csrc.nist.gov/csrc/media/Events/2022/fourth-pqc-standardization-conference/documents/papers/sphincs-plus-c-pqc2022.pdf">SPHINCS+C</a> (Hülsing, Kudinov, Ronen and Yogev), presented at NIST's fourth PQC standardization conference. <a href="https://sphincs.art/">leanSPHINCS</a> uses it as its one-time signature too. It is noted in NIST's process but not part of the NIST standard, FIPS 205.</dd>
+            </dl>
+          </div>
+          <div>
+            <p class="widget-cap"><strong>A whole one-time signature</strong><span>One bar per digit; its height is how many times that secret was hashed.</span></p>
+            <div class="digits-head"><span id="digits-sum"></span><span class="muted" id="digits-pick"></span></div>
+            <div id="digits" class="digits" role="group" aria-label="Every digit of one one-time signature. Pick one, then use the buttons or the arrow keys."></div>
+            <div class="row"><button type="button" id="digit-up">Hash forward ↑</button><button type="button" id="digit-down">Hash back ↓</button><button type="button" id="reset-digits" class="ghost">Reset</button></div>
+            <p class="note" id="digits-note" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="profiles">
+        <h2>Signing lifetimes</h2>
+        <p>Large trade-offs in SPHINCS+ stem from balancing key generation time, signing time and signature limits.</p>
+        <p id="usage-lead"></p>
+        <p>We want to exploit this trade-off, allowing hardware wallet and mobile users to have good latencies, while not exposing high-volume users to undue risk. A technique called <dfn>hypertree pruning</dfn> lets a wallet limit itself to fewer keys, giving faster key generation and signing at the expense of lifetime. It needs no change to the chain, and verifier costs stay the same.</p>
+        <p>We propose two modes: a pruned one for hardware wallets and phones, and an unpruned one for exchanges, mining pools and other very active servers. We dub these two settings <dfn>regular</dfn> and <dfn>high-volume</dfn>. One trade-off we propose versus leanSPHINCS is to give hardware wallet users and mobile users the same signature limit by default. Doing otherwise would introduce an incompatibility, preventing a key generated on a phone from being imported into a hardware wallet.</p>
+        <p class="note" id="measured-note"></p>
+        <div class="table-wrap" id="table-wallets"></div>
+        <details>
+          <summary>How both profiles were measured</summary>
+          <p id="measured-detail"></p>
+        </details>
+        <details id="ledger-bench">
+          <summary>Nano S Plus measurements of the BLAKE2 signer</summary>
+          <p id="bench-intro"></p>
+          <div class="table-wrap" id="table-bench"></div>
+          <p class="note" id="bench-note"></p>
+          <div class="table-wrap" id="table-bench-runs"></div>
+          <p class="note" id="bench-links"></p>
+        </details>
+
+        <h3 id="pruning">How pruning works</h3>
+        <dl class="facts" id="prune-facts"></dl>
+        <div class="digits-head"><span class="bits" id="grind-bits" aria-label="The address bits of the last try"></span><span class="muted" id="grind-count"></span></div>
+        <div id="grind" class="grind" aria-hidden="true"></div>
+        <div class="row"><button type="button" id="grind-find">Find a usable signature</button></div>
+        <p class="note" id="grind-note" aria-live="polite"></p>
+
+        <h3>Regular covers every unlabelled Zcash key</h3>
+        <p id="lifetime-text"></p>
+        <figure>
+          <figcaption><strong>Security as a key signs more</strong><span>Dots are real keys, on the curve of the profile that covers them. Press one for details.</span></figcaption>
+          <div class="chart" id="chart-lifetime"></div>
+        </figure>
+        <p class="note">Labelled keys are attributed to a known organization, such as an exchange, mining pool or fund. Unlabelled keys are not, so the most used of them stands for the busiest ordinary wallet.</p>
+        <details>
+          <summary>All keys measured</summary>
+          <div id="table-usage"></div>
+        </details>
+
+        <h3 id="past-lifetime">Past a profile's lifetime</h3>
+        <p id="past-intro"></p>
+        <div class="table-wrap" id="table-past-mark"></div>
+        <p class="note" id="past-mark-note"></p>
+      </section>
+
+      <section id="layout">
+        <h2>Choosing the layout</h2>
+        <p>We <a href="./lab/#search" target="_blank" rel="noopener">search the layout</a> options by setting the following constraints:</p>
+        <ul class="limits">
+          <li><span class="num">1</span>A signature under <strong>8,500 bytes</strong> and a message digest of at most 512 bits.</li>
+          <li><span class="num">2</span><strong>160 bits</strong> of security to 2²¹ signatures for a regular wallet and to 2²⁸ for a high-volume wallet.</li>
+          <li><span class="num">3</span>On a Ledger, regular key setup within <strong>30 s</strong> and 90% of signatures within <strong>25 s</strong>.</li>
+          <li><span class="num">4</span>On a 4-vCPU x86-64 server, high-volume key setup within <strong>10 s</strong> and signing within 1 s.</li>
+        </ul>
+        <p>Among the layouts that pass, bytes and verifier work are weighed at 2:1: a signature 10% smaller is worth 20% more verifier hashing, since every node relays and checks every signature. The table's last column is that cost against the pick: the change in bytes plus half the change in verifier hashes.</p>
+        <figure>
+          <figcaption><strong>The layouts no other layout beats</strong><span>A layout stays when no other is at least as good on bytes, verifier work, regular lifetime and signing time, and better on one.</span></figcaption>
+          <div class="table-wrap" id="table-frontier"><p class="note">Running the search…</p></div>
+        </figure>
+        <details>
+          <summary>How layouts were screened</summary>
+          <p id="search-summary"></p>
+          <div class="table-wrap" id="table-funnel"></div>
+          <p>Ledger time adds 0.66 s per signature, 0.56 ms per FORS leaf, 42.2 ms per lower-layer one-time key, 1.14 ms per randomizer try and an assumed 0.1 ms per counter try, then anchors the result to the 19.68 s 90th percentile measured on an earlier four-layer layout. These costs are fitted to the scheme's earlier SHA-2 signer and are not fitted again for BLAKE2, whose measured times are in the <a href="#profiles">signing lifetimes</a> section. The 90th percentile takes 2.3 times the mean for randomizer tries and 1.67 to 1.94 times for counter tries. Counter odds are exact, for 54 chains or for 53 with a zero top digest bit, and a one-time key costs 53/54 as much with 53 chains.</p>
+          <p>On x86-64 a one-time key costs 196 µs on one core without SHA-NI (62 µs with it), and key setup runs 3.9 times faster on 4 vCPUs, all measured with SHA-2.</p>
+          <p>A regular wallet may also prune up to 2 bits of each lower layer; that changes nothing it or the verifier does, so the search moves top bits down only until high-volume key setup is within 5 s. FORS security uses the FORS reuse model, averaged over signing randomness. Verifier work counts hash blocks, a block of the wide hash weighing 1.7 blocks of the short one. That weight was set for SHA-512 against SHA-256 and is not measured again for BLAKE2b against BLAKE2s. For the chosen layout the count is the blocks a BLAKE2 verifier hashes, with each layer's two-block digit hash counted as one.</p>
+        </details>
+      </section>
+
+      <section id="alternatives">
+        <h2>Alternatives</h2>
+        <p><a href="https://sphincs.art/">leanSPHINCS</a> is built for Ethereum, where signatures are aggregated into one proof and never sent to the chain on their own. Zcash relays every signature, so signature size matters more.</p>
+        <ul class="limits">
+          <li><span class="num">1</span><strong>128-bit hashes.</strong> Below our <a href="#hash-width">security requirement</a>.</li>
+          <li><span class="num">2</span><strong>Tuned for aggregation.</strong> Optimizes for verification work rather than signature size.</li>
+        </ul>
+        <figure>
+          <figcaption><strong>Even at our 160-bit width, it is larger and slower to set up</strong><span>Against the regular profile, the one that runs on the same device.</span></figcaption>
+          <div class="table-wrap" id="table-lean"></div>
+        </figure>
+        <p class="note" id="lean-note"></p>
+        <details>
+          <summary>SPHINCS-G</summary>
+          <p id="sphincs-g"></p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <p>Valar Group · Bonsai is based on <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205 (SLH-DSA)</a></p>
+    </footer>
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+    <script type="module" src="./explainer.js?v=b17daf83fefd"></script>
+  </body>
+</html>

@@ -1,0 +1,103 @@
+ 
+ Bonsai: A post-quantum signature for Zcash transparent 
+ Bonsai 
+ Motivation 
+ How it is built 
+ Signing lifetimes 
+ Layout 
+ Alternatives 
+ Integration ↗ 
+ Networks ↗ 
+ Measurements ↗ 
+ Code ↗ 
+ Bonsai
+ Bonsai is a 160-bit secure SPHINCS variant whose parameters are chosen jointly for blockchain use: safe over a multi-decade horizon, while keeping signatures small, signing practical on hardware wallets, and verification cheap enough to prove in a SNARK.
+ Read the proposal GitHub ↗ 
+ Signature size 7,812 bytes SHA2-192s 16,224 Verifier work 4.0× less than SHA2-192s SHA2-192s 
+ Regular For everyday users, pruned Ledger Nano S Plus Signing, 90th pct. 12.12 s SHA2-192f 29.6 s Key lifetime at 160 bits 2²¹·⁵ signatures SHA2-192s 2⁶⁴ about 2.9 million signatures High-volume For exchanges, mining pools and other very active servers 4 x86-64 vCPUs, earlier SHA-2 version Signing, 90th pct. 0.14 s SHA2-192f 0.08 s Key lifetime at 160 bits 2²⁸·⁸ signatures SHA2-192s 2⁶⁴ about 462 million signatures 
+ Motivation
+ Configurations offered by the NIST standard are impractical: the 128-bit sets use hashes that are too short, and the 192-bit sets are too slow on the device or too large.
+ A unique cost for blockchain settings is that we have to support key generation and signing on constrained devices, namely hardware wallets. These can become prohibitively slow. Meanwhile NIST parameterizes for safety with signature counts far beyond what any blockchain wallet has ever used, so we can afford far lower signature counts. leanSPHINCS is Ethereum's latest take optimizing towards this, with an eye towards optimizing recursive proof costs.
+ Instead we propose trade-offs targeting a higher security margin and easier wallet UX, at the cost of slightly higher bandwidth and verifier costs.
+ Security rests on two separate numbers:
+ Hash width , set at 160 bits, with a meaningful security buffer against worst-case attacker model estimates .
+ Key lifetime decides how many signatures a key can make before reused FORS secrets bring it below the 160 bits. Usage patterns vary across user profiles, so we set lifetime per the busiest key within its profile rather than the busiest across all wallets.
+ Why 160 bits?
+ Today, based on the published data around Bitcoin's mining, it is estimated that a yearly expenditure of $10 billion produces about 2 95.6 SHA-2 invocations, split between $8 billion of electricity cost and $2 billion of replenishment ASIC manufacturing. 1 
+ In parallel, there are numerous reasons to believe that the cost of electricity 2 and the cost of ASIC manufacturing 3 will fall substantially over the coming decades. If you budget an aggressive hundred-thousand-fold improvement over the coming decades, and an attacker budget of $1 trillion in today's dollars per year, this leaves you with an attacker capability of about 2 118.9 SHA-2 invocations per year. If you look at a long-term adversary in terms of the percentage of the Sun's energy it can harness, you require more extraordinary buffers. 4 These considerations leave 128-bit security feeling unsatisfactory once a cryptanalytic buffer is considered.
+ SPHINCS security assumptions 
+ Second-preimage security of a truncated hash
+ Distinct-function multi-target second-preimage resistance ( DM-SPR )
+ Interleaved target subset resilience ( ITSR )
+ Better-than-brute-force attacks on second-preimage security tend to inherit security from the hash function's full length, as observed with classical hash functions. Any common hash has a very high security margin here, as preimage resistance is far stronger than the collision resistance that bounds the untruncated hash length.
+ DM-SPR depends upon there being no collisions in the internal chaining state of a hash function, so we must consider the hash function's internal state size. A collision of the internal chaining state is rated at most len(chaining_state_bits) / 2 . We have seen notable reductions in collision security before, with SHA-0 having a 41-bit reduction and SHA-1 a 19-bit reduction. This suggests that to have a suitable margin, the internal state must be greater than 256 bits, which with common hash functions suggests a jump to a 512-bit internal state (SHA-512, BLAKE2b, SHA-3). This gives a very large cryptanalytic buffer against future improvements, near 100 bits of security margin. The common design pattern within SPHINCS is to only use the larger state size hash where collisions matter, and a 256-bit-state hash (SHA-256 in SLH-DSA, BLAKE2s here) for the WOTS+C chains and FORS leaves.
+ ITSR captures the security problem SPHINCS faces as a user produces more signatures. Every signature a public key makes creates more preimage targets that an adversary can aim at to forge a signature. Higher security margins for ITSR increase the protection offered to users who go far beyond the signature limits, and to users who land in an unlucky 99th percentile.
+ These collectively lead to our suggestion of 160-bit security as the target for Bonsai.
+ One strong feature of SPHINCS is that its design is intended to protect against multi-user attacks, up to cryptanalytic improvements in hash function attacks.
+ Hash function choice: BLAKE2s and BLAKE2b 
+ Where security rests on DM-SPR , in the Merkle tree nodes and the hashes that compress a FORS or one-time public key, we use BLAKE2b-512 truncated to 20 bytes. Its 512-bit internal state keeps a chaining-state collision far out of reach. Everywhere else in a signature we use BLAKE2s-256, also truncated to 20 bytes: the one-time chain steps, the FORS leaves, the secrets and the digit hash. A chain step or a FORS leaf is one compression after the public seed's precomputed block, so a collision in BLAKE2s's 256-bit state gives an attacker nothing there. The digit hash covers two blocks. SLH-DSA makes the same split between SHA-256 and SHA-512 at its 192- and 256-bit levels. The message digest uses BLAKE2b-512, and the signer derives its secrets, randomizers and pruned siblings with BLAKE2b-512 in its keyed mode ( RFC 7693 ).
+ An earlier version of this scheme used SHA-256 and SHA-512 in the same positions. Why we now suggest BLAKE2:
+ Both functions are already used across Zcash: BLAKE2b for transaction digests, BLAKE2s in Sapling.
+ BLAKE2 has a keyed mode of its own and no length extension, so the signer needs no HMAC. The keyed mode also binds the key's length, which HMAC's zero padding does not.
+ It no longer costs signing time on a Ledger. With the short hash written in Thumb-2 assembly, the current signer measured 9.6 s key setup and 12.1 s for 90% of signatures on a Nano S Plus, against 11.1 s and 13.1 s for the SHA-2 signer on the same model. These are separate runs with different keys and sample sizes; the signing lifetimes section has both.
+ What the choice costs, and what stays open:
+ BLAKE2 is outside FIPS 205 , which standardizes SLH-DSA with SHA-2 and SHAKE.
+ BLAKE2b's rated collision resistance covers the hash as a whole. That its 512-bit internal state resists collisions equally well is an assumption of this design, not an established result.
+ The speed depends on hand-written assembly. Compiled from portable Rust, the same signer took 17.1 s for key setup and for 90% of signatures. The assembly matches the Rust and Python implementations on every tested input but has not had an independent review.
+ BLAKE2b in every position, which would need no 256-bit-state hash at all, misses the Ledger limits: 42.8 s key setup. SHAKE256 signed 4.5 times slower than SHA-2 in its own experiment.
+ In an earlier comparison of the two short hashes, verifiers with SHA extensions ran SHA-256 about 3 times faster than BLAKE2s, and verifiers without them ran BLAKE2s faster. Verification took 100 to 300 µs either way.
+ Circuit costs, which matter for proving a signature in a SNARK, are not yet measured.
+ The construction has not had an independent cryptographic review, with either hash family.
+ All options considered 
+ Ledger signing time, relative to SHA-2 Four experiments, each against its own SHA-2 reference. The selected pair is highlighted. 
+ How a signature is built
+ A FORS forest signs the message. A stack of one-time-key trees, the hypertree , links that forest to the public key.
+ Pick a position. The message hash, bound to the public key, picks a position and one leaf in each FORS tree.
+ Sign with FORS. Reveal those leaves and the hashes that rebuild each tree's root.
+ Climb the hypertree. Each layer signs the root of the layer below.
+ Reach the public key. The top tree's root is the public key. It is built at key setup: whole on a server, a slice of it on a Ledger.
+ Point at a part to see its role and its share of the signature.
+ Breaking down the signature 
+ One change to SLH-DSA
+ Fixed digit sum (WOTS+C)
+ Problem 
+ The one-time signature in each hypertree layer turns the root below it into digits from 0 to 7 and reveals, for each digit d , a secret hashed d times; anyone can hash once more to turn d into d + 1 and sign a different root, which SLH-DSA prevents with 3 extra checksum digits. 
+ How 
+ Trade-off 
+ Origin 
+ This is WOTS+C, a standard optimization of SPHINCS+ from SPHINCS+C (Hülsing, Kudinov, Ronen and Yogev), presented at NIST's fourth PQC standardization conference. leanSPHINCS uses it as its one-time signature too. It is noted in NIST's process but not part of the NIST standard, FIPS 205. 
+ A whole one-time signature One bar per digit; its height is how many times that secret was hashed. 
+ Hash forward ↑ Hash back ↓ Reset 
+ Signing lifetimes
+ Large trade-offs in SPHINCS+ stem from balancing key generation time, signing time and signature limits.
+ We want to exploit this trade-off, allowing hardware wallet and mobile users to have good latencies, while not exposing high-volume users to undue risk. A technique called hypertree pruning lets a wallet limit itself to fewer keys, giving faster key generation and signing at the expense of lifetime. It needs no change to the chain, and verifier costs stay the same.
+ We propose two modes: a pruned one for hardware wallets and phones, and an unpruned one for exchanges, mining pools and other very active servers. We dub these two settings regular and high-volume . One trade-off we propose versus leanSPHINCS is to give hardware wallet users and mobile users the same signature limit by default. Doing otherwise would introduce an incompatibility, preventing a key generated on a phone from being imported into a hardware wallet.
+ How both profiles were measured 
+ Nano S Plus measurements of the BLAKE2 signer 
+ How pruning works
+ Find a usable signature 
+ Regular covers every unlabelled Zcash key
+ Security as a key signs more Dots are real keys, on the curve of the profile that covers them. Press one for details. 
+ Labelled keys are attributed to a known organization, such as an exchange, mining pool or fund. Unlabelled keys are not, so the most used of them stands for the busiest ordinary wallet.
+ All keys measured 
+ Past a profile's lifetime
+ Choosing the layout
+ We search the layout options by setting the following constraints:
+ 1 A signature under 8,500 bytes and a message digest of at most 512 bits.
+ 2 160 bits of security to 2²¹ signatures for a regular wallet and to 2²⁸ for a high-volume wallet.
+ 3 On a Ledger, regular key setup within 30 s and 90% of signatures within 25 s .
+ 4 On a 4-vCPU x86-64 server, high-volume key setup within 10 s and signing within 1 s.
+ Among the layouts that pass, bytes and verifier work are weighed at 2:1: a signature 10% smaller is worth 20% more verifier hashing, since every node relays and checks every signature. The table's last column is that cost against the pick: the change in bytes plus half the change in verifier hashes.
+ The layouts no other layout beats A layout stays when no other is at least as good on bytes, verifier work, regular lifetime and signing time, and better on one. 
+ Running the search…
+ How layouts were screened 
+ Ledger time adds 0.66 s per signature, 0.56 ms per FORS leaf, 42.2 ms per lower-layer one-time key, 1.14 ms per randomizer try and an assumed 0.1 ms per counter try, then anchors the result to the 19.68 s 90th percentile measured on an earlier four-layer layout. These costs are fitted to the scheme's earlier SHA-2 signer and are not fitted again for BLAKE2, whose measured times are in the signing lifetimes section. The 90th percentile takes 2.3 times the mean for randomizer tries and 1.67 to 1.94 times for counter tries. Counter odds are exact, for 54 chains or for 53 with a zero top digest bit, and a one-time key costs 53/54 as much with 53 chains.
+ On x86-64 a one-time key costs 196 µs on one core without SHA-NI (62 µs with it), and key setup runs 3.9 times faster on 4 vCPUs, all measured with SHA-2.
+ A regular wallet may also prune up to 2 bits of each lower layer; that changes nothing it or the verifier does, so the search moves top bits down only until high-volume key setup is within 5 s. FORS security uses the FORS reuse model, averaged over signing randomness. Verifier work counts hash blocks, a block of the wide hash weighing 1.7 blocks of the short one. That weight was set for SHA-512 against SHA-256 and is not measured again for BLAKE2b against BLAKE2s. For the chosen layout the count is the blocks a BLAKE2 verifier hashes, with each layer's two-block digit hash counted as one.
+ Alternatives
+ leanSPHINCS is built for Ethereum, where signatures are aggregated into one proof and never sent to the chain on their own. Zcash relays every signature, so signature size matters more.
+ 1 128-bit hashes. Below our security requirement .
+ 2 Tuned for aggregation. Optimizes for verification work rather than signature size.
+ Even at our 160-bit width, it is larger and slower to set up Against the regular profile, the one that runs on the same device. 
+ SPHINCS-G 
+ Valar Group · Bonsai is based on FIPS 205 (SLH-DSA) 

@@ -3,8 +3,8 @@
 validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 2 subnet(s)
 note: leaf proof set to 100 KiB on the command line; other sizes as in the preset
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     2,548       62.65       3.92    31.32     20.88      125.3     254.2
-2 aggregates        64   105,155        6.73       0.42    26.92     17.95       71.8     218.5
+1 votes         24,587     1,700       41.80       2.61    20.90     13.93       83.6     169.6
+2 aggregates        64   104,307        6.68       0.42    26.70     17.80       71.2     216.7
 3 block              1   315,504        0.32       0.00     1.26      0.84          -      10.2
-one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg, 62.6 Mbit/s in 2 s
+one subnet x 4 copies: 10.45 MB/slot, 7.0 Mbit/s avg, 41.8 Mbit/s in 2 s
 aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 6.25 MiB

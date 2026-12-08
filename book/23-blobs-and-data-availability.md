@@ -1036,9 +1036,11 @@ client runs it.
 
 ### 23.10.4 Gloas: columns after ePBS
 
-Glamsterdam (Gloas and Amsterdam) runs on Sepolia since 2026-10-06; its Hoodi fork was postponed, and client teams
-target January 2027 for mainnet, but no date is set (Specified, not yet Scheduled, as of November 2026). With enshrined proposer-builder separation (EIP-7732, Chapter 16) the blob
-commitments move into the builder's bid in the block, and the builder, not the proposer, publishes the columns. The
+Glamsterdam (Gloas and Amsterdam) runs on Sepolia since 2026-10-06. Its Hoodi fork was postponed in October 2026 and
+rescheduled on 1 December 2026 for 15 December 2026; on 3 December the mainnet date was pencilled for 26 January 2027,
+not locked (Specified, not yet Scheduled, as of 7 December 2026). With enshrined proposer-builder separation (EIP-7732,
+Chapter 16) the blob commitments move into the builder's bid in the block, and the builder, not the proposer,
+publishes the columns. The
 `DataColumnSidecar` shrinks to `{ index, column, kzg_proofs, slot, beacon_block_root }`: no commitments, no header, no
 inclusion proof. The anti-equivocation key becomes `(beacon_block_root, index)`. A column can no longer be validated
 without its block, so a node may queue a sidecar that arrives first and must downscore its forwarders if it later

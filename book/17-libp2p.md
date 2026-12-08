@@ -730,7 +730,8 @@ depends on their libraries, and we did not verify this per client.
 >   move to a transport that does not need the layer at all.
 > - **Status.** Mainnet: mplex MUST and yamux MAY on the TCP fallback (phase0 text at 2026-11-17). Removal of mplex:
 >   Proposed (consensus-specs PR #3866, open), with an agreement to merge it after Glamsterdam reaches mainnet
->   (targeted for January 2027, not scheduled as of November 2026).
+>   (as of November 2026 targeted for January 2027 and not scheduled; on 1 December 2026 the Hoodi testnet fork was set
+>   for 15 December 2026, and on 3 December the mainnet date was pencilled for 26 January 2027, not locked).
 
 ## 17.8 Securing QUIC: TLS 1.3 with a libp2p certificate
 
@@ -1113,6 +1114,19 @@ bytes from the client, 1,120 instead of 32 from the server), so the `ClientHello
 1,200-byte Initial datagram, but no round trip is added. **Status:** Mainnet through library defaults (go-libp2p;
 rust-libp2p since July 2026), with no change to any Ethereum or libp2p specification.
 
+**Since December 2026: which half is in doubt.** A hybrid key exchange stays secure if either of its two parts holds.
+That property has not changed. What changed, in public, is which part people doubt. On 3 December 2026 an Ethereum
+Foundation researcher said on All Core Devs execution call (ACDE) #250 that a classical attack on elliptic curves
+exists, and wrote on X that secp256k1 "can no longer be considered unconditionally safe". On 2 December 2026 the
+cryptographer Filippo Valsorda read a US government advisory as a hint that 256-bit curves such as X25519 and P-256 are
+"likely broken or significantly weaker". We could not read the advisory first-hand, and his reading is an
+interpretation. No attack is published, and no key is known to be broken. Our own inference, not a statement of any
+source: if the doubt were right, the X25519 half of X25519MLKEM768 would be the weak half, and ML-KEM would carry the
+protection alone. Two keys of this chapter are not hybrid at all: the secp256k1 identity key and the TLS certificate
+key (P-256 in the usual case). A classical attack on such a key would allow forged handshakes before any quantum
+computer exists. Section 25.9.3 (the account of December 2026) gives the statements in their words; Chapter 38
+compares the options.
+
 **What has not happened.** Noise on the TCP fallback is still classical. Because the Noise suite is fixed (Section
 17.6.2), a hybrid version needs a new protocol ID. The proposal `/noise-mlkem768-hfs/0.1.0` (libp2p specs issue #723,
 draft PR #727, rust-libp2p PR #6481, all open) mixes an ML-KEM-768 encapsulation into XX: message 1 grows by 1,184
@@ -1156,7 +1170,9 @@ the order in which they could be deployed.
 - Ethereum leaves out large parts of libp2p (the Kademlia DHT, relays and AutoNAT, pubsub signing, default message IDs,
   compression) and turned off message signing on purpose to protect the origin of messages.
 - Every key in the stack is an elliptic-curve key: QUIC connections already negotiate hybrid X25519MLKEM768 key exchange
-  where both libraries offer it, while Noise, identity signatures and peer IDs are still classical (Chapter 38).
+  where both libraries offer it, while Noise, identity signatures and peer IDs are still classical (Chapter 38). Since
+  December 2026 the half of the hybrid that is publicly doubted is the elliptic-curve one (Section 25.9.3), and the
+  identity and certificate keys are not hybrid.
 
 ## Check yourself
 

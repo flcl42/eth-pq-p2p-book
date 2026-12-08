@@ -879,13 +879,19 @@ would then prove nothing about anyone. Accountable safety depends on unforgeable
 Everything in this chapter also rests on aggregation. A BLS signature is 96 bytes, and any number of signatures over
 the same data add up to 96 bytes (Chapter 21). That is what makes about 24,600 attestations per slot and one
 finality vote per validator per epoch affordable. Hash-based signatures cannot be added together. In the
-consensus-specification drafts of November 2026 a signature is 2,404 bytes (`XMSS_SIGNATURE_SIZE`). At today's count
-that is 24,600 × 2,404 bytes ≈ 59 MB of signatures per slot before aggregation, which must then be compressed by
-proofs that take seconds to compute (Chapters 26 and 27).
+consensus-specification drafts of November 2026 a signature was 2,404 bytes. Since 7 December 2026 the `pq` branch
+sets `XMSS_SIGNATURE_SIZE` to 1,556 bytes, a parameter set that is not yet final (Chapter 26, Section 26.8). At
+today's count that is 24,600 × 1,556 bytes = 38,277,600 bytes ≈ 38.3 MB of signatures per slot before aggregation
+(about 59 MB with 2,404 bytes). They must then be compressed by proofs that take seconds to compute (Chapters 26
+and 27).
 
-Two details of this chapter reappear in the drafts. First, a hash-based XMSS key may sign only once per leaf. The
-PQ-Gasper draft gives each target epoch its own leaf, `compute_xmss_attestation_leaf_index(epoch)`, because a second
-attestation for the same target epoch would be a slashable double vote anyway: Rule 1 becomes a property of the key.
+Two details of this chapter reappear in the drafts. First, a hash-based XMSS key may sign only once per leaf. Until
+4 December 2026 the PQ-Gasper draft gave each target epoch its own leaf, `compute_xmss_attestation_leaf_index(epoch)`.
+A second attestation for the same target epoch would be a slashable double vote anyway, so Rule 1 became a property
+of the key. Since then the draft accepts a signature at any leaf, and the validator client chooses the leaf, for
+example with a counter (`get_next_xmss_leaf_index`, 5 December 2026). So the one-time rule of the key and the
+slashing rule are separate rules again. A client may sign the same vote again at a new leaf, and only Rule 1 forbids
+a different vote for the same target. Chapter 26, Section 26.6, explains which leaf signs.
 Second, the slashing evidence must carry two complete attestations with their proofs, which become far larger than
 the 96-byte aggregates of today. Chapter 31 derives the full load.
 

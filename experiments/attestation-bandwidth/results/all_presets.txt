@@ -11,12 +11,12 @@ aggregates forwarded per subnet: 16.00; proof bytes produced per slot: 0.00 MiB
 
 == PQ-Gasper (branch pq, Chapter 31) ==
 validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 2 subnet(s)
-note: superset rule, all 4 aggregates per committee forwarded (upper bound); leaf proof 209 KiB, block proof 303 KiB (leanVM 29077b733, 2026-11-17)
+note: superset rule, all 4 aggregates per committee forwarded (upper bound); signature 1,556 B (pq 67c1688, 2026-12-07); leaf proof 209 KiB, block proof 303 KiB (leanVM 29077b733, 2026-11-17)
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     2,548       62.65       3.92    31.32     20.88      125.3     254.2
-2 aggregates        64   216,771       13.87       0.87    55.49     37.00      148.0     450.3
+1 votes         24,587     1,700       41.80       2.61    20.90     13.93       83.6     169.6
+2 aggregates        64   215,923       13.82       0.86    55.28     36.85      147.4     448.6
 3 block              1   315,504        0.32       0.00     1.26      0.84          -      10.2
-one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg, 62.6 Mbit/s in 2 s
+one subnet x 4 copies: 10.45 MB/slot, 7.0 Mbit/s avg, 41.8 Mbit/s in 2 s
 aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 13.06 MiB
 
 == lean pq-devnet-4 (8 subnets, 64 validators) ==
@@ -38,20 +38,20 @@ stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst
 one subnet x 4 copies: 43.78 MB/slot, 87.6 Mbit/s avg, 437.8 Mbit/s in 0.8 s
 aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 0.22 MiB
 
-== PQ-DC head votes (branch pq-dc) ==
-validators 1,024, voters/slot 1,024, subnets 1, per subnet 1,024, aggregators/subnet 0, slot 12 s, copies 4, node carries 1 subnet(s)
-note: 1,024 votes on one global topic, no aggregation stage; block bytes not computed (HeadVote entries + shared proof)
+== PQ-DC head votes (EIP-8453, branch pq) ==
+validators 512, voters/slot 512, subnets 1, per subnet 512, aggregators/subnet 0, slot 12 s, copies 4, node carries 1 subnet(s)
+note: at most about 512 votes (expected tickets) on one global topic, no aggregation stage; block bytes not computed
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes          1,024     2,453        2.51       2.51    10.05      6.70       40.2      81.5
+1 votes            512     2,629        1.35       1.35     5.38      3.59       21.5      43.7
 3 block              1         0        0.00       0.00     0.00      0.00          -       0.0
-one subnet x 4 copies: 10.05 MB/slot, 6.7 Mbit/s avg, 40.2 Mbit/s in 2 s
+one subnet x 4 copies: 5.38 MB/slot, 3.6 Mbit/s avg, 21.5 Mbit/s in 2 s
 
-== PQ-DC finality votes (branch pq-dc) ==
+== PQ-DC finality votes (EIP-8453, branch pq) ==
 validators 786,795, voters/slot 98,349, subnets 16, per subnet 6,147, aggregators/subnet 1, slot 12 s, copies 4, node carries 2 subnet(s)
-note: no deadline (window = slot); aggregation is a TODO in the branch: 1 aggregate per subnet per slot is OUR placeholder
+note: no deadline (window = slot); aggregation is a TODO in EIP-8453: 1 aggregate per subnet per slot is OUR placeholder
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         98,349     2,509      246.76      15.42   123.38     82.25       82.3    1001.2
-2 aggregates        16   217,347        3.48       0.22    13.91      9.27        9.3     112.9
+1 votes         98,349     1,661      163.36      10.21    81.68     54.45       54.5     662.8
+2 aggregates        16   216,499        3.46       0.22    13.86      9.24        9.2     112.4
 3 block              1   310,272        0.31       0.00     1.24      0.83          -      10.1
-one subnet x 4 copies: 61.69 MB/slot, 41.1 Mbit/s avg, 41.1 Mbit/s in 12 s
+one subnet x 4 copies: 40.84 MB/slot, 27.2 Mbit/s avg, 27.2 Mbit/s in 12 s
 aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 3.27 MiB

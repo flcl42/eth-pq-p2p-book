@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BOOK = ROOT / "book"
 EIPS = ROOT / "sources" / "_clones" / "EIPs" / "EIPS"
-EIPS_DATE = "2026-11-27"  # the day the clone was last refreshed; change it when you refresh the clone
+EIPS_DATE = "2026-12-07"  # the day the clone was last refreshed; change it when you refresh the clone
 
 PARTS = [
     ("Orientation", range(0, 2)),
@@ -241,7 +241,7 @@ def main() -> None:
     toc = ["# Ethereum's PQ P2P\n",
            "*Ethereum networking, from devp2p to the post-quantum era.* How the execution and consensus networks work,",
            "why they were built this way, and what changes when elliptic curves stop being safe. State of the world:",
-           "November 2026.\n"]
+           "November 2026, checked again on 7 December 2026.\n"]
     words_total = 0
     for part, numbers in PARTS:
         rows = [(n, p) for n, p in chs if n in numbers]

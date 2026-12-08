@@ -117,8 +117,8 @@ Poseidon2 are built from additions and multiplications in a prime field, which p
 first generation of Ethereum's post-quantum signatures used them. Then the ground moved. A 2026 paper (ePrint
 2026/306) presented algebraic attacks on Poseidon2, and the lean team switched to Poseidon1 in spring 2026. In
 September 2026 the leanVM prover moved to binary fields, and in October 2026 to plain Keccak-256, proven with a
-dedicated technique (GKR). As of November 2026 the choice of hash for post-quantum consensus is open; Chapters 26
-and 27 follow it.
+dedicated technique (GKR). On 24 November 2026 the Ethereum Foundation wrote: "We recommend Keccak-256 as the hash
+function for Ethereum's hash-based cryptography." Chapters 26 and 27 follow this choice.
 
 ## 2.3 Merkle trees: proving one item out of many
 
@@ -241,9 +241,12 @@ A **key pair** is then:
 - a **public key**: the point Q = k·G.
 
 Going from k to Q takes microseconds. Going back from Q to k is the **elliptic-curve discrete logarithm problem
-(ECDLP)**, and the best known classical attacks need about 2¹²⁸ curve operations for a group of size 2²⁵⁶. Everything
-in sections 2.5 to 2.8 rests on that one asymmetry: you may publish Q, and nobody learns k. Chapter 25 shows how
-Shor's algorithm removes the asymmetry.
+(ECDLP)**, and the best publicly known classical attacks need about 2¹²⁸ curve operations for a group of size 2²⁵⁶.
+Everything in sections 2.5 to 2.8 rests on that one asymmetry: you may publish Q, and nobody learns k. Chapter 25
+shows how Shor's algorithm removes the asymmetry. In December 2026 the classical side was questioned too. On
+3 December an Ethereum Foundation researcher said that an improved classical attack exists, but it is not published.
+The US government and two AI companies confirmed undisclosed weaknesses in "some cryptography currently in use".
+Chapter 25 (Section 25.9.3) gives the account; section 2.9 shows what it means for the numbers.
 
 Ethereum uses three curves. Learn which job each one does; you will see their names in every chapter.
 
@@ -490,8 +493,10 @@ Part V does exactly that.
 >   multi-signature only by protocols in which the signers exchange messages before signing (MuSig2, for example,
 >   needs two rounds; ePrint 2020/1261). A non-interactive "half-aggregation" of Schnorr and EdDSA signatures exists
 >   (ePrint 2021/350), but it only halves the size, so the result still grows with every signer. No such design was
->   taken up for the beacon chain, and a slot leaves no time for rounds among thousands of strangers. The honest advantages of (a) and (b): faster
->   single checks, and no dependence on pairings, a younger and more fragile piece of mathematics. The beacon chain
+>   taken up for the beacon chain, and a slot leaves no time for rounds among thousands of strangers. The honest
+>   advantages of (a) and (b): faster single checks, and no dependence on pairings, a younger and more fragile piece
+>   of mathematics. On 3 December 2026 an EF researcher named exactly this pairing structure when he called
+>   BLS12-381 "even more exposed" to a claimed, unpublished classical attack (Section 25.9.3). The beacon chain
 >   could also have capped the validator set so that single signatures stayed affordable; Chapter 31 shows that the
 >   post-quantum designs now move in that direction.
 > - **Status.** Mainnet since the beacon chain genesis (2020-12-01). Its replacement is under debate (Chapters 27,
@@ -753,8 +758,8 @@ one participant destroyed theirs.
 ## 2.9 Security levels in bits
 
 Every "nobody can" in this chapter means "nobody can at a reasonable cost". Cryptographers state the cost as a
-**security level**: a scheme has n-bit security if the best known attack needs about 2ⁿ basic operations. Exponents
-are hard to feel, so do the arithmetic once.
+**security level**: a scheme has n-bit security if the best publicly known attack needs about 2ⁿ basic operations.
+Exponents are hard to feel, so do the arithmetic once.
 
 ```text
 2^128 ≈ 3.4 × 10^38 operations
@@ -777,19 +782,30 @@ n/2-bit collision resistance. And a key or digest that is truncated loses securi
 > 2⁸⁰ by the birthday bound: two weeks for the hypothetical machine above. The full 32-byte node ID of discv5 keeps
 > 128-bit collision resistance.
 
-Table 2.7 - Classical security levels of the primitives in this chapter
+Table 2.7 - Classical security levels of the primitives in this chapter (best publicly known attacks, November 2026)
 
 | Primitive | Where | Classical security |
 |---|---|---|
-| ECDSA and ECDH on secp256k1 | accounts, devp2p, discv5, ENR | about 128 bits |
-| X25519, Ed25519 (Curve25519) | libp2p | about 128 bits |
-| BLS signatures, KZG (BLS12-381) | validators, blobs | about 128 bits (some estimates lower) |
+| ECDSA and ECDH on secp256k1 | accounts, devp2p, discv5, ENR | about 128 bits (questioned in December 2026, see below) |
+| X25519, Ed25519 (Curve25519) | libp2p | about 128 bits (questioned in December 2026, see below) |
+| BLS signatures, KZG (BLS12-381) | validators, blobs | about 128 bits (some estimates lower; questioned in December 2026) |
 | Keccak-256, SHA-256 | everywhere | 256 bits preimage, 128 bits collision |
 | AES-128 | RLPx handshake (ECIES), discv5 | 128 bits |
 | AES-256, ChaCha20 (256-bit keys) | RLPx frames, Noise | 256 bits |
 
-The table looks uniform: almost everything sits at 128 bits. The next section shows that a quantum computer does not
-lower these numbers evenly. It removes some rows entirely and halves others.
+The table looks uniform: by the attacks published as of November 2026, almost everything sits at 128 bits. The curve
+rows are now less certain than the others. On 3 December 2026 Justin Drake of the Ethereum Foundation wrote that
+secp256k1 "can no longer be considered unconditionally safe", and that BLS12-381 and BN254 are "even more exposed".
+He also wrote that "the attack runtime is not public". His figure of "~85 bits" for secp256k1 was, in his words, one
+of his "speculative best guesses" (2^(256/3) ≈ 2^85.3, for an attack of cost 2^(n/3)). On 6 December the EF warned
+that BN254, a curve of zk-SNARK verifiers rather than of the networks in this book, "should now be treated as
+insecure, including against classical, non-quantum attackers". The cryptography engineer Filippo Valsorda read an
+NSA advisory of early December as a hint that Curve25519 (X25519, Ed25519) is weaker too; that is his
+interpretation, not the advisory's words. No attack is published and no key is known to be broken; Section 25.9.3
+separates what these statements establish from what they do not. The hash and cipher rows are not in question.
+
+The next section shows that a quantum computer does not lower these numbers evenly either. It removes some rows
+entirely and halves others.
 
 ## 2.10 What changes in the post-quantum era
 
@@ -827,6 +843,13 @@ call (2026-11-12); it is an estimate, not a measurement. Noise over TCP and all 
 (Chapter 38). The Ethereum Foundation's
 post-quantum site states that "Most engineering roadmaps place cryptographic relevance in the early-to-mid 2030s".
 
+A hybrid key exchange stays secure if either part holds, so neither half has to be the dependable one. That matters,
+because in late 2026 both halves were questioned. The classical half met the December claims of section 2.9. For
+ML-KEM's lattice problem, a quantum algorithm was published on 30 November 2026; it is not practical at the sizes in
+use (Section 25.4.3). Anthropic and OpenAI said that their own findings "do not affect NIST's post-quantum
+standards". The hybrid protects only the key exchange. The TLS certificate key (usually P-256) and the secp256k1
+identity key that vouches for it are not hybrid (Chapters 17 and 38).
+
 ### 2.10.2 The sizes of what comes next
 
 Replacing elliptic curves costs bytes. Table 2.9 compares the signature schemes that appear in Part V.
@@ -842,40 +865,47 @@ Table 2.9 - Signature sizes, classical and post-quantum (bytes)
 | Falcon-512 (lattice) | 897 (with the header byte) | 666 | no | research |
 | SLH-DSA-128s (FIPS 205, hash-based) | 32 | 7,856 | no | research |
 | leanSig, first generation (Poseidon1) | 52 | 2,536 | no, needs a proof | specified in leanSpec; early devnets (later devnets: an instance of about 1.2 KB) |
-| leanXMSS, second generation (Keccak-256) | 32 | 2,404 | no, needs a proof | specification draft |
+| leanXMSS, second generation, two layers (Keccak-256) | 32 | 2,404 | no, needs a proof | November 2026 draft; replaced on 5 December 2026 |
+| leanXMSS, second generation, one tree of height 32 (Keccak-256) | 32 | 1,556 | no, needs a proof | specification draft; consensus-specs `pq` branch since 7 December 2026 |
 
-The leanXMSS numbers are from the November 2026 specification draft, which says "This is not the definitive parameter
-set". Chapter 26 explains where the 2,404 bytes come from.
+On 5 December 2026 leanXMSS changed from two layers of Merkle trees to one tree of height 32, and its signature
+shrank from 2,404 to 1,556 bytes. The parameters are still not final: the leanVM README says "This is not the
+definitive parameter set", and a final set was requested within about a week of 4 December. Chapter 26 (Section
+26.8) explains where the 1,556 bytes come from.
 
 Now feel the loss of aggregation with the slot from section 2.6. If each of the 24,600 votes of a slot carried a
-2,404-byte leanXMSS signature and nothing could be added together:
+1,556-byte leanXMSS signature and nothing could be added together:
 
 ```text
-24,600 × 2,404 B = 59,138,400 B ≈ 59 MB of signatures per slot
+24,600 × 1,556 B = 38,277,600 B ≈ 38.3 MB of signatures per slot
 compared with 3,843 B for 8 BLS aggregates and their bitfields (Table 2.4)
-59,138,400 / 3,843 ≈ 15,400 times more
+38,277,600 / 3,843 ≈ 9,960 times more
+(with the November 2026 size: 24,600 × 2,404 B ≈ 59 MB, about 15,400 times)
 ```
 
-At the home node's upload of 2.5 MB/s, relaying 59 MB once takes about 24 s, two whole slots.
+At the home node's upload of 2.5 MB/s, relaying 38.3 MB once takes about 15 s (38.3 / 2.5 ≈ 15.3), more than a whole
+12-second slot.
 
 > **Try it.** The experiment `experiments/hash-sigs/` builds hash-based signatures from SHA-256 and compares them with
 > BLS. Run `python compare.py` in that folder (Python 3, standard library, about 2 s). Its table for 1,000 signers:
 >
 > ```text
 > 4. Why hash-based signatures do not aggregate: 1000 signers
->                     what is sent / checked       bytes on the wire                                   verification                                       basis
-> ------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
-> 1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.33 s measured (Python; keygen 0.7 s)            every signature sent and checked
->      1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
->                  1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
->        1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
->     1,400 leanXMSS gen-2, leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
->          500 leanSPHINCS, leanVM aggregate    285.6 KiB + bitfield                 proving 0.722 s; verify 6.0 ms         leanVM README f9182f4f (2026-11-23)
+>                       what is sent / checked       bytes on the wire                                   verification                                       basis
+> --------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
+>   1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.45 s measured (Python; keygen 0.9 s)            every signature sent and checked
+>        1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
+>                    1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
+>          1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
+> 1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
+> 1,300 leanXMSS gen-2 (Dec), leanVM aggregate    204.4 KiB + bitfield                 proving 0.382 s; verify 5.2 ms         leanVM README b813e679 (2026-12-07)
+>            500 leanSPHINCS, leanVM aggregate    282.9 KiB + bitfield                 proving 0.723 s; verify 6.2 ms         leanVM README b813e679 (2026-12-07)
 > ```
 >
 > The BLS line is 96 bytes of aggregate plus 125 bytes of bitfield (1,000 bits). One thousand unaggregated
-> hash-based signatures are about 11,000 times larger. The last line is leanSPHINCS, the hash-based signature
-> proposed for accounts (Chapter 39).
+> hash-based signatures are about 11,000 times larger. The two leanXMSS lines are the two-layer scheme of November
+> and the one-tree scheme of December 2026. The last line is leanSPHINCS, the hash-based signature proposed for
+> accounts (Chapter 39).
 
 ### 2.10.3 A preview of hash-based signatures and proof-based aggregation
 
@@ -883,16 +913,18 @@ What replaces BLS for validators, in both post-quantum tracks of Part V, is a **
 whose security rests only on a hash function, the one primitive that a quantum computer merely weakens. The idea
 starts with a one-time key: the signer reveals hash preimages chosen by the message, and the verifier hashes them
 forward and compares with the public key. A Merkle tree (section 2.3) then joins 2³² one-time keys under one 32-byte
-root, so one public key can sign once per slot for centuries. The price is size, about 2.4 KB per signature (2,404 bytes for leanXMSS), and a
-strict rule: one key position must never sign two different messages. Chapter 26 builds this scheme from zero up to
+root, so one public key can sign once per slot for centuries. The price is size and a strict rule. A leanXMSS
+signature is 1,556 bytes since 7 December 2026 (2,404 bytes in the November drafts), and one key position must never
+sign two different messages. Chapter 26 builds this scheme from zero up to
 leanSig and leanXMSS.
 
 Such signatures have no algebra: two of them cannot be added into one. The replacement for aggregation is a
 **succinct proof**: a node proves "I have checked these signatures and they are valid" in one object that others
-verify quickly. The leanVM prover reports 203.6 KiB for a proof over 1,400 leanXMSS signatures, made in 0.702 s and
-verified in 5.4 ms on an Apple M4 Max (README of 23 November 2026; five days earlier the same benchmark gave
-209.4 KiB and 0.885 s). That is about 2,200 times larger than a BLS aggregate and
-costs a second of proving instead of microseconds of point additions. Chapter 27 explains these proofs, and Chapters
+verify quickly. For the one-tree leanXMSS, the leanVM prover reports 204.4 KiB for a proof over 1,300 signatures,
+made in 0.382 s and verified in 5.163 ms on an Apple M4 Max (README of 7 December 2026). For the two-layer scheme the
+README of 23 November gave 203.6 KiB for 1,400 signatures in 0.702 s. A proof of 204.4 KiB (209,306 bytes) is about
+2,200 times larger than a 96-byte BLS aggregate (209,306 / 96 ≈ 2,180). It costs tenths of a second of proving on
+a fast machine instead of microseconds of point additions. Chapter 27 explains these proofs, and Chapters
 28 and 31 ask whether the attestation pipeline can afford them within a slot.
 
 ## Summary
@@ -917,7 +949,9 @@ costs a second of proving instead of microseconds of point additions. Chapter 27
   each 48-byte cell proof checks both membership and correct encoding, at the price of a trusted setup.
 - Shor's algorithm breaks every elliptic-curve tool in this chapter, including BLS aggregation and KZG; Grover's
   algorithm only weakens hashes and symmetric ciphers, which is why Part V rebuilds consensus on hash-based signatures
-  and proofs of many signatures.
+  and proofs of many signatures. Security levels describe the best publicly known attacks. In December 2026 claims
+  of an unpublished classical attack put the curve rows of Table 2.7 in question; no attack is published and no key
+  is known to be broken (Section 25.9.3).
 
 ## Check yourself
 
@@ -1016,7 +1050,7 @@ costs a second of proving instead of microseconds of point additions. Chapter 27
 - **Rogue-key attack** - publishing a public key computed from other keys so that a forged aggregate seems to include
   their signatures.
 - **Second-preimage resistance** - given one input, nobody can find another input with the same hash.
-- **Security level** - n bits if the best known attack needs about 2ⁿ operations.
+- **Security level** - n bits if the best publicly known attack needs about 2ⁿ operations.
 - **Shor's algorithm** - a quantum algorithm that solves discrete logarithms and factoring in polynomial time.
 - **Static key** - a node's long-term identity key pair.
 - **Trusted setup** - public parameters generated with a secret that must be destroyed; KZG needs one.
@@ -1054,7 +1088,13 @@ Papers, forum posts and sites
 - "Lattice or hash-based" (ethresear.ch, 2026): https://ethresear.ch/t/26003. NIST signature sizes compared.
 - "Exploring the Design Space for a Post-Quantum Public Key Registry" (ethresear.ch, 2026):
   https://ethresear.ch/t/25040. Proof of possession for post-quantum keys; why hash functions are being reconsidered.
-- leanVM repository: https://github.com/leanEthereum/leanVM. leanXMSS specification draft and aggregation benchmarks.
+- leanVM repository: https://github.com/leanEthereum/leanVM. leanXMSS specification draft (one tree of height 32
+  since commit `2af6d8f4`, 5 December 2026, `doc/lean_xmss/main.tex`) and aggregation benchmarks.
+- EF blog, "PQAI #1: One hash to rule them all" (24 November 2026): https://blog.ethereum.org/2026/11/24/pqai-1. The
+  recommendation of Keccak-256.
+- EF blog, "A security warning about the BN254 curve" (6 December 2026):
+  https://blog.ethereum.org/2026/12/06/bn254-security-warning. Chapter 25, Section 25.9.3, lists the other sources of
+  December 2026, including the post by Justin Drake quoted in section 2.9.
 - Ethereum Foundation post-quantum site: https://pq.ethereum.org. Threat timeline and roadmap.
 - IETF BLS signature draft, https://www.ietf.org/archive/id/draft-irtf-cfrg-bls-signature-05.txt: the basic,
   message-augmentation and proof-of-possession schemes against rogue-key attacks. RFC 8032,

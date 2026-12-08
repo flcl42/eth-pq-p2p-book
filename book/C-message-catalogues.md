@@ -1,8 +1,16 @@
 # Appendix C. Message catalogues
 
-Every value in this appendix is copied from a specification file, read at these commits: `devp2p` 88f1c80 (2026-10-30), `consensus-specs` 2ea9d96 (2026-11-17), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7 (2026-10-19) and its unmerged specification branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). Sections C.10 to C.12, added on 2026-11-27, read libp2p/specs PR #732 at `9328b68`, ethereum/EIPs PR #12671 at `cb6bac6` and PR #11905 at `f7f0cfb`, and `cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`.
-Status words follow the book's list: Mainnet, Scheduled, Specified, Devnet, Proposed, Idea, Abandoned. The state is November 2026.
-Appendix E indexes the EIPs named here. Appendix D holds the constants. The last column of each table gives the chapter that explains the entry.
+Every value in this appendix is copied from a specification file, read at these commits: `devp2p` 88f1c80 (2026-10-30),
+`consensus-specs` 2ea9d96 (2026-11-17), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p
+`main` 63111f7 (2026-10-19) and its unmerged specification branch `raulk/site` 3636e48 (2026-10-21), and the
+post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). Sections C.10 to C.12, added on
+2026-11-27, read libp2p/specs PR #732 at `9328b68`, ethereum/EIPs PR #12671 at `cb6bac6` and PR #11905 at `f7f0cfb`, and
+`cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`. Entries changed for the update of 8 December 2026 are
+read at `consensus-specs` 02c6914 (2026-12-05), `pq` 67c1688 (2026-12-07) and ethereum/EIPs PR #12792 at `d8b7046`
+(2026-12-04); each changed table says so. Status words follow the book's list: Mainnet, Scheduled, Specified, Devnet,
+Proposed, Idea, Abandoned. The state is November 2026, with the changes up to 7 December 2026 that the tables name.
+Appendix E indexes the EIPs named here. Appendix D holds the constants. The last column of each table gives the chapter
+that explains the entry.
 
 ## C.1 The devp2p base protocol (`p2p`)
 
@@ -62,7 +70,17 @@ Table C.3 - `eth/72` messages. "Introduced" names the first version that carried
 | `0x14` | `GetCells` | request, answered by `0x15` | cells of blob transactions, selected by a `cells` bitmap | eth/72 (EIP-8070) | 64 hashes | 10, 11 |
 | `0x15` | `Cells` | response to `0x14` | cells of 2,048 bytes; bitmap must be a subset of the request's | eth/72 (EIP-8070) | 2 MiB | 10, 11 |
 
-Status of the versions as of November 2026: eth/70 is Mainnet (Chapter 10). eth/71 and eth/72 are merged in the specification; the sources do not confirm that mainnet clients negotiate them. Until mid-November 2026 three drafts claimed the name eth/73. Since 2026-11-23 they form a chain, none of it in `eth.md`: eth/73 is EIP-8408 (indexed forms of `GetCells` `0x14` and `Cells` `0x15`; Draft); eth/74 is EIP-8512 (`GetDependencyProofs` `0x16`, `DependencyProofs` `0x17`; Draft, until then numbered EIP-8498); eth/75 is EIP-8437 (`NewProofWrapperHashes` `0x18`, `GetProofWrappers` `0x19`, `ProofWrappers` `0x1a`, `GetProofWrapperManifests` `0x1b`, `ProofWrapperManifests` `0x1c`; Draft, version and IDs "provisional"); and the open pull request of EIP-8479 introduces a provisional eth/76 that keeps `0x14` and `0x15` for its cells (Chapters 10, 39, 40).
+Status of the versions as of November 2026: eth/70 is Mainnet (Chapter 10). eth/71 and eth/72 are merged in the
+specification; the sources do not confirm that mainnet clients negotiate them. Until mid-November 2026 three drafts
+claimed the name eth/73. Since 2026-11-23 they form a chain, none of it in `eth.md`: eth/73 is EIP-8408 (indexed forms
+of `GetCells` `0x14` and `Cells` `0x15`; Draft); eth/74 is EIP-8512 (`GetDependencyProofs` `0x16`, `DependencyProofs`
+`0x17`; Draft, until then numbered EIP-8498); eth/75 is EIP-8437 (`NewProofWrapperHashes` `0x18`, `GetProofWrappers`
+`0x19`, `ProofWrappers` `0x1a`, `GetProofWrapperManifests` `0x1b`, `ProofWrapperManifests` `0x1c`; Draft, version and
+IDs "provisional"); and the open pull request of EIP-8479 introduces a provisional eth/76 that keeps `0x14` and `0x15`
+for its cells (Chapters 10, 39, 40). A second eth/76 draft, EIP-8518 (pull request #12713), was closed unmerged by its
+author on 30 November 2026. Its content moved to the open pull request #12784, which reshapes EIP-8437 as an
+aggregate-only eth/75, and pull request #12787 adapts EIP-8288 to its proof frames. EIP-8479 is therefore the only
+eth/76 candidate as of 7 December 2026.
 
 Table C.4 - messages removed or reassigned in earlier versions (`devp2p/caps/eth.md`, Change Log).
 
@@ -183,9 +201,13 @@ Table C.10 - light-client gossip topics (`specs/altair/light-client/p2p-interfac
 
 Fulu also has `specs/fulu/partial-columns/p2p-interface.md`. It sends cells of a data column as gossipsub partial messages on the same `data_column_sidecar_{subnet_id}` topics, with the container `PartialDataColumnSidecar`. It adds no topic name. Chapter 23 explains it.
 
-Gloas and Heze are Specified. They are not on Mainnet: `GLOAS_FORK_EPOCH` and `HEZE_FORK_EPOCH` are 18446744073709551615 (unset) in `configs/mainnet.yaml`.
+Gloas and Heze are Specified. They are not on Mainnet: `GLOAS_FORK_EPOCH` and `HEZE_FORK_EPOCH` are 18446744073709551615
+(unset) in `configs/mainnet.yaml`. Since commit 3389435 (2026-12-05) inclusion lists (FOCIL, EIP-7805) are no longer
+part of Heze: they form the feature `specs/_features/eip7805/`, which "is built upon Heze". Heze itself (EIP-8015,
+EIP-8365 and EIP-8483 at 02c6914) defines no gossip topic.
 
-Table C.11 - gossip topics of Gloas and Heze (Specified; not on Mainnet).
+Table C.11 - gossip topics of Gloas and of EIP-7805 on top of Heze (Specified; not on Mainnet). Gloas rows at 2ea9d96;
+EIP-7805 rows at 02c6914 (2026-12-05), which were Heze rows until 3389435.
 
 | Fork | Topic name | Message type | Change | Subnets | Chapter |
 |---|---|---|---|---|---|
@@ -197,8 +219,8 @@ Table C.11 - gossip topics of Gloas and Heze (Specified; not on Mainnet).
 | Gloas | `execution_payload` | `SignedExecutionPayloadEnvelope` | new | 1 (global) | 16 |
 | Gloas | `payload_attestation_message` | `PayloadAttestationMessage` | new | 1 (global) | 16 |
 | Gloas | `proposer_preferences` | `SignedProposerPreferences` | new | 1 (global) | 16 |
-| Heze | `execution_payload_bid` | `SignedExecutionPayloadBid` (modified) | modified | 1 | 16 |
-| Heze | `inclusion_list` | `SignedInclusionList` | new | 1 (global) | 16, 22 |
+| EIP-7805 (on Heze) | `execution_payload_bid` | `SignedExecutionPayloadBid` (modified) | modified | 1 | 16 |
+| EIP-7805 (on Heze) | `inclusion_list` | `SignedInclusionList` | new | 1 (global) | 16, 22 |
 
 ## C.6 Consensus-layer request/response protocols
 
@@ -206,7 +228,8 @@ A protocol ID is `/eth2/beacon_chain/req/MessageName/SchemaVersion/` followed by
 
 "Current" means the specification uses the protocol and does not mark it deprecated. "Superseded" means a newer version exists and the older text still stands. "Deprecated" means the specification uses that word.
 
-Table C.12 - request/response protocols (`consensus-specs` 2ea9d96).
+Table C.12 - request/response protocols (`consensus-specs` 2ea9d96; the `inclusion_lists_by_indices/1` row at 02c6914,
+2026-12-05).
 
 | Protocol ID (name/version) | Request | Response | Fork introduced | Status | Chapter |
 |---|---|---|---|---|---|
@@ -216,7 +239,7 @@ Table C.12 - request/response protocols (`consensus-specs` 2ea9d96).
 | `ping/1` | `Uint64` (`MetaData.seq_number`) | `Uint64` | Phase 0 | Current | 22 |
 | `metadata/1` | none | `MetaData` | Phase 0 | Superseded by `metadata/2` | 22 |
 | `metadata/2` | none | `MetaData` (Altair layout) | Altair | Superseded by `metadata/3` | 22 |
-| `metadata/3` | none | `MetaData` (adds `custody_group_count`) | Fulu | Current | 22, 23 |
+| `metadata/3` | none | `MetaData` (adds `custody_group_count`) | Fulu | Current; the `pq` draft adds `metadata/4` (Table C.15) | 22, 23 |
 | `beacon_blocks_by_range/1` | `start_slot`, `count`, `step` (must be 1) | `SignedBeaconBlock` chunks | Phase 0 | Deprecated | 22 |
 | `beacon_blocks_by_range/2` | same; `ForkDigest` context selects the block type | `SignedBeaconBlock` chunks | Altair | Current | 22 |
 | `beacon_blocks_by_root/1` | `BeaconBlockRoots` | `SignedBeaconBlock` chunks | Phase 0 | Deprecated | 22 |
@@ -228,7 +251,7 @@ Table C.12 - request/response protocols (`consensus-specs` 2ea9d96).
 | `data_column_sidecars_by_root/1` | `DataColumnsByRootIdentifiers` (`block_root`, `columns`) | `DataColumnSidecar` chunks | Fulu | Current | 23 |
 | `execution_payload_envelopes_by_range/1` | `start_slot`, `count` | `SignedExecutionPayloadEnvelope` chunks | Gloas | Specified | 16, 22 |
 | `execution_payload_envelopes_by_root/1` | `ExecutionPayloadEnvelopeRoots` | `SignedExecutionPayloadEnvelope` chunks | Gloas | Specified | 16, 22 |
-| `inclusion_lists_by_indices/1` | `slot`, `dependent_root`, `indices` | `SignedInclusionList` chunks | Heze | Specified | 22 |
+| `inclusion_lists_by_indices/1` | `slot`, `dependent_root`, `indices` | `SignedInclusionList` chunks | EIP-7805 on Heze (Heze until 3389435, 2026-12-05) | Specified | 22 |
 | `light_client_bootstrap/1` | block root | `LightClientBootstrap` | Altair | Current (serving recommended) | 22 |
 | `light_client_updates_by_range/1` | `start_period`, `count` | `LightClientUpdate` chunks | Altair | Current (serving recommended) | 22 |
 | `light_client_finality_update/1` | none | `LightClientFinalityUpdate` | Altair | Current (serving recommended) | 22 |
@@ -258,13 +281,24 @@ Table C.14 - lean request/response protocols (`reqresp/message.py`; Devnet).
 
 ## C.8 The post-quantum drafts
 
-The `pq` branch of `consensus-specs` (commit ee867e9, called PQ-Gasper in Chapter 28) and the `pq-dc` branch (commit bde2349, decoupled consensus, Chapter 31) are Specified drafts. Neither is merged or scheduled; `PQ_FORK_EPOCH` is `18446744073709551615` **TBD** in both. The text of both says: "This document is a work-in-progress for researchers and implementers." The files read are in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`.
+The `pq` branch of `consensus-specs` (called PQ-Gasper in Chapter 28) and the `pq-dc` branch (decoupled consensus,
+Chapter 31) are Specified drafts. Neither is merged or scheduled; `PQ_FORK_EPOCH` is `18446744073709551615` **TBD** in
+both. The text of both says: "This document is a work-in-progress for researchers and implementers." The files of 17
+November 2026 (`pq` ee867e9, `pq-dc` bde2349) are in `sources/raw/consensus-evolution/spec-pq-gasper/` and
+`spec-pq-dc/`. Since 7 December 2026 this section reads the `pq` branch at 67c1688 (2026-12-07). Its fork markers now
+name EIP-8530, "Post-Quantum Consensus Signatures" (Draft since 3 December 2026), and since commit 241e84f (2026-11-29)
+the branch also carries EIP-8453, the successor of `pq-dc`, in `specs/_features/eip8453/`. The `pq-dc` branch keeps its
+version of 17 November.
 
-Both branches remove sync committees, and with them the light-client topics and protocols. Both remove `voluntary_exit` (exits become execution-layer requests) and `bls_to_execution_change` (the operation is disabled). Both replace BLS signatures by XMSS signatures in every signed topic type, and both set `ATTESTATION_SUBNET_COUNT_PQ` = 16.
+Both drafts remove sync committees, and with them the light-client topics and protocols. Both remove `voluntary_exit`
+(exits become execution-layer requests) and `bls_to_execution_change` (the operation is disabled). Both replace BLS
+signatures by XMSS signatures in every signed topic type, and both set `ATTESTATION_SUBNET_COUNT_PQ` = 16.
 
-Table C.15 - gossip topics in the `pq` branch (Specified draft). The branch adds no new topic and no request/response protocol.
+Table C.15 - gossip topics and protocols in the `pq` branch (Specified draft; `specs/_features/pq/p2p-interface.md` at
+67c1688, 2026-12-07). The topic list is the same as at ee867e9. The branch adds no new topic. Since commit 36dccb5
+(2026-12-03) it adds one request/response protocol, `metadata/4`; before that it added none.
 
-| Topic name | Change | Message type | Subnets | Chapter |
+| Name | Change | Message type | Subnets | Chapter |
 |---|---|---|---|---|
 | `beacon_block` | modified | `SignedBeaconBlock` with XMSS signature | 1 | 28 |
 | `beacon_aggregate_and_proof` | modified | `SignedAggregateAndProof` with a STARK proof | 1 | 27, 28 |
@@ -277,27 +311,47 @@ Table C.15 - gossip topics in the `pq` branch (Specified draft). The branch adds
 | `bls_to_execution_change` | removed | - | 0 | 28 |
 | `sync_committee_contribution_and_proof` | removed | - | 0 | 28 |
 | `sync_committee_{subnet_id}` | removed | - | 0 (was 4) | 28 |
+| `metadata/4` (request/response) | new | no request; response `MetaData` = (`seq_number`, `attnets`, `custody_group_count`), without `syncnets`; protocol ID `/eth2/beacon_chain/req/metadata/4/` | - | 22, 28 |
 
-The branch also raises the size bounds `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` (1,055,231), `MAX_ATTESTER_SLASHING_SIZE_PQ` (2,621,720) and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` (199,240), all in bytes. The `attester_slashing` topic is not listed as modified in the `pq` file, although its size bound changes. At commit b73c695 (2026-11-26) the topic list of the `pq` branch is unchanged. For aggregates, the rule of ee867e9 that ignored, during the slot, an aggregate without more attesting balance than the best one seen was removed on 2026-11-18 (commit 98814e4), and the superset rule applies again at all times (Chapter 28, Section 28.8.1). Two other changes reached the `pq` networking file by b73c695: the signature checks call `xmss_verify` and `stark_verify_aggregates` (renamed on 2026-11-20, commit 9bd63ad), and `execution_payload_bid` gained an IGNORE rule for a bid received before the payload attestation deadline of the previous slot (merged from master on 2026-11-26, commit 1c624b3; master PR #5803).
+With `metadata/4` the `MetaData` stored by clients loses its `syncnets` field, and after `PQ_FORK_EPOCH` nodes no longer
+put `syncnets` in their ENR (since 3 December 2026).
 
-Table C.16 - gossip topics and protocols in the `pq-dc` branch (Specified draft). Its networking file lists them in its table of contents.
+The branch also raises the size bounds `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` (1,054,383),
+`MAX_ATTESTER_SLASHING_SIZE_PQ` (2,621,720) and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` (198,392), all in bytes.
+Since 67c1688 (2026-12-07), with 1,556-byte signatures, the first and last are smaller; until then they were 1,055,231
+and 199,240. The `attester_slashing` topic is not listed as modified in the `pq` file, although its size bound changes.
+For aggregates, the rule of ee867e9 that ignored, during the slot, an aggregate without more attesting balance than the
+best one seen was removed on 2026-11-18 (commit 98814e4), and the superset rule applies again at all times (Chapter 28,
+Section 28.8.1). Two other changes reached the `pq` networking file by b73c695 (2026-11-26): the signature checks call
+`xmss_verify` and `stark_verify_aggregates` (renamed on 2026-11-20, commit 9bd63ad), and `execution_payload_bid` gained
+an IGNORE rule for a bid received before the payload attestation deadline of the previous slot (merged from master on
+2026-11-26, commit 1c624b3; master PR #5803).
+
+Table C.16 - gossip topics and protocols of EIP-8453 in the `pq` branch (Specified draft;
+`specs/_features/eip8453/p2p-interface.md` at 67c1688, 2026-12-07). Its networking file lists them in its table of
+contents. Until 29 November 2026 this design lived only in the `pq-dc` branch, whose file of 17 November lists the same
+names.
 
 | Name | Kind | Change | Message type | Subnets | Chapter |
 |---|---|---|---|---|---|
-| `beacon_block` | topic | modified | `SignedBeaconBlock` | 1 | 31 |
-| `attester_slashing` | topic | modified | `AttesterSlashing` with proofs of the attesters' signatures | 1 | 31 |
+| `beacon_block` | topic | modified | `SignedBeaconBlock` (`eip8453`) | 1 | 31 |
+| `attester_slashing` | topic | modified | `AttesterSlashing` with proofs of the attesters' signatures; bound `MAX_ATTESTER_SLASHING_SIZE_EIP8453` = 4,194,506 bytes | 1 | 31 |
 | `beacon_aggregate_and_proof` | topic | deprecated | - | 0 | 31 |
 | `beacon_attestation_{subnet_id}` | topic | deprecated | - | 0 (was 64) | 31 |
 | `attestation_{subnet_id}` | topic | new | `SingleAttestation` (finality-gadget attestation, one per round) | 16 | 31 |
-| `head_vote` | topic | new | `HeadVoteMessage` | 1 (global) | 31 |
+| `head_vote` | topic | new | `HeadVoteMessage`: `validator_index`, `data`, `signature` (`XMSSSignature`) and `proof` (`VRFProof`, the opening that sets the vote's ticket weight) | 1 (global) | 31 |
 | `head_vote_aggregate` | topic | new, not yet specified (TODO in the text) | aggregated head votes with a STARK proof | 1 | 31 |
 | `attestation_aggregate` | topic | new, not yet specified (TODO in the text) | aggregated finality attestations with a STARK proof | 1 | 31 |
 | `proposer_slashing`, `payload_attestation_message`, `execution_payload_bid`, `proposer_preferences` | topics | modified | as in Table C.15 | 1 each | 31 |
-| `voluntary_exit`, `bls_to_execution_change`, `sync_committee_contribution_and_proof`, `sync_committee_{subnet_id}` | topics | removed | - | 0 | 31 |
-| `status/3` | request/response | new | `Status` with `finalized_slot` instead of `finalized_epoch`, plus `earliest_available_slot` | - | 31 |
-| `beacon_blocks_by_range/2`, `beacon_blocks_by_root/2`, `beacon_blocks_by_head/1` | request/response | modified: the response type of the PQ fork is added | `SignedBeaconBlock` chunks | - | 31 |
+| `voluntary_exit`, `bls_to_execution_change`, `sync_committee_contribution_and_proof`, `sync_committee_{subnet_id}` | topics | removed (by PQ, which EIP-8453 builds on) | - | 0 | 31 |
+| `status/3` | request/response | new | `Status` with `finalized_slot` instead of `finalized_epoch`, plus `earliest_available_slot`; protocol ID `/eth2/beacon_chain/req/status/3/` | - | 31 |
+| `beacon_blocks_by_range/2`, `beacon_blocks_by_root/2`, `beacon_blocks_by_head/1` | request/response | modified: the response type `eip8453.SignedBeaconBlock` is added | `SignedBeaconBlock` chunks | - | 31 |
 
-The draft EIP-8453 (`spec-eip8453`, from `dc-optimistic-confirmation` commit 259b6c7) is the earlier form of the same design. Its networking file lists `beacon_block`, `attester_slashing`, `head_vote` and `attestation_{subnet_id}`, and the same deprecations. Its size bound is `MAX_ATTESTER_SLASHING_SIZE_EIP8453` = 2,097,538 bytes. It does not change the subnet count.
+The `pq-dc` file of 17 November (bde2349) has the same rows, with three differences: its `HeadVoteMessage` has no
+`proof` field, its signatures are 2,404 bytes, and its head-vote committee has 1,024 validators (Appendix D, Table
+D.14). A still earlier form of the design, EIP-8453 in `dc-optimistic-confirmation` (`spec-eip8453`, commit 259b6c7),
+lists `beacon_block`, `attester_slashing`, `head_vote` and `attestation_{subnet_id}`, and the same deprecations. Its
+size bound is `MAX_ATTESTER_SLASHING_SIZE_EIP8453` = 2,097,538 bytes. It does not change the subnet count.
 
 ## C.9 ethp2p
 
@@ -345,7 +399,9 @@ Framing and stream direction are not in the draft. The Rust, Go and Nim implemen
 
 ## C.11 The three Ethereum bindings onto Waggle
 
-A binding fills Waggle's opaque fields for one kind of object. The first two texts below are open pull requests against Draft EIPs; the third is a draft EIP outside the EIPs repository (2 December 2026).
+A binding fills Waggle's opaque fields for one kind of object. All three texts below are open pull requests to the EIPs
+repository. The third, WOOF, was a draft outside that repository until early December 2026; since then it is EIP-8529
+(pull request #12792).
 
 Table C.20 - EIP-8411 over Waggle (ethereum/EIPs PR #12671, commit `cb6bac6`; open draft pull request). Proposed.
 
@@ -369,7 +425,9 @@ Table C.21 - EIP-8334 over Waggle, "Bundled Attestation Propagation" (ethereum/E
 | `pieces` | `AttestationBundle` | `committee_index`, `attestation_data`, `attester_indices`, `signatures: List[BLSSignature, MAX_VALIDATORS_PER_COMMITTEE]`; SSZ; at most `MAX_ATTESTATIONS_PER_BUNDLE` = 50 | votes of one committee with the same `attestation_data`; 144 + 104 n bytes for n votes (Chapter 34's arithmetic) | 34 |
 | Bridging | `SingleAttestation` on gossipsub | upgraded nodes run both protocols and forward valid votes between the Waggle and gossipsub topics | support negotiated by `/waggle/1.0`; no fork needed | 34 |
 
-Table C.22 - WOOF, "Fast leanVM Proof Broadcast" (draft EIP by Kamil Salakhiev on notes.ethereum.org, created 2026-11-23, fetched 2026-12-02; not in the EIPs repository; requires EIP-8450). Proposed.
+Table C.22 - WOOF, EIP-8529 "Fast leanVM Proof Broadcast (WOOF)" by Kamil Salakhiev and Daniel Knopik (Draft, created
+2026-11-23, requires EIP-8450; ethereum/EIPs PR #12792 at `d8b7046`, 2026-12-04). Until early December it was a draft on
+notes.ethereum.org (fetched 2026-12-02). Proposed.
 
 | Element | Name | Content | Notes | Chapter |
 |---|---|---|---|---|
@@ -378,8 +436,8 @@ Table C.22 - WOOF, "Fast leanVM Proof Broadcast" (draft EIP by Kamil Salakhiev o
 | `piecesMetadata` | `ProofChunkMetadata` | `have: Bitvector[64]`, `request: Bitvector[64]`; SSZ, 16 bytes | no slot field; a node that holds no chunk sends it only to request | 34 |
 | `pieces` | `AggregatePiece` | `signed_header: List[SignedAggregateHeader, 1]`, `chunk: ProofChunk`; SSZ, compressed with Snappy block compression | one chunk per message; the header is included for a peer not known to hold it, and SHOULD NOT be otherwise | 34 |
 | inside `AggregatePiece` | `ProofChunk` | `index: ChunkIndex` (`uint8`), `chunk: ByteList[MAX_PROOF_CHUNK_SIZE]`, `chunk_inclusion_proof: Vector[Bytes32, 6]` | verified against `proof_chunks_root` in the header; 197 bytes plus the chunk | 34 |
-| inside `AggregatePiece` | `SignedAggregateHeader` | `message: AggregateHeader` (`aggregator_index`, `aggregate: Attestation`, `proof_chunks_root: Root`), `signature: XMSSSignature` | replaces `SignedAggregateAndProof`; signed at the aggregator's leaf for the slot with `DOMAIN_AGGREGATE_AND_PROOF`; 2,843 bytes for a committee of 2,048 (the draft), 2,779 for 1,537 (Chapter 34's arithmetic) | 34 |
-| req/resp | none | "There is no request/response method for aggregates." | a node can fetch an aggregate over Waggle until its tracking window ends | 34 |
+| inside `AggregatePiece` | `SignedAggregateHeader` | `message: AggregateHeader` (`aggregator_index`, `aggregate: Attestation`, `proof_chunks_root: Root`), `signature: XMSSSignature` | replaces `SignedAggregateAndProof`; signed with `DOMAIN_AGGREGATE_AND_PROOF` at the aggregator's leaf for the slot, `compute_xmss_leaf_index(slot, LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the EIP still names although the `pq` branch removed the slot leaves on 4-5 December 2026; 2,843 bytes for a committee of 2,048 with the EIP's 2,404-byte signature, 2,779 for 1,537 (Chapter 34's arithmetic); with the 1,556-byte signature of the `pq` branch since 7 December 2026, 1,995 and 1,931 bytes (our arithmetic: 848 bytes less) | 34 |
+| req/resp | none | "There is no request/response method for aggregates." (EIP-8529 at `d8b7046`, as in the draft of 2 December) | a node can fetch an aggregate over Waggle until its tracking window ends | 34 |
 
 ## C.12 SEACAST
 

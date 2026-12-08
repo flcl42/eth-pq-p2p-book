@@ -752,6 +752,13 @@ What a crawler cannot see:
 - **traffic.** A crawl says nothing about bandwidth or latency;
 - **honesty.** Client names come from the node itself and can be anything.
 
+A crawl counts nodes; it does not test one node closely. ProbeLab announced **Sonar** for that purpose on 19 November
+2026 (ethresear.ch 26268). It is a public tool in beta, not a protocol. You give it an ENR, a peer ID or an enode. It
+looks the node up over discv5 and dials every address the node advertises (IPv4 and IPv6, TCP and QUIC separately). It
+runs libp2p identify or the devp2p hello. For a consensus node it also exchanges `Status` and `MetaData` and compares
+`attnets`, `syncnets` and the custody group count with the ENR. It reads the node's discv5 routing table and reports
+how many crawled nodes know it, and it checks the beacon API and metrics ports. Sonar has a single vantage point.
+
 > **Common mistake.** "One tracker says X nodes, another says Y, so one is wrong." ProbeLab's page warns: "Other
 > trackers report different numbers because they count differently. Some count execution layer nodes, some count
 > every node seen over a day or a week instead of in one crawl, and some include nodes that did not answer." A count
@@ -851,11 +858,14 @@ each handshake. For the four goals of this chapter, the result is uneven:
 
 - **Isolate.** This goal gains the most. With forged identities Mallory can impersonate *specific* nodes: the
   bootnodes hard-coded in clients, the signer of a DNS list, or the trusted peers of a validator. Chapter 38 (Table
-  34.1) ranks impersonation as the more damaging threat for the network for exactly this reason. Today a DNS list
-  can be poisoned only by fooling its crawler (section 24.2.5); with a quantum computer, Mallory could sign a false
+  38.1) ranks impersonation as the more damaging threat for the network for exactly this reason. Today a DNS list
+  can be poisoned only by fooling its crawler (section 24.2.5), as long as nobody can forge its secp256k1 signature.
+  On 3 December 2026 Justin Drake of the Ethereum Foundation wrote that secp256k1 "can no longer be considered
+  unconditionally safe"; no attack is published (Section 25.9.3). With a quantum computer, Mallory could sign a false
   list herself.
-- **Silence and exhaust.** Post-quantum signatures are larger and slower to check. A leanXMSS signature is 2,404
-  bytes in the November 2026 drafts, against 96 bytes for BLS, and aggregate proofs are a few hundred kilobytes
+- **Silence and exhaust.** Post-quantum signatures are larger and slower to check. A leanXMSS signature is 1,556
+  bytes since 7 December 2026 (2,404 bytes in the November drafts; the parameters are not final), against 96 bytes for
+  BLS: about 16 times as much (1,556 / 96 ≈ 16.2). Aggregate proofs are a few hundred kilobytes
   (Chapters 26 and 27). Each guard of Table 24.3 that checks a signature becomes more expensive for the victim, and
   the cost ratio of section 24.4.1 moves towards Mallory unless penalties act faster.
 - **Learn who a validator is.** This goal barely changes. The 2024 deanonymisation used timing and subscriptions, not
@@ -1033,6 +1043,8 @@ Forum posts, measurements and other material:
   Bandwidth Consumption", https://ethresear.ch/t/19952; "Bandwidth Availability in Ethereum",
   https://ethresear.ch/t/21138; "Gossipsub Network Diameter Estimate", https://ethresear.ch/t/21561; "Impact of
   IDONTWANT in the number of duplicates", https://ethresear.ch/t/22652.
+- ProbeLab (srene), "Probing Ethereum nodes using Sonar", https://ethresear.ch/t/26268 (19 November 2026) - the
+  one-node probe of section 24.8.2.
 - ethPandaOps, "Bimodal Aggregate Attestations",
   https://investigations.ethpandaops.io/2026-02/bimodal-aggregate-attestations/ (2026) - the IGNORE delay of section
   24.3.2.

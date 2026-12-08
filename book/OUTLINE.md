@@ -103,6 +103,11 @@ Authors should connect their chapter to these threads wherever it is natural.
 The state of the world in November 2026, as established by the notes in `sources/notes/`. Check each point in the notes
 and primary sources before you use it; this list only tells you what to look for.
 
+**Update of 7 December 2026.** The list below is kept as it was written in November. Several of its points changed in
+the first week of December 2026: leanXMSS is one tree with a 1,556-byte signature, the `pq` branch has a leaf counter
+and contains EIP-8453, FOCIL was withdrawn from Hegotá, and statements about classical attacks on elliptic curves
+appeared. For these changes read `sources/notes/update-2026-12-*.md` and `sources/briefs/update-2026-12.md`.
+
 **Forks and calendar** (`slot-timeline-block-pipeline.md`)
 - Fulu/Osaka (Fusaka, PeerDAS) is on mainnet. Glamsterdam (Gloas + Amsterdam: ePBS, block-level access lists) is **not**
   on mainnet: it runs on Sepolia since 2026-10-06, its Hoodi fork was postponed, mainnet is expected around January 2027.

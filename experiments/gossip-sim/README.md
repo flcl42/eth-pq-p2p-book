@@ -634,6 +634,8 @@ The arm is `waggle-8411` with the draft's differences:
 - "It SHOULD first request the chunks that the fewest of its peers announced".
 - The signed header rides on "every `AggregatePiece` it sends to a peer that is not known to hold it". For a
   committee of 2,048 it is "2,843 bytes, of which 2,404 are the signature". leansim used a 2,400-byte signature.
+  The `pq` branch uses 1,556-byte signatures since 7 December 2026, which makes the same header 1,995 bytes (our
+  arithmetic: 2,843 - 848); EIP-8529, the draft's later form, still says 2,404, and the runs here keep 2,843 bytes.
 - There is no `MAX_UNANSWERED_REQUESTS`; the draft has none.
 
 **`seacast-lite`** (SEACAST Lite v0.13.0-rc.1, whose rules are those of v0.12.0; tier 4 with all defaults; card

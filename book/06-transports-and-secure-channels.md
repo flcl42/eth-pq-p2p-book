@@ -938,11 +938,17 @@ solves the discrete logarithm on these curves, and that breaks two different thi
   node ID and impersonate it. But this works only *live*: a forged handshake is useful only while the forger talks to
   a victim, so it becomes a threat only once a quantum computer exists.
 
+This description assumes that these curves resist classical attackers, as far as published attacks show. On
+3 December 2026 Justin Drake of the Ethereum Foundation said that an improved classical attack on elliptic curves
+exists, but no details are public and no attack is published. Section 25.9.3, the account of December 2026, gives the
+statements and what they do not establish. None of them says that a recorded session can be read today.
+
 So the transition starts with key exchange, and it has started unevenly, as the fixed-suite decision of Section
 6.6.5 predicts:
 
 - **TLS 1.3 on QUIC: hybrid already deployed.** TLS negotiates its key-exchange group, so libraries could add
-  **X25519MLKEM768**, a hybrid group that combines X25519 with ML-KEM-768 and stays secure if either part holds.
+  **X25519MLKEM768**, a hybrid group that combines X25519 with ML-KEM-768 and stays secure if either part holds
+  (a property of the construction; it does not make X25519 the part to rely on, see the paragraph above).
   go-libp2p uses Go's TLS defaults, which offer it; rust-libp2p switched to a provider that supports it in July 2026.
   At All Core Devs consensus call (ACDC) #191 (2026-11-12) it was said, according to the call summary, that "~80% of
   CL network already uses hybrid key exchange via go-libp2p". That is an oral estimate, not a measurement. The group
@@ -1040,9 +1046,9 @@ and why a slot is a promise about how fast these connections deliver.
 2. No: yamux streams share the one TCP byte stream, so a lost TCP packet blocks all of them. QUIC with one gossip
    stream separates gossip from the block response, but a lost packet still blocks later gossip on that same stream;
    only separate streams or datagrams remove that.
-3. Classically no: the session keys come from the ephemeral `ee` DH, and the identity key only signs. With a quantum
-   computer yes: she computes the ephemeral private keys from the recorded public keys. Stealing the identity key is
-   not even needed.
+3. Classically no, as far as published attacks show (Section 6.10): the session keys come from the ephemeral `ee` DH,
+   and the identity key only signs. With a quantum computer yes: she computes the ephemeral private keys from the
+   recorded public keys. Stealing the identity key is not even needed.
 4. Transport records are protected with symmetric keys that both sides hold, so the logging node could have made
    them up. Only signatures on the messages themselves (blocks, attestations) prove authorship to a third party.
 5. IK needs the responder's Noise static key (X25519) in advance; the record carries only the secp256k1 identity key.

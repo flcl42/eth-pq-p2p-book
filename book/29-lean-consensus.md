@@ -41,14 +41,19 @@ The design lives in an executable specification, **leanSpec**: a Python reposito
 (`leanEthereum/leanSpec`) that both defines the protocol and generates test vectors for clients. Its single fork is
 called **`lstar`**, after the placeholder fork name L* of the **strawmap**, the draft fork roadmap published by
 Ethereum Foundation researchers (strawmap.org). Every rule in this chapter is copied from leanSpec at
-commit `0b7d33e` of 2 September 2026, the last commit on its `main` branch.
+commit `0b7d33e` of 2 September 2026, the last commit that changed the specification. On 29 November 2026 leanSpec
+was archived (commit `657c740`). Its README now says: "This repository is archived and no longer maintained. The
+Lean Ethereum specifications continue in EthLib", the Lean 4 library `ethereum/EthLib`. As of 7 December 2026
+EthLib holds no lean-consensus modules, so commit `0b7d33e` remains the last text of lean consensus. What this
+chapter quotes from leanSpec stays true as a record of the lean devnets.
 
 > **Status (November 2026).** Lean consensus is a research and devnet track. Six interop devnets, pq-devnet-0 to
 > pq-devnet-5, started between October 2025 and June 2026. The last summarized interop call was in July 2026, but a
 > shared devnet of devnet-5 clients was still running in September 2026 (leanSpec issues #1210 and #1211). The
-> leanSpec `main` branch has not changed since 2 September 2026; nobody has said whether this freeze is permanent. No mainnet fork is scheduled. Since autumn 2026 the work on
-> post-quantum consensus for mainnet happens in two branches of `ethereum/consensus-specs` (PQ-Gasper and PQ-DC,
-> Chapter 31). They reuse the lean signature scheme, the lean aggregation engine and the lean aggregator role, but they
+> leanSpec specification has not changed since 2 September 2026, and the repository was archived on 29 November
+> 2026. No mainnet fork is scheduled. Since autumn 2026 the work on post-quantum consensus for mainnet happens in
+> `ethereum/consensus-specs` (PQ-Gasper and PQ-DC, since late November 2026 both in the branch `pq`, Chapter 31).
+> They reuse the lean signature scheme, the lean aggregation engine and the lean aggregator role, but they
 > do not use the lean chain or 3SF-mini. Keep the two tracks apart when you read numbers: this chapter gives lean
 > numbers. Keep the names apart too: the small devnet of the PQ-Gasper branch, running in late November 2026, is also
 > called PQ devnet-0 (Chapter 36, Section 36.10.3), and the SEACAST test images of 25 November 2026, tagged
@@ -828,9 +833,11 @@ never implemented.
 
 ### 29.10.1 A frozen specification
 
-The last commit on leanSpec `main` is `0b7d33e`, of 2 September 2026. Issues and pull requests continued into October,
-but nothing was merged. The last summarized interop call was #49 (29 July 2026). One client, Lantern, was archived in
-October 2026. Another, ethlambda, announced support for Ethereum mainnet (the beacon chain) on 30 September 2026.
+The last commit that changed the specification on leanSpec `main` is `0b7d33e`, of 2 September 2026. Issues and pull
+requests continued into October, but nothing was merged. On 29 November 2026 a last commit (`657c740`, "docs: archive
+the repository and point to EthLib") archived the repository. The last summarized interop call was #49 (29 July 2026).
+One client, Lantern, was archived in October 2026. Another, ethlambda, announced support for Ethereum mainnet (the
+beacon chain) on 30 September 2026.
 
 The deployed devnets and the frozen specification have also drifted apart. leanSpec issue #1210 (22 September 2026) reports
 that the specification "specifies XMSS over Poseidon, with a public key of root + parameter [52 bytes]", while every
@@ -838,7 +845,10 @@ client on the shared devnet "now runs leanVM's BLAKE2s XMSS, whose public key is
 spec's generated fixtures cannot be consumed". Chapter 26 explains these signature instances.
 
 Lean consensus therefore has the status **Devnet**, with a specification that stopped changing in September 2026. It
-is not scheduled for any fork. Whether the freeze is permanent has not been stated.
+is not scheduled for any fork. Until 29 November nobody had said whether the freeze was permanent; the archive
+notice settles it for leanSpec. It names EthLib as the successor, but EthLib has no lean-consensus modules as of
+7 December 2026, so where the text of lean consensus will live next is not stated. (EthLib is not the same project
+as EthCLLib, a Lean 4 framework of the Etheorem project for the beacon-chain specifications.)
 
 ### 29.10.2 What moved to the beacon-chain drafts
 
@@ -851,7 +861,7 @@ Table 29.9 - Lean ideas in the beacon-chain post-quantum drafts (November 2026)
 
 | Lean idea | In PQ-Gasper / PQ-DC? | Note |
 |---|---|---|
-| XMSS signatures with stateful leaf indices | yes | renamed leanXMSS; Chapter 26 gives the instance and its size, Chapter 31 the leaf-index rule |
+| XMSS signatures with stateful leaf indices | yes | renamed leanXMSS; Chapter 26 gives the instance and its size. Lean keeps leaf = slot; since 4-5 December 2026 the beacon-chain draft lets the signer choose the leaf (Chapter 26, Section 26.6; Chapter 31) |
 | proof-based aggregation (leanVM) | yes | the same engine, with recursion (Chapter 27) |
 | dedicated aggregator role (EIP-8292) | yes, changed | opt-in in lean; in PQ-Gasper exactly 4 aggregators per committee (`AGGREGATORS_PER_COMMITTEE`), sampled in proportion to effective balance and stored in the state |
 | 4 s slots, 5 intervals | no | PQ-Gasper is built on Glamsterdam's 12 s slot; Chapter 31 gives the PQ-DC timing |
@@ -910,9 +920,9 @@ the protocol.
   that it can also lock finality for over an hour, because finalization refuses jumps across a rung.
 - One signature per validator per slot means about 196,699 signatures per second at today's validator count, 96 times
   Gasper's rate; the devnets could not aggregate even tens of validators within the 800 ms interval.
-- The leanSpec `main` branch has not changed since 2 September 2026. Its signature scheme, its aggregation engine and
-  its aggregator role now feed the beacon-chain PQ-Gasper and PQ-DC drafts, while 3SF-mini and the 4-second slot stay
-  behind.
+- The leanSpec specification has not changed since 2 September 2026, and the repository was archived on 29 November
+  2026. Its signature scheme, its aggregation engine and its aggregator role now feed the beacon-chain PQ-Gasper and
+  PQ-DC drafts, while 3SF-mini and the 4-second slot stay behind.
 
 ## Check yourself
 
@@ -971,7 +981,10 @@ the protocol.
 - **Lean Ethereum** - the research programme around lean consensus, lean cryptography and related tracks.
 - **Ossification accelerationism** - the strategy of batching many architectural changes into one large upgrade so
   that the protocol changes little afterwards.
-- **leanSpec** - the Python executable specification and test-vector generator of lean consensus.
+- **leanSpec** - the Python executable specification and test-vector generator of lean consensus; archived on
+  29 November 2026 with a pointer to EthLib.
+- **EthLib** - `ethereum/EthLib`, a Lean 4 library of formally verified Ethereum definitions, named in leanSpec's
+  archive notice as its successor; as of 7 December 2026 it has no lean-consensus modules.
 - **`lstar`** - the single fork defined in leanSpec, named after the strawmap fork L*.
 - **Interval** - one of the five 800 ms phases of a lean slot at which a node performs fixed duties.
 - **Pending pool / counted pool** - the store's `latest_new_aggregated_payloads` (received but not yet counted) and
@@ -999,7 +1012,10 @@ Primary sources
 
 - leanSpec, `main` at commit `0b7d33e` (2026-09-02), https://github.com/leanEthereum/leanSpec - the code of record:
   `src/lean_spec/spec/forks/lstar/` `config.py`, `timeline.py`, `slot.py`, `state_transition.py`, `fork_choice.py`,
-  `validator_duties.py`, `block_production.py` and `containers/`.
+  `validator_duties.py`, `block_production.py` and `containers/`. The repository was archived on 29 November 2026
+  (commit `657c740`); read its README for the archive notice.
+- EthLib, https://github.com/ethereum/EthLib - the Lean 4 library that the archive notice names as the successor;
+  check whether it has gained lean-consensus modules since 7 December 2026.
 - leanSpec issue #1211, https://github.com/leanEthereum/leanSpec/issues/1211 - the measured finality stalls caused by
   the justifiability ladder; read it for the data and the four open questions.
 - `lean_consensus.pdf` (leanSpec repository, February 2026) - the educational companion; rationale for short slots

@@ -18,5 +18,16 @@ if __name__ == "__main__":
     # registry-post breakdown sums to 3,100 (the '~3,100' of the minutes); 3,112 = that + 12 B, presumably
     # the same 3 SSZ offsets as gen-1 (our inference, not stated in the notes)
     assert 1024 + 28 + 64 * 32 + 12 == compare.LEANSIG[1][6]
-    assert 4 + 2 * 16 * (1 + 58 + 16) == compare.LEANSIG[2][6]
+    # leanXMSS, two-layer draft of November 2026: 4 + 2 x 1,200 B; 93 permutations per layer
+    assert 4 + 2 * 16 * (1 + 58 + 16) == compare.LEANSIG[2][6] == 2404
+    assert compare.leanxmss_costs(*compare.LEANXMSS_SHAPES[2]) == (2404, 186)
+    # leanXMSS, one tree of height 32 (leanVM 2af6d8f4, 2026-12-05): idx + 16-byte rho, 64 chain values, 32 path nodes;
+    # verification = 1 digest + (3 x 64 - 133) chain steps + 8 for the leaf + 32 for the path
+    assert 4 + 16 * (1 + 64 + 32) == compare.LEANSIG[3][6] == 1556
+    assert 1 + (3 * 64 - 133) + 8 + 32 == 100
+    assert compare.leanxmss_costs(*compare.LEANXMSS_SHAPES[3]) == (1556, 100)
+    for k, (v, T, _h, _layers) in compare.LEANXMSS_SHAPES.items():
+        assert compare.LEANSIG[k][2:5:2] == (v, T)
+    # its specification states about 2^17.1 randomiser trials per signature (64 uniform digits of base 4, sum 133)
+    assert 2 ** 17.0 < 1 / target_sum.p_target(64, 2, 133) < 2 ** 17.2
     print("all selftests: OK")

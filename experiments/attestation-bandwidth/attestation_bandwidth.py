@@ -35,6 +35,16 @@ upload rate. Everything is plain multiplication. Simplifications:
     aggregates of a committee arrive in random order, the expected number
     forwarded is the harmonic number H_A (the expected number of records in a
     random permutation): H_4 = 2.08.
+  * Signature size. The post-quantum presets use the leanXMSS signature of
+    the branch `pq` since commit 67c1688 (2026-12-07): 1,556 bytes. The
+    November drafts used 2,404 bytes; `--sig-size 2404` gives their votes.
+    `--sig-size` replaces the signature inside each vote only; the
+    aggregator's own signature inside an aggregate keeps the preset's size.
+  * The PQ-DC presets follow EIP-8453 as written in the branch `pq` (since
+    2026-11-29): about 512 head votes per slot (`HEAD_VOTE_COMMITTEE_SIZE`,
+    "an expectation, not a bound"), each with a 1,024-byte VRF proof. The
+    older branch `pq-dc` (2026-11-17) had a committee of 1,024 head votes
+    without the proof and 2,404-byte signatures.
 
 Run `python attestation_bandwidth.py` for all presets, `--design NAME` for one,
 and `--selftest` to check the numbers against Chapters 21 and 31.
@@ -72,6 +82,7 @@ class Design:
     copies: float = 4.0      # copies uploaded per message
     forwarded: float = 0.0   # aggregates forwarded per committee (0 = auto)
     note: str = ""
+    vote_sig: int = 0        # signature bytes inside one vote (for --sig-size)
 
     @property
     def voters(self) -> int:
@@ -165,8 +176,14 @@ def print_design(d: Design) -> None:
 # Shared numbers ------------------------------------------------------------
 V_NOV_2026 = 786_795          # active validators, 2026-11-18 (STYLE.md)
 CL_NODES = 8_115              # ProbeLab, 2026-11-17
-XMSS = 2_404                  # XMSS_SIGNATURE_SIZE, branch `pq`
-PQ_GASPER_AGG_FIXED = 2_562   # our SSZ count: sig 2,404 + wrapper + data 128
+XMSS = 1_556                  # XMSS_SIGNATURE_SIZE, branch `pq` since 67c1688
+XMSS_NOV_2026 = 2_404         # the size in the November drafts (`--sig-size`)
+VRF_PROOF = 32 * 32           # VRFProof: Vector[Bytes32, VRF_TREE_DEPTH + 1]
+LEAN_SIG = 2_536              # leanSpec SIGNATURE_LENGTH_BYTES (lean devnets)
+# Our SSZ count of a PQ-Gasper aggregate without bitfield and proof:
+# aggregator signature 1,556 + wrapper 30 + attestation data 128 = 1,714
+# (2,562 with the 2,404-byte signature of the November drafts).
+PQ_GASPER_AGG_FIXED = XMSS + 30 + 128
 
 PRESETS = {
     "bls": Design(
@@ -175,7 +192,7 @@ PRESETS = {
         aggregators=16, agg_fixed=444, proof=0, agg_overhead=62,
         best_only=False, block_bytes=3_310, slot=12, vote_window=4,
         agg_window=4, nodes=CL_NODES, node_subnets=2,
-        note="framed sizes 297 B and 555 B as in Chapter 21"),
+        note="framed sizes 297 B and 555 B as in Chapter 21", vote_sig=96),
     "pq-gasper": Design(
         name="PQ-Gasper (branch pq, Chapter 31)", validators=V_NOV_2026,
         voters_div=32, vote_ssz=240 - 96 + XMSS, vote_overhead=0,
@@ -184,8 +201,9 @@ PRESETS = {
         block_bytes=16 * (4 + 128 + 2 + 193) + 303 * KIB, slot=12,
         vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=2,
         note="superset rule, all 4 aggregates per committee forwarded "
-             "(upper bound); leaf proof 209 KiB, block proof 303 KiB "
-             "(leanVM 29077b733, 2026-11-17)"),
+             "(upper bound); signature 1,556 B (pq 67c1688, 2026-12-07); "
+             "leaf proof 209 KiB, block proof 303 KiB "
+             "(leanVM 29077b733, 2026-11-17)", vote_sig=XMSS),
     "lean-devnet4": Design(
         name="lean pq-devnet-4 (8 subnets, 64 validators)", validators=64,
         voters_div=1, vote_ssz=2_672, vote_overhead=0, subnets=8,
@@ -193,30 +211,34 @@ PRESETS = {
         best_only=False, block_bytes=230 * KIB, slot=4, vote_window=0.8,
         agg_window=0.8, nodes=64, node_subnets=1,
         note="1 validator per node assumed; proof 185 KiB (smallest "
-             "measured, gen-1)"),
+             "measured, gen-1)", vote_sig=LEAN_SIG),
     "lean-limit": Design(
         name="lean spec limit (4,096 validators, 1 global vote topic)",
         validators=4_096, voters_div=1, vote_ssz=2_672, vote_overhead=0,
         subnets=1, aggregators=1, agg_fixed=128 + 8, proof=230 * KIB,
         agg_overhead=0, best_only=False, block_bytes=230 * KIB, slot=4,
-        vote_window=0.8, agg_window=0.8, nodes=4_096, node_subnets=1),
+        vote_window=0.8, agg_window=0.8, nodes=4_096, node_subnets=1,
+        vote_sig=LEAN_SIG),
     "pq-dc-head": Design(
-        name="PQ-DC head votes (branch pq-dc)", validators=1_024,
-        voters_div=1, vote_ssz=8 + 41 + XMSS, vote_overhead=0, subnets=1,
-        aggregators=0, agg_fixed=0, proof=0, agg_overhead=0,
+        name="PQ-DC head votes (EIP-8453, branch pq)", validators=512,
+        voters_div=1, vote_ssz=8 + 41 + XMSS + VRF_PROOF, vote_overhead=0,
+        subnets=1, aggregators=0, agg_fixed=0, proof=0, agg_overhead=0,
         best_only=False, block_bytes=0, slot=12,
         vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=1,
-        note="1,024 votes on one global topic, no aggregation stage; "
-             "block bytes not computed (HeadVote entries + shared proof)"),
+        note="at most about 512 votes (expected tickets) on one global "
+             "topic, no aggregation stage; block bytes not computed",
+        vote_sig=XMSS),
     "pq-dc-fg": Design(
-        name="PQ-DC finality votes (branch pq-dc)", validators=V_NOV_2026,
+        name="PQ-DC finality votes (EIP-8453, branch pq)",
+        validators=V_NOV_2026,
         voters_div=8, vote_ssz=8 + 8 + 81 + XMSS + 8, vote_overhead=0,
         subnets=16, aggregators=1, agg_fixed=PQ_GASPER_AGG_FIXED,
         proof=209 * KIB, agg_overhead=0, best_only=False,
         block_bytes=303 * KIB, slot=12, vote_window=12, agg_window=12,
         nodes=CL_NODES, node_subnets=2,
-        note="no deadline (window = slot); aggregation is a TODO in the "
-             "branch: 1 aggregate per subnet per slot is OUR placeholder"),
+        note="no deadline (window = slot); aggregation is a TODO in "
+             "EIP-8453: 1 aggregate per subnet per slot is OUR placeholder",
+        vote_sig=XMSS),
 }
 
 
@@ -234,9 +256,17 @@ def selftest() -> None:
     assert close(b["2 aggregates"]["moved"], 18.4e9, 0.02)     # Table 21.4
     g = PRESETS["pq-gasper"]
     r = stage_rows(g)[0]
-    assert g.vote_ssz == 2_548
-    assert close(r["net"], 62.7e6) and close(r["subnet"], 3.9e6, 0.02)
-    one = g.per_subnet * g.vote_ssz * g.copies                  # Ch31 31.4.5
+    assert g.vote_ssz == 1_700                     # 240 - 96 + 1,556 (Ch28)
+    assert close(r["net"], 41.8e6) and close(r["subnet"], 2.6e6, 0.02)
+    one = g.per_subnet * g.vote_ssz * g.copies                 # Chapter 31
+    assert close(one, 10.45e6) and close(mbit_s(one, 12), 7.0)
+    assert close(mbit_s(one, 2), 41.8)
+    assert g.agg_bytes == 215_923                  # Table 28.2, 1,556 B sig
+    nov = replace(g, vote_ssz=g.vote_ssz - g.vote_sig + XMSS_NOV_2026)
+    rn = stage_rows(nov)[0]                        # the November drafts
+    assert nov.vote_ssz == 2_548
+    assert close(rn["net"], 62.7e6) and close(rn["subnet"], 3.9e6, 0.02)
+    one = nov.per_subnet * nov.vote_ssz * nov.copies
     assert close(one, 15.7e6) and close(mbit_s(one, 12), 10.5)
     assert close(mbit_s(one, 2), 63)
     call = replace(g, proof=100 * KIB)                         # PQ-CL call #1
@@ -245,11 +275,13 @@ def selftest() -> None:
     assert g.aggs_forwarded == 4.0                             # superset rule
     assert close(replace(g, best_only=True).aggs_forwarded, 2.083, 0.001)
     assert replace(g, forwarded=1).aggs_forwarded == 1.0
-    h = stage_rows(PRESETS["pq-dc-head"])[0]
-    assert close(h["net"], 2.5e6, 0.02) and close(h["node"], 10.0e6, 0.02)
-    assert close(h["avg"], 6.7)
-    f = stage_rows(PRESETS["pq-dc-fg"])[0]
-    assert close(f["net"], 246e6, 0.01) and close(f["subnet"], 15.4e6)
+    h = stage_rows(PRESETS["pq-dc-head"])[0]       # EIP-8453: 512 x 2,629 B
+    assert PRESETS["pq-dc-head"].vote_ssz == 2_629
+    assert close(h["net"], 1.35e6, 0.01) and close(h["node"], 5.38e6, 0.01)
+    assert close(h["avg"], 3.59)
+    f = stage_rows(PRESETS["pq-dc-fg"])[0]         # 98,349 x 1,661 B
+    assert PRESETS["pq-dc-fg"].vote_ssz == 1_661
+    assert close(f["net"], 163e6, 0.01) and close(f["subnet"], 10.2e6)
     print("selftest passed")
 
 
@@ -258,7 +290,9 @@ def main() -> None:
     p.add_argument("--design", choices=sorted(PRESETS), action="append")
     p.add_argument("--validators", type=int)
     p.add_argument("--sig-size", type=int,
-                   help="replace the signature bytes inside the vote")
+                   help="replace the signature bytes inside each vote "
+                        "(1556 in the PQ presets; 2404 for the November "
+                        "drafts)")
     p.add_argument("--subnets", type=int)
     p.add_argument("--aggregators", type=int)
     p.add_argument("--proof-kib", type=float)
@@ -279,8 +313,8 @@ def main() -> None:
         if a.validators:
             changes["validators"] = a.validators
         if a.sig_size:
-            old = 96 if key == "bls" else XMSS
-            changes["vote_ssz"] = d.vote_ssz - old + a.sig_size
+            changes["vote_ssz"] = d.vote_ssz - d.vote_sig + a.sig_size
+            changes["vote_sig"] = a.sig_size
         if a.best_only:
             changes["best_only"] = True
         for name in ("subnets", "aggregators", "copies", "slot", "forwarded"):
@@ -297,6 +331,12 @@ def main() -> None:
                     f"{a.forwarded:g} aggregate(s) per committee forwarded")
             changes["note"] = (f"{rule}, set on the command line; "
                                "other values as in the preset")
+        if a.sig_size:
+            # say which signature size the vote row uses
+            changes["note"] = (f"vote signature set to {a.sig_size:,} B on "
+                               "the command line (aggregates unchanged); "
+                               + changes.get("note",
+                                             "other values as in the preset"))
         print_design(replace(d, **changes))
 
 

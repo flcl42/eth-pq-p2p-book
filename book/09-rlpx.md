@@ -245,8 +245,10 @@ Now we can say exactly what the handshake achieves.
 - **Forward secrecy.** The session secret comes from ECDH between the two ephemeral keys, which are deleted after use.
   If Mallory steals both static private keys next year, she can decrypt a recorded `auth` and `ack`. She then learns both
   ephemeral *public* keys and both nonces, but not the ephemeral *private* keys. So she still cannot compute the session
-  secret. Old traffic stays private against a classical attacker. Section 9.14 shows why this is not true against a
-  quantum computer.
+  secret. Old traffic stays private against a classical attacker, as long as ECDH on secp256k1 is classically hard.
+  Every published attack leaves it hard. On 3 December 2026 Justin Drake of the Ethereum Foundation said that an
+  improved classical attack on elliptic curves exists, but it is not published (Section 25.9.3, the account of
+  December 2026). Section 9.14 shows why this protection is lost against a quantum computer.
 - **No identity in clear.** A passive observer sees two ECIES ciphertexts. The ephemeral keys, the nonces and the
   initiator's static key are all encrypted. Only the 2-byte size prefixes travel in clear.
 
@@ -785,7 +787,8 @@ A capability's own message number plus the start of its block (its **offset**) g
 > Alphabetically, `eth` comes before `snap`. The `eth/72` specification numbers its messages from `0x00` (`Status`) to
 > `0x15` (`Cells`), so it needs 22 IDs. `snap/1` numbers its messages from `0x00` to `0x07`, so it needs 8. (`eth/72`
 > is the current devp2p specification; as of November 2026 it ships with Glamsterdam, which runs on Sepolia (its Hoodi
-> fork was postponed) and is not yet scheduled on mainnet.)
+> fork was postponed and is set for 15 December 2026) and is not yet scheduled on mainnet; since 7 December 2026 the
+> mainnet date is pencilled in for 26 January 2027.)
 >
 > Table 9.2 - Message IDs on the wire for `eth/72` and `snap/1`
 >
@@ -1122,7 +1125,7 @@ nodes say to each other. Chapter 10 answers it with the `eth` protocol, starting
 - The recipient is authenticated only implicitly: the initiator knows it reached the right node when the first frame's
   MAC checks out.
 - Session keys come from ECDH of the two ephemeral keys and both nonces, through a chain of Keccak-256 hashes, which gives
-  forward secrecy against classical attackers.
+  forward secrecy against classical attackers, as long as secp256k1 ECDH resists them (Section 9.3, Forward secrecy).
 - EIP-8 (2015) made the handshake and `Hello` extensible by Postel's law: a plaintext length prefix, RLP bodies, version
   fields, mandatory padding, and the rule to ignore unknown versions and extra list elements.
 - Frames add 48 to 63 bytes to each message and are protected by AES-256-CTR plus a running Keccak-256 MAC; because both

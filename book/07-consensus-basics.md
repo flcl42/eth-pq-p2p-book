@@ -231,13 +231,13 @@ devnets measured aggregation times of 3 to 4 seconds (Chapter 31): the bet was n
 >   stop whenever a quorum is missing (Section 7.5). With a 6-second slot (EIP-7782) the 4-second vote window would
 >   shrink to about 2 seconds, and the slow path of Section 7.3.2 (2.4 s) would miss it. With a 20-second slot late
 >   blocks would be rare, but every transaction would wait longer.
-> - **Status.** Mainnet since 1 December 2020 with 12-second slots (today written `SLOT_DURATION_MS = 12000`). The
->   Gloas fork, the consensus half of Glamsterdam, moves the vote deadline to 25 % of the slot
->   (`ATTESTATION_DUE_BPS_GLOAS = 2500`, 3 s); it runs on the Sepolia test network since 6 October 2026 and is not yet
->   scheduled on mainnet (expected about January 2027). Quick slots (EIP-8198, 10 s) moved from "considered" to
->   "declined" for Hegotá at the consensus-layer call of 12 November 2026, at the request of their champion, who chose to
->   put its resources into the post-quantum work (according to the published call summary). Chapter 16 treats all of
->   this.
+> - **Status.** Mainnet since 1 December 2020 with 12-second slots (today written `SLOT_DURATION_MS = 12000`). The Gloas
+>   fork, the consensus half of Glamsterdam, moves the vote deadline to 25 % of the slot (`ATTESTATION_DUE_BPS_GLOAS =
+>   2500`, 3 s); it runs on the Sepolia test network since 6 October 2026 and is not yet scheduled on mainnet (expected
+>   about January 2027; since the first days of December 2026 the Hoodi test fork is set for 15 December 2026 and
+>   mainnet is pencilled in for 26 January 2027). Quick slots (EIP-8198, 10 s) moved from "considered" to "declined" for
+>   Hegotá at the consensus-layer call of 12 November 2026, at the request of their champion, who chose to put its
+>   resources into the post-quantum work (according to the published call summary). Chapter 16 treats all of this.
 
 ## 7.4 Why one third
 
@@ -515,7 +515,9 @@ in a partition that lasts weeks, both sides could finalise their own branch.
 >   also found an attack on Gasper, so LMD-GHOST "cannot be *proven* dynamically available" (Zanolini). The
 >   decoupled-consensus drafts of 2026 keep the two layers and replace the available chain (Chapter 31). The BLS
 >   version (draft EIP-8453) was "declared dead" at the consensus-layer call of 12 November 2026, according to the
->   machine-made call summary; the post-quantum version, PQ-DC, is Specified in an unmerged draft branch, not scheduled.
+>   machine-made call summary; the post-quantum version, PQ-DC, is Specified in an unmerged draft branch (since
+>   29 November 2026 inside the `pq` branch of the consensus specifications as `specs/_features/eip8453/`), not
+>   scheduled.
 >   Chapter 15 treats the finality gadget in full.
 
 ## 7.7 Accountable safety and slashing
@@ -681,10 +683,10 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 
 - **Aggregation.** The large validator set is affordable only because BLS signatures add up to 96 bytes. BLS rests
   on pairings over elliptic curves, which a quantum computer breaks (Chapter 25). The hash-based replacement in the
-  consensus-specification drafts of November 2026 (leanXMSS, Keccak instance) is 2,404 bytes per signature and
-  cannot be added; it is
-  compressed by proofs that take seconds (Chapters 26-27). Section 7.9's arithmetic becomes 24,600 × 2,404 bytes ≈
-  59 MB of signatures per slot before aggregation.
+  consensus-specification drafts (leanXMSS, Keccak instance) is 1,556 bytes per signature since 7 December 2026 (2,404
+  bytes in the drafts of November 2026; the parameters are not final) and cannot be added; it is
+  compressed by proofs that take seconds (Chapters 26-27). Section 7.9's arithmetic becomes 24,600 × 1,556 bytes =
+  38,277,600 bytes, about 38 MB of signatures per slot before aggregation (about 59 MB with the November size).
 - **Δ.** Larger messages take longer to spread, so the same slot is a riskier bet (Section 7.3). Potuz argues that
   post-quantum aggregation makes shorter slots impossible for now; quick slots were withdrawn from Hegotá by their
   champion to put resources into the post-quantum work. The same pressure is why decoupled consensus moves most votes
@@ -730,7 +732,7 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 6. Why does a node that was offline for two months need a trusted checkpoint, while a node offline for two days
    does not?
 7. With 786,795 validators, how many votes per slot would single-slot finality need, and how many bytes of
-   post-quantum signatures of 2,404 bytes would that be before aggregation?
+   post-quantum signatures of 1,556 bytes (since 7 December 2026) would that be before aggregation?
 
 ### Answers
 
@@ -748,8 +750,9 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 6. Two months exceed the weak subjectivity period of about 15.7 days: validators that exited in that time could sign
    an alternative history without risk. Two days are within the period, so the node's own last finalised checkpoint
    is still safe.
-7. All 786,795 validators would vote in every slot: 786,795 × 2,404 bytes ≈ 1.89 GB per slot, against about 59 MB for
-   24,600 votes. This is why every-slot voting by the whole set is out of reach.
+7. All 786,795 validators would vote in every slot: 786,795 × 1,556 bytes = 1,224,253,020 bytes ≈ 1.22 GB per slot
+   (1.89 GB with the November size of 2,404 bytes), against about 38 MB for 24,600 votes (59 MB with the November
+   size). This is why every-slot voting by the whole set is out of reach.
 
 ## Terms introduced
 

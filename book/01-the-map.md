@@ -263,6 +263,9 @@ clients, which passed them around until a block builder picked them up. Chapter 
 > Glamsterdam, moves the deadlines: attestations at 3 s, aggregates at 6 s, and the execution part of the block is
 > published separately by a builder, due at 6 s. Glamsterdam runs on the Sepolia test network since 6 October 2026
 > and is expected on mainnet around January 2027. Chapter 16 has the details.
+>
+> *Update, 7 December 2026.* The Hoodi test network fork is set for 15 December 2026. Mainnet is pencilled in for
+> 26 January 2027, and it is locked only after the Hoodi fork.
 
 ## 1.6 Four constraints that explain most decisions
 
@@ -358,13 +361,21 @@ Table 1.3 - Fork calendar (status on 18 November 2026)
 | Deneb / Cancun (Dencun) | 13 March 2024 | blobs, carried as sidecars next to blocks | Mainnet |
 | Electra / Prague (Pectra) | 7 May 2025 | smaller attestations, larger validators | Mainnet |
 | Fulu / Osaka (Fusaka) | 3 December 2025 | PeerDAS: blob data in 128 columns, sampling | Mainnet |
-| Gloas / Amsterdam (Glamsterdam) | expected about January 2027 | builders as a protocol role, new slot deadlines, block access lists | Devnet: on the Sepolia test network since 6 October 2026; not yet scheduled on mainnet |
-| Heze / Bogotá (Hegotá) | not announced | inclusion lists (FOCIL); candidates for post-quantum steps | Specified in parts (Heze); FOCIL and frame transactions Scheduled for it; scope still changing |
+| Gloas / Amsterdam (Glamsterdam) | expected about January 2027; pencilled for 26 January 2027 (ACDE #250, 3 December 2026) | builders as a protocol role, new slot deadlines, block access lists | Devnet: on the Sepolia test network since 6 October 2026; Hoodi fork set for 15 December 2026; mainnet not locked |
+| Heze / Bogotá (Hegotá) | not announced; spring 2027 discussed (ACDE #250, 3 December 2026) | inclusion lists (FOCIL), until 3 December 2026; candidates for post-quantum steps | Specified in parts (Heze, with EIP-8015, EIP-8365 and EIP-8483); frame transactions Scheduled for it; FOCIL was Scheduled and its champions withdrew it on 3 December 2026 (decision pending); final scope due 17 December 2026 |
 | I*, J*, K*, L* | 2028-2030 on the strawmap | decoupled consensus, post-quantum attestations, shorter slots, a unified network stack | Proposed |
 
 The names I* to L* are placeholders. They come from the **strawmap**, a draft roadmap that members of the Ethereum
 Foundation published and update a few times per year. It is a discussion tool, not a commitment, and this book
 treats it that way: as the best public picture of intentions, with dates that are likely to move.
+
+*Update, 7 December 2026.* The champions of FOCIL (EIP-7805), the inclusion-list design, withdrew it as the main
+feature of Hegotá on 3 December 2026, and all six execution-layer client teams agreed to remove it. The
+consensus-layer decision is due on 10 December and the final scope on 17 December 2026. The specification of FOCIL now
+lives in `specs/_features/eip7805/` of the consensus specifications, "built upon Heze". Hegotá is discussed as a
+smaller fork, limited to post-quantum work, for spring 2027. On the calls of 3 and 4 December 2026, developers called
+the full consensus-layer post-quantum switch the "I-star fork" (a fork after Hegotá). No date has been set for it,
+and the strawmap dates in the last row of the table are still a draft.
 
 ## 1.8 What a quantum computer breaks
 
@@ -390,11 +401,13 @@ Two rows of this table are different from the others.
 The last row is the good news. Hash functions survive. This is why the replacement signatures that Ethereum is
 choosing are **hash-based signatures**: their security rests only on a hash function.
 
-The third row is the hard news, and it is the reason this book exists. A hash-based signature is about 2,400 bytes
-in the version of the consensus specification drafts of November 2026, against 96 bytes for BLS. And hash-based
-signatures cannot be added together. Redo the arithmetic of Section 1.4 with 2,400 bytes: the signatures of 24,600
-votes alone become about 59 MB per slot (about 63 MB with the rest of each message, Chapter 31), and no simple
-operation compresses them. The planned replacement for aggregation is a
+The third row is the hard news, and it is the reason this book exists. A hash-based signature is 1,556 bytes in the
+consensus specification branch since 7 December 2026 (2,404 bytes in the drafts of November 2026), against 96 bytes
+for BLS: about 16 times larger (1,556 / 96 ≈ 16.2). These parameters are not final (Chapter 26). And hash-based
+signatures cannot be added together. Redo the arithmetic of Section 1.4 with 1,556 bytes: the signatures of 24,600
+votes alone become 24,600 × 1,556 = 38,277,600 bytes, about 38 MB per slot (about 42 MB with the rest of each
+message, Chapter 31; with the 2,404 bytes of the November drafts it was about 59 MB, or 63 MB with the rest of each
+message), and no simple operation compresses them. The planned replacement for aggregation is a
 cryptographic proof that says "I have seen valid signatures from all these validators". Such a proof takes seconds
 of heavy computation to produce and is a few hundred kilobytes in size.
 
@@ -403,7 +416,8 @@ number of messages, the time budget and the roles in the network. It reopens dec
 validators vote in each slot, whether votes for the chain head and votes for finality should be the same message,
 how long a slot can be, and whether gossipsub is still the right tool. In November 2026 two competing drafts for a
 post-quantum consensus layer exist side by side. One keeps Gasper's structure (it is called PQ-Gasper). The other
-separates the two kinds of votes (PQ-DC, for "decoupled consensus"). Chapter 31 compares them.
+separates the two kinds of votes (PQ-DC, for "decoupled consensus"). Since 29 November 2026 the `pq` branch of the
+specifications holds both: PQ-DC is written on top of PQ-Gasper. Chapter 31 compares them.
 
 That is the map of Part V. To read it with judgement, you need Parts I to IV first: you cannot evaluate a
 replacement for a design whose reasons you do not know.
@@ -448,7 +462,8 @@ happened with a different choice. You have already read three of them.
 - Four constraints explain most design decisions: anyone may join, home nodes must keep up, many independent clients
   must interoperate, and attackers have money.
 - BLS aggregation is what lets about 790,000 validators vote every epoch. A quantum computer breaks BLS, and the
-  hash-based replacement is about 25 times larger and cannot be aggregated by addition.
+  hash-based replacement is about 16 times larger (about 25 times in the drafts of November 2026) and cannot be
+  aggregated by addition.
 - The post-quantum transition therefore changes the network design, not only the cryptography, and its main
   decisions are still open in November 2026.
 
@@ -546,5 +561,6 @@ happened with a different choice. You have already read three of them.
 - The strawmap, <https://strawmap.org> - the draft roadmap; read its FAQ first.
 - Post-quantum drafts of the consensus specifications:
   <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> (PQ-Gasper) and
-  <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> (PQ-DC).
+  <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> (PQ-DC; since 29 November 2026 on the
+  same `pq` branch; the branch `pq-dc` keeps the version of 17 November 2026).
 - The Ethereum Foundation's post-quantum pages, <https://pq.ethereum.org> - roadmap and background.

@@ -6,8 +6,8 @@
 
 ## Question
 
-Where do the sizes of post-quantum hash-based signatures (about 2.4-3.1 KB for Ethereum's leanSig, against 96 bytes for
-BLS) come from, why must such a key never sign twice at the same position, and why can these signatures not be
+Where do the sizes of post-quantum hash-based signatures (about 1.6-3.1 KB for Ethereum's leanSig and leanXMSS, against
+96 bytes for BLS) come from, why must such a key never sign twice at the same position, and why can these signatures not be
 aggregated the way BLS signatures are? And how do the stateless schemes (SPHINCS, SPHINCS+, SLH-DSA, leanSPHINCS)
 get rid of the state, and what does that cost in bytes and in security as the number of signatures grows?
 
@@ -23,7 +23,7 @@ every hash call, so costs are reported in hash evaluations as well as Python wal
 | `wots.py` | Winternitz OTS with classic checksum, w = 2, 4, 8; forgery without checksum |
 | `target_sum.py` | Target-sum Winternitz: no checksum chains, salt retried until digits sum to T |
 | `xmss.py` | Merkle tree of 2^h WOTS keys (XMSS-like); state rollback forgery; key lifetime and key generation cost |
-| `compare.py` | size table (toy / reference / real leanSig) and the 1,000-signature aggregation comparison |
+| `compare.py` | size table (toy / reference / real leanSig and leanXMSS) and the 1,000-signature aggregation comparison |
 | `sphincs.py` | stateless signatures: birthday bound for random leaves; FORS and its few-time forgery; a SPHINCS-like FORS + hypertree scheme (toy and 128s shape); SLH-DSA size calculator for 25 published sets; security against the number of signatures |
 | `selftest.py` | all self-tests |
 
@@ -240,7 +240,11 @@ h = 20 lasts 146 days at 12 s slots and 49 days at 4 s slots; h = 32 lasts centu
 (1,074 hash calls per leaf here): this toy needs 60 s for h = 16 and, extrapolated linearly from the measured per-leaf
 time, about 16 minutes for h = 20 and 46 days for h = 32; keeping the whole tree costs 256 GiB at h = 32. Real
 implementations are much faster per hash, but the 2^h factor is the same, which is why leanSig splits the tree into a
-top and bottom half and why leanXMSS uses two layers of height 16 (notes, section 3.3-3.4). For comparison the notes
+top and bottom half and why the leanXMSS draft of November 2026 used two layers of height 16 (notes, section 3.3-3.4).
+Since 5 December 2026 (leanVM commit `2af6d8f4`) leanXMSS is one tree of height 32 and pays the 2^h factor once, when
+the key is made: its specification counts 233 x 2^32 + 1, about 2^39.9, Keccak permutations ("62 minutes at 2^28
+permutations per second") and lets the signer keep only the upper levels of the tree
+(`sources/notes/update-2026-12-leanxmss.md`). For comparison the notes
 quote a Discord benchmark of the 2025 Rust code: 2^10 at 12 s and 2^18 at about 1,800 s for key generation, and
 about 2 GiB of secret-key data for 2^32 signatures with the full tree stored (`sources/notes/discord-post-quantum.md`).
 
@@ -271,12 +275,13 @@ TOY scheme (SHA-256, n = 32 B, this folder)  signatures per key  sig B          
 Falcon-512 (FN-DSA)    666   897      Falcon specification, falcon-sign.info table           yes (falcon-sign.info)
        SLH-DSA-128s   7856    32                                 FIPS 205, Table 2  yes (FIPS 205 text, 2026-12-02)
 
-3. Real leanSig parameter sets (copied from the notes; * last-but-one column computed here)
-REAL scheme (from sources/notes/pq-signatures-aggregation.md)  lifetime   v  base    T  pk B  sig B  tries if digits uniform*                                                                 size breakdown
--------------------------------------------------------------  --------  --  ----  ---  ----  -----  ------------------------  -----------------------------------------------------------------------------
-           leanSig gen-1 (leanSpec PROD, KoalaBear/Poseidon1)      2^32  46     8  200    52   2536                       913                                 path 1,024 + rho 28 + 46 chains 1,472 + 12 SSZ
-              leanSig as in registry post (older Dim64 Base8)      2^32  64     8  375    52   3112  2.3e+18 (so not uniform)  1,024 + 28 + 2,048 = 3,100; +12 SSZ offsets? (inferred); T from discord notes
-                   leanXMSS gen-2 (Keccak-256, 2 x 16 layers)      2^32  58     -  106    32   2404                         -             4 + 2 x 1,200 (16-byte hashes); 'not the definitive parameter set'
+3. Real leanSig and leanXMSS parameter sets (copied from the notes; one-tree leanXMSS: leanVM doc/lean_xmss/main.tex 2af6d8f4 (2026-12-05); * and ** computed here)
+             REAL scheme (from the notes in sources/notes/)  lifetime   v  base    T  pk B  sig B  tries if digits uniform*  verify Keccak-f**                                                                 size breakdown
+-----------------------------------------------------------  --------  --  ----  ---  ----  -----  ------------------------  -----------------  -----------------------------------------------------------------------------
+         leanSig gen-1 (leanSpec PROD, KoalaBear/Poseidon1)      2^32  46     8  200    52   2536                       913                  -                                 path 1,024 + rho 28 + 46 chains 1,472 + 12 SSZ
+            leanSig as in registry post (older Dim64 Base8)      2^32  64     8  375    52   3112  2.3e+18 (so not uniform)                  -  1,024 + 28 + 2,048 = 3,100; +12 SSZ offsets? (inferred); T from discord notes
+ leanXMSS gen-2, Nov 2026 draft (Keccak-256, 2 x 16 layers)      2^32  58     -  106    32   2404                         -                186                         4 + 2 x 1,200 (16-byte hashes); replaced on 2026-12-05
+leanXMSS gen-2, 5 Dec 2026 (Keccak-256, one tree of h = 32)      2^32  64     4  133    32   1556                   139,942                100    4 + rho 16 + 64 chains 1,024 + path 512; 'not the definitive parameter set'
 ```
 
 Tables 1, 2 and 3 must be kept apart when quoted. Table 1 is this folder's toys (SHA-256, 32-byte values, no claimed
@@ -284,14 +289,25 @@ security level). Table 2 holds the reference values; ML-DSA-44 was checked again
 against the table on the Falcon specification site (both fetched 2026-11-18); SLH-DSA-128s was checked on 2026-12-02
 against the text of FIPS 205 Table 2 (`sources/raw/hash-signatures/fips205_slh-dsa_excerpts.txt`), and `sphincs.py`
 derives the same 7,856 bytes from the parameters (Results 7, table 4b); ECDSA and BLS are the values given in the brief. Table 3 is copied from `sources/notes/pq-signatures-aggregation.md` (sections 3.3-3.5) with the
-older 3,112-byte set and its T = 375 from `sources/notes/discord-post-quantum.md`. The real signatures have the same
+older 3,112-byte set and its T = 375 from `sources/notes/discord-post-quantum.md`. Its last two rows are leanXMSS
+twice: the two-layer draft of November 2026 (4 + 2 x 16 x (1 + 58 + 16) = 2,404 B) and the one-tree scheme that
+replaced it on 5 December 2026 (4 + 16 x (1 + 64 + 32) = 1,556 B), the second from
+`sources/notes/update-2026-12-leanxmss.md` and the specification at leanVM commit `2af6d8f4`
+(`sources/raw/update-2026-12/leanxmss/leanXMSS_spec_2026-12-07.tex`). The leanVM README still calls the December values
+"not the definitive parameter set". The "verify Keccak-f" column is computed by `leanxmss_costs()` from the shape of
+each scheme: per layer 1 permutation for the digest, 3v - T chain steps, 8 for the leaf and h for the path, which gives
+2 x (1 + 68 + 8 + 16) = 186 for the November draft and 1 + 59 + 8 + 32 = 100 for the one-tree scheme, the two numbers
+that the specifications state; `selftest.py` checks both sizes and both costs. The real signatures have the same
 anatomy as the toys: randomness + v chain values + 32 path hashes (gen-1: 28 + 1,472 + 1,024 + 12 bytes of SSZ
 offsets). Our toy h = 32 target-sum tree (3,092 B) is larger than gen-1 (2,536 B) mainly because gen-1 encodes 46 x 3 =
 138 bits of message hash into 46 base-8 chains, while our toy encodes a full 256-bit digest into 64 base-16 chains
 (18 more chains x 32 B = 576 B; the smaller salt and index fields give back 20 B, hence 556 B in total). The "tries" column is our
 own calculation, assuming uniform digits (our reading of gen-1's `Z`, `Q` constants, not checked against the code): about
 913 expected tries for gen-1, well below its `MAX_TRIES` = 100,000. For the older T = 375 set uniform digits would need
-2.3 x 10^18 tries, so that set must have used a non-uniform ("top of the hypercube") encoding. The 3,100 in the notes
+2.3 x 10^18 tries, so that set must have used a non-uniform ("top of the hypercube") encoding. For the one-tree
+leanXMSS (64 digits of base 4, sum 133) the same calculation gives 139,942 tries, about 2^17.1, which is the number in
+its specification; the November row has no value because its codewords also needed six zero digits, so the formula
+for uniform digits does not apply (its specification gave about 2^20). The 3,100 in the notes
 (the "~3,100 bytes" of the call minutes) is the sum of the stated parts; that the extra 12 bytes of 3,112 are SSZ offsets
 is our inference.
 
@@ -299,14 +315,15 @@ is our inference.
 
 ```
 4. Why hash-based signatures do not aggregate: 1000 signers
-                    what is sent / checked       bytes on the wire                                   verification                                       basis
-------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
-1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.33 s measured (Python; keygen 0.7 s)            every signature sent and checked
-     1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
-                 1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
-       1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
-    1,400 leanXMSS gen-2, leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
-         500 leanSPHINCS, leanVM aggregate    285.6 KiB + bitfield                 proving 0.722 s; verify 6.0 ms         leanVM README f9182f4f (2026-11-23)
+                      what is sent / checked       bytes on the wire                                   verification                                       basis
+--------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
+  1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.45 s measured (Python; keygen 0.9 s)            every signature sent and checked
+       1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
+                   1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
+         1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
+1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
+1,300 leanXMSS gen-2 (Dec), leanVM aggregate    204.4 KiB + bitfield                 proving 0.382 s; verify 5.2 ms         leanVM README b813e679 (2026-12-07)
+           500 leanSPHINCS, leanVM aggregate    282.9 KiB + bitfield                 proving 0.723 s; verify 6.2 ms         leanVM README b813e679 (2026-12-07)
 ```
 
 A hash-based signature is a list of preimages and path hashes for one specific key; there is no algebra that adds two
@@ -315,13 +332,16 @@ the per-signature size and verification cost would be the same with 1,000 signer
 against 221 bytes for a BLS aggregate plus bitfield - about 11,000 times less. The BLS line is arithmetic, and its
 "~1 ms" is an estimate quoted in the notes for 10k signers, not a measurement. Ethereum's answer is to prove "these
 1,000 signatures verify" with a SNARK: the notes report about 230 KiB for 1,000 gen-1 signatures, and the leanVM README
-reports 203.6 KiB for 1,400 leanXMSS signatures (proved in 0.702 s) and 285.6 KiB for 500 leanSPHINCS signatures
-(0.722 s), roughly a 10x saving over sending them all for the validator signatures, but still about 1,000 times a BLS
-aggregate and paid for with 0.7 to 10 seconds of proving time. The two leanVM rows are quoted from the README benchmark
-(M4 Max MacBook Pro, CPU only, experimental prover) as last changed by leanVM commit `f9182f4f` "benchmarks"
-(2026-11-23 22:27 -0500), read with `git log -p -- README.md` at `origin/main` = `3af32c76` (2026-12-02); the two later
-README commits (`db770635`, `2f228686`) do not touch these figures. Before `f9182f4f` the README gave 209.4 KiB,
-0.885 s and 4.522 ms for leanXMSS and 294.1 KiB, 0.986 s and 5.341 ms for leanSPHINCS. 500 leanSPHINCS signatures
+of 7 December 2026 reports 204.4 KiB for 1,300 one-tree leanXMSS signatures (proved in 0.382 s) and 282.9 KiB for 500
+leanSPHINCS signatures (0.723 s). 1,300 signatures of 1,556 B are 2,022,800 B, so the proof is about 9.7 times smaller
+than sending them all, but still about 1,000 times a BLS aggregate and paid for with 0.4 to 10 seconds of proving time.
+The three leanVM rows are quoted from the README benchmark (M4 Max MacBook Pro, CPU only, experimental prover). The
+November row (1,400 two-layer leanXMSS signatures, 203.6 KiB, 0.702 s) is the README as last changed by leanVM commit
+`f9182f4f` "benchmarks" (2026-11-23 22:27 -0500); before `f9182f4f` the README gave 209.4 KiB, 0.885 s and 4.522 ms
+for leanXMSS and 294.1 KiB, 0.986 s and 5.341 ms for leanSPHINCS. The two December rows are the README at `b813e679`
+(2026-12-07), read with `git show b813e679:README.md`; its times come from commit `25c1c68b` "benchmarks: 1,300
+signatures on the one-tree leanXMSS" and its proof sizes from `efe5a080` (both 2026-12-05). The README's rate rose from
+1,994.397 to 3,399.74 signatures per second, a factor of 1.70, on the same machine. 500 leanSPHINCS signatures
 (7,740 B each) would be 3.9 MB unaggregated, so the leanSPHINCS proof is about 13x smaller.
 
 ### 7. Stateless signatures: FORS, a hypertree and the sizes of SLH-DSA (`python sphincs.py`)

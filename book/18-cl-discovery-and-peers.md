@@ -292,7 +292,8 @@ together: if `MetaData.attnets` has any non-zero bit, "the ENR MUST include the 
 >   can lag by minutes, to learn facts that the peer could tell it directly. The cost of (d): the same facts live in
 >   two places with two sequence numbers, and the specification must keep them equal.
 > - **Status.** Mainnet since genesis (`MetaData` v1), v2 in Altair (adds `syncnets`), v3 in Fulu (adds
->   `custody_group_count`).
+>   `custody_group_count`). Since 3 December 2026 the `pq` draft branch defines `MetaData` v4 without `syncnets`
+>   (Section 18.5.4); mainnet still uses v3.
 
 ## 18.4 Staying on the right chain: the fork digest
 
@@ -588,6 +589,11 @@ about 254 nodes per subnet that everybody serves: a sync-committee subnet may ha
 among more than 8,000. A random walk finds them slowly, which is why members start searching long before their period
 begins. The guide even foresaw the bootstrap problem at the Altair fork: "Some early sync committee rewards may be
 missed while the initial subnets form."
+
+Post-quantum outlook (the `pq` draft at commit `67c1688`, 7 December 2026): the draft removes sync committees. After
+`PQ_FORK_EPOCH`, nodes no longer put `syncnets` into their ENR. `MetaData` loses the field too, and a new request
+`GetMetaData` v4 (`/eth2/beacon_chain/req/metadata/4/`) returns the shorter object. This is a draft, not a decision of
+a fork. On mainnet, `syncnets` and `MetaData` v3 stay as described above.
 
 ### 18.5.5 Why not search by topic?
 
@@ -1148,8 +1154,9 @@ lists; that is possible with a few dozen known nodes, not with 8,000 unknown one
   node subscribes to.
 - **`cgc` (custody group count)** - the ENR key and `MetaData` field that gives how many custody groups a node holds;
   with the node ID it determines the node's columns.
-- **`MetaData`** - the small req/resp object (`seq_number`, `attnets`, `syncnets`, `custody_group_count`) that a
-  connected peer reads with `GetMetaData` when a `Ping` shows a new sequence number.
+- **`MetaData`** - the small req/resp object (`seq_number`, `attnets`, `syncnets`, `custody_group_count` in version 3,
+  the mainnet version; the `pq` draft's version 4 has no `syncnets`) that a connected peer reads with `GetMetaData`
+  when a `Ping` shows a new sequence number.
 - **random walk with a filter** - the consensus layer's way to find peers with a property: lookups to random targets,
   with every returned ENR tested against a predicate on its fields.
 - **topic discovery (TopDisc)** - a discv5 extension in which nodes register and query service advertisements;

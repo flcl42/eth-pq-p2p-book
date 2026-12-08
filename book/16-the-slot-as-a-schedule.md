@@ -3,10 +3,11 @@
 > **In one paragraph.** Every 12 seconds the network must move one block, its blob data and about 24,600 votes
 > between about 8,000 consensus-layer nodes, and each of these messages has a deadline inside the slot. This chapter treats the slot
 > as a time budget. For today's mainnet (Fulu), for Glamsterdam (Gloas, with enshrined proposer-builder separation)
-> and for Hegotá (Heze, with FOCIL) we draw the time line: who sends what, on which topic, how large, by which
-> deadline. Then we do the arithmetic of what limits the budget: hops, per-hop validation, upload speed, latency
-> between continents. Chapters 14 and 15 gave the votes their meaning; Chapters 19, 21 and 23 explain the topics that
-> carry them; Chapter 31 explains why post-quantum signatures now compete for the same seconds.
+> and for the inclusion lists of FOCIL (specified on top of ePBS; withdrawn as Hegotá's headliner on 3 December
+> 2026) we draw the time line: who sends what, on which topic, how large, by which deadline. Then we do the
+> arithmetic of what limits the budget: hops, per-hop validation, upload speed, latency between continents.
+> Chapters 14 and 15 gave the votes their meaning; Chapters 19, 21 and 23 explain the topics that carry them;
+> Chapter 31 explains why post-quantum signatures now compete for the same seconds.
 
 **You need:** Chapters 1, 13, 14 and 15. A working idea of gossipsub (Chapter 5, or the first pages of Chapter 19).
 **You will meet again:** Chapters 19 and 20 (how a message crosses the mesh), 21 (attestations and aggregation), 23
@@ -40,9 +41,10 @@ So the useful questions are always the same four:
 4. By which deadline must it arrive, and what happens if it is late?
 
 We will answer them for three versions of the slot: today's mainnet (Fulu, since 3 December 2025), Glamsterdam
-(specified, running on the Sepolia test network) and Hegotá (specified in parts, on development networks). Then we
-will ask what limits the budget physically, and why the proposal to shorten the slot to 10 seconds was declined for
-Hegotá in November 2026.
+(specified, running on the Sepolia test network) and Glamsterdam with FOCIL's inclusion lists (specified, on
+development networks). FOCIL was scheduled for the next fork, Hegotá, until December 2026; Section 16.7 gives its
+status. Then we will ask what limits the budget physically, and why the proposal to shorten the slot to 10 seconds
+was declined for Hegotá in November 2026.
 
 ### 16.1.1 How the specification writes time
 
@@ -73,12 +75,15 @@ Table 16.1 - Deadline constants, in basis points and in milliseconds at 12 s
 | `SYNC_MESSAGE_DUE_BPS_GLOAS` / `CONTRIBUTION_DUE_BPS_GLOAS` | 2500 / 5000 | 3000 / 6000 | Gloas | sync committee, moved like the attestation deadlines |
 | `PAYLOAD_DUE_BPS` | 5000 | 6000 | Gloas | payload must be seen by this time to count as timely |
 | `PAYLOAD_ATTESTATION_DUE_BPS` | 7500 | 9000 | Gloas | payload timeliness votes due |
-| `INCLUSION_LIST_DUE_BPS` | 7500 | 9000 | Heze | inclusion lists due (FOCIL) |
+| `INCLUSION_LIST_DUE_BPS` | 7500 | 9000 | EIP-7805 feature (in Heze until 5 December 2026) | inclusion lists due (FOCIL) |
 | `SLOT_DURATION_MS_EIP8198` | - | 10000 | EIP-8198 feature | the quick-slots experiment: same bps on 10 s |
 
 Two other timing constants matter for gossip. `MAXIMUM_GOSSIP_CLOCK_DISPARITY: 500` ms is how far a peer's clock may
 differ from yours before you treat its message as early or late. `MAX_PAYLOAD_SIZE: 10485760` (10 MiB) is the largest
 message that gossip or request/response will carry at all.
+
+Since 5 December 2026 the inclusion-list deadline sits under the heading `# EIP7805` of the same file, because FOCIL
+left the Heze specification for a feature folder of its own (Section 16.7). Its value is unchanged.
 
 Keep Table 16.1 in view. The rest of the chapter explains why each number is where it is, and why the numbers in
 the lower half of the table are different from those in the upper half.
@@ -267,6 +272,18 @@ overhead always fit.
 > gossip limit". The 1.79 MiB is a worst case at 30M gas. Scaling linearly: 1.79 MiB × 150 / 30 = 8.95 MiB, just
 > under 10 MiB. A 200M gas limit is above this line, which is one reason why EIP-7976 raises the calldata floor in
 > the same fork.
+
+Under Gloas the two byte limits measure different messages. A forum analysis of 22 November 2026 (Wahrstätter,
+ethresear.ch 26281; status: Proposed) points out that EIP-7934 checks only `rlp(block)`. The Gloas
+`SignedExecutionPayloadEnvelope` also carries the block access list and the execution requests (Section 16.6), and
+its only size limit is the 10 MiB gossip cap. The largest valid block that the author found at a 60M gas limit and
+Glamsterdam pricing is not a calldata block. It combines zero-byte calldata with skipped EIP-7702 authorizations and
+reaches 1,892,706 bytes (1.805 MiB). With Glamsterdam pricing the 8 MiB limit can be hit at a 266M gas limit. With
+the repricing of EIP-8131 alone, the envelope passes 10 MiB first, at about 339M, while the execution block is still
+valid. The post proposes two repairs. The first is a header check `gas_limit <= MAX_GAS_LIMIT`: about 500M with
+EIP-8131 and EIP-8279, 256M without. The second is an envelope bound derived from the bid,
+`max_envelope_size = C + ceil(k * bid.gas_limit / 64)`. For k = 1.25 it gives about 1.12 MiB plus C at 60M, instead
+of 10 MiB. Section 16.7.1 shows why the inclusion lists of FOCIL care.
 
 > **Design decision: bound bytes per block before raising the gas limit**
 >
@@ -493,6 +510,17 @@ deadline moves from 4 s to 3 s, and the block has less to carry in that time.
 bid in a block and 6 s. If the block arrives at about 1-3 s, this window is about 3-5 s. The builder, not the
 proposer or a relay, uploads the payload to the mesh.
 
+In practice the builder does not reveal the payload as soon as it sees the block. A payload revealed for a block
+that is then dropped shows its contents to the next builder, so the builder waits until votes show that the block
+will stay. A forum post of 18 November 2026 measured how long that is on mainnet (Kiraly, ethresear.ch 26264, Xatu
+data of 200,972 blocks, 21 October to 17 November 2026). About 60 % of blocks reached the median observing node
+1.3-2 s into the slot, and about one in five after 3 s. Votes from half the committee were seen about 0.8 s after
+the block, and from 67 % after about 1.1 s. The post proposes **pre-seeding**: once a block includes the bid, the
+builder sends the payload encrypted under a fresh key, and the reveal shrinks to a signed 32-byte key. On these
+traces the median head start for the ciphertext is 0.8 s (reveal after half the votes) to 1.3 s (reveal at 3 s).
+The price is that the builder can decide later, so its free option to withhold grows. Status: Proposed (EIPs pull
+request #12706, open).
+
 **Execution leaves the critical path.** EIP-7732 gives "the next proposer half a slot (from `PAYLOAD_DUE_BPS` to the
 end of the slot) to validate the payload and every other validator three quarters of a slot (until
 `ATTESTATION_DUE_BPS_GLOAS` into the next slot)". In numbers: 12 - 6 = 6 s for the next proposer, and 12 - 6 + 3 =
@@ -560,9 +588,11 @@ block" (ACDT #102, machine-made summary). Control of the gas limit moves to the 
 >   gives more freedom to the builder and less information to the proposer. The honest cost of (b): four new topics,
 >   a new committee, a new payload status in the fork choice, and a builder-reveal timing game in place of the
 >   proposer's. On Sepolia after the fork only "4-5 active builders" were seen, "large players absent" (ACDE #247).
-> - **Status.** Specified (EIP-7732 in Last Call; the deadline was 1 November 2026). On Sepolia since 6 October 2026. The Hoodi fork was postponed on
->   22 October 2026 for reasons unrelated to ePBS (gas-repricing EIPs broke contract assumptions); mainnet is
->   targeted for January 2027 as of 16 November 2026, not scheduled.
+> - **Status.** Specified (EIP-7732 in Last Call; the deadline was 1 November 2026). On Sepolia since 6 October
+>   2026. The Hoodi fork was postponed on 22 October 2026 for reasons unrelated to ePBS (gas-repricing EIPs broke
+>   contract assumptions). It is now set for 15 December 2026, epoch 143,616 (Ethereum Foundation blog,
+>   1 December 2026). Mainnet was pencilled in for 26 January 2027, epoch 505,600, at ACDE #250 (3 December 2026).
+>   The date is confirmed only after a clean Hoodi fork.
 
 > **Design decision: Gloas deadlines at 25 %, 50 %, 50 % and 75 %**
 >
@@ -598,12 +628,24 @@ block" (ACDT #102, machine-made summary). Control of the gas limit moves to the 
 >   by less than 3 % is not forwarded, so the proposer may never see the best offer.
 > - **Status.** Specified rule; the anti-spam details were open at ACDC #190 (29 October 2026).
 
-## 16.7 Hegotá: inclusion lists and faster payloads (Heze)
+## 16.7 After Glamsterdam: inclusion lists and faster payloads
 
-The fork after Glamsterdam is called Hegotá; its consensus-layer half is Heze. As of November 2026 its content is
+The fork after Glamsterdam is called Hegotá; its consensus-layer half is Heze. As of November 2026 its content was
 still being chosen. In the process of EIP-7723, an EIP can be Proposed, Considered, Scheduled or Declined for
-Inclusion (PFI, CFI, SFI, DFI). Two items change the slot's network schedule: FOCIL, scheduled as the consensus-layer
-headliner, and fast payload broadcast, considered since 29 October 2026.
+Inclusion (PFI, CFI, SFI, DFI). In November 2026 two items changed the slot's network schedule: FOCIL, scheduled as
+the consensus-layer headliner, and fast payload broadcast, considered since 29 October 2026.
+
+> **Status (7 December 2026).** On 3 December 2026, at All Core Devs Execution call #250, FOCIL's champions
+> withdrew it as Hegotá's headliner: "Today we have decided to withdraw our support for FOCIL as a headliner for
+> Hegota" (Thomas Thiery, for himself and Jihoon Song). He gave the push for a minimal post-quantum fork after the
+> NSA advisory and the joint statement of large US companies as the reason. Erigon named open design questions and
+> "a big distraction of R&D resources", Nethermind "the complexity is too high at this stage". All six
+> execution-layer client teams agreed to remove FOCIL. The consensus-layer decision is due at ACDC #193 on
+> 10 December 2026, and the final scope of Hegotá at ACDE #251 on 17 December. On 5 December the consensus
+> specifications moved FOCIL out of Heze into the feature folder `specs/_features/eip7805/`, "built upon Heze"
+> (commit `3389435`); Heze now holds EIP-8015, EIP-8365 and EIP-8483. The meta EIP of Hegotá (EIP-8081) still lists
+> EIP-7805 as Scheduled. Chapter 25 describes the new fork plan. This section still teaches FOCIL's slot: the design
+> is specified, and its champion expects to come back to it "after we transition to PQ".
 
 ### 16.7.1 FOCIL: sixteen more senders per slot
 
@@ -617,7 +659,7 @@ its own execution client for a list of pending transactions (`engine_getInclusio
 `inclusion_list` topic. The payload of the next slot must contain those transactions, if they are valid and there
 is room. A payload that does not is still valid, but the fork choice does not extend it (`should_extend_payload`).
 
-Figure 16.4 - FOCIL on top of ePBS (Heze specification), slots N and N+1
+Figure 16.4 - FOCIL on top of ePBS (feature specification `eip7805`), slots N and N+1
 
 ```mermaid
 %%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 130}}}%%
@@ -660,14 +702,25 @@ lists of one slot carry at most 16 × 8,192 = 131,072 bytes, or 128 KiB, of tran
 second valid message from this validator": a second, different list from the same member is forwarded, so that
 everybody can see the equivocation. A node that missed lists can ask for them with `InclusionListsByIndices` v1.
 
+The check behind "the payload must contain those transactions, if there is room" is a check by gas, nonce and
+balance. Section 16.4 showed why gas alone is not enough: a transaction may fit by gas and still push the payload
+over a byte limit, and then the builder cannot include it. Wahrstätter's post of 22 November 2026 makes this point
+for FOCIL. On 2 December 2026 EIP-7805 added a byte check. A missing list transaction is now excused if appending it
+would push the payload past `MAX_IL_PAYLOAD_SIZE` = 8 MiB - 2¹² B = 8,384,512 bytes. The EIP calls this check "a
+stopgap": it can go once a cap on the gas limit, or a byte budget per transaction, makes every payload fit.
+
 > **Design decision: FOCIL timing on top of ePBS**
 >
 > - **The question.** EIP-7805 was written in November 2024 for the slot without ePBS. Where do inclusion lists go in
 >   the Gloas slot, and how large may they be?
-> - **The options.** The EIP's own schedule: lists by 8 s, a view freeze at 9 s, a builder freeze at 11 s, and
->   attesters checking at 4 s of slot N+1. Forward inclusion lists (EIP-7547), which act one slot later. The Heze
->   specification's schedule: lists due at 75 % of slot N, enforced on the bid and the payload of slot N+1.
-> - **The choice and the reason.** The Heze schedule. Under ePBS the attesters of N+1 no longer see the payload before
+> - **The options.** The EIP's original schedule: lists by 8 s, a view freeze at 9 s, a builder freeze at 11 s, and
+>   attesters checking at 4 s of slot N+1. Forward inclusion lists (EIP-7547), which act one slot later. The
+>   consensus specification's schedule (in Heze until 5 December 2026, then in `specs/_features/eip7805/`): lists
+>   due at 75 % of slot N, enforced on the bid and the payload of slot N+1.
+> - **The choice and the reason.** The specification's schedule. On 28 November 2026 the EIP itself was rebased
+>   onto ePBS with the same shape (commit `fbc43ec`). Lists travel from 0 to 9 s of slot N. The builder adds lists
+>   and sets `inclusion_list_bits` from 9 to 12 s. The proposer of N+1 picks a bid whose bits cover the lists it
+>   saw, and the attesters of N+1 check the payload. Under ePBS the attesters of N+1 no longer see the payload before
 >   they vote, so the check moves to the bid (the bits) and to the payload status (`should_extend_payload`). The
 >   committee is small and each list is limited to 8 KiB, "thereby tightly bounding bandwidth" (EIP-7805). Forward
 >   lists were rejected because FOCIL is meant to be "same-slot".
@@ -677,9 +730,11 @@ everybody can see the equivocation. A node that missed lists can ask for them wi
 >   payload for slot N+1. Already at the specified timing, some execution clients rebuilt the payload from scratch on
 >   an inclusion-list update at 6 s and missed blocks, where the consensus layer expected append-only updates
 >   (ACDC #190).
-> - **Status.** Specified (Heze); Scheduled for Inclusion in Hegotá as the consensus-layer headliner, but its status
->   was "contested" at ACDC #191 (12 November 2026) because its interaction with post-quantum signatures and with
->   decoupled consensus is unclear. EIP-7805 itself still describes the older timing.
+> - **Status.** Specified (EIP-7805, Draft, on ePBS since 28 November 2026; consensus feature `eip7805`, built
+>   upon Heze, since 5 December 2026). It was Scheduled for Inclusion in Hegotá as the consensus-layer headliner,
+>   and "contested" at ACDC #191 (12 November 2026) because its interaction with post-quantum signatures and with
+>   decoupled consensus was unclear. Its champions withdrew it as headliner on 3 December 2026; the decision is
+>   pending (ACDC #193 on 10 December, final Hegotá scope on 17 December; see Chapter 25).
 
 ### 16.7.2 Fast payload broadcast: chunks instead of one large message
 
@@ -749,7 +804,8 @@ Chapter 33 treats erasure-coded broadcast in general.
 >   builders may spend the saved time: "If propagation is fast, they submit later in their window", which is Section 16.5's lesson
 >   again. Option (d) gives more robustness but adds encoding work on the builder's path.
 > - **Status.** Specified as a draft EIP; Considered for Inclusion in Hegotá (29 October 2026); the meta EIP of Hegotá
->   (EIP-8081) does not list it yet.
+>   (EIP-8081) does not list it yet. On 3 December 2026 the consensus-layer scope of Hegotá was reopened, with a push
+>   for a minimal post-quantum fork (ACDE #250). Decisions are due on 10 and 17 December, so this status may change.
 
 ### 16.7.3 Execution proofs on the wire
 
@@ -861,7 +917,7 @@ Table 16.4 puts the main windows of the three schedules next to each other.
 
 Table 16.4 - Main windows of the slot (12 s unless stated)
 
-| Window | Fulu (mainnet) | Gloas (Sepolia) | Heze (specified) | EIP-8198, 10 s (declined) |
+| Window | Fulu (mainnet) | Gloas (Sepolia) | Gloas with FOCIL (specified) | EIP-8198, 10 s (declined) |
 |---|---|---|---|---|
 | block to attesters, including what must be checked before voting | 0-4 s: block, columns, execution | 0-3 s: small block, consensus checks only | as Gloas | 0-2.5 s |
 | attestation to aggregate | 4 s | 3 s | 3 s | 2.5 s |
@@ -958,8 +1014,11 @@ possible with Gasper. We are already not sure if we can actually make Gasper wit
 
 The short version of the post-quantum argument is this. Today's attestations are signed with BLS, whose 96-byte
 signatures can be added together cheaply, and aggregation fits in the 3-4 s between the attestation and aggregate
-deadlines. Post-quantum signatures are about 2.4 KB each (leanXMSS, 2,404 bytes) and cannot be added; they are
-combined by a proof, which took about 0.9 s for 1,400 signatures on a fast laptop (leanVM benchmarks, November 2026).
+deadlines. Post-quantum signatures are much larger and cannot be added. A leanXMSS signature was 2,404 bytes when
+the decision was made. Since 7 December 2026 the `pq` branch uses a one-tree version of 1,556 bytes, whose
+parameters are "not the definitive parameter set" (Chapter 26, Section 26.8). The signatures are combined by a proof.
+With the November scheme it took about 0.9 s for 1,400 signatures on a fast laptop. With the one-tree scheme, the
+leanVM README of 7 December reports 0.38 s for 1,300 signatures on the same machine.
 In the first PQ-Gasper draft, which kept the Gloas schedule, this proving had to fit into the 3 s between 3 s and
 6 s; at 10 s it would have had 2.5 s. Since 19 November 2026 the draft staggers its four aggregators per committee
 and gives each a fixed 20 % of the slot to prove: 2.4 s at 12 s, 2.0 s at 10 s. Chapter 31 develops the whole
@@ -996,9 +1055,9 @@ latency, not bandwidth, dominates. A 2 MB payload at 200M gas would use most of 
 upload would dominate.
 
 The forks answer this in steps. Gloas moves the payload and its execution behind the vote and gives each job its own
-window. Heze adds inclusion lists in a later window. EIP-8411 would pipeline the payload's hops. A shorter slot would
-shrink every window at once, and that is why it waits: the next large message on the critical path is not the
-payload but the post-quantum vote.
+window. FOCIL would add inclusion lists in a later window, in whichever fork ships it. EIP-8411 would pipeline the
+payload's hops. A shorter slot would shrink every window at once, and that is why it waits: the next large message
+on the critical path is not the payload but the post-quantum vote.
 
 ## 16.11 What changes in the post-quantum era
 
@@ -1009,16 +1068,23 @@ well (Chapter 40).
 
 Replacing them changes the sizes in the schedule, not only the cryptography:
 
-- **Attestations.** A BLS signature is 96 bytes; a leanXMSS signature is 2,404 bytes. If every one of about 24,600
-  attestations per slot carried one, the attestation traffic of the network would grow from about 24,600 × 240 B ≈
-  5.9 MB to about 24,600 × (240 - 96 + 2,404) B ≈ 62.7 MB per slot. This is why both post-quantum designs reduce
-  the number of signatures on the critical path (Chapter 31).
+- **Attestations.** A BLS signature is 96 bytes; a leanXMSS signature is 1,556 bytes in the `pq` branch since
+  7 December 2026 (2,404 bytes in the November drafts). Suppose every one of about 24,600 attestations per slot
+  carried one. The attestation traffic of the network would grow from about 24,600 × 240 B ≈ 5.9 MB to
+  24,600 × (240 - 96 + 1,556) B = 24,600 × 1,700 B ≈ 41.8 MB per slot (about 62.7 MB with 2,404 bytes). This is
+  why both post-quantum designs reduce the number of signatures on the critical path (Chapter 31).
 - **Aggregation.** The window between the attestation and aggregate deadlines (3 s in Gloas) must hold the proving
-  of an aggregate proof of a few hundred KiB (about 204-209 KiB for 1,400 signatures) and its propagation. The
-  PQ-Gasper draft has since moved its aggregates after the Gloas deadline, to 7.2-9.0 s, with 2.4 s of proving each.
-  Chapters 27 and 28 explain why proofs replace addition.
-- **The PTC.** 512 votes of about 146 bytes become about 512 × (146 - 96 + 2,404) = 1,256,448 bytes, about 1.26 MB
-  per slot, on one global topic that every node receives: a fixed load seventeen times larger than today's 75 KB.
+  of an aggregate proof of a few hundred KiB (204.4 KiB for 1,300 one-tree signatures in December 2026, 209.4 KiB
+  for 1,400 signatures in November) and its propagation. The PQ-Gasper draft has since moved its aggregates after
+  the Gloas deadline, to 7.2-9.0 s, with 2.4 s of proving each. Chapters 27 and 28 explain why proofs replace
+  addition.
+- **The PTC.** Since 5 December 2026 the post-quantum draft shrinks the committee to `PTC_SIZE_PQ` = 128 members
+  (`pq` branch, `specs/_features/pq/beacon-chain.md`). With 1,556-byte signatures its votes take
+  128 × (146 - 96 + 1,556) = 128 × 1,606 = 205,568 bytes, about 0.21 MB per slot. They travel on one global topic
+  that every node receives, so the fixed load is about 2.75 times today's 74,752 bytes. With Gloas's 512 members the
+  same votes would take 512 × 1,606 = 822,272 bytes. The November 2026 projection, 512 × 2,454 = 1,256,448 bytes
+  (about 1.26 MB), was seventeen times today's load. No analysis of the security margin of 128 members was
+  published with the change.
 - **Per-hop validation.** A node verifies before forwarding. A larger and slower check per message, multiplied by
   seven hops, comes straight out of each window.
 
@@ -1036,10 +1102,12 @@ Chapter 33 asks whether erasure-coded broadcast can give some of the seconds bac
   rest is release delay, because proposers play timing games worth about 0.0065 ETH per second (2023 estimate).
 - Block size was bounded before gas limits rose: a calldata floor (Pectra), an 8 MiB RLP cap under the 10 MiB gossip
   limit (Fulu), and a higher floor in Glamsterdam.
-- ePBS (Gloas, on Sepolia, mainnet targeted for January 2027) takes the payload out of the beacon block: attest at
-  3 s, payload and aggregates at 6 s, PTC votes at 9 s, and execution moves off the critical path.
-- FOCIL (Heze) adds 16 inclusion lists of at most 8 KiB each, due at 9 s of slot N and enforced on the bid and
-  payload of slot N+1; its place in Hegotá was contested in November 2026.
+- ePBS (Gloas, on Sepolia, on Hoodi from 15 December 2026, mainnet pencilled in for 26 January 2027) takes the
+  payload out of the beacon block: attest at 3 s, payload and aggregates at 6 s, PTC votes at 9 s, and execution
+  moves off the critical path.
+- FOCIL (EIP-7805, a specified feature on top of Heze) adds 16 inclusion lists of at most 8 KiB each, due at 9 s of
+  slot N and enforced on the bid and payload of slot N+1. It was scheduled for Hegotá; its champions withdrew it as
+  headliner on 3 December 2026, and the decision is pending.
 - Store-and-forward gossip makes broadcast time grow with size × hops; for a 2 MB payload on 25 Mbit/s uplinks that
   is about 5 s, and chunking (EIP-8411, Considered for Hegotá) brings it to about 1.2 s in our model.
 - The latency term, about 0.5 s for seven hops, cannot be removed by protocol design, and the speed of light puts
@@ -1061,6 +1129,8 @@ Chapter 33 asks whether erasure-coded broadcast can give some of the seconds bac
    builder it has already heard from?
 8. A colleague says: "10-second slots give us 20 % more throughput." Correct the statement.
 9. Why do `MAXIMUM_GOSSIP_CLOCK_DISPARITY` and `RESP_TIMEOUT` stay unchanged in EIP-8198, while the deadlines scale?
+10. Compute the bytes of PTC votes per slot in the post-quantum draft of December 2026 (128 members, 1,556-byte
+    signatures) and compare them with Gloas. What would they be if the committee had kept 512 members?
 
 ### Answers
 
@@ -1084,6 +1154,8 @@ Chapter 33 asks whether erasure-coded broadcast can give some of the seconds bac
    EIP-8198 coordinates that reduction. Shorter slots give faster confirmation, not more capacity.
 9. They describe the network (clock error, round-trip times of requests), which does not change with the slot
    length; deadlines describe phases of the slot.
+10. One vote is 146 - 96 + 1,556 = 1,606 bytes, so 128 × 1,606 = 205,568 bytes, about 2.75 times Gloas's
+    512 × 146 = 74,752 bytes. With 512 members it would be 512 × 1,606 = 822,272 bytes, about 11 times Gloas.
 
 ## Terms introduced
 
@@ -1104,11 +1176,13 @@ Chapter 33 asks whether erasure-coded broadcast can give some of the seconds bac
   bid and the builder reveals the payload later (EIP-7732).
 - **Bid** - a builder's signed commitment to a payload hash, blob commitments, execution requests and a payment.
 - **Payload envelope** - the message in which the builder reveals the execution payload under ePBS.
-- **Payload Timeliness Committee (PTC)** - 512 validators per slot who vote whether the payload and its blob data
-  were seen on time.
+- **Payload Timeliness Committee (PTC)** - the validators of a slot who vote whether the payload and its blob data
+  were seen on time: 512 in Gloas (`PTC_SIZE`), 128 in the post-quantum draft of December 2026 (`PTC_SIZE_PQ`).
 - **Payload status** - the fork-choice state of a block's payload: `FULL`, `EMPTY` or `PENDING`.
 - **Block-level access list (BAL)** - a list of all accounts and storage slots touched by a block, with post-values,
   carried in the payload (EIP-7928).
+- **Pre-seeding** - a proposed ePBS variant in which the builder sends the payload encrypted once the block includes
+  its bid, and later reveals only a 32-byte key (ethresear.ch 26264).
 - **FOCIL** - fork-choice enforced inclusion lists: a committee forces transactions into the next payload (EIP-7805).
 - **Inclusion list committee** - the 16 validators per slot who publish inclusion lists of at most 8 KiB each.
 - **Store-and-forward** - forwarding a message only after receiving and validating all of it.
@@ -1123,11 +1197,15 @@ Primary sources:
 
 - Consensus specifications, https://github.com/ethereum/consensus-specs - `configs/mainnet.yaml` (all `*_DUE_BPS`
   constants), `specs/phase0/fork-choice.md` and `validator.md` (timeliness, proposer boost, attesting rule),
-  `specs/gloas/` (ePBS containers, topics, fork choice), `specs/heze/` (FOCIL), `specs/_features/eip8198/`.
+  `specs/gloas/` (ePBS containers, topics, fork choice), `specs/_features/eip7805/` (FOCIL, "built upon Heze",
+  moved out of `specs/heze/` on 5 December 2026 by commit `3389435`; master at `02c6914` on 7 December),
+  `specs/_features/eip8198/`; branch `pq` at commit `67c1688`, `specs/_features/pq/beacon-chain.md`
+  (`PTC_SIZE_PQ`, `XMSS_SIGNATURE_SIZE`).
 - Engine API, https://github.com/ethereum/execution-apis - `src/engine/` for method versions and timeouts per fork.
 - EIP-7732, ePBS, https://eips.ethereum.org/EIPS/eip-7732 - Motivation and Rationale ("Delayed validation").
 - EIP-7928, block-level access lists, https://eips.ethereum.org/EIPS/eip-7928 - with the size analysis at 60M gas.
-- EIP-7805, FOCIL, https://eips.ethereum.org/EIPS/eip-7805 - the original timing and the bandwidth argument.
+- EIP-7805, FOCIL, https://eips.ethereum.org/EIPS/eip-7805 - the timing on ePBS (rebased on 28 November 2026,
+  EIPs commit `fbc43ec`), the byte check of 2 December 2026 (`fa75b0d`) and the bandwidth argument.
 - EIP-8411, fast execution payload broadcast,
   https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - chunk format and
   rationale. Open pull requests of autumn 2026: https://github.com/ethereum/EIPs/pull/12535 (block access list first),
@@ -1159,5 +1237,13 @@ Measurements and forum posts:
 - Kiraly, segmented payload diffusion,
   https://ethresear.ch/t/eip-8411-what-segmented-payload-diffusion-is-made-of/26025; discussion,
   https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613.
+- Wahrstätter, what's a block and how big can it get, https://ethresear.ch/t/26281 - the two byte limits and the
+  envelope (22 November 2026).
+- Kiraly, reveal a key, not a payload, https://ethresear.ch/t/26264 - pre-seeding, with mainnet timing data
+  (18 November 2026).
 - Glamsterdam on Hoodi postponed, https://blog.ethereum.org/en/2026/10/22/glamsterdam-hoodi-delay.
+- Glamsterdam Hoodi testnet reschedule, https://blog.ethereum.org/2026/12/01/glamsterdam-hoodi-reschedule - Hoodi at
+  epoch 143,616 on 15 December 2026.
+- All Core Devs Execution call #250, 3 December 2026: record `acde/2026-12-03_250` under `.github/ACDbot/artifacts/`
+  in https://github.com/ethereum/pm - FOCIL withdrawn as headliner; Glamsterdam mainnet pencilled in.
 - The strawmap, https://strawmap.org - the multi-fork roadmap (version of 2 November 2026).

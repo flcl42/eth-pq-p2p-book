@@ -53,6 +53,25 @@ were researched on 27 November 2026. The parts that move fastest were researched
 stateless signatures of Chapter 26 (Sections 26.10 and 26.11), the broadcast designs of Chapters 33 to 37, and the
 open problems of Chapter 43. Where the dates give different answers, the text says which date it describes. Much
 of Part V describes work that is unfinished, so some of it will be out of date when you read it.
+
+The first week of December 2026 moved several foundations of Part V, so the whole book was checked again on
+7 December 2026. Four things changed:
+
+- The validators' signature scheme, leanXMSS, became one Merkle tree. Its signature is 1,556 bytes instead of 2,404
+  (Chapter 26).
+- The post-quantum consensus draft stopped deriving the one-time key from the slot. The validator now counts its own
+  signatures (Chapters 26 and 31).
+- On 2 and 5 December 2026 the government of the United States and two AI companies said that weaknesses were found
+  in some cryptography in use today. On 3 December an Ethereum Foundation researcher said that a classical attack on
+  elliptic curves exists. These are claims by named people and bodies. No attack is published, and no key is known
+  to be broken (Section 25.9.3).
+- The fork after Glamsterdam, Hegotá, may be cut down to a small post-quantum fork. The champions of FOCIL withdrew
+  it from Hegotá on 3 December 2026, and the final contents of Hegotá are due on 17 December 2026 (Sections 25.9.3
+  and 25.10.2).
+
+Where a fact changed in that week, the text gives the date, for example "since 7 December 2026". The earlier design
+stays in the book as the alternative that was not chosen, because the reasons for a change are part of the story.
+
 To help you, every mechanism carries one of these status labels, with a fork or a date:
 
 | Label | Meaning |

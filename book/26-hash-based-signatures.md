@@ -3,11 +3,12 @@
 > **In one paragraph.** A quantum computer that runs Shor's algorithm recovers a BLS secret key from its public key,
 > so the 96-byte signatures that carry Ethereum's consensus today will have to go. The replacement trusts nothing but
 > a hash function. This chapter builds it from zero: Lamport signatures, Winternitz chains, target-sum encodings and
-> the Merkle tree of one-time keys called XMSS, counting the bytes until you can derive the 2,404-byte leanXMSS and
+> the Merkle tree of one-time keys called XMSS, counting the bytes until you can derive the 1,556-byte leanXMSS and
 > 2,536-byte leanSig signatures yourself. Then it follows the two answers to the price that no byte count shows, the
-> state. Ethereum's validators tie each one-time key to the slot; the stateless schemes SPHINCS+, SLH-DSA and
-> leanSPHINCS remove the state with few-time keys and a tree of trees. Chapter 27 shows how thousands of signatures
-> become one proof.
+> state. Ethereum's validators keep the state: lean consensus ties each one-time key to the slot, and since
+> 5 December 2026 the beacon-chain draft counts the keys in the validator client. The stateless schemes SPHINCS+,
+> SLH-DSA and leanSPHINCS remove the state with few-time keys and a tree of trees. Chapter 27 shows how thousands of
+> signatures become one proof.
 
 **You need:** Chapters 2, 21 and 25.  **You will meet again:** Chapters 27, 28, 29, 31, 38, 39 and 44.
 
@@ -31,15 +32,16 @@ function with a large enough output stays secure. So the question of this chapte
 > and what does it demand from the validator who uses it?
 
 The answer is yes, and the basic construction is a textbook one. But the price is high in two currencies. The
-first is bytes: the validator signatures that Ethereum's researchers have specified are between about 1.2 and
+first is bytes: the validator signatures that Ethereum's researchers have specified are between about 1.6 and
 3.1 KB, depending on the parameter set, against 96 bytes for BLS. The second is **state**: the most compact
 hash-based signatures may sign only once with each piece of their key, so the signer must remember what it has
 already signed. Both prices shape the network chapters that follow.
 
 We build the scheme in steps. Each step repairs a defect of the previous one, and at each step we count where the
 bytes of the signature come from. After the Merkle tree the road splits, because the tree brings the state with it.
-One road keeps the state and ties it to the protocol clock: that is Ethereum's validator signature. The other road
-removes the state, and pays for it in bytes: that is the stateless family, SPHINCS+ and the NIST standard SLH-DSA.
+One road keeps the state and makes it manageable, with the protocol clock or with a counter: that is Ethereum's
+validator signature. The other road removes the state, and pays for it in bytes: that is the stateless family,
+SPHINCS+ and the NIST standard SLH-DSA.
 If a step stays unclear, the last part of "Sources and further reading" lists other texts that explain the same
 steps in another way.
 
@@ -49,20 +51,29 @@ flowchart TD
     W["<b>26.3 Winternitz</b><br/>hash chains + checksum<br/>2,144 B<br/>still one message per key"]
     T["<b>26.4 Target-sum encoding</b><br/>codewords with<br/>a fixed digit sum"]
     M["<b>26.5 Merkle tree</b><br/>2^h one-time keys<br/>one 32-byte root<br/>new problem: state"]
-    G["<b>26.6-26.8</b><br/>generalised XMSS<br/>leanSig: 2,536 B<br/>leanXMSS: 2,404 B"]
+    G["<b>26.6-26.8</b><br/>generalised XMSS<br/>leanSig: 2,536 B<br/>leanXMSS: 1,556 B"]
     S["<b>26.10 Stateless</b><br/>FORS + hypertree<br/>SLH-DSA-128s: 7,856 B"]
     F["<b>26.11 The family</b><br/>standards, smaller<br/>stateless sets<br/>leanSPHINCS: 7,740 B"]
     L -- "repair: sign several<br/>bits per secret" --> W
     W -- "repair: drop the checksum<br/>chains, make the cost of<br/>verification constant" --> T
     T -- "repair: many messages<br/>under one public key" --> M
-    M -- "road 1: tie the leaf to<br/>the slot, split the tree" --> G
+    M -- "road 1: keep the state,<br/>by a clock or a counter" --> G
     M -- "road 2: no counter;<br/>few-time keys under<br/>a tree of trees" --> S
     S -- "what grew<br/>around it" --> F
 ```
 
 Read the picture from the top: each arrow is a repair, and each box gives the size that the repair reaches. At the
-Merkle tree the picture branches. Road 1 (Sections 26.6 to 26.9) keeps the state and ties it to the slot; road 2
-(Sections 26.10 and 26.11) removes it. Section 26.12 compares the roads with each other and with lattice signatures.
+Merkle tree the picture branches. Road 1 (Sections 26.6 to 26.9) keeps the state and manages it with the slot number
+or with a counter; road 2 (Sections 26.10 and 26.11) removes it. Section 26.12 compares the roads with each other and
+with lattice signatures.
+
+> **Status (7 December 2026).** The leanXMSS numbers in this chapter are those of the specification in leanVM commit
+> `2af6d8f4` of 5 December 2026: one Merkle tree of height 32, a 1,556-byte signature and 100 Keccak permutations to
+> verify it. They are not final. The leanVM README still says "This is not the definitive parameter set". The
+> consensus-layer call of 4 December 2026 asked for the final scheme within about a week, and a second parameter set
+> of about 1,200 bytes, whose signature alone fits into one network packet, may still appear (Section 26.9.3).
+> Until 5 December the draft had two layers of trees and a 2,404-byte signature. Where the chapter mentions that
+> design, it dates it to November 2026.
 
 Throughout the chapter we quote the experiment in `experiments/hash-sigs/`. It implements every step in standard
 Python with SHA-256 as the only primitive, and it counts every hash call. Its parameter sets are teaching toys, not
@@ -195,6 +206,12 @@ A note on names. Papers write the Winternitz parameter as w, but some use w for 
 and others for the number of bits per digit. The experiment uses w for bits per digit (w = 4 means base 16).
 leanSpec calls the number of positions `BASE`, and the leanXMSS specification says "chains of 4 positions". In this
 chapter we say **base** for the number of positions in a chain and give the bits when it helps.
+
+A note on one source. leanSpec is the Python specification of lean consensus. Its repository was archived on
+29 November 2026 (commit `657c740`), and its README now says: "The Lean Ethereum specifications continue in EthLib,
+the Lean 4 specification library of Ethereum." This chapter cites leanSpec in its last state. EthLib removed its
+leanXMSS and leanSPHINCS modules on 4 December 2026. So on 7 December 2026 leanSig is specified in the archived
+leanSpec, and leanXMSS and leanSPHINCS are specified in the leanVM repository.
 
 ### 26.3.2 The forward-walking attack
 
@@ -372,17 +389,22 @@ target sits above the mean. The verifier walks 46 × 7 - 200 = **122** chain ste
 `Z = 8` base-8 digits using `Q * BASE^Z == P - 1` with `Q = 127`. The construction rejects the one value P - 1 so that
 the digits are exactly uniform; ePrint 2026/016 calls this an **aborting** encoding.
 
-**leanXMSS** (the draft specification in the leanVM repository, November 2026): v = 58 chains of 4 positions
-(digits 0 to 3) and T = 106. The digest is 16 bytes, that is 128 bits, or 64 base-4 digits. A codeword needs the last
-six digits to be zero and the first 58 to sum to 106. Both conditions cost tries:
+**leanXMSS** (the draft specification in the leanVM repository, in its state of 5 December 2026, commit
+`2af6d8f4`): v = 64 chains of 4 positions (digits 0 to 3) and T = 133. The digest is 16 bytes, that is 128 bits, and
+gives exactly 64 base-4 digits, one per chain. A digest is a codeword when its 64 digits sum to 133. The mean sum of
+64 uniform digits is 64 × 1.5 = 96, so the target sits far above the mean, and codewords are rare. Our convolution
+gives P(sum = 133) ≈ 7.15 × 10^-6, about 2^-17.1, so about 139,942 expected tries (`python compare.py`, table 3).
+The specification gives the same value: "a signature takes about 2^17.1 trials on average, one permutation each".
+The verifier walks 3 × 64 - 133 = **59** chain steps; with the target at the mean it would walk 96. The
+specification arranges the input so that each trial is exactly one Keccak permutation: the randomiser is a counter
+added to a start value, not a fresh hash.
 
-- six zero digits: (1/4)^6 = 2^-12;
-- sum 106 for 58 uniform digits with mean 58 × 1.5 = 87: our convolution gives about 2^-8.
-
-Together about 2^-20, the value the specification gives: "an encoding takes about 2^20 trials on average, one
-permutation each". The verifier walks 3 × 58 - 106 = **68** chain steps. The specification arranges the input so
-that each trial is exactly one Keccak permutation: the randomiser is a counter added to a start value, not a fresh
-hash.
+The draft of November 2026 used the same idea with other numbers: v = 58 chains and T = 106. Its 16-byte digest also
+gave 64 digits, so a codeword needed two things. The last six digits had to be zero, which happens with probability
+(1/4)^6 = 2^-12. The first 58 digits, with mean sum 58 × 1.5 = 87, had to sum to 106, which our convolution puts at
+about 2^-8. Together that was about 2^-20, and the verifier walked 3 × 58 - 106 = 68 chain steps. The December
+parameters use all 64 digits, grind about 7 times less (2^20 / 2^17.1 ≈ 7.5) and save the verifier 9 chain steps.
+Section 26.9.3 explains why the parameters changed.
 
 > **Design decision: target-sum encoding instead of the Winternitz checksum**
 >
@@ -399,9 +421,10 @@ hash.
 >   and a verifier cost that varies by message (422 to 587 hash calls in the experiment), so a circuit must be sized
 >   for the worst case. With (b), signing is cheapest (about 93 tries in the experiment's base-16 set) but the
 >   verifier walks the mean. (a) would be better for anyone who must bound signing time strictly: grinding is
->   random, and leanXMSS caps it at 2^32 trials per layer.
-> - **Status.** Specified in leanSpec (the KoalaBear/Poseidon parameter set run on the pq-devnets) and in the
->   leanXMSS draft (November 2026).
+>   random, and leanXMSS caps it at 2^32 trials per signature. Its specification of 5 December 2026 states that all
+>   of them fail "with probability below exp(-2^14)".
+> - **Status.** Specified in leanSpec (the KoalaBear/Poseidon parameter set run on the pq-devnets) and in both
+>   leanXMSS drafts: the two-layer draft of November 2026 and the one-tree draft of 5 December 2026.
 
 ## 26.5 Many messages: a Merkle tree of one-time keys
 
@@ -417,32 +440,128 @@ What we want is one short public key that vouches for many one-time keys.
 
 ### 26.5.2 The Merkle tree
 
-A **Merkle tree** hashes a list of values in pairs, then pairs of pairs, up to a single **root** (Chapter 2). Put
-2^h one-time public keys at the leaves, each compressed to one hash called the **leaf**, and publish only the root.
-The root is the long-term public key, 32 bytes, however large h is.
+A **Merkle tree** hashes a list of values in pairs, then pairs of pairs, up to a single **root** (Chapter 2). Here
+the list is a list of one-time public keys. Alice makes 2^h one-time key pairs, numbered 0 to 2^h - 1, and builds a
+tree over their public keys. She publishes only the root. The root is her long-term public key: 32 bytes, however
+large h is.
 
-To sign with leaf number e, Alice makes a one-time signature with key e and attaches the **authentication path**:
-the h sibling hashes on the way from leaf e to the root. Bob recomputes the leaf from the one-time signature, hashes
-it with the siblings level by level, and compares the result with the root.
+**Names for the nodes.** We write N(l, i) for the node at level l and position i. Levels are counted from the
+bottom: the leaves are level 0 and the root is level h. Positions are counted from the left and start at 0. So
+N(0, 5) is the sixth leaf, and N(h, 0) is the root. Every node is a hash:
+
+```text
+N(0, i) = H( one-time public key i )             a leaf
+N(l, i) = H( N(l-1, 2i) || N(l-1, 2i+1) )        a node above the leaves: the hash of its two children
+root    = N(h, 0)                                the long-term public key
+```
+
+A one-time public key is a list of chain ends, 64 hashes or more (Sections 26.3 and 26.4). The first line compresses
+that list to one hash, the **leaf**. The number i of the one-time key is the **leaf index**.
 
 ```mermaid
 flowchart TD
-    R(["root = public key"])
-    R --> N30["N(3,0)"]
-    R --> N31["N(3,1)"]:::path
-    N30 --> N20["N(2,0)"]:::path
-    N30 --> N21["N(2,1)"]
+    R(["N(3,0) = root<br/>the public key"])
+    R --> N20["N(2,0)"]:::path
+    R --> N21["N(2,1)"]
+    N20 --> N10["N(1,0)"]
+    N20 --> N11["N(1,1)"]
     N21 --> N12["N(1,2)"]
     N21 --> N13["N(1,3)"]:::path
-    N12 --> L4["leaf 4"]:::path
-    N12 --> L5["leaf 5<br/>signing key e = 5"]:::shown
+    N10 --> L0["N(0,0)"]
+    N10 --> L1["N(0,1)"]
+    N11 --> L2["N(0,2)"]
+    N11 --> L3["N(0,3)"]
+    N12 --> L4["N(0,4)"]:::path
+    N12 --> L5["N(0,5)<br/>leaf 5"]:::shown
+    N13 --> L6["N(0,6)"]
+    N13 --> L7["N(0,7)"]
     classDef shown stroke-width:4px
     classDef path stroke-width:3px,stroke-dasharray:7 4
 ```
 
-The picture shows a tree of height h = 4 (16 leaves, of which only the part near leaf 5 is drawn) and a signature
-with key e = 5 (thick border). The four nodes with a dashed border are the siblings on the way up: leaf 4, N(1,3),
-N(2,0) and N(3,1). They are the authentication path, so the path holds 4 hashes.
+The picture shows a whole tree of height h = 3: 8 leaves, so 8 one-time keys, and 15 nodes in total. Alice signs
+with one-time key number 5 (thick border). The three nodes with a dashed border are explained under "Signing".
+
+**What the private key is.** Alice must be able to sign with any of her 2^h one-time keys. The plain solution is to
+store all of them. A one-time private key is the list of the secret chain starts (Section 26.3.1), about 2 kB, so a
+tree of height 32 would need more than four billion of them: about 9,000 GB. Real schemes store one **secret seed**
+instead, a random value (32 bytes in our experiment), and compute each chain start from it when it is needed:
+
+```text
+secret start of chain j of one-time key i  =  PRF(seed, i, j)
+```
+
+A **pseudorandom function (PRF)** is a hash that takes a secret key as one of its inputs. Somebody who does not know
+the seed cannot tell its outputs from random values, and cannot compute one output from other outputs.
+
+```mermaid
+flowchart LR
+    S(["secret seed"])
+    C0["chain starts of key 5<br/>(one-time private key)"]
+    C1["chain ends of key 5<br/>(one-time public key)"]
+    L["leaf N(0,5)"]
+    S -- "PRF(seed, 5, j)<br/>for every chain j" --> C0
+    C0 -- "H, many times<br/>along each chain" --> C1
+    C1 -- "one H over<br/>all the ends" --> L
+```
+
+The picture shows where leaf 5 comes from. Alice stores only the seed. She computes the three boxes to the right of
+it when she needs them, and only the first of them is secret. The other leaves are made in the same way, with their
+own number in place of 5.
+
+So Alice's private key is the seed, and nothing else in the tree is a stored secret:
+
+| Item | What it is | Who knows it |
+|---|---|---|
+| Secret seed | the private key; every chain start is computed from it | only Alice |
+| Chain starts of key i | the one-time private key i; computed when needed, then thrown away | only Alice |
+| Chain ends of key i | the one-time public key i | anybody who sees a signature made with key i |
+| Leaves and upper nodes | hashes of public values; not secret | Alice computes them; a signature shows h of them |
+| Root | the long-term public key | everybody |
+| Next unused leaf index | the **state** of the key; not secret, but it must never go back (Section 26.5.5) | Alice |
+
+Real schemes add small things to this list. RFC 8391 keeps a second secret from which it computes the random value
+r of each signature (below), and a public value that goes into every hash call (Section 26.5.4).
+
+**Key generation.** Alice chooses the seed. For every i from 0 to 2^h - 1 she computes the chain starts of key i,
+walks each chain to its end and hashes the ends into the leaf N(0, i). Then she hashes pairs of nodes, level by
+level, up to the root. She must compute every one-time key once, so key generation costs 2^h times the work of one
+one-time key. That is the price of a large tree, and Sections 26.7.4 and 26.7.5 return to it. Alice may keep the
+nodes of the tree in a file, because they are not secret, or throw them away and compute them again from the seed.
+
+**Signing with key e.** Alice does two things:
+
+1. She computes the chain starts of key e from the seed and makes a one-time signature of the message with them,
+   as in Section 26.3 or 26.4.
+2. She adds the **authentication path**: for every node on the way from leaf e to the root, the node next to it
+   under the same parent, called its **sibling**. That is one hash per level, h hashes in total.
+
+In the picture e = 5. The way up from the leaf is N(0,5), N(1,2), N(2,1), root. The siblings on this way are N(0,4),
+N(1,3) and N(2,0), the dashed nodes. Alice has them because she kept the nodes of the tree, or because she computes
+them again from the seed.
+
+**Verifying.** Bob has the root, the message and the signature. He never sees the seed, and he does not need any
+other leaf.
+
+1. He walks every chain of the one-time signature to its end (Section 26.3) and hashes the ends. If the signature is
+   good, the result is the leaf N(0, 5).
+2. He climbs to the root with the path. The index tells him on which side each sibling stands: a node at an even
+   position is a left child, and a node at an odd position is a right child. The position of the parent is the
+   position of the child divided by 2, rounded down.
+3. He compares the result with the root that he knows. If the two are equal, he accepts the signature.
+
+For e = 5 the climb of step 2 has three hash calls:
+
+```text
+position 5 (odd):   N(1,2) = H( N(0,4) || N(0,5) )      the sibling N(0,4) stands on the left
+position 2 (even):  N(2,1) = H( N(1,2) || N(1,3) )      the sibling N(1,3) stands on the right
+position 1 (odd):   N(3,0) = H( N(2,0) || N(2,1) )      the sibling N(2,0) stands on the left
+```
+
+Why can Mallory not cheat? She has two ways, and both are closed. To sign with one of Alice's one-time keys, she
+needs its chain starts, which only the seed gives (Section 26.3). To make Bob accept a one-time key of her own, she
+must find a leaf and siblings that hash to Alice's root. That means finding a second input of H with the same
+output as a known input, which second-preimage resistance forbids (Chapter 2).
 
 This is the **eXtended Merkle Signature Scheme (XMSS)**. Its reference description is RFC 8391 (May 2018), an
 Informational RFC of the Internet Research Task Force (IRTF), not an Internet standard. The document that approves
@@ -480,16 +599,16 @@ XMSS-SHA2_20_256 is 2,820 bytes (RFC 8391, Table 3).
 
 This is the good news of the chapter. Going from one message to four billion messages costs 1,024 bytes of path,
 and the public key stays at 32 bytes. With the target-sum one-time signature instead of classic WOTS, the toy h = 32
-signature is 3,092 bytes (`python compare.py`). Ethereum's real parameter sets come down to 2,536 and 2,404 bytes,
+signature is 3,092 bytes (`python compare.py`). Ethereum's real parameter sets come down to 2,536 and 1,556 bytes,
 and Section 26.8 shows exactly how.
 
 ### 26.5.4 Tweaks: every hash call is different
 
 Real schemes do not use a bare H. They use a **tweakable hash**: a hash that also takes a public parameter of the key
-and a **tweak** (in leanXMSS, an **address**) that names the position of the call: which layer, which tree node,
-which chain, which step. In leanXMSS the call is Th(P, A, M) = H(P || A || M), cut to its first 16 bytes, with a
-16-byte public parameter P and a 16-byte address A. In leanSpec the tweaks carry a prefix for chain (`0x00`), tree
-(`0x01`) and message (`0x02`) hashing.
+and a **tweak** (in leanXMSS, an **address**) that names the position of the call: which kind of hash, which
+one-time key, which tree node, which chain step. In leanXMSS the call is Th(P, A, M) = H(P || A || M), cut to its
+first 16 bytes, with a 16-byte public parameter P and a 16-byte address A. In leanSpec the tweaks carry a prefix for
+chain (`0x00`), tree (`0x01`) and message (`0x02`) hashing.
 
 The purpose is domain separation. The registry post says the tweaks ensure that "different uses of the hash (tree
 nodes, chain steps, message hashing) cannot collide across contexts". This matters for the byte count: the public
@@ -519,10 +638,16 @@ seed: slow for a Python script, but within reach of dedicated hardware.
 This defect is why stateful hash-based signatures stayed in niches such as firmware signing. The forum post
 ethresear.ch 26003 (September 2026) collects the views of practitioners. One co-author of the IETF guidance on state
 management calls the state "such a huge footgun", and another expert reports that even secure hardware finds it hard
-to keep a counter against a malicious adversary. The next section shows how Ethereum turns this defect into a rule
-that it already enforces.
+to keep a counter against a malicious adversary. The next section shows the two ways in which Ethereum's designs
+handle this defect. Lean consensus turns it into a rule that the protocol already enforces. The beacon-chain draft
+did the same until December 2026 and now hands the counter back to the validator client.
 
 ## 26.6 Synchronized signatures: the slot is the counter
+
+This section teaches the idea on which leanSig and lean consensus rest: the protocol clock chooses the leaf. The
+beacon-chain draft used the same idea until 4 December 2026. Since 5 December 2026 it lets the validator client
+count its leaves instead. Sections 26.6.1 to 26.6.3 explain the clock, and Section 26.6.4 explains the counter, why
+the draft moved to it and what the move costs.
 
 ### 26.6.1 The idea
 
@@ -543,8 +668,8 @@ built on this model. Two consequences follow at once:
 
 - **The verifier knows the leaf.** In lean consensus the leaf index of a vote is its slot. The aggregation statement
   in leanSpec even keeps the slot outside the proof: "The message and slot stay outside the proof. The verifier
-  rederives them from the block body it already trusts." On the beacon chain draft, "Each signature carries its leaf index, and
-  verification checks that the message may use it."
+  rederives them from the block body it already trusts." The beacon-chain draft of November 2026 said the same of
+  its own leaves: "Each signature carries its leaf index, and verification checks that the message may use it."
 - **An honest validator cannot reuse a leaf by accident**, as long as it does not double-vote. Equivocation and leaf
   reuse become the same event.
 
@@ -568,10 +693,13 @@ Table 26.1 - What goes wrong with each kind of repeated signing.
 | Same vote signed twice | harmless | harmless (deterministic), outside the security proof |
 | Signing for a slot outside the key's prepared window | not applicable | impossible: no valid signature exists |
 
-The second column of the first row needs care. Mallory can forge only at the broken leaf, that is, for that one slot
-or epoch. She cannot sign for the next slot, because the next slot uses a different one-time key. But at the broken
-leaf she can produce further valid signatures on messages of her choice, so a validator that equivocates once hands
-the network a supply of additional equivocations in its name.
+The second column of the first row needs care. Mallory can forge only at the broken leaf, because every other leaf
+is a different one-time key. At the broken leaf she can produce further valid signatures on messages of her choice.
+What those messages may be depends on the verifier. Where the verifier checks that a message may use its leaf, as
+lean consensus does with leaf = slot, the broken leaf signs only for that one slot. A validator that equivocates
+once then hands the network a supply of further equivocations in its name, and nothing more. Where the verifier
+accepts a signature at any leaf, as the beacon-chain draft has done since 4 December 2026, the broken leaf can sign
+for any slot (Section 26.6.4).
 
 ### 26.6.3 Several messages per slot
 
@@ -588,30 +716,39 @@ independent lifetimes". The two Ethereum specifications then chose differently.
 `proposal_public_key: Bytes52`. Each key uses leaf = slot. The test keys in the `leansig-test-keys` repository ship both
 key pairs per validator.
 
-**PQ-Gasper (consensus-specs branch `pq`): one key, partitioned leaves.** The beacon-chain draft of November 2026
-(Chapter 31) gives each validator one leanXMSS key and splits its 2^32 leaves into ranges:
+**PQ-Gasper (consensus-specs branch `pq`): one key.** The beacon-chain draft (Chapter 31) gives each validator one
+leanXMSS key for all its duties. Since 5 December 2026 the draft has no rule that ties a duty to a leaf. The
+validator client gives every message the next unused leaf, whatever the duty, so several messages in one slot need
+nothing special. Section 26.6.4 describes this counter.
+
+**The layout of November 2026: one key, partitioned leaves.** Until 4 December 2026 the same draft stayed inside the
+synchronized model. It split the 2^32 leaves of the key into ranges, and the verifier checked that each message used
+a leaf of its range:
 
 ```mermaid
 flowchart TD
-    Z(["leaf 0"])
-    A["<b>reserved</b><br/>32,768 leaves<br/>exits, the registration"]
-    B["<b>attestations</b><br/>536,870,912 leaves<br/>one per target epoch"]
-    C["<b>builder bids</b><br/>1,073,741,824 leaves<br/>any leaf in the range"]
-    D["<b>8 leaves per slot</b><br/>all the other leaves<br/>offsets 0 to 4 in use"]
-    Y(["leaf 2^32, the end"])
-    Z --- A
-    A -- "leaf 2^15" --- B
-    B -- "leaf 2^15 + 2^29" --- C
-    C -- "leaf 2^15 + 2^29 + 2^30" --- D
-    D --- Y
+    subgraph nov["November 2026 layout"]
+        direction TB
+        Z(["leaf 0"])
+        A["<b>reserved</b><br/>32,768 leaves<br/>exits, the registration"]
+        B["<b>attestations</b><br/>536,870,912 leaves<br/>one per target epoch"]
+        C["<b>builder bids</b><br/>1,073,741,824 leaves<br/>any leaf in the range"]
+        D["<b>8 leaves per slot</b><br/>all the other leaves<br/>offsets 0 to 4 in use"]
+        Y(["leaf 2^32, the end"])
+        Z --- A
+        A -- "leaf 2^15" --- B
+        B -- "leaf 2^15 + 2^29" --- C
+        C -- "leaf 2^15 + 2^29 + 2^30" --- D
+        D --- Y
+    end
 ```
 
-The picture is the line of leaf indices from 0 to 2^32, cut into four ranges; the label between two boxes is the
-index at which the next range begins. In the last range every slot owns 8 leaves, and five of the eight offsets are
-in use: 0 for the proposer, 1 for the aggregate-and-proof, 2 for the PTC vote, 3 for the proposer preferences and
-4 for the payload envelope.
+The picture is the line of leaf indices from 0 to 2^32 as the draft of November 2026 cut it, into four ranges; the
+label between two boxes is the index at which the next range began. In the last range every slot owned 8 leaves,
+and five of the eight offsets were in use: 0 for the proposer, 1 for the aggregate-and-proof, 2 for the PTC vote,
+3 for the proposer preferences and 4 for the payload envelope.
 
-The formulas, from `specs/_features/pq/beacon-chain.md`:
+The formulas, from `specs/_features/pq/beacon-chain.md` at commit `b73c695` (26 November 2026):
 
 ```python
 def compute_xmss_attestation_leaf_index(epoch: Epoch) -> Uint64:
@@ -629,71 +766,232 @@ def compute_xmss_leaf_index(slot: Slot, leaf_offset: Uint64) -> Uint64:
 
 with `XMSS_RESERVED_LEAVES = 2**15`, `XMSS_ATTESTATION_LEAVES = 2**29`, `XMSS_BUILDER_BID_LEAVES = 2**30` and
 `XMSS_LEAVES_PER_SLOT = 8` (PTC is the payload-timeliness committee of ePBS, Chapter 16). Messages without a natural
-position, such as a voluntary exit, use a reserved leaf, and
+position, such as a voluntary exit, used a reserved leaf, and
 "The signer MUST use each reserved leaf at most once, for example by allocating them in increasing order": for these
-few messages, a counter returns.
+few messages, a counter had already returned.
 
-How long does this layout last? We do the arithmetic. The per-slot range has
+How long would this layout have lasted? We do the arithmetic. The per-slot range had
 2^32 - 2^30 - 2^29 - 2^15 = 2,684,321,792 leaves, so 2,684,321,792 / 8 = 335,540,224 slots. At 12 s per slot that is
 4,026,482,688 s, about 127.6 years counted from the beacon chain's genesis. The attestation range, 2^29 epochs of
-384 s, lasts about 6,500 years. The PQ-DC branch signs attestations once per 8-slot round instead of once per epoch,
-which makes the same range last about 1,630 years (Chapter 31). None of these limits matters in practice; what the
-layout shows is that leaf budgeting is now part of protocol design.
+384 s, would have lasted about 6,500 years. The PQ-DC design signs attestations once per 8-slot round instead of
+once per epoch, which would have made the same range last about 1,630 years (Chapter 31). None of these limits
+mattered in practice. The cost of the layout was elsewhere: a key had to hold 8 leaves for every slot, and a
+validator signs at only a few of them. Section 26.6.4 shows how much that weighed.
 
 > **Design decision: the leaf index comes from the protocol clock**
 >
 > - **The question.** How does a validator choose the leaf for each signature, so that no leaf signs two
->   messages? Discussed on Discord in August 2025 for lean consensus, written into the beacon-chain draft in
->   November 2026.
+>   messages? Discussed on Discord in August 2025 for lean consensus. The beacon-chain draft took the same answer
+>   in November 2026 and gave it up in December 2026 (the box at the end of Section 26.6.4).
 > - **The options.** (a) A private counter, as in generic XMSS, with the last index stored by the signer or in
 >   the beacon state. (b) Leaf = slot (or epoch), with separate keys or leaf ranges for different duties.
 >   (c) A stateless scheme with no leaves to track (Section 26.10).
-> - **The choice and the reason.** (b). The argument, from the August 2025 discussion and the registry post: the
->   protocol already forces a validator to sign at most once per slot or epoch, so the clock is a counter that
->   every honest validator keeps anyway, and "this strict timeline allows us to bypass the significant verification
->   overhead of fully stateless schemes" (ethresear.ch 25040).
+> - **The choice and the reason.** (b), for lean consensus. The argument, from the August 2025 discussion and the
+>   registry post: the protocol already forces a validator to sign at most once per slot or epoch, so the clock is a
+>   counter that every honest validator keeps anyway, and "this strict timeline allows us to bypass the significant
+>   verification overhead of fully stateless schemes" (ethresear.ch 25040).
 > - **If we had chosen differently.** With (a), every signer would need a crash-safe counter that never goes back,
 >   and a counter stored in the beacon state would need a state write for every signature: about 24,600 extra
->   updates per slot at today's validator count. Nothing would stop a restored backup from reusing a leaf. With (c),
->   no state at all, but about 3 times larger signatures and about 2.8 times more verification hashing (7,740 bytes
->   and 515 Keccak permutations for leanSPHINCS against 2,404 bytes and 186 for leanXMSS). Option (c) would be
+>   updates per slot at today's validator count. Nothing would stop a restored backup from reusing a leaf. The
+>   beacon-chain draft accepted this risk on 5 December 2026, with the counter in the validator client. With (c),
+>   no state at all, but about 5 times larger signatures and about 5.2 times more verification hashing (7,740 bytes
+>   and 515 Keccak permutations for leanSPHINCS against 1,556 bytes and 100 for leanXMSS). Option (c) would be
 >   better for anyone whose signing is not tied to a clock: that is why accounts use it (Chapter 39).
-> - **Status.** Specified: leanSpec (leaf = slot, pq-devnets) and the PQ-Gasper and PQ-DC branches (November 2026).
+> - **Status.** Specified for lean consensus: leanSpec (leaf = slot, pq-devnets). The PQ-Gasper draft followed it
+>   from November 2026 until 4 December 2026 and has used option (a) since 5 December 2026.
 
 > **Design decision: two keys or one key with leaf ranges**
 >
 > - **The question.** A validator must sign several message types in one slot. How do they get distinct leaves?
 > - **The options.** (a) Separate keys per duty (leanSpec: attestation key and proposal key). (b) One key whose
->   leaf space is split by message type (PQ-Gasper). (c) Even/odd leaves, the short-term plan of interop call #29.
+>   leaf space is split by message type (PQ-Gasper in November 2026). (c) Even/odd leaves, the short-term plan of
+>   interop call #29. (d) One key and one counter: every message takes the next unused leaf, whatever its type
+>   (PQ-Gasper since 5 December 2026).
 > - **The choice and the reason.** Lean consensus chose (a) from pq-devnet-4 onwards; the call notes called it the
->   long-term "dual key system with independent lifetimes". The beacon-chain draft chose (b), which needs only one
->   registered key per validator: the registration draft EIP-8483 and the migration plan register one leanXMSS key
->   in place of each BLS key.
+>   long-term "dual key system with independent lifetimes". The beacon-chain draft needs only one registered key
+>   per validator: the registration draft EIP-8483 and the migration plan register one leanXMSS key in place of
+>   each BLS key. In November 2026 the draft split that key's leaves by type, (b). On 5 December 2026 it moved to
+>   (d), when it dropped slot-derived leaves altogether (Section 26.6.4).
 > - **If we had chosen differently.** With (a) on the beacon chain, each validator would register two or more 32-byte
 >   keys, doubling the key part of the state (about 25 MB more for 786,795 validators) and doubling key
 >   generation; but each key's leaves would last longer and a broken attestation leaf would not touch block
 >   signing. With (b) in lean consensus, a key of 2^32 leaves would cover fewer slots, but one registration would
->   suffice. With (c), every key loses half of its lifetime, and adding a third duty breaks the scheme.
-> - **Status.** (a) Devnet (pq-devnet-4 and pq-devnet-5). (b) Specified in branch `pq` of consensus-specs, under
->   debate together with the whole PQ-Gasper design (Chapter 31).
+>   suffice. With (b) kept on the beacon chain, a verifier could read the duty from the leaf, but every key would
+>   hold 8 leaves per slot, used or not. With (c), every key loses half of its lifetime, and adding a third duty
+>   breaks the scheme.
+> - **Status.** (a) Devnet (pq-devnet-4 and pq-devnet-5). (d) Specified in branch `pq` of consensus-specs since
+>   5 December 2026, under debate together with the whole PQ-Gasper design (Chapter 31). (b) Replaced.
+
+### 26.6.4 The beacon-chain draft since December 2026: a counter in the validator client
+
+Between 4 and 5 December 2026 the beacon-chain draft left the synchronized model. Three commits on the `pq` branch
+of consensus-specs show the steps:
+
+- Commit `9e6a7e4` (4 December), "Stop enforcing which XMSS leaf a message is signed at". The verifier stops
+  checking the leaf. The commit message adds: "Honest signers still follow the leaf layout so that they never reuse
+  a leaf".
+- Commit `0e087ac` (4 December), "Move the XMSS leaf layout to the honest validator guide". The layout becomes
+  advice to the signer.
+- Commit `60f3e77` (5 December), "Replace slot-based XMSS leaves with a leaf counter". Its message says: "Each
+  signing function now takes the leaf to sign at instead of deriving it from the slot." The layout and its four
+  constants are gone.
+
+The draft now reads (`specs/_features/pq/beacon-chain.md` at commit `67c1688`, 7 December 2026): "XMSS is a
+stateful scheme. A key covers a fixed number of one-time leaves, and signing two different messages at the same leaf
+breaks the key. Each signature carries its leaf index, and verification accepts a signature at any leaf. An honest
+signer picks its leaves so that it never reuses one".
+
+The validator guide (`validator.md`) shows the smallest possible signer state, a **leaf counter**: one number that
+names the next unused leaf. The code is the guide's; only its comment line is wrapped to fit the page.
+
+```python
+@dataclass
+class XMSSLeafCounter:
+    next_leaf_index: Uint64
+
+def get_next_xmss_leaf_index(counter: XMSSLeafCounter) -> Uint64:
+    """
+    Return the next unused leaf of an XMSS key and advance ``counter``
+    past it.
+    """
+    leaf_index = counter.next_leaf_index
+    counter.next_leaf_index += 1
+    return leaf_index
+```
+
+The guide warns at once: "This function is a minimal example of leaf management. Validator clients must make sure a
+leaf is never used twice, even across restarts, crashes, concurrent signing requests, and migrations between
+clients." Its section on protection adds the order of the steps: a client should "record that the leaf is used
+before releasing the signature".
+
+```mermaid
+sequenceDiagram
+    participant D as Duty
+    participant V as Validator client
+    participant S as Leaf record on disk
+    participant N as Network
+    D->>V: message to sign
+    V->>S: read the next leaf n
+    V->>S: write n + 1, wait for the disk
+    S-->>V: stored
+    Note over V: sign the message at leaf n
+    V->>N: signature with leaf index n
+```
+
+Read the diagram from top to bottom. The write comes before the signature leaves the client. If the client stops
+between the two steps, it loses one leaf, which is harmless; the other order could release a signature and then
+forget that the leaf is used.
+
+**Why the draft changed.** The decision was taken on the PQ consensus-layer breakout call #7 on 4 December 2026.
+The call's transcript, which is machine-made, gives three reasons. Its speaker labels can be wrong, so we do not
+name the speakers, and the roles we give them are our reading of those labels.
+
+*Unused leaves are expensive for distributed validators.* A key with fixed leaves must hold a leaf for every slot
+and every duty, used or not. The distributed-validator developer described it: "some of the original suggestions
+were to say, let's prepare a leaf for every single slot, even though a validator only signs in, like, one slot in
+the epoch", so "you'd have, like, massive amounts of leaves that go unused". He named the other way "dense" leaves:
+"you have as many leaves as you have duties". We can count the difference. The November layout needed 8 leaves per
+12-second slot, that is 8 × 31,557,600 / 12 = 21,038,400 leaves per year. A validator that takes one leaf per
+signature needs 82,181 leaves per year for its attestations (31,557,600 / 384) and, by Obol's estimate, about 560
+more for its other duties. 21,038,400 / 82,741 is about 254. Obol's own analysis says "about 250×". A distributed
+validator computes each one-time key in a multi-party computation (Section 26.7.2), so it pays for every leaf.
+
+*The protocol does not need to know.* A client developer said: "The protocol should be completely agnostic as to how
+validators choose to use their leaves". A standard client can still follow a careful rule of its own, and a
+distributed validator is, in his words, "Sophisticated enough to use a counter".
+
+*A rule fixed now could block later designs.* The author of leanVM said: "I'm afraid that we pick some rules that we
+think are good, and it makes DVT harder in practice". For attestations he concluded: "I believe we shouldn't enforce
+the index." Nobody on the call asked to keep the check. The participant who had recalled why it was added (see
+below) said "I didn't have a strong opinion on keeping it", and he closed the point: "I think then we should just
+remove it."
+
+**What the change costs.** The call named the first cost itself.
+
+- **A broken leaf is no longer confined to its slot.** Another participant recalled why the check had been added:
+  "if you enforce Leaf Index 0 only for slot 0, then they can only sign for slot 0", and without the check "we just
+  lose that, feature". The author of leanVM called the check "kind of a security countermeasure". Under the
+  December text, a leaf that has signed two messages can sign forged messages for any slot and any duty.
+- **The state returns to the signer.** The counter must survive every event in the guide's list: restarts, crashes,
+  concurrent requests and migrations. This is the defect of Section 26.5.5. The slashing-protection database still
+  stops double votes, but it no longer protects the key alone. An attestation and a voluntary exit at the same leaf
+  are not a slashable pair, and they break the leaf all the same. The guide says of the new record: "Like the
+  slashing protection database, this record must survive restarts and move with the key. It covers every message
+  the key signs, including its preregistration, which is signed before the validator exists."
+- **A verifier learns nothing from the leaf.** In November a verifier could reject a signature at the wrong leaf
+  before it did any other work. Now every leaf index below 2^32 is acceptable.
+
+The change also removes two limits. First, the lifetime of a key is now counted in messages, not in slots. A key
+with 2^32 leaves signs 2^32 messages; at 82,181 attestations per year that is 4,294,967,296 / 82,181, about 52,000
+years. The real limit becomes the number of leaves that the signer builds (Section 26.7.4). Second, protocol
+behaviour stops being a signing constraint. EIP-8530 ("Post-Quantum Consensus Signatures", created on 3 December
+2026) is the main EIP of the `pq` branch, and its text still describes fixed leaves: "a proposer cannot sign
+preferences for the same slot under two different dependent roots, and a builder cannot sign envelopes for two
+blocks that include the same bid". With a counter each of these messages takes a new leaf, so the constraint
+disappears. This is our reading of the December draft; the EIP's text, as read on 7 December 2026, still says that
+"assigning most messages a fixed leaf makes this manageable".
+
+**The two models have names.** The draft keystore standard EIP-8310 (June 2026) defines both. In **synchronized
+mode** the "leaf index is a deterministic function of consensus position" and the "state authority is the
+slashing-protection database". In **counter mode** the "leaf index is a free-running counter not bound to consensus
+position (e.g. off-protocol signing); state authority is a dedicated atomically-updated store". EIP-8310 listed as
+an open issue "whether the lean profile mandates synchronized-only for protocol keys and confines counter mode to
+clearly-separated signing services". The December draft describes what EIP-8310 calls counter mode, and it uses it
+for protocol keys. This mapping is our reading: the draft does not cite EIP-8310.
+
+**What stays.** Lean consensus keeps leaf = slot, and the papers behind leanSig keep the synchronized model. A
+validator client on the beacon chain may also keep a clock-based rule of its own: the protocol no longer checks the
+leaf, so it no longer forbids any honest way to choose one.
+
+> **Design decision: a leaf counter in the validator client instead of slot-derived leaves**
+>
+> - **The question.** Who chooses the leaf of a beacon-chain signature, and does the verifier check the choice?
+>   Decided on the PQ consensus-layer breakout call #7 on 4 December 2026.
+> - **The options.** (a) The November layout: the leaf follows from the message type and the slot or epoch, and
+>   the verifier rejects any other leaf. (b) The same layout as advice to honest signers, not checked by the
+>   verifier; this was the draft for one day, from 4 to 5 December. (c) No layout: the signer takes any unused
+>   leaf, for example the next one from a counter, and the verifier accepts any leaf.
+> - **The choice and the reason.** (c), in the `pq` branch since commit `60f3e77` (5 December 2026). The call's
+>   transcript gives the argument. Fixed leaves leave "massive amounts of leaves that go unused", and a distributed
+>   validator must compute each of them in a multi-party computation. "The protocol should be completely agnostic
+>   as to how validators choose to use their leaves." And a rule fixed now could make distributed validators
+>   "harder in practice".
+> - **If we had chosen differently.** With (a), a broken leaf could sign only for its own slot ("kind of a security
+>   countermeasure", in the words of the call), a validator client would need no record beyond its
+>   slashing-protection database, and a verifier could reject a misplaced signature early. But every key would hold
+>   21,038,400 leaves per year against about 82,700 that a validator uses, about 250 times more key generation for
+>   a distributed validator. With (b), honest signers would keep the protection against accidents, but a broken leaf
+>   would be as free as with (c), and the layout would still waste leaves.
+> - **Status.** Specified in branch `pq` of consensus-specs (commits `9e6a7e4` and `60f3e77`; read at `67c1688`,
+>   7 December 2026). The guide's counter is "a minimal example"; no standard for the format of the record exists
+>   yet (Section 26.7.1). EIP-8530 still describes fixed leaves. Lean consensus keeps leaf = slot.
 
 ## 26.7 What statefulness means for a validator
 
-The clock removes the counter, but it does not remove all state, and it adds new duties. This section lists them as
-an operator would meet them.
+Neither the clock nor a counter removes all state, and both add new duties. This section lists them as an operator
+would meet them.
 
-### 26.7.1 The state moves into the slashing-protection database
+### 26.7.1 The state moves into the slashing-protection database, or next to it
 
 A validator client today keeps a **slashing-protection database** (standardised by EIP-3076): a record of what it
 has signed, so that it never signs a conflicting vote, even after a restart. With synchronized signatures this
 database becomes the guard of the key itself. The draft keystore standard EIP-8310 ("Post-Quantum Keystore for
 Stateful Keys", June 2026) says it directly: in synchronized mode "the authoritative state is the EIP-3076
-slashing-protection database ... refusing to double-sign a slot is exactly refusing to reuse a leaf". The PQ-Gasper
-validator guide adds that a client "keeps a local record of the signing root signed at each leaf, refuses to sign a
-different signing root at a recorded leaf, and records each new signing root before signing it. Like the slashing
-protection database, this record must survive restarts and move with the key."
+slashing-protection database ... refusing to double-sign a slot is exactly refusing to reuse a leaf". This is the
+position of a lean-consensus validator.
 
-EIP-8310 fixes the order of operations for every signature:
+On the beacon-chain draft the guard has been a second record, next to the database, since 5 December 2026. The
+validator guide of November 2026 asked for a record per leaf: a client "keeps a local record of the signing root
+signed at each leaf, refuses to sign a different signing root at a recorded leaf, and records each new signing root
+before signing it". The guide of December asks for less and for more. It asks for less, because one number is
+enough: the next unused leaf. It asks for more, because that number covers every message of the key, also the
+messages that the slashing-protection database never sees: "A validator client SHOULD therefore sign each message
+at a new leaf, for example one from `get_next_xmss_leaf_index`, and record that the leaf is used before releasing
+the signature. Like the slashing protection database, this record must survive restarts and move with the key."
+EIP-8310 describes the same store for its counter mode: "a dedicated store keyed by the keystore `uuid`, holding
+the current counter".
+
+EIP-8310 fixes the order of operations for every signature, in both modes:
 
 ```text
 1. determine the leaf index
@@ -714,6 +1012,18 @@ high-water mark and invites reuse". Import "with empty/fresh state" is a hard er
 > slashing and a broken leaf. The safe recovery is the same as today's: do not sign again until every slot and epoch
 > that the lost record might cover is in the past.
 
+With a leaf counter the recovery is different. Waiting does not help, because a leaf that the lost record covered
+is not tied to any slot. The client must move the counter forward, past every leaf that it might have used. Leaves
+are plentiful, so a large jump costs little. A counter may jump forward at any time; it must never go back. This
+rule is our reading of the guide; the draft gives no recovery procedure.
+
+The format of the record is not standardised either. ERC-8519 ("Post-Quantum Validator and Builder Keystore", a
+draft of 27 November 2026) defines the keystore file and says that a tool must not sign without the signing history.
+A reviewer of the draft named the gap: "A tool that imports the keystore MUST NOT sign without the history, but
+nothing says what the history looks like". The reviewer proposed a file in the style of EIP-3076 that lists the
+used leaves. Until such a format exists, an operator who moves a key from one client to another must carry the
+counter by hand.
+
 ### 26.7.2 Redundant setups become more dangerous
 
 Some operators run the same validator key on two machines for availability. With BLS, two machines that both sign
@@ -723,10 +1033,42 @@ export the corresponding history atomically with it". For signers that sign many
 signing bids, it defines disjoint **reserved ranges** of leaves, each assigned to exactly one signer instance, and a
 signer that exhausts its range "MUST ... refuse rather than wrap or borrow from another range".
 
-Distributed validators (several operators sharing one key) need a different tool. The leanXMSS specification sketches
-threshold signing after a scheme called PRAWNS, as "an example, not part of the scheme": the public data is 48 bytes
-per chain, 182 MB per bottom tree or 7.3 GB per year of 12-second slots, and an alternative based on secure multiparty
-computation would make each operator send about 55 GB per bottom tree, about 70 KB/s.
+One seed in two places is the same mistake in another form. ERC-8517 ("Post-Quantum Validator Seed Derivation", a
+draft of November 2026) derives validator seeds along the path `m/5326/3600/<chain_id>/<role>/<account>`. The
+levels for the chain and the role were added on 26 November 2026. A reviewer had noted that one leanXMSS key used
+by a validator and a builder, or on mainnet and on a testnet, "signs different messages at the same leaves", and
+that "with leanXMSS it becomes a forgery". With BLS the signing domain kept the two uses apart.
+
+Distributed validators, in which several operators share one key, need different tools. Two questions must be kept
+apart: how the operators sign, and how they make the key.
+
+*Signing.* The leanXMSS draft of November 2026 sketched threshold signing after a scheme called PRAWNS, as "an
+example, not part of the scheme"; the specification of 5 December 2026 no longer has that section. Obol, a company
+that builds distributed validators, describes the same approach in an analysis of 7 December 2026 (repository
+`pqdv`). With PRAWNS (ePrint 2026/2142) "each node contributes its share alone, with no multi-party computation
+(MPC) and no hashing of secrets at signing time", and the result is a standard signature. Verifiers and aggregators
+see no difference.
+
+*Key generation.* This is the expensive part. Without a trusted dealer, the operators must compute the hash chains
+of every one-time key on secret data inside an MPC. Obol cites a recent result (ePrint 2026/2194):
+"hashing in the clear provably leaks enough for a minority to forge". Its estimate of the traffic is 40 to 80 GB
+per operator for 65,536 one-time keys. So a distributed validator pays for every leaf that its key holds, and two
+changes of December 2026 lower the bill. The leaf counter spends one leaf per signature instead of 8 per slot
+(Section 26.6.4). A pruned key holds only the leaves that the validator plans to use (Section 26.7.4); the
+leanXMSS specification names this use itself: "custom setups such as distributed validators, whose operators hold
+the key by threshold and compute it in MPC, at a cost for each one-time key". Obol's figure for both changes
+together: "A 3-year DV key is ~165–330 GB of MPC per operator, not 2³² leaves".
+
+The call of 4 December 2026 heard spoken estimates of the same cost from the author of leanVM. With today's slot
+and epoch times, generating one distributed-validator key for three years "takes approximately one day". A second
+estimate, at 50 Mbit/s per link, was: "if you want to attest for 3 years, you need 15 days of key gen". The
+transcript does not make clear how many keys the second number covers, and neither number is a measurement.
+
+Two items stay open in Obol's list. The first is a cheap way to move to a new key: under PQ-Gasper a new key means
+a new validator and a consolidation. On the call the distributed-validator developer put the cost at a new deposit
+through the activation queue and about 27 hours of lost rewards on the rest of the stake, and added that "it's not
+like life or death for us, to go one layer". The second is leaf-protection rules that fit threshold signers
+(consensus-specs #5964 and #5951). These are statements of one company, and we did not check its numbers.
 
 ### 26.7.3 Lifetime and exhaustion
 
@@ -750,7 +1092,26 @@ One researcher guessed 2^24 to 2^27 for production; another noted that "nobody o
 keys", which last 12 days at 4-second slots. The decision was `LOG_LIFETIME = 32` as the maximum, with each validator
 free to prepare a shorter **activation window**: the range of slots for which its key is actually built.
 
-A key that reaches the end of its window can no longer produce valid signatures. The registry post presents this as a
+The table counts one leaf per slot. That is the synchronized model, in which a leaf passes whether the validator
+signs or not. With the leaf counter of the beacon-chain draft (Section 26.6.4) a leaf is spent only when a message
+is signed. A validator that attests once per epoch spends 31,557,600 / 384 = 82,181 leaves per year, so the same
+leaves last much longer:
+
+```text
+leaves built           years of attestations (leaves / 82,181)
+2^17 =       131,072        1.6
+2^18 =       262,144        3.2
+2^20 =     1,048,576       12.8
+2^32 = 4,294,967,296   52,262
+```
+
+Three years of attestations need 3 × 82,181 = 246,543 leaves, a little less than 2^18. Other duties add a few
+hundred leaves per year (about 560 for a 2,048-ETH validator, by Obol's estimate). On the call of 4 December 2026
+the author of leanVM used the same order of size: "if you want to [keygen] for 2 to the 20, no worries, it will
+work."
+
+A key that reaches the end of its window can no longer produce valid signatures. With a counter the same holds for
+the last leaf that the signer built, whatever the date. The registry post presents this as a
 feature: "once a validator exhausts their available leaves, they simply lose the ability to produce valid
 signatures", so the protocol need not record the bounds. A reply to the post points out the limit of this feature:
 exhaustion handles the end of a key's life, not its compromise. "An XMSS key that is compromised while it still has
@@ -759,80 +1120,132 @@ registry design is still open on it (Chapter 41).
 
 ### 26.7.4 Key generation and memory: the top-bottom split
 
-The last column of the table above is the problem. A full tree of height 32 with 32-byte nodes holds 2^33 nodes,
-256 GiB, and building it means computing every one-time key: about 4.6 × 10^12 hash calls in the experiment's toy,
-which extrapolates to 46 days of Python (`python xmss.py`; a linear extrapolation of a toy, not a prediction for
-real code).
+The last column of the first table above is the problem. A full tree of height 32 with 32-byte nodes holds 2^33
+nodes, 256 GiB, and building it means computing every one-time key: about 4.6 × 10^12 hash calls in the
+experiment's toy, which extrapolates to 46 days of Python (`python xmss.py`; a linear extrapolation of a toy, not a
+prediction for real code).
 
-Ethereum's schemes split the tree. leanSig cuts the height-32 tree into a **top tree** of height 16 whose 2^16
+A signer does not need the whole tree at every moment. It needs the path of the leaf at which it signs, and the
+paths of neighbouring leaves share most of their nodes. So Ethereum's schemes split the tree into an upper part
+that the signer keeps and lower parts that it builds when it needs them. This is the top-bottom split.
+
+**leanSig** cuts the height-32 tree into a **top tree** of height 16 whose 2^16
 leaves are the roots of 2^16 **bottom trees** of height 16. The signer keeps the top tree and a sliding window of two
 bottom trees, the current one and the next. Each bottom tree covers 65,536 slots: 9.1 days at 12 s, 3.0 days at 4 s.
 The registry post: "This drops the spatial complexity of key generation and signing to O(√lifetime)". leanSig's API
 makes the window explicit: the caller must call `sk.advance_preparation()` in the background to build the next bottom
-tree in time. Activation windows start at multiples of 65,536 slots.
+tree in time. Activation windows start at multiples of 65,536 slots. A signature still carries one one-time
+signature and one path of 32 hashes: the split exists only inside the signer. For the cost of key generation, the
+registry post reports "on the order of hours on a modern multi-core machine (e.g., 8-16 cores)", and a Discord
+message of August 2025 quoted "keygen: 3.5h on a 10-core Macbook Pro for 8 years of lifetime" (older parameters).
 
-The two generations of the scheme use the split differently:
+**leanXMSS**, since 5 December 2026, is one tree of height 32 as well, and its specification counts what the tree
+costs. Key generation is paid in full, once, before the first signature: "Key generation builds the tree, in
+233·2^h+1 ≈ 2^39.9 permutations: 2 for S and P, then per key 32 for the chain starts, 3v = 192 chain steps and 8 for
+the leaf, then 2^h - 1 nodes." We redo the count:
 
-- **leanSig (leanSpec)** keeps one logical tree of height 32. A signature carries one one-time signature and a path
-  of 32 hashes; the split exists only inside the signer.
-- **leanXMSS** makes the split visible: "two layers of XMSS ... of height 16". Key b of the top tree signs the root of
-  bottom tree b, and a signature carries both one-time signatures and both paths of 16 hashes. The top tree's key b
-  signs only one message, the root of bottom tree b, "however many leaf indices of bottom tree b are used".
+```text
+one one-time key:   32 + 192 + 8      =               232 permutations
+all one-time keys:  232 × 2^32        =   996,432,412,672
+inner nodes:        2^32 - 1          =     4,294,967,295
+S and P:                                                2
+total:              233 × 2^32 + 1    = 1,000,727,379,969   (about 2^39.9)
+```
 
-The cost of key generation follows. For leanSig, the registry post reports "on the order of hours on a modern
-multi-core machine (e.g., 8-16 cores)", and a Discord message of August 2025 quoted "keygen: 3.5h on a 10-core Macbook
-Pro for 8 years of lifetime" (older parameters). For leanXMSS, "Key generation builds the top tree, and the signer
-builds each bottom tree when it first signs in it". A tree costs 212 × 2^16 - 1 = 13,893,631 Keccak permutations (per
-key: 29 for the chain starts, 3 × 58 = 174 chain steps and 8 for the leaf; then 2^16 - 1 inner nodes). No measured
-time for this was found in the sources. Our own estimate, not a measurement: at about 0.3 to 1 µs per Keccak
-permutation on one CPU core, one tree takes about 4 to 14 s, and less on several cores. So key generation takes
-seconds, not hours.
+The specification turns this into a time: "62 minutes at 2^28 permutations per second"
+(1,000,727,379,969 / 268,435,456 = 3,728 s). It does not name a machine that reaches this rate. Our own estimate,
+not a measurement: one CPU core computes a Keccak permutation in about 0.3 to 1 µs, so one core needs 3.5 to 11.6
+days, and 2^28 permutations per second is the rate of 80 to 270 such cores. An operator should expect an hour only
+on a large machine or with vectorised code.
+
+The signer does not keep the result in full: 2^33 - 1 nodes of 16 bytes are about 128 GiB. The specification
+describes a cache instead: "A signer that keeps the nodes from level c up recomputes the rest of a path from 2^c
+keys, in fewer than 233·2^c permutations." Take c = 16. The signer keeps the nodes from level 16 up, 2^17 - 1
+nodes of 16 bytes, about 2 MiB. Each time its leaves enter a new block of 65,536, it rebuilds that block in fewer than
+233 × 65,536 = 15,269,888 permutations: 5 to 15 s on one core by the estimate above. So the top-bottom split of
+leanSig returns in leanXMSS as a cache inside the signer.
+
+A validator that will never use 2^32 leaves need not build them. The specification allows a **pruned key**: "An
+implementation may build a key over a range [a, b] of leaf indices only". Every subtree outside the range is
+replaced by one **surrogate node**, "a hash of the seed that nobody can open", and the range is hashed into the
+public parameter P. "The key signs at the leaf indices of its range, and verification is unchanged." Key generation
+then costs about 233 permutations per leaf of the range. For 2^20 leaves that is 233 × 1,048,576 = 244,318,208
+permutations: under one second at the specification's rate, and 1 to 4 minutes on one core by our estimate. With a
+leaf counter, 2^20 leaves are 12.8 years of attestations (Section 26.7.3). A pruned key is the activation window of
+leanSig under another name. A verifier cannot tell a pruned key from a full one: both have a 32-byte public key and
+1,556-byte signatures.
+
+> **History.** The leanXMSS draft of November 2026 made the split visible in the signature: "two layers of XMSS ...
+> of height 16". Key b of the top tree signed the root of bottom tree b, and a signature carried both one-time
+> signatures and both paths of 16 hashes. "Key generation builds the top tree, and the signer builds each bottom
+> tree when it first signs in it." A tree cost 212 × 2^16 - 1 = 13,893,631 Keccak permutations (per key: 29 for the
+> chain starts, 3 × 58 = 174 chain steps and 8 for the leaf; then 2^16 - 1 inner nodes), which is 4 to 14 s on one
+> core by our estimate. So a new key could sign after seconds. A full key of December costs
+> 1,000,727,379,969 / 13,893,631, about 72,000 times more, before it can be registered. Over a whole life the work
+> is almost the same: 65,537 trees of the November design cost 65,537 × 13,893,631 = 910,546,894,847 permutations,
+> about 2^39.7. What changed is the moment of payment. Section 26.9.3 explains why the design changed.
 
 ### 26.7.5 Storage: a tiny secret and a large cache
 
 The only secret is a 32-byte seed. Every chain start derives from it (in leanXMSS through
-S = H("leanXMSS" || S_0)). The trees built from it are public data. So a validator stores two different things:
+S = H("leanXMSS" || S_0)). The trees built from it are public data. So a validator stores different things with
+different needs:
 
 - **the seed**: 32 bytes, to be guarded like any secret key and backed up. The registry post: "Losing it means
   losing the ability to sign, with no recovery possible."
-- **the operational key file**: the cached top tree and bottom trees, "around tens of megabytes" in SSZ format
-  according to the registry post. The leanSig production test key in `leansig-test-keys` holds about 8.39 MB of key
-  material per key pair.
+- **the operational key file**: the cached parts of the tree. For leanSig these are the top tree and the bottom
+  trees, "around tens of megabytes" in SSZ format according to the registry post; the leanSig production test key
+  in `leansig-test-keys` holds about 8.39 MB of key material per key pair. For the one-tree leanXMSS the size is the
+  signer's choice: about 2 MiB for the nodes from level 16 up, up to about 128 GiB for every node of a full key.
+  This file is not secret, but it is worth a backup. A signer that has only the seed of a full key must repeat the
+  whole key generation before it can sign again.
+- **the leaf record**, on the beacon-chain draft since 5 December 2026: the counter of Section 26.6.4. It is a few
+  bytes, and it must never go back.
 
 Today an encrypted BLS keystore is "roughly a single kilobyte" (registry post). The seed must be generated on an
 air-gapped or cold machine. Because generating keys and touching cold storage is slow and risky, Ethereum plans to
 register post-quantum keys long before they are used: a public-key registry at an early fork, then the signature
-switch several forks later (pq.ethereum.org; EIP-8483 for the beacon chain). Chapter 41 covers that migration.
+switch several forks later (pq.ethereum.org; EIP-8483 for the beacon chain). Chapter 41 covers that migration. The
+long key generation of the one-tree leanXMSS falls into this early phase, when no duty waits for the key.
 
 > **Design decision: lifetime 2^32 with a top-bottom split**
 >
 > - **The question.** How many leaves should a validator key have, and how can a signer handle them? Decided in
->   August 2025 (`LOG_LIFETIME = 32` in leanSpec); leanXMSS (autumn 2026) keeps 2^32 leaves as two layers.
+>   August 2025 (`LOG_LIFETIME = 32` in leanSpec). leanXMSS kept 2^32 leaves in both of its drafts: as two layers of
+>   height 16 in November 2026, and as one tree of height 32 since 5 December 2026.
 > - **The options.** Small trees (2^18 to 2^20) with frequent key rotation; medium trees (2^24 to 2^27, a Discord
 >   estimate for production); 2^32 with a split into 2^16 × 2^16.
 > - **The choice and the reason.** 2^32. The path length is fixed whatever window a validator prepares, so "Keys and
 >   signatures with different activation times look the same to an outsider" (a leanSig author on Discord); one
->   format fits all validators; and the split keeps memory at O(√lifetime), a few megabytes.
-> - **If we had chosen differently.** With 2^20 leaves a key would last 146 days at 12-second slots and 49 days at 4
->   seconds (experiment table), so every validator would re-register a key several times per year, each time through
->   cold storage and an on-chain operation; but the path would be 12 hashes shorter (384 bytes with 32-byte hashes)
->   and key generation about 4,000 times cheaper. With a full unsplit tree of height 32, the signer would need
->   hundreds of gigabytes of memory.
-> - **Status.** Specified (leanSpec `LOG_LIFETIME = 32`; leanXMSS two layers of h = 16).
+>   format fits all validators; and the split keeps memory at O(√lifetime), a few megabytes. In the one-tree
+>   leanXMSS the split is the signer's cache of the upper levels, and a pruned key takes the place of the
+>   activation window.
+> - **If we had chosen differently.** With 2^20 leaves and one leaf per slot, a key would last 146 days at 12-second
+>   slots and 49 days at 4 seconds (experiment table), so every validator would re-register a key several times per
+>   year, each time through cold storage and an on-chain operation; but the path would be 12 hashes shorter (384
+>   bytes with 32-byte hashes, 192 bytes with the 16-byte hashes of leanXMSS) and key generation about 4,000 times
+>   cheaper. With a leaf counter the same 2^20 leaves last 12.8 years of attestations; the December draft still
+>   keeps the height at 32 and lets a signer prune, so that short and long keys look the same. With a full tree of
+>   height 32 and no split, the signer would need more than a hundred gigabytes of memory.
+> - **Status.** Specified: leanSpec `LOG_LIFETIME = 32`; leanXMSS one tree of h = 32 since 5 December 2026 (not
+>   final, Section 26.1).
 
 ## 26.8 Ethereum's generalised XMSS, instance by instance
 
 We now have every part. Ethereum's scheme is a **generalised XMSS**: an XMSS tree over a target-sum one-time
-signature, with tweakable hashing and a leaf index tied to the protocol clock. The name **leanSig** belongs to the
+signature, with tweakable hashing and a leaf index that the signer takes from the protocol clock or, on the
+beacon-chain draft since December 2026, from a counter. The name **leanSig** belongs to the
 Rust library that implements it (first `b-wagn/hash-sig`, moved to `leanEthereum/leanSig` on 2025-11-17) and, in
 common use, to its 2025-2026 parameter sets. The name **leanXMSS** belongs to the scheme as specified in the leanVM
-repository since autumn 2026. Between them, the parameters, the hash function and the sizes changed several times.
-When you read a size in a document, first ask which instance it belongs to.
+repository since autumn 2026. Between them, the parameters, the hash function and the sizes changed several times,
+and leanXMSS itself changed its shape on 5 December 2026.
+When you read a size in a document, first ask which instance it belongs to, and at which date.
 
 ### 26.8.1 leanSig in leanSpec: 52-byte key, 2,536-byte signature
 
-This is the instance of the lean-consensus specification (leanSpec, last commit 2026-09-02) and of the pq-devnets
-until mid-2026. Its constants, from `PROD_CONFIG`:
+This is the instance of the lean-consensus specification and of the pq-devnets until mid-2026. The specification is
+leanSpec, whose text last changed on 2 September 2026 and whose repository was archived on 29 November 2026. Its
+constants, from `PROD_CONFIG`:
 
 Table 26.2 - The leanSig production parameters in leanSpec (`spec/crypto/xmss/constants.py`).
 
@@ -872,7 +1285,7 @@ Timings: the leanBench suite measured signing at 4.3 ms and verification at 0.4 
 and 7.5 ms and 0.8 ms on a 2-core Google Cloud n1-standard-4 machine (2026-06-18), as medians.
 
 **Status.** Specified (leanSpec, fork `lstar`); Devnet (pq-devnet-4 introduced Poseidon1; earlier devnets used
-Poseidon2 parameter sets). The leanSpec repository has not adopted any later instance as of November 2026.
+Poseidon2 parameter sets). The leanSpec repository never adopted a later instance: it was archived with this one.
 
 ### 26.8.2 An older instance: 3,112 bytes
 
@@ -896,92 +1309,119 @@ on the shared devnet then ran "leanVM's BLAKE2s XMSS, whose public key is the ba
 specification's test fixtures could not describe.
 
 The sources read for this book do not give the parameters of this instance. One observation: 1,200 bytes is
-1.17 KiB (1,200 / 1,024 = 1.172), and 1,200 bytes is the size of one leanXMSS layer in the next section
-(16 × (1 + 58 + 16) = 1,200). Our inference, not confirmed by any source, is that this instance was a single layer
-of a similar design. A single layer of height 16 covers only 2^16 slots, which is enough for a devnet but not for
-mainnet, and other parameter sets could give a similar size. **Status:** Devnet (2026), parameters not published
-in a specification.
+1.17 KiB (1,200 / 1,024 = 1.172), and 1,200 bytes was the size of one layer of the leanXMSS draft of November 2026
+(16 × (1 + 58 + 16) = 1,200; see the History box in the next section). Our inference, not confirmed by any source,
+is that this instance was a single layer of a similar design. A single layer of height 16 covers only 2^16 slots,
+which is enough for a devnet but not for mainnet, and other parameter sets could give a similar size. The size has
+returned since: on the call of 4 December 2026 the author of leanVM named a one-tree signature of 1,200 bytes as
+the alternative to the larger set that was then chosen (Section 26.9.3). **Status:** Devnet (2026), parameters not
+published in a specification.
 
-### 26.8.4 leanXMSS over Keccak: 32-byte key, 2,404-byte signature
+### 26.8.4 leanXMSS over Keccak: 32-byte key, 1,556-byte signature
 
-This is the instance of the leanXMSS specification draft in the leanVM repository (November 2026), and the one used by
-the beacon-chain post-quantum drafts: PQ-Gasper defines `XMSS_SIGNATURE_SIZE = 2404` and `XMSSPubkey` as 32 bytes.
+This is the instance of the leanXMSS specification draft in the leanVM repository, in its state of 5 December 2026
+(commit `2af6d8f4`). The beacon-chain drafts use it. Since commit `67c1688` of 7 December 2026 the `pq` branch of
+consensus-specs sets `XMSS_SIGNATURE_SIZE` to 1556, keeps `XMSSPubkey` at 32 bytes and takes the scheme from the
+Python package `py-lean-pq` 0.22.0.
 Its one-time signature is called **WOTS+C**: a Winternitz signature with tweakable hashing (the "+") whose codewords
 are found by counting through randomisers (the "C") instead of being protected by a checksum.
 
-Table 26.3 - The leanXMSS parameters (leanVM `doc/lean_xmss/main.tex`).
+Table 26.3 - The leanXMSS parameters (leanVM `doc/lean_xmss/main.tex` at commit `2af6d8f4`, 5 December 2026).
 
 | Symbol | Value | Meaning |
 |---|---|---|
 | H | Keccak-256 (Ethereum padding) | Th(P, A, M) = first 16 bytes of H(P \|\| A \|\| M) |
-| v | 58 | chains per one-time key, positions 0 to 3 |
-| T | 106 | digit sum of a codeword |
-| h | 16 | height of each of the two layers |
-| A_max | 2^32 | maximum randomiser trials per one-time signature |
+| v | 64 | chains per one-time key, positions 0 to 3 |
+| T | 133 | digit sum of a codeword |
+| h | 32 | height of the tree |
+| A_max | 2^32 | maximum randomiser trials per signature |
 
 Every value is 16 bytes: chain values, path nodes, randomiser, root and public parameter. The specification's
-serialisation: "A layer's signature is ρ || y_0 || ... || y_57 || π_0 || ... || π_15, 16(1+v+h) = 1200 bytes. The
-signature is LE_32(idx), the bottom layer's, then the top layer's: 4+1200+1200 = 2404 bytes."
+serialisation: "The signature is LE_32(idx) || ρ || y_0 || ... || y_{v-1} || π_0 || ... || π_{h-1}: 4+16(1+v+h) = 1556
+bytes."
 
 ```mermaid
 flowchart TD
-    I["idx<br/>4 B"]
-    subgraph bottom["bottom layer: signs message m, 16 + 928 + 256 = 1,200 B"]
+    subgraph head["leaf index and randomiser: 20 B"]
         direction LR
-        r1["rho<br/>16 B"] ~~~ c1["chain values<br/>58 × 16 = 928 B"]
-        c1 ~~~ p1["path<br/>16 × 16 = 256 B"]
+        i["idx<br/>4 B"] ~~~ r["rho<br/>16 B"]
     end
-    subgraph top["top layer: signs the root of the bottom tree, 1,200 B"]
+    subgraph chains["chain values: 64 × 16 B = 1,024 B"]
         direction LR
-        r2["rho<br/>16 B"] ~~~ c2["chain values<br/>58 × 16 = 928 B"]
-        c2 ~~~ p2["path<br/>16 × 16 = 256 B"]
+        y0["y0<br/>16 B"] ~~~ y1["y1<br/>16 B"] ~~~ yd["..."] ~~~ y63["y63<br/>16 B"]
     end
-    I ~~~ bottom ~~~ top
+    subgraph path["path: 32 × 16 B = 512 B"]
+        direction LR
+        p0["π0<br/>16 B"] ~~~ p1["π1<br/>16 B"] ~~~ pd["..."] ~~~ p31["π31<br/>16 B"]
+    end
+    head ~~~ chains ~~~ path
 ```
 
-The picture shows the three parts of the signature in the order in which they are sent, from top to bottom.
+The picture shows the signature in the order in which it is sent, from top to bottom: the leaf index and the
+randomiser, then the 64 chain values of the one-time signature, then the 32 siblings of the path, from the leaf
+upwards.
 
 ```text
-leanXMSS signature:  4 + 1,200 + 1,200 = 2,404 bytes
+leanXMSS signature:  4 + 16 + 1,024 + 512 = 1,556 bytes
+                     (that is 4 + 16 × (1 + 64 + 32))
 leanXMSS public key: root (16 B) || public parameter P (16 B) = 32 bytes
 ```
 
 The verification cost can be derived the same way. One Keccak permutation absorbs 136 bytes, so "a k-byte input
-costs ⌊k/136⌋ + 1 permutations". Per layer:
+costs ⌊k/136⌋ + 1 permutations". The verifier computes:
 
 - message digest: P, A, the 32-byte message and the 16-byte randomiser make 80 bytes: 1 permutation;
-- chains: 3 × 58 - 106 = 68 steps of 1 permutation each;
-- leaf: P, A and 58 chain ends make 16 + 16 + 928 = 960 bytes: ⌊960/136⌋ + 1 = 8 permutations;
-- path: 16 nodes, each from 64 bytes of input: 16 permutations.
+- chains: 3 × 64 - 133 = 59 steps of 1 permutation each;
+- leaf: P, A and 64 chain ends make 16 + 16 + 1,024 = 1,056 bytes: ⌊1,056/136⌋ + 1 = 8 permutations;
+- path: 32 nodes, each from 64 bytes of input: 32 permutations.
 
-That is 1 + 68 + 8 + 16 = 93 per layer and **186 Keccak permutations** per signature, as the specification states.
-Signing costs about 2^20 trials for the bottom layer's encoding; the top layer's encoding depends only on the bottom
-tree, so "the signer grinds it once per bottom tree: amortized, a signature costs about 2^20 trials".
+That is 1 + 59 + 8 + 32 = **100 Keccak permutations** per signature, as the specification states. Signing costs
+about 2^17.1 trials of one permutation each to find the codeword (Section 26.4.3). The signer reads the path from
+its cache (Section 26.7.4).
 
-**Security.** The specification proves a classical bound of (q + 2^10 - 1) / 2^127 for an adversary making q calls
-of the Keccak permutation, in the Lean 4 proof assistant, and shows by an explicit attack that the bound is tight at
-about 127.2 bits. For quantum attackers: "Only the classical bound is proved. We expect about 64 quantum bits, NIST
-category 1 ... This remains a conjecture." The leanVM README says of the whole stack: "This is not the definitive
-parameter set."
+One number in this list has a consequence for the network. A signature of 1,556 bytes is still larger than the
+1,500 bytes that one Ethernet packet carries, so a vote does not fit into one packet (Section 26.13).
 
-**Status.** Specified as a draft in the leanVM repository; used by the PQ-Gasper and PQ-DC specification branches
-(Chapter 31). Not in leanSpec and not on any devnet in the sources read.
+**Security.** The specification proves a classical bound of (q + 2^10 - 1) / 2^127 for an adversary making q hash
+calls, with Keccak-256 modelled as a random oracle. The proof is written in the Lean 4 proof assistant, and its end
+statement gives (q + 2^10) / 2^127 when the Keccak permutation itself is modelled as random. An explicit attack
+shows that the bound is tight at about 127.2 bits. The bound covers any number of signatures up to one per leaf,
+and only "a signer that uses each leaf index at most once, which the signer's state must enforce". For quantum
+attackers: "Only the classical bound is proved. We expect about 64 quantum bits, NIST category 1 ... This remains a
+conjecture." The leanVM README says of these parameters: "This is not the definitive parameter set."
+
+**Status.** Specified as a draft in the leanVM repository (commit `2af6d8f4`, 5 December 2026) and used by the
+beacon-chain drafts in the `pq` branch of consensus-specs since 7 December 2026 (commit `67c1688`; Chapter 31). The
+parameters are not final (Section 26.1). No devnet runs this instance in the sources read: the call of 4 December
+2026 planned the one-tree scheme for PQ devnet 3. It was never in leanSpec, and EthLib removed its leanXMSS module
+on 4 December 2026.
+
+> **History.** Until 5 December 2026 the leanXMSS draft had another shape, and many documents of autumn 2026 quote
+> its numbers. It had v = 58 chains, T = 106 and two layers of trees of height 16: a bottom layer signed the
+> message, and a top layer signed the root of the bottom tree. Its specification said: "A layer's signature is
+> ρ || y_0 || ... || y_57 || π_0 || ... || π_15, 16(1+v+h) = 1200 bytes. The signature is LE_32(idx), the bottom
+> layer's, then the top layer's: 4+1200+1200 = 2404 bytes." A layer cost 1 + 68 + 8 + 16 = 93 permutations to
+> verify (68 chain steps, and a leaf hashed from 16 + 16 + 928 = 960 bytes), so a signature cost 186. The
+> beacon-chain draft carried `XMSS_SIGNATURE_SIZE = 2404` from November until 7 December 2026. Sections 26.7.4 and
+> 26.9.3 compare the two shapes.
 
 ### 26.8.5 All instances side by side
 
 Table 26.4 - The instances of Ethereum's hash-based validator signature. Never mix their numbers.
 
-| Instance (where the number comes from) | Hash, field | Chains, base, T | Value size | Public key | Signature | Status (Nov 2026) |
+| Instance (where the number comes from) | Hash, field | Chains, base, T | Value size | Public key | Signature | Status (7 Dec 2026) |
 |---|---|---|---|---|---|---|
 | leanSig "Dim 64, Base 8" (Discord Aug 2025; registry post) | Poseidon2, KoalaBear | 64, 8, 375 | 32 B | 52 B | 3,112 B | superseded |
-| leanSig `PROD_CONFIG` (leanSpec) | Poseidon1, KoalaBear | 46, 8, 200 | 32 B | 52 B | 2,536 B | Specified; Devnet |
+| leanSig `PROD_CONFIG` (leanSpec) | Poseidon1, KoalaBear | 46, 8, 200 | 32 B | 52 B | 2,536 B | Specified; Devnet; leanSpec archived 29 Nov 2026 |
 | leanVM devnet XMSS (EIP-8292) | not stated (leanVM: Poseidon1 in June, BLAKE2s by Oct 2026) | not published | - | 32 B | about 1.17 KiB | Devnet |
-| leanXMSS (leanVM draft; PQ-Gasper, PQ-DC) | Keccak-256 | 58, 4, 106 | 16 B | 32 B | 2,404 B | Specified (draft) |
+| leanXMSS, two layers (leanVM draft of Nov 2026) | Keccak-256 | 58, 4, 106 | 16 B | 32 B | 2,404 B | replaced on 5 Dec 2026 |
+| leanXMSS, one tree (leanVM draft of 5 Dec 2026; `pq` branch) | Keccak-256 | 64, 4, 133 | 16 B | 32 B | 1,556 B | Specified (draft, not final) |
 
-> **Common mistake.** "The post-quantum validator signature is 3 KB" or "is 1.2 KB". Both numbers were true of some
-> instance at some date. A design document that computes bandwidth with 2,536 bytes and a public-key registry with
-> 32 bytes mixes two instances. When you review a proposal, check that all its numbers come from one row of
-> Table 26.4.
+> **Common mistake.** "The post-quantum validator signature is 3 KB", "is 2.4 KB" or "is 1.2 KB". Each number was
+> true of some instance at some date. A design document that computes bandwidth with 2,536 bytes and a public-key
+> registry with 32 bytes mixes two instances. A document of November 2026 that says 2,404 bytes is not wrong; it is
+> older than the 1,556 bytes of 5 December. When you review a proposal, check that all its numbers come from one
+> row of Table 26.4.
 
 ## 26.9 Why a SNARK-friendly hash, and why Ethereum left it
 
@@ -992,8 +1432,11 @@ be added together like BLS signatures, so Ethereum compresses them with a proof:
 signatures from these validators on this message" (Chapter 27). The proof is a **SNARK** (succinct non-interactive
 argument of knowledge): a short proof that a computation was done correctly, which a verifier checks much faster than
 it could redo the computation. A hash is **SNARK-friendly** when proving its evaluation is cheap. Inside that
-proof, the aggregator must re-execute every hash call of every verification: 186 Keccak permutations per leanXMSS signature, and a measurement of the
-binary-field leanVM in November 2026 found 186.5 Keccak calls per signature (ethresear.ch 26227). The price of the
+proof, the aggregator must re-execute every hash call of every verification: 100 Keccak permutations per leanXMSS
+signature since 5 December 2026. Measurements agree with the count. In November 2026, when the two-layer draft
+needed 186 permutations, a measurement of the binary-field leanVM found 186.5 Keccak calls per signature
+(ethresear.ch 26227). The leanVM README of 7 December 2026 lists 2^16.995 Keccak steps, about 130,600, for 1,300
+signatures of the one-tree draft: 100.5 per signature (our division). The price of the
 hash *inside the proof* therefore sets the price of aggregation, and aggregation is the bottleneck of post-quantum
 consensus (Chapters 27 and 28).
 
@@ -1016,11 +1459,15 @@ cost" (registry post, open question 1).
 - **September 2026:** leanVM moves to binary fields (GF(2^64) and extensions), first with BLAKE2s, and proves the hash
   with a GKR argument (an interactive proof for layered circuits, Chapter 27) instead of with field arithmetic.
 - **2026-10-23:** leanVM replaces BLAKE2s with Keccak-256, Ethereum's own hash.
+- **2026-11-24:** the Ethereum Foundation's post "PQAI #1" makes the choice a recommendation: "We recommend
+  Keccak-256 as the hash function for Ethereum's hash-based cryptography."
 
-The binary-field prover made a traditional hash cheap enough to prove. The leanVM README, as changed by commit
-`f9182f4f` on 23 November 2026, reports 1,400 leanXMSS signatures aggregated in 0.702 s on an Apple M4 Max, CPU
-only (1,994 signatures per second; before that commit the README gave 0.885 s). The registry post had quoted
-"roughly 1k XMSS signatures per second" for the Poseidon stack in June. Chapter 27 explains the prover.
+The binary-field prover made a traditional hash cheap enough to prove. The leanVM README of 7 December 2026 (commit
+`b813e679`) reports 1,300 leanXMSS signatures of the one-tree draft aggregated in 0.382 s on an Apple M4 Max, CPU
+only: 3,399.74 signatures per second. The README of 23 November 2026 (commit `f9182f4f`) gave 1,400 signatures of
+the two-layer draft in 0.702 s, 1,994.397 per second, and before that commit 0.885 s. So the rate on this machine
+rose by a factor of 3,399.74 / 1,994.397 = 1.70 in two weeks (Section 26.9.3 explains most of it). The registry post
+had quoted "roughly 1k XMSS signatures per second" for the Poseidon stack in June. Chapter 27 explains the prover.
 
 > **Design decision: the hash function inside the signature**
 >
@@ -1032,56 +1479,120 @@ only (1,994 signatures per second; before that commit the README gave 0.885 s). 
 > - **The choice and the reason.** First Poseidon2, for proving speed. Then Poseidon1, after the attacks of ePrint
 >   2026/306. Then Keccak-256 (leanVM, 2026-10-23), once binary-field proving with GKR made it affordable; the
 >   leanVM README lists "a traditional hash function (Keccak-256)" among its security properties. Keccak-256 is
->   already the hash of Ethereum's execution layer.
+>   already the hash of Ethereum's execution layer. On 24 November 2026 an Ethereum Foundation post recommended
+>   Keccak-256 "as the hash function for Ethereum's hash-based cryptography".
 > - **If we had chosen differently.** Staying on Poseidon2 would have kept the 52-byte keys and the leanSpec devnet
 >   code, but rested the safety of every validator key on a hash whose analysis was moving in 2026. Choosing Keccak in
 >   2025, with the prime-field prover of the time, would have made aggregation much slower when devnets already missed
 >   their 0.8 s aggregation window (Chapter 30). The honest cost of the switch: leanSpec (Poseidon1) and leanVM
->   (Keccak) now disagree, test keys are obsolete, and the registered key changes from 52 to 32 bytes. That is why the
+>   (Keccak) disagree, test keys are obsolete, and the registered key changes from 52 to 32 bytes. That is why the
 >   registry post asks for **hash agility**: either a hash identifier per registered key or keys for two or three
 >   hashes registered up front (104-156 bytes).
-> - **Status.** Under debate. leanVM main uses Keccak-256; leanSpec still specifies Poseidon1 (2026-09-02); the
->   beacon-chain drafts use the Keccak leanXMSS.
+> - **Status.** Specified in drafts: leanVM main and the beacon-chain drafts use the Keccak leanXMSS, and the
+>   Ethereum Foundation has recommended Keccak-256 since 24 November 2026. leanSpec specified Poseidon1 until its
+>   last change (2026-09-02) and was archived in that state on 29 November 2026. No fork has fixed the choice.
 
 ### 26.9.3 Size against proving cost
 
 The other parameters follow the same logic: every byte saved on the wire and every hash saved in verification must
-be weighed against security and against proving time. Three choices stand out.
+be weighed against security, against proving time and against the work of the signer. Three choices stand out. The
+third was turned around on 4 December 2026.
 
 **16-byte values instead of 32.** leanXMSS halves every chain value and path node. With 32-byte values the same
-layout would be 4 + 2 × 32 × (1 + 58 + 16) = 4,804 bytes. The price is the security margin: 127 classical bits,
+layout would be 4 + 32 × (1 + 64 + 32) = 3,108 bytes. The price is the security margin: 127 classical bits,
 proved, and an expected 64 quantum bits, conjectured. In the registry discussion a co-author of the leanSig papers
 wrote that he "would always vote for a conservative choice of parameters, especially if we use Poseidon". The same
 post lists the move from the standard model to the random-oracle model as an open question: less conservative, but
-it "would shrink the signature size below the IPv6 MTU limit".
+it "would shrink the signature size below the IPv6 MTU limit". The MTU (maximum transmission unit) is the largest
+packet that a link carries: 1,500 bytes on Ethernet, and at least 1,280 bytes on any IPv6 path.
 
 **Base 4 instead of base 8.** leanXMSS uses chains of 4 positions where leanSig used 8. Smaller bases mean more
-chains (58 against 46), so more bytes per one-time signature, but shorter chains and fewer verification hashes
-(68 chain steps against 122).
+chains (64 against 46), so more bytes per one-time signature, but shorter chains and fewer verification hashes
+(59 chain steps against 122).
 
-**Two layers instead of one tree.** A single leanXMSS-style tree of height 32 would carry one one-time signature and
-32 path nodes: 4 + 16 × (1 + 58 + 32) = 1,460 bytes, and 1 + 68 + 8 + 32 = 109 permutations to verify. Two layers cost
-944 more bytes and 77 more permutations. The specification does not state its reason; what it does state is that key
-generation "builds the top tree, and the signer builds each bottom tree when it first signs in it". With one tree,
-the public key (the root) cannot exist before all 2^32 leaves are computed, which is the hours-long key generation of
-leanSig. Our reading is that leanXMSS pays about 1 KB per signature for key generation in seconds and for bottom
-trees built on demand (and for the threshold design of Section 26.7.2).
+**One tree instead of two layers.** The draft of November 2026 had two layers of height 16: 2,404 bytes and 186
+permutations (Section 26.8.4, History). The draft of 5 December 2026 has one tree of height 32: 1,556 bytes and 100
+permutations. The decision was taken on the PQ consensus-layer breakout call #7 on 4 December 2026, and the reason
+was the speed of aggregation. The call's transcript records how the author of leanVM put the choice: "either we get
+sub-[MTU] signature, like, the signature is 1,200 bytes, and 25% faster aggregation of the XMSS. Or, we have a
+slightly bigger than MTU, like, I don't know, 1,500 bytes signature. And the aggregation throughput is almost 2x
+faster for XMSS." He asked the question behind it in one line: "are we more network bottlenecked or compute
+bottlenecked?"
+
+The network side answered that the packet limit is not sharp. A networking researcher said that "in most of the
+scenarios, it doesn't really matter if we have slightly larger or slightly below MTU signatures", and another that
+"MTU is not a fixed number on the internet". So the call chose the faster set. Another participant summed it up:
+"take the one that's above 1MTU", and also "have one that's below MTU, and then we can give that to the networking
+folks". This is why a second parameter set of about 1,200 bytes may still appear.
+
+Why is one tree faster to aggregate? The prover pays for every hash of every verification, and one tree needs 100
+permutations instead of 186. The two-layer design had a way around this, which the author of leanVM called "the
+non-trivial ... way of pre-gossiping and pre-aggregating the top part of the two-layer XMSS". Our reading of the
+remark: the top layer of a validator's signature stays the same for 65,536 leaves, so it could be sent and proved
+in advance. One tree makes that extra protocol unnecessary.
+The leanVM README shows the result: 3,399.74 signatures per second on 7 December against 1,994.397 on 23 November,
+a factor of 1.70 on the same machine (Section 26.9.2). Not all of this factor comes from the tree. The VM steps per
+signature fell by a factor of about 1.53 (1,141,666 for 1,400 signatures against 693,523 for 1,300), and the rest
+came from faster proving per step (our division of the README's numbers).
+
+The real one-tree design is not the one that this chapter estimated in November 2026. That estimate kept the
+one-time signature of the November draft and changed only the tree: 4 + 16 × (1 + 58 + 32) = 1,460 bytes and
+1 + 68 + 8 + 32 = 109 permutations. The December draft also changed the one-time signature, in two ways:
+
+```text
+chains:      58 -> 64    6 more chain values: 6 × 16 = 96 B
+                         1,460 + 96 = 1,556 B
+target sum: 106 -> 133   chain steps: 3 × 58 - 106 = 68  ->  3 × 64 - 133 = 59
+                         1 + 59 + 8 + 32 = 100 permutations
+grinding:   about 2^20 -> about 2^17.1 trials per signature
+```
+
+The six new chains use the six digits of the digest that the November draft forced to zero (Section 26.4.3). The
+design pays 96 bytes and gets a verification that is 9 permutations cheaper and a signer that grinds about 7 times
+less.
+
+What did the call give up? Two layers had real advantages, and all of them are on the signer's side.
+
+- **Key generation in seconds.** A two-layer key was ready after one tree of 13,893,631 permutations. A full
+  one-tree key costs about 72,000 times more before it can be registered (Section 26.7.4). The call accepted this
+  for ordinary validators, who make a key once. A researcher said: "if I'm not a DVT, I don't have to rekey either
+  with single layer or with double layer".
+- **No lifetime to choose in advance.** A two-layer signer built each bottom tree when it first signed in it. A
+  one-tree signer must decide how many leaves to build before it publishes the key, because the root depends on all
+  of them. A pruned key makes the decision cheap, but not reversible.
+- **A simpler life for distributed validators.** They compute one-time keys in a multi-party computation (Section
+  26.7.2). With two layers they could register after the top layer and then build one bottom tree at a time; Obol's
+  analysis also notes that the long-lived top key "signs once per bottom tree, so it can stay cold". With one tree
+  they must build every leaf of their range before registration, and a new range means a new key. On the call the
+  distributed-validator developer accepted the change with the words "it's not like life or death for us, to go one
+  layer", and hoped for a cheaper way to change keys in a later design.
 
 > **Design decision: signature size against proving and verification cost**
 >
-> - **The question.** How large should hash values be, how long the chains, how many layers? Settled for the
->   leanXMSS draft in November 2026, explicitly "not the definitive parameter set".
+> - **The question.** How large should hash values be, how long the chains, how many layers? Settled for a first
+>   leanXMSS draft in November 2026, and settled differently on 4 December 2026. Both drafts are explicitly "not the
+>   definitive parameter set".
 > - **The options.** 32-byte values (more margin) or 16-byte values (half the bytes); base 8 (fewer chains) or base 4
->   (fewer hashes); one tree (smallest signature) or two layers (fast key generation); a "sub-MTU" set of about 1 KB.
-> - **The choice and the reason.** 16-byte values, base 4, two layers, Keccak (2,404 bytes, 186 permutations). The
->   driver is the aggregation proof, which pays for every hash, and the key-management cost of Section 26.7.
-> - **If we had chosen differently.** 32-byte values: 4,804 bytes, twice the gossip load of Chapter 28, with more
->   security margin. One tree of height 32: 1,460 bytes and 109 permutations, but key generation in hours on a cold
->   machine. A "sub-MTU" set would fit into one packet of the minimum IPv6 size (1,280 bytes). A co-author of the
+>   (fewer hashes); two layers of height 16 (fast key generation) or one tree of height 32 (smaller signature, less
+>   hashing); a "sub-MTU" set of about 1,200 bytes.
+> - **The choice and the reason.** 16-byte values, base 4, one tree, Keccak: 1,556 bytes and 100 permutations
+>   (leanVM commit `2af6d8f4`, 5 December 2026). The driver is the aggregation proof, which pays for every hash.
+>   The author of leanVM told the PQ consensus-layer breakout call #7 on 4 December 2026 that a single layer of
+>   about 1,500 bytes makes aggregation "almost 2x faster", and the call accepted the slow key generation that
+>   comes with it.
+> - **If we had chosen differently.** Two layers, the choice of November: 2,404 bytes and 186 permutations, that is
+>   848 bytes and 86 permutations more per signature. In return a key would be ready after seconds, nobody would
+>   choose a lifetime in advance, and a distributed validator would build one bottom tree at a time. A sub-MTU set
+>   of about 1,200 bytes: a signature smaller than the minimum IPv6 packet of 1,280 bytes, but only "25% faster
+>   aggregation"; the call asked for its numbers so that networking researchers can judge it.
+>   32-byte values: 3,108 bytes, twice the gossip load of Chapter 28, with more security margin. A co-author of the
 >   leanSig papers framed the whole parameter debate this way: "The main discussion here is not standard model vs
 >   ROM. It is if we can get signature sizes below one MTU. With the parameters presented here, we can't, but with
 >   more optimistic parameters, we can." He added that he prefers conservative parameters.
-> - **Status.** Under debate; the leanVM README: "This is not the definitive parameter set."
+> - **Status.** Specified as a draft (leanVM `2af6d8f4`; `pq` branch of consensus-specs since `67c1688`, 7 December
+>   2026) and not final. A client developer on the call of 4 December wanted the scheme decided "for the next
+>   week", because "this decision affects the contract that we're gonna deploy, which needs to be audited". The
+>   leanVM README: "This is not the definitive parameter set."
 
 ## 26.10 The stateless road: SPHINCS, SPHINCS+ and SLH-DSA
 
@@ -1206,7 +1717,8 @@ flowchart TD
     classDef path stroke-width:3px,stroke-dasharray:7 4
 ```
 
-The picture shows a FORS key with tiny trees of height a = 2 (four leaves each); only the first and the last of its
+The picture shows a FORS key with tiny trees of height a = 2 (four leaves each; N(1,0) and N(1,1) are the two nodes
+above the leaves, named as in Section 26.5.2); only the first and the last of its
 k trees are drawn. The digest selects leaf 1 in tree 0 and leaf 2 in tree k-1. The revealed secrets have a thick
 border, and the two nodes of each authentication path a dashed border. The roots are not sent: the verifier
 recomputes them and hashes them into the FORS public key at the top.
@@ -1306,8 +1818,9 @@ k = 24) start higher and lose 24.
 
 With FORS at the leaves, SLH-DSA-128s needs a tree of height h = 63: 2^63 FORS keys. (FIPS 205: a key pair contains
 2^63, 2^64, 2^66 or 2^68 FORS keys, depending on the parameter set.) Nobody can build a tree of 2^63 leaves; key
-generation for a single tree of height 32 already takes hours (Section 26.7.4). The repair is the one that leanXMSS
-uses with two layers (Section 26.7.4), taken further: a **hypertree**.
+generation for a single tree of height 32 already takes an hour on a large machine and days on one core (Section
+26.7.4). The repair is the one that the leanXMSS draft of November 2026 used with two layers (Section 26.7.4,
+History), taken further: a **hypertree**.
 
 A hypertree is d layers of XMSS trees, each of height h' = h/d. For 128s, d = 7 layers of height 9 (7 × 9 = 63).
 
@@ -1707,11 +2220,11 @@ than verifying. The experiment's hash calls equal the FIPS 205 structure for key
 differs by a few calls (the README explains why). In optimised code a 128s signature takes about 0.21 s (AVX2,
 table above), against 1.42 s for the Python toy.
 
-How does this compare with leanXMSS's 186 Keccak permutations (Section 26.8.4)? The units differ: one SLH-DSA call
+How does this compare with leanXMSS's 100 Keccak permutations (Section 26.8.4)? The units differ: one SLH-DSA call
 over a long input, such as the compression of 35 chain ends, costs several compressions of SHA-256. The Blockstream
 report on SLH-DSA parameters counts in SHA-256 compressions: 2,193 on average and 3,893 in the worst case to verify
-128s. That is more than ten times the 186 permutations of leanXMSS, in a different primitive; the ratio, not the
-unit, is the point. The cost sits in the chains: seven layers of 35 base-16 chains are up to 7 × 35 × 15 = 3,675
+128s. That is about 22 times the 100 permutations of leanXMSS (2,193 / 100), in a different primitive; the ratio,
+not the unit, is the point. The cost sits in the chains: seven layers of 35 base-16 chains are up to 7 × 35 × 15 = 3,675
 chain steps. leanSPHINCS changes exactly this part (Section 26.11.2): it uses WOTS+C with 4-position chains and a
 target sum, 64 chain steps per layer and three layers, and verifies with 515 Keccak permutations in total.
 
@@ -1894,8 +2407,10 @@ NIST's standardization in SP 800-208" and are "QRL-specific".
 **How these differ from Ethereum's generalised XMSS.** Four differences.
 
 - **Where the state lives.** RFC 8391 and RFC 8554 keep a counter on the signer's storage, and SP 800-208 polices it
-  with hardware and ordering rules. Ethereum's validators bind the leaf to the slot or epoch, so the state is the
-  clock, and reusing a leaf is a double vote that is already slashable (Sections 26.6 and 26.7).
+  with hardware and ordering rules. Lean consensus binds the leaf to the slot, so the state is the clock, and
+  reusing a leaf is a double vote that is already slashable. The beacon-chain draft has kept a counter in the
+  validator client since 5 December 2026: the model of the two RFCs, with a durable record in place of the
+  hardware of SP 800-208 (Sections 26.6 and 26.7).
 - **The encoding.** The standards use a Winternitz checksum; leanXMSS uses a target-sum encoding (Section 26.4).
 - **Hash and size.** The standards use SHA-256 or SHAKE256 with 24- or 32-byte values; leanXMSS uses Keccak-256 cut
   to 16 bytes.
@@ -2033,8 +2548,24 @@ parallel.
   signature scheme; its changelog records how it moved from XMSS to Dilithium in 2024 and to its present name on
   10 February 2026.
 
+**Zcash: Bonsai.** A third chain reached almost the same size from another direction. Bonsai (`ZPQ-B2SB-160`,
+repository created on 1 December 2026) is a stateless scheme proposed for Zcash transparent outputs. It keeps the
+SPHINCS+ shape, FORS under a three-layer hypertree of WOTS+C keys, and changes the targets. Its hash values are 160
+bits, from BLAKE2 cut to 20 bytes, where leanSPHINCS and SLH-DSA-128s use 128 bits. Its public key is 40 bytes and
+its signature 7,812 bytes, 72 bytes more than leanSPHINCS. It pays for the wider hash with lifetime: its README
+models about 2^28.78 signatures for a custody key and about 2^21.48 for a regular key at the 160-bit target. The
+regular key is a pruned one: "A technique called hypertree pruning lets a wallet limit itself to fewer keys, giving
+faster key generation and signing at the expense of lifetime. It needs no change to the chain, and verifier costs
+stay the same." This is the idea of the pruned leanXMSS key (Section 26.7.4), applied to a stateless scheme. The
+authors
+state the limit of their work: "The construction has not had an independent cryptographic review". Their own
+comparison explains why the two chains differ: "leanSPHINCS is built for Ethereum, where signatures are aggregated
+into one proof and never sent to the chain on their own. Zcash relays every signature, so signature size matters
+more."
+
 **Ethereum's leanSPHINCS.** The leanVM repository specifies Ethereum's stateless scheme for accounts (commit
-`3af32c76`, file `doc/lean_sphincs/main.tex`, last changed on 29 November 2026): "LeanSPHINCS is inspired by
+`3af32c76`, file `doc/lean_sphincs/main.tex`; a later commit of 4 December 2026 reorders two key derivations and
+changes no number): "LeanSPHINCS is inspired by
 SLH-DSA: it runs on Keccak-256, with WOTS+C one-time signatures and a three-layer hypertree. It follows FIPS 205
 except where Section 2 says otherwise." The departures:
 
@@ -2062,8 +2593,9 @@ ordinary WOTS+ checksums at 2 bits per digit (68 chains), the hypertree part wou
 in total (our arithmetic). Key generation costs 271,361 permutations and signing about 5.25 × 10^5, including about
 14,670 encoding tries per layer. The specification targets an attack probability of (q + c)/2^127 for up to 2^30
 signatures, with a Lean proof of the bound for 1,182,000,000 signatures (about 2^30.14), and about 64 quantum bits as
-a target, not a proof. Its leanVM benchmark (README, commit `f9182f4f`, 23 November 2026): 500 leanSPHINCS signatures
-aggregated in 0.722 s on an Apple M4 Max, with a 285.6 KiB proof.
+a target, not a proof. Its leanVM benchmark (README of 7 December 2026, commit `b813e679`): 500 leanSPHINCS
+signatures aggregated in 0.723 s on an Apple M4 Max, with a 282.9 KiB proof. On 23 November 2026 the README gave
+0.722 s and 285.6 KiB.
 
 The scheme is young, and its history is short:
 
@@ -2073,9 +2605,15 @@ The scheme is young, and its history is short:
 | `1753fde3` (#655) | 2026-11-04 | 7,740 B | 492 permutations | 2^30 | FORS and a three-layer hypertree |
 | `5e3ade21` (#662) | 2026-11-08 | 7,740 B | 515 permutations | 2^30 | "closer to FIPS205": the present structure |
 
-EIPs pull request #12616, opened on 4 November 2026 and still open on 2 December 2026, adds leanSPHINCS to the frame
-transactions of EIP-8141 as scheme `0x3`, priced at 12,600 gas from the 492 permutations of the specification of that
-day. At the same rate, 515 × 25.5 = 13,132.5 gas (our arithmetic). A second open pull request (#12644) would raise the
+Since 5 December 2026 leanSPHINCS is in the draft text of EIP-8141, the frame-transaction proposal. On that day EIPs
+pull request #12714 was merged. It replaced the EIP's list of signature schemes with proof frames and protocol
+verifiers, and one verifier is `LEANSPHINCS_VERIFIER` at `address(0x81a3)`: it takes a 7,740-byte signature and
+costs 13,200 gas. The EIP explains the price: "Verification takes a constant 515 Keccak-f[1600] permutations,
+whatever the message and signature. The gas cost charges each 136-byte permutation 25.5 gas ... and rounds the
+resulting 13,132.5 gas up to 13,200." The earlier route was pull request #12616 of 4 November 2026, which proposed
+leanSPHINCS as scheme `0x3` at 12,600 gas, from the 492 permutations of the specification of that day. It is still
+open on 7 December 2026, but it targets the list that the EIP no longer has. Another pull request (#12644, open on
+2 December 2026) would raise the
 gas limit for verification in EVM code to 300,000, after measuring 145,000 to 155,000 gas for SLH-DSA-SHA2-128-24 and
 noting that the "standard SLH-DSA-128s set is not covered ... it is expected to be above 300k". Chapter 39 follows the
 account side: the lifetime debate between 2^24 and 2^30 (Section 39.8), the planned sig.golf competition, and what
@@ -2097,12 +2635,13 @@ account side: the lifetime debate between 2^24 and 2^30 (Section 39.8), the plan
 >   already cover. Tables in other documents that use 4,276 bytes describe a design that is no longer in leanVM
 >   (Chapter 39 keeps it as a marked historical row).
 > - **Status.** Specified in leanVM `doc/lean_sphincs`; the README says "This is not the definitive parameter set".
->   Proposed for EIP-8141 in EIPs PR #12616 (open).
+>   In the draft text of EIP-8141 since 5 December 2026, as `LEANSPHINCS_VERIFIER` (13,200 gas).
 
 **Size against limit.** Table 26.7 puts the published parameter sets side by side, stateless and stateful, ordered by
 their signature limit.
 
-Table 26.7 - Signature size against the signature limit, published parameter sets only (status on 2 December 2026).
+Table 26.7 - Signature size against the signature limit, published parameter sets only (status on 2 December 2026;
+the leanXMSS, leanSPHINCS and Bonsai rows on 7 December 2026).
 
 | Limit | Scheme | Kind | Signature | Status | Source |
 |---|---|---|---|---|---|
@@ -2113,10 +2652,12 @@ Table 26.7 - Signature size against the signature limit, published parameter set
 | 2^40 | SHRINCS stateless set (Blockstream candidate 1) | stateless | 5,776 B + 1 indicator byte | proposal | SHRINCS draft; Blockstream report |
 | 2^40 | Blockstream candidate 2 | stateless | 5,712 B | proposal | Blockstream report |
 | 2^40 | Kudinov-Nick | stateless | 4,036 B | paper (preprint) | ePrint 2025/2203 |
-| 2^32 | leanXMSS (leaf = slot) | stateful | 2,404 B | specified (draft) | leanVM `doc/lean_xmss` |
-| 2^30 | leanSPHINCS | stateless | 7,740 B | specified (draft); EIPs PR #12616 open | leanVM `doc/lean_sphincs` |
+| 2^32 | leanXMSS (one tree; the signer chooses the leaves) | stateful | 1,556 B | specified (draft, not final) | leanVM `doc/lean_xmss` at `2af6d8f4` |
+| 2^32 | leanXMSS, two layers (draft of November 2026) | stateful | 2,404 B | replaced on 2026-12-05 | leanVM history |
+| 2^30 | leanSPHINCS | stateless | 7,740 B | specified (draft); in EIP-8141 since 2026-12-05 | leanVM `doc/lean_sphincs` |
 | about 2^30.3 | leanSPHINCS at `990b935` | stateless | 4,276 B | abandoned (replaced on 2026-11-04) | leanVM history |
 | 2^30 | Kudinov-Nick | stateless | 3,440 B | paper (preprint) | ePrint 2025/2203 |
+| about 2^28.8 (custody key), 2^21.5 (regular key) | Bonsai, 160-bit hashes | stateless | 7,812 B | proposal for Zcash; no independent review | Bonsai README |
 | 2^24 | SLH-DSA-128-24 | stateless | 3,856 B | draft (SP 800-230 ipd) | SP 800-230 ipd |
 | 2^24 | Cisco alternative, category 1 | stateless | 3,664 B | proposal (public comment) | SP 800-230 comments |
 | 2^20 | Kudinov-Nick | stateless | 3,128 B | paper (preprint) | ePrint 2025/2203 |
@@ -2128,8 +2669,9 @@ Table 26.7 - Signature size against the signature limit, published parameter set
 
 Two lessons stand out. Lowering the limit from 2^64 to 2^24 roughly halves the stateless signature (7,856 to 3,856
 bytes). Below about 2^30, the further savings come mostly from new few-time and one-time parts, not from the limit
-itself. A warning for anyone who compares rows: the RFC sets use 32-byte hash values, while the SLH-DSA-128 sets,
-leanXMSS and leanSPHINCS use 16-byte values. At low limits state still buys a smaller signature (1,776 bytes for LMS
+itself. A warning for anyone who compares rows: the RFC sets use 32-byte hash values, Bonsai uses 20-byte values,
+and the SLH-DSA-128 sets, leanXMSS and leanSPHINCS use 16-byte values. At low limits state still buys a smaller
+signature (1,776 bytes for LMS
 at 2^20, with 32-byte values, against 3,128 bytes for the best stateless proposal); at high limits a stateful
 multi-tree set needs several layers of one-time signatures too, and the advantage shrinks.
 
@@ -2186,9 +2728,9 @@ and the disk can be lost silently, so the write must be forced to storage before
 > **Common mistake.** "A stateless key needs no care: it has no state and no limit." It has a limit, and the limit
 > can be reached for the reduced sets (2^24 for SP 800-230, 2^30 for leanSPHINCS). Past it, security falls; for
 > leanSPHINCS it falls by about 20 bits per doubling. A high-volume signer must count its signatures and change keys
-> in time: EIPs PR #12616 says so for leanSPHINCS ("The protocol does not count signatures: a high-volume signer ...
-> must count its own and move to a new key before reaching the limit"). And a stateless signer that can be glitched
-> can lose its key with one faulty signature.
+> in time. EIP-8141 has said so for leanSPHINCS since 5 December 2026: "The protocol does not count signatures: a
+> high-volume signer ... must count its own and move to a new key before reaching the limit". And a stateless signer
+> that can be glitched can lose its key with one faulty signature.
 
 ## 26.12 Stateful, stateless, or lattices?
 
@@ -2208,7 +2750,7 @@ Table 26.8 - Candidate validator signatures. Sizes in bytes.
 | Scheme | Public key | Signature | Native aggregation | Source |
 |---|---|---|---|---|
 | BLS12-381 (today) | 48 B | 96 B | yes | EIP-8292 |
-| leanXMSS (stateful, Keccak) | 32 B | 2,404 B; verify 186 Keccak-f | no | leanXMSS draft |
+| leanXMSS (stateful, Keccak) | 32 B | 1,556 B; verify 100 Keccak-f | no | leanXMSS draft of 5 December 2026 |
 | leanSig `PROD_CONFIG` (stateful, Poseidon1) | 52 B | 2,536 B | no | leanSpec |
 | leanSPHINCS (stateless, Keccak, 2^30 signatures) | 32 B | 7,740 B; verify 515 Keccak-f | no | leanVM `doc/lean_sphincs` |
 | SLH-DSA-128s (stateless, 2^64 signatures) | 32 B | 7,856 B | no | FIPS 205, Table 2 |
@@ -2216,97 +2758,119 @@ Table 26.8 - Candidate validator signatures. Sizes in bytes.
 | ML-DSA-44 (lattice) | 1,312 B | 2,420 B | no | FIPS 204 (checked by the experiment) |
 | Falcon-512 (lattice) | 897 B (with the header byte) | 666 B | no; 74.07 KB proof for 10,000 with LaBRADOR | Falcon specification; ethresear.ch 22282 |
 
-Two facts in the table surprise many readers. First, ML-DSA-44 and leanXMSS have almost the same signature size
-(2,420 and 2,404 bytes); the difference is the public key, 1,312 bytes against 32. Second, Falcon's signature is about
-3.6 times smaller than leanXMSS's.
+Two facts in the table surprise many readers. First, a lattice signature is not small by nature. The ML-DSA-44
+signature is about 1.6 times the leanXMSS signature (2,420 / 1,556 = 1.56), and its public key is 1,312 bytes
+against 32. Until 5 December 2026 the two signatures had almost the same size, 2,420 and 2,404 bytes. Second,
+Falcon's signature is about 2.3 times smaller than leanXMSS's (1,556 / 666 = 2.34).
 
 > **Design decision: stateful hash-based signatures for validators**
 >
 > - **The question.** Which signature family replaces BLS in consensus? The direction was set in 2025 (ePrint
->   2025/055) and reaffirmed in the registry post and EIP-8292 (June 2026).
-> - **The options.** (a) Stateful hash-based (XMSS family, leaf = slot). (b) Stateless hash-based (SPHINCS+/SLH-DSA,
->   leanSPHINCS). (c) Lattices (ML-DSA, or Falcon with LaBRADOR aggregation).
+>   2025/055), reaffirmed in the registry post and EIP-8292 (June 2026), and stated again when EIP-8530 was
+>   discussed in December 2026.
+> - **The options.** (a) Stateful hash-based (XMSS family; the leaf comes from the slot or from a counter).
+>   (b) Stateless hash-based (SPHINCS+/SLH-DSA, leanSPHINCS). (c) Lattices (ML-DSA, or Falcon with LaBRADOR
+>   aggregation).
 > - **The choice and the reason.** (a). Hash-based signatures "stand out due to their conceptual simplicity, ease of
 >   implementation, and reliance on highly conservative ... assumptions", while for lattices "selecting secure
 >   parameters ... is highly complex, and their security proofs often rely on techniques with uncertain implications
 >   in a post-quantum setting" (registry post). The folding post (ethresear.ch 23639) adds that improving attacks on
 >   lattice parameters "introduce an element of long-term risk". Against (b): SPHINCS+ "requires roughly 10x more
->   hashes at verification" (registry post); in Keccak permutations, 515 against 186, and 7,740 bytes against 2,404.
+>   hashes at verification" (registry post); in Keccak permutations, 515 against 100, and 7,740 bytes against 1,556.
+>   An author of EIP-8530 gave the same two reasons on its forum thread on 4 December 2026: "We will not use a
+>   lattice-based signature scheme in the consensus layer", and "leanSPHINCS aggregates (with STARK proofs) were
+>   slower to produce & larger than leanXMSS. Dealing with a stateful signature scheme will be manageable."
 >   Keys live in the beacon state: 786,795 keys × 32 bytes = 25.2 MB, against 1.03 GB for ML-DSA-44 keys.
 > - **If we had chosen differently.** With (b), no validator could ever break its key by equivocating, and key
->   management would be as simple as with BLS; but raw gossip would be about 3.2 times larger and every aggregation
->   proof about 2.8 times more expensive in hashing. Even the draft 2^24 set, 3,856 bytes, is 1.6 times leanXMSS, and
+>   management would be as simple as with BLS; but raw gossip would be about 5 times larger (7,740 / 1,556) and
+>   every aggregation proof about 5.2 times more expensive in hashing (515 / 100). Even the draft 2^24 set, 3,856
+>   bytes, is 2.5 times leanXMSS, and
 >   its signing costs about 1.45 billion hash calls without a cached tree (Section 26.11.2). The stateless sets also
->   carry a cost that a validator does not need: a validator signs on a clock that it keeps anyway, so the headroom
->   of 2^30 or 2^64 random signatures buys it nothing. With Falcon, raw signatures would be 3.6 times smaller, and
+>   carry a cost that a validator does not need: a validator signs about 82,000 attestations per year and can count
+>   them, so the headroom of 2^30 or 2^64 random signatures buys it nothing. With Falcon, raw signatures would be
+>   2.3 times smaller, and
 >   LaBRADOR aggregates 10,000 signatures into 74.07 KB, about a third of a leanVM proof; but verifying that proof took
 >   2.65 s on one thread in May 2025, which the authors called "the biggest obstacle", and the assumptions are
 >   younger. The forum post ethresear.ch 26003 records the counter-argument: "the broader internet is converging on
 >   lattices, Ethereum on hashes", every TLS connection that uses ML-KEM already trusts lattices, and the experts it
->   quotes regard state management as the main risk of (a).
-> - **Status.** Chosen direction: Specified in leanSpec and in the beacon-chain drafts; Devnet in lean consensus. A
+>   quotes regard state management as the main risk of (a). The leaf counter of December 2026 makes that risk larger
+>   than it was with leaf = slot (Section 26.6.4).
+> - **Status.** Chosen direction: Specified in leanSpec and in the beacon-chain drafts (EIP-8530, created on
+>   3 December 2026); Devnet in lean consensus. The Ethereum Foundation's post "PQAI #0" (23 November 2026) states
+>   the direction: "we are advocating for hash-based cryptography to replace elliptic curves". A
 >   lead researcher of the project wrote in the registry discussion that "even the signature scheme itself is not
 >   100% confirmed because if someone comes up with a magical PQ signature scheme with much better aggregation
 >   properties, this is certainly something we have to consider".
->   Transactions take the stateless road (leanSPHINCS, proposed for EIP-8141 in EIPs PR #12616, with in-mempool
->   aggregation in EIP-8288), because users have no slot clock (Chapter 39).
+>   Transactions take the stateless road (leanSPHINCS, in the draft text of EIP-8141 since 5 December 2026, with
+>   in-mempool aggregation in EIP-8288), because users have no slot clock (Chapter 39).
 
 ## 26.13 What the sizes mean for the network
 
-A signature scheme is a network decision. Let us put the 2,404 bytes on the wire.
+A signature scheme is a network decision. Let us put the 1,556 bytes on the wire.
 
-**One signature.** A leanXMSS signature does not fit into the 1,280 bytes that every IPv6 path must carry; a
-1,200-byte instance would. When the home node in Lisbon sends one attestation to its 8 mesh peers, it uploads
-8 × 2,404 = 19,232 bytes of signature, about 7.7 ms at 20 Mbit/s (2.5 MB/s). One message is cheap.
+**One signature.** A leanXMSS signature does not fit into the 1,280 bytes that every IPv6 path must carry, and it
+does not fit into the 1,500 bytes of an Ethernet packet either. A signature of 1,200 bytes would be below both
+limits, and for this reason the call of 4 December 2026 asked for the numbers of such a set (Section 26.9.3). When
+the home node in Lisbon sends one attestation to its 8 mesh peers, it uploads
+8 × 1,556 = 12,448 bytes of signature, about 5.0 ms at 20 Mbit/s (2.5 MB/s). One message is cheap.
 
 **One slot.** At about 786,795 validators and one attestation per validator per epoch, about 24,600 attestations
 are produced per slot (Chapter 1). Their signatures alone:
 
 ```text
 BLS today:  24,600 × 96 B    =  2.36 MB per slot (before aggregation)
-leanXMSS:   24,600 × 2,404 B = 59.1  MB per slot
+leanXMSS:   24,600 × 1,556 B = 38.3  MB per slot
 leanSig:    24,600 × 2,536 B = 62.4  MB per slot
 ```
 
-That is 25 times more than today before anything is aggregated, and the total must reach aggregators within a few
-seconds. Chapter 28 follows these bytes through subnets and aggregators.
+For leanXMSS that is 16 times more than today before anything is aggregated (1,556 / 96 = 16.2), and the total must
+reach aggregators within a few seconds. With the two-layer draft of November 2026 the line was
+24,600 × 2,404 B = 59.1 MB, 25 times more than today. Chapter 28 follows these bytes through subnets and
+aggregators.
 
 **Stateless signatures on the wire.** A leanSPHINCS signature (7,740 bytes) or an SLH-DSA-128s signature (7,856
 bytes) fills more than six packets of 1,280 bytes; the draft 2^24 set (3,856 bytes) fills a little more than three.
 If validators signed with leanSPHINCS, the signatures of one slot would be 24,600 × 7,740 B = 190.4 MB instead of
-59.1 MB, and the home node's upload of one attestation to 8 peers would be 8 × 7,740 = 61,920 bytes, about 25 ms at
+38.3 MB, and the home node's upload of one attestation to 8 peers would be 8 × 7,740 = 61,920 bytes, about 25 ms at
 20 Mbit/s. Accounts sign far less often than validators; Chapter 39 does that arithmetic for the transaction pool.
 
 **One aggregate.** The difference that hurts most is aggregation. The experiment compares 1,000 signers
 (`python compare.py`, table 4; the BLS line is arithmetic and its time an estimate, the proof lines are quoted from
-leanBench and from the leanVM README at commit `f9182f4f` of 23 November 2026). The output is printed here with each
+leanBench and from the leanVM README at commits `f9182f4f` of 23 November 2026 and `b813e679` of 7 December 2026).
+The output is printed here with each
 row split over two lines, and without its last column, which names the basis of each row:
 
 ```text
-what is sent / checked                         bytes on the wire
+what is sent / checked                             bytes on the wire
    verification
-------------------------------------------  ----------------------
-1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000
-   0.33 s measured (Python; keygen 0.7 s)
-1000 leanSig gen-1 sigs, unaggregated                    2,536,000
+--------------------------------------------  ----------------------
+1000 toy XMSS sigs (h=10, w=4, one signer)                 2,468,000
+   0.45 s measured (Python; keygen 0.9 s)
+1000 leanSig gen-1 sigs, unaggregated                      2,536,000
    0.4-0.8 ms each in notes -> 0.4-0.8 s
-1000 BLS sigs, aggregated                                      221
+1000 BLS sigs, aggregated                                        221
    ~2 pairings + key additions (~1 ms, estimate)
-1000 leanSig gen-1, SNARK aggregate         229-231 KiB + bitfield
+1000 leanSig gen-1, SNARK aggregate           229-231 KiB + bitfield
    proving 2.44-9.93 s; verify n/a in notes
-1,400 leanXMSS gen-2, leanVM aggregate        203.6 KiB + bitfield
+1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield
    proving 0.702 s; verify 5.4 ms
-500 leanSPHINCS, leanVM aggregate             285.6 KiB + bitfield
-   proving 0.722 s; verify 6.0 ms
+1,300 leanXMSS gen-2 (Dec), leanVM aggregate    204.4 KiB + bitfield
+   proving 0.382 s; verify 5.2 ms
+500 leanSPHINCS, leanVM aggregate               282.9 KiB + bitfield
+   proving 0.723 s; verify 6.2 ms
 ```
 
-(The experiment calls the leanSpec instance "gen-1" and leanXMSS "gen-2".) A BLS aggregate of 1,000 signatures is
+(The experiment calls the leanSpec instance "gen-1" and leanXMSS "gen-2"; "Nov" is the two-layer draft of November
+2026 and "Dec" the one-tree draft of 5 December.) A BLS aggregate of 1,000 signatures is
 96 bytes plus a 125-byte bitfield. A hash-based signature is a list of preimages and path nodes for one specific key;
 there is no operation that adds two of them into one shorter object. EIP-8292 states it plainly: "there is no cheap
 way to combine many signatures into one short object ... N signatures cost roughly N times as much." The way out is a
-proof that the signatures verify: about 204-231 KiB for 1,000 to 1,400 validator signatures, about ten times less
-than sending them all, but about a thousand times more than a BLS aggregate, and paid for with up to seconds of
-proving. The two leanVM rows are measurements on an Apple M4 Max, CPU only. Before commit `f9182f4f` the README gave
+proof that the signatures verify: about 204-231 KiB for 1,000 to 1,400 validator signatures. For the one-tree
+leanXMSS, 1,300 signatures are 1,300 × 1,556 = 2,022,800 bytes and the proof is 204.4 KiB, or 209,306 bytes: about
+ten times less than sending them all, but about a thousand times more than a BLS aggregate, and paid for with up to
+seconds of proving. The three leanVM rows are measurements on an Apple M4 Max, CPU only. Note what the change of
+December did and did not do: the proof stayed at about 204 KiB, and the proving time fell from 0.702 s for 1,400
+signatures to 0.382 s for 1,300. Before commit `f9182f4f` the README gave
 209.4 KiB, 0.885 s and 4.5 ms for leanXMSS. The leanSPHINCS row shows the stateless case: 500 signatures of 7,740
 bytes are 3,870,000 bytes unaggregated, and the proof is about 13 times smaller.
 
@@ -2317,7 +2881,7 @@ needs a different design (Chapter 38).
 ## 26.14 What changes in the post-quantum era
 
 This chapter is itself part of the post-quantum era, so this section records the status of each piece and the open
-questions as of 2 December 2026.
+questions as of 7 December 2026.
 
 **Status.**
 
@@ -2329,33 +2893,45 @@ questions as of 2 December 2026.
 - The SLH-DSA sets limited to 2^24 signatures: **draft**, SP 800-230 initial public draft of 13 April 2026, still a
   draft on 2 December 2026 after 18 public comments.
 - leanSPHINCS (7,740-byte signature, 2^30 signatures per key): **Specified** as a draft in the leanVM repository
-  (commit `3af32c76`); proposed for EIP-8141 in EIPs PR #12616, open on 2 December 2026 and priced with an older
-  verification count (492 instead of 515 permutations). A transaction-signature testnet ran an intermediate
+  (commit `3af32c76`) and, since 5 December 2026, in the draft text of EIP-8141 as `LEANSPHINCS_VERIFIER`, priced at
+  13,200 gas from its 515 permutations. A transaction-signature testnet ran an intermediate
   parameter set (Chapter 39, Section 39.8).
 - Smaller stateless designs (SPHINCS+C, PORS+FP and its successors, the Kudinov-Nick sets): **Proposed** (papers).
   SHRINCS: **Proposed** (draft specification, no BIP number). BIP-360 now specifies an output type and no signature
   scheme.
-- leanSig with Poseidon over KoalaBear (52-byte key, 2,536-byte signature): **Specified** in leanSpec (last commit
-  2026-09-02); **Devnet** on pq-devnet-1 to pq-devnet-5 (November 2025 to July 2026) with successive parameter sets.
+- leanSig with Poseidon over KoalaBear (52-byte key, 2,536-byte signature): **Specified** in leanSpec (last change
+  to the specification 2026-09-02; repository archived on 29 November 2026 in favour of EthLib); **Devnet** on
+  pq-devnet-1 to pq-devnet-5 (November 2025 to July 2026) with successive parameter sets.
 - The leanVM devnet XMSS of about 1.17 KiB: **Devnet** (2026); parameters not published in a specification read for
   this book.
-- leanXMSS with Keccak-256 (32-byte key, 2,404-byte signature): **Specified** as a draft in the leanVM repository, and
-  used by the beacon-chain branches `pq` (PQ-Gasper) and `pq-dc` (PQ-DC) of consensus-specs, both started in November
-  2026 and competing (Chapter 31).
+- leanXMSS with Keccak-256 (32-byte key, 1,556-byte signature, one tree of height 32): **Specified** as a draft in
+  the leanVM repository since 5 December 2026, and used since 7 December 2026 by the beacon-chain drafts in the `pq`
+  branch of consensus-specs (PQ-Gasper, now also written as EIP-8530; Chapter 31). The parameters are not final: the
+  call of 4 December 2026 asked for the final scheme within about a week. The two-layer draft of November 2026
+  (2,404-byte signature) is replaced.
+- The choice of the leaf on the beacon chain: a counter in the validator client, **Specified** in the `pq` branch
+  since 5 December 2026. Lean consensus keeps leaf = slot.
 - Key registration: EIP-8483 (beacon-chain registration, draft) and the registry design of ethresear.ch 25040
   (**Proposed**); the pq.ethereum.org roadmap of June 2026 placed the registry at fork I* and post-quantum attestations
   at L*.
-- Keystore with state: EIP-8310 (**Specified**, draft, June 2026).
+- Keystore with state: EIP-8310 (**Specified**, draft, June 2026). Seed derivation and the keystore file for
+  validators and builders: ERC-8517 and ERC-8519 (**Specified**, drafts, November 2026).
 
 **Open questions.**
 
-1. Which instance ships: leanSpec and leanVM disagree on the hash, the field and every size.
+1. Which parameters ship. The one-tree leanXMSS is "not the definitive parameter set", a set of about 1,200 bytes
+   may join it, and the archived leanSpec describes leanSig with another hash, another field and other sizes.
 2. Whether a sub-MTU parameter set is safe enough, and how conservative the parameters must be.
 3. Hash agility in the registry: one hash per key or several keys per validator.
 4. Revocation of a compromised key before its leaves run out.
-5. Tooling for state: keystores, migration of slashing-protection records, distributed validators.
-6. Whether the whole family survives a better idea: the lead researchers say so openly.
-7. For the stateless side: the leanSPHINCS lifetime (2^24 or 2^30, Chapter 39), whether SP 800-230 becomes final and
+5. Tooling for state: a format in which the leaf record moves between clients, recovery after a lost record, and
+   migration of slashing-protection records.
+6. Distributed validators. Obol's analysis of 7 December 2026 finds that threshold signing works without changes
+   to verifiers, and that key generation needs a multi-party computation for every one-time key. The `pq` branch
+   now gives distributed validators leaves of their own choice and pruned keys. Two requests stay open: a cheap
+   way to move to a new key, and leaf-protection rules that fit threshold signers (Section 26.7.2).
+7. Whether the whole family survives a better idea: the lead researchers say so openly.
+8. For the stateless side: the leanSPHINCS lifetime (2^24 or 2^30, Chapter 39), whether SP 800-230 becomes final and
    in which shape, whether forced pruning replaces FORS in a future standard, and how a deterministic signer is
    protected against faults.
 
@@ -2365,11 +2941,14 @@ that choice and its effect on the transaction pool.
 
 We return to the opening question. Can a signature trust only a hash? Yes: Lamport showed how, Winternitz chains and
 target sums made it compact, and a Merkle tree turned one-time keys into a 32-byte long-term key. The tree brought
-state, and there are two answers to it. Ethereum's contribution for validators is to tie each one-time key to a
-slot, so that the state problem becomes the double-vote rule it already enforces. For signers without a clock, the
+state, and there are two answers to it. For validators, Ethereum keeps the state and makes it manageable. Lean
+consensus ties each one-time key to a slot, so that the state problem becomes the double-vote rule that the protocol
+already enforces. The beacon-chain draft gave this up in December 2026 for a counter in the validator client: keys
+become cheaper to build and to share, and the old duty returns never to lose a number. For signers without a clock
+or a safe counter, the
 stateless road puts a few-time key under each leaf, chooses the leaf with the hash of the message, and builds a tree
-of trees from one seed, at the price of about three times the bytes. What remains on both roads is size, and the
-absence of any algebra to add signatures together. Thousands of 2.4 KB leanXMSS signatures per slot cannot each
+of trees from one seed, at the price of about five times the bytes. What remains on both roads is size, and the
+absence of any algebra to add signatures together. Thousands of 1.6 KB leanXMSS signatures per slot cannot each
 reach every node. The next chapter shows how they become one proof.
 
 ## Summary
@@ -2382,13 +2961,18 @@ reach every node. The next chapter shows how they become one proof.
   the verifier's cost constant and, with T above the mean, smaller.
 - An XMSS signature is a leaf index, one one-time signature and an authentication path of h hashes (RFC 8391 adds an
   n-byte randomness, so XMSS-SHA2_10_256 is 2,500 bytes); a 2^32-leaf tree costs only 32 path hashes more than a
-  one-time signature, and the public key stays a root plus a public parameter.
-- Every leaf may sign only one message; Ethereum ties the leaf to the slot or epoch, so leaf reuse becomes the same
-  event as a slashable double vote, the state moves into the slashing-protection database (EIP-8310), and restored
-  backups and redundant signers now break keys, not only cause slashings.
+  one-time signature, and the public key stays a root plus a public parameter. The price is key generation: about
+  2^39.9 Keccak permutations for a full leanXMSS key, which a pruned key avoids.
+- Every leaf may sign only one message. Lean consensus ties the leaf to the slot, so leaf reuse becomes the same
+  event as a slashable double vote. The beacon-chain draft has used a leaf counter in the validator client since
+  5 December 2026, because fixed leaves made keys expensive to build, and its verifier accepts any leaf. In both
+  models the signer's record is state, and restored backups and redundant signers break keys, not only cause
+  slashings.
 - leanSpec's leanSig has a 52-byte key and a 2,536-byte signature (1,024 path + 28 randomiser + 1,472 chain values +
-  12 offset bytes); leanXMSS has a 32-byte key and a 2,404-byte signature (4 + 2 × 1,200) and verifies with 186 Keccak
-  permutations; EIP-8292's "about 1.17 KiB" belongs to a third, devnet instance.
+  12 offset bytes). leanXMSS has a 32-byte key and, since 5 December 2026, a 1,556-byte signature
+  (4 + 16 + 1,024 + 512) that verifies with 100 Keccak permutations: one tree of height 32 replaced two layers of
+  height 16 (2,404 bytes, 186 permutations) to make aggregation faster. EIP-8292's "about 1.17 KiB" belongs to a
+  third, devnet instance, and no parameter set is final.
 - The hash inside the signature moved from Poseidon2 to Poseidon1 to Keccak-256 because the cost of proving the hash
   in the aggregation proof, and the cryptanalysis of algebraic hashes, both changed in 2026.
 - A stateless signer cannot pick random leaves of a tree of one-time keys, because by the birthday bound a leaf repeats
@@ -2402,7 +2986,7 @@ reach every node. The next chapter shows how they become one proof.
 - The stateful standards XMSS and LMS are Informational RFCs approved by NIST SP 800-208 for narrow uses such as
   firmware; leanSPHINCS, Ethereum's account signature, is FORS under a three-layer hypertree of WOTS+C keys
   (7,740 bytes, 515 Keccak permutations, 2^30 signatures); a single faulty signature can break a stateless key.
-- Ethereum chose stateful hash-based signatures for validators over stateless ones (about 3 times larger, about 2.8
+- Ethereum chose stateful hash-based signatures for validators over stateless ones (about 5 times larger, about 5.2
   times more verification hashing) and over lattices (younger assumptions, large public keys, slow lattice
   aggregation), at the price of state management and no native aggregation.
 
@@ -2410,7 +2994,8 @@ reach every node. The next chapter shows how they become one proof.
 
 1. Compute the size of a Winternitz signature with checksum for a 256-bit digest, base 4 and 32-byte chain values.
 2. Why does a target-sum encoding need no checksum? Give the argument in two sentences.
-3. In leanXMSS, raising T from 106 to 116 would change what for the signer and what for the verifier?
+3. In leanXMSS (64 chains of 4 positions, T = 133), raising T to 143 would change what for the signer and what for
+   the verifier?
 4. Derive the 2,536 bytes of the leanSpec signature and the 52 bytes of its public key.
 5. A design document computes attestation bandwidth with 2,536-byte signatures and registry size with 32-byte keys.
    What is wrong?
@@ -2418,11 +3003,12 @@ reach every node. The next chapter shows how they become one proof.
    On restart it has a different head and is about to attest again for epoch E. What happens with BLS, and what with
    leanXMSS?
 7. Why can a leaf index tied to the slot not serve both the attestation and the block of a proposer, and what are
-   the two ways Ethereum's drafts solve this?
-8. How many slots does PQ-Gasper's per-slot leaf range cover, and how long is that at 12-second slots?
+   the three ways in which Ethereum's drafts have solved this?
+8. A beacon-chain validator attests once per epoch of 384 s and takes one leaf per signature from a counter. How
+   many leaves does it need for three years, and what does a pruned leanXMSS key of 2^18 leaves cost to generate?
 9. Why is the verification cost of a signature more important for Ethereum than for a typical Internet protocol?
-10. A single tree of height 32 with leanXMSS values would give 1,460-byte signatures. Why might the specification
-    still prefer two layers?
+10. The two-layer leanXMSS of November 2026 generated a key in seconds. Why did the call of 4 December 2026 still
+    choose one tree of height 32, and what did it give up?
 11. A stateless signer picks random leaves of a tree of 2^64 one-time keys. About how many signatures until a leaf is
     used twice with a probability near 0.4, and why is that fatal here but not in SLH-DSA?
 12. Compute the size of an SLH-DSA-128f signature from its parameters (n = 16, h = 66, d = 22, a = 6, k = 33,
@@ -2441,25 +3027,35 @@ reach every node. The next chapter shows how they become one proof.
 1. 128 message digits; the largest checksum 128 × 3 = 384 needs 5 base-4 digits; 133 chains × 32 bytes = 4,256 bytes.
 2. Walking any chain forward raises that digit, so any digit vector reachable from a valid signature has a sum larger
    than T. All valid codewords have sum exactly T, so none is reachable from another.
-3. The probability of a codeword falls (116 is further above the mean of 87), so the signer needs more trials; the
-   verifier walks 3 × 58 - 116 = 58 chain steps instead of 68 per layer.
+3. The probability of a codeword falls (143 is further above the mean of 96), so the signer needs more trials:
+   about 2^25.3 instead of 2^17.1 by the experiment's convolution. The verifier walks 3 × 64 - 143 = 49 chain steps
+   instead of 59.
 4. Path 32 × 8 field elements × 4 bytes = 1,024; randomiser 7 × 4 = 28; chain values 46 × 8 × 4 = 1,472; three SSZ
    offsets 12; total 2,536. Public key: root 8 × 4 = 32 plus parameter 5 × 4 = 20, total 52.
-5. It mixes the leanSpec instance (Poseidon1, 52-byte key) with the leanXMSS instance (Keccak, 2,404-byte signature).
-   All numbers must come from one instance.
+5. It mixes the leanSpec instance (Poseidon1, 52-byte key, 2,536-byte signature) with the leanXMSS instance (Keccak,
+   32-byte key, 1,556-byte signature since 5 December 2026 and 2,404 bytes before). All numbers must come from one
+   instance at one date.
 6. With BLS: two different attestations for epoch E, a slashable double vote; the key stays secure. With leanXMSS: the
-   same slashing, and the attestation leaf for epoch E is broken, so anyone holding both signatures may forge further
-   signatures at that leaf. EIP-8310 forbids releasing a signature before the record is durably stored.
+   same slashing, and a broken leaf. With leaf = slot, both attestations use the leaf of epoch E. With a leaf
+   counter, the lost record is the counter, so the client takes the same leaf again. Anyone holding both signatures
+   may forge further signatures at that leaf. EIP-8310 forbids releasing a signature before the record is durably
+   stored.
 7. Attestations and blocks are separate messages, aggregated separately, so they need separate one-time keys. leanSpec
-   gives each validator two keys (attestation and proposal); PQ-Gasper gives one key and splits its leaves by type, with
-   8 leaves per slot and offsets per message type.
-8. (2^32 - 2^30 - 2^29 - 2^15) / 8 = 335,540,224 slots; × 12 s = about 4.03 × 10^9 s, about 127.6 years.
+   gives each validator two keys (attestation and proposal). PQ-Gasper gave one key and split its leaves by type in
+   November 2026, with 8 leaves per slot and offsets per message type. Since 5 December 2026 it gives one key and a
+   counter, and every message takes the next unused leaf.
+8. 31,557,600 / 384 = 82,181 leaves per year, so 246,543 for three years, a little less than 2^18 = 262,144. A
+   pruned key costs about 233 permutations per leaf: 233 × 262,144 = 61,079,552, against 233 × 2^32 + 1, about
+   10^12, for a full key.
 9. Ethereum verifies thousands of signatures per slot inside an aggregation proof, where every hash call is
    re-executed by the prover; verification cost becomes proving time, and proving time is on the critical path of
    the slot.
-10. With one tree, the root (the public key) exists only after all 2^32 leaves are computed, which takes hours. Two
-    layers let key generation build only the top tree (about 13.9 million permutations) and build each bottom tree
-    when it is first used.
+10. The aggregation proof pays for every hash of every verification. One tree verifies with 100 Keccak permutations
+    instead of 186 and is 1,556 bytes instead of 2,404; the author of leanVM expected aggregation to be "almost 2x
+    faster". The call gave up key generation in seconds (a full key now costs 233 × 2^32 + 1 permutations before it
+    can be registered, against 13,893,631 for the first tree of the November design), bottom trees built when they
+    are first used, and the easier key generation of distributed validators. A pruned key and the signer's cache of
+    the upper levels win back part of this.
 11. By the birthday bound, about 2^32 (table 1a: 0.393 at q = 2^32 for h = 64). In a tree of one-time keys a reused
     leaf has signed two different messages, which gives a forgery (Section 26.5.5). SLH-DSA puts a few-time FORS key
     under each leaf, so a repeated leaf costs some bits of security instead of the key, and its formula keeps the
@@ -2497,12 +3093,18 @@ reach every node. The next chapter shows how they become one proof.
   codewords incomparable and removes the checksum.
 - **Incomparable encoding** - an encoding in which no valid codeword is greater than or equal to another at every
   position.
-- **Codeword** - a digit vector that satisfies the encoding's rule (for leanXMSS: last six digits zero, sum 106).
+- **Codeword** - a digit vector that satisfies the encoding's rule (for leanXMSS: 64 digits of base 4 with sum 133).
 - **Randomiser (rho)** - the value the signer varies until the message hash is a codeword; it travels in the signature.
 - **Grinding** - repeated hashing with different randomisers until a condition is met.
 - **Merkle tree** - a binary tree of hashes in which each node is the hash of its two children; the root commits to
   all leaves.
 - **Authentication path** - the sibling hashes that link one leaf to the Merkle root.
+- **N(l, i)** - in this chapter, the node of a Merkle tree at level l (leaves are level 0) and position i from the
+  left, starting at 0; N(h, 0) is the root of a tree of height h.
+- **Secret seed** - the one stored secret of a hash-based private key; every one-time private key is computed from
+  it with a pseudorandom function.
+- **Pseudorandom function (PRF)** - a hash with a secret key as one input; without the key, its outputs cannot be
+  told from random values or computed from each other.
 - **XMSS (eXtended Merkle Signature Scheme)** - a many-time signature made of a Merkle tree whose leaves are OTS
   public keys; described in RFC 8391 (an Informational RFC of the IRTF) and approved by NIST in SP 800-208.
 - **Generalised XMSS** - XMSS over an arbitrary incomparable encoding and tweakable hash, the framework behind leanSig.
@@ -2511,17 +3113,29 @@ reach every node. The next chapter shows how they become one proof.
 - **Public parameter** - the per-key value fed into every tweakable hash call; part of the public key.
 - **Stateful signature** - a scheme in which the signer must remember which one-time keys it has used.
 - **Synchronized signature** - a stateful signature in which each signature is bound to a position on a clock known to
-  both signer and verifier, such as the slot.
-- **Leaf index** - the number of the one-time key used for a signature; in Ethereum's designs derived from the slot,
-  the epoch or a reserved range.
+  both signer and verifier, such as the slot; the model of leanSig and lean consensus.
+- **Leaf index** - the number of the one-time key used for a signature; in lean consensus derived from the slot, in
+  the beacon-chain draft chosen by the signer since 5 December 2026, for example with a counter.
+- **Leaf counter** - the signer's record of the next unused leaf of a stateful key; it must be stored durably
+  before a signature is released, and it must never go back.
+- **Synchronized mode** - in EIP-8310, the way of choosing leaves in which the leaf index is a function of the
+  consensus position and the slashing-protection database guards the key.
+- **Counter mode** - in EIP-8310, the way of choosing leaves with a free-running counter that is not bound to a
+  consensus position and is kept in a dedicated durable store.
 - **Lifetime** - the number of leaves of a key (2^32 in leanSig and leanXMSS).
 - **Activation window** - the range of leaves for which a validator actually prepares its key.
-- **Top-bottom split** - the division of a 2^32-leaf tree into a top tree of height 16 and 2^16 bottom trees of height
-  16, so that a signer needs memory only for O(√lifetime) nodes.
+- **Pruned key** - a leanXMSS key built over a range of leaf indices only; subtrees outside the range are replaced
+  by surrogate nodes, and verification is unchanged.
+- **Surrogate node** - in a pruned key, a hash of the seed that stands in place of a subtree which was not built
+  and which nobody can open.
+- **Top-bottom split** - the division of a 2^32-leaf tree into an upper part that the signer keeps and lower parts
+  that it builds when needed, so that a signer needs memory only for O(√lifetime) nodes; in leanSig a top tree of
+  height 16 over 2^16 bottom trees of height 16.
 - **leanSig** - the Rust implementation of generalised XMSS for lean consensus, and by extension its KoalaBear/Poseidon
   parameter sets (2,536-byte signature in leanSpec).
-- **leanXMSS** - the two-layer Keccak-256 instance specified in the leanVM repository (32-byte key, 2,404-byte
-  signature).
+- **leanXMSS** - the Keccak-256 instance of generalised XMSS specified in the leanVM repository, with a 32-byte key:
+  since 5 December 2026 one tree of height 32 and a 1,556-byte signature, in November 2026 two layers of height 16
+  and a 2,404-byte signature.
 - **WOTS+C** - the one-time signature of leanXMSS and leanSPHINCS: Winternitz chains with tweakable hashing and
   codewords found by a counter-based randomiser search instead of a checksum; introduced with SPHINCS+C.
 - **leanSPHINCS** - Ethereum's stateless hash-based signature on Keccak-256 for accounts: a FORS key under a
@@ -2617,16 +3231,29 @@ reach every node. The next chapter shows how they become one proof.
 
 Specifications and EIPs
 
-- leanXMSS specification draft, leanVM repository `doc/lean_xmss/main.tex` (copy in
-  `sources/raw/pq-signatures-aggregation/leanXMSS_spec_draft_2026-11.tex`): the 2,404-byte layout, the 186-permutation
-  cost, the security theorem and the threshold sketch. https://github.com/leanEthereum/leanVM
+- leanXMSS specification draft, leanVM repository `doc/lean_xmss/main.tex` at commit `2af6d8f4` (5 December 2026;
+  copy in `sources/raw/update-2026-12/leanxmss/leanXMSS_spec_2026-12-07.tex`): the one-tree scheme, the 1,556-byte
+  layout, the 100-permutation cost, key generation, the signer's cache, pruned keys and the security theorem.
+  https://github.com/leanEthereum/leanVM
+- The same file in November 2026 (copy in `sources/raw/pq-signatures-aggregation/leanXMSS_spec_draft_2026-11.tex`):
+  the two-layer draft with its 2,404-byte layout, its 186-permutation cost and the threshold sketch.
 - leanSpec, `src/lean_spec/spec/crypto/xmss/constants.py` (commit 0b7d33ec, 2026-09-02): the leanSig production
-  parameters and the signature-length formula. https://github.com/leanEthereum/leanSpec
-- consensus-specs branch `pq`, `specs/_features/pq/beacon-chain.md` and `validator.md`: leaf-index layout, the
-  "Protection best practices" rules. https://github.com/ethereum/consensus-specs/tree/pq (and `pq-dc` for rounds:
-  https://github.com/ethereum/consensus-specs/tree/pq-dc)
+  parameters and the signature-length formula. https://github.com/leanEthereum/leanSpec. The repository was archived
+  on 29 November 2026 (commit `657c740`); its README points to EthLib, https://github.com/ethereum/EthLib
+- consensus-specs branch `pq`, `specs/_features/pq/beacon-chain.md`, `validator.md` and `builder.md`, read at commit
+  `67c1688` (7 December 2026): `XMSS_SIGNATURE_SIZE`, the leaf counter and the "Protection best practices" rules.
+  Commits `9e6a7e4` and `0e087ac` (4 December) and `60f3e77` (5 December) removed the leaf layout; commit `b73c695`
+  (26 November) is the state with the layout. https://github.com/ethereum/consensus-specs/tree/pq (and `pq-dc` for
+  rounds: https://github.com/ethereum/consensus-specs/tree/pq-dc)
+- EIP-8530, "Post-Quantum Consensus Signatures" (draft, created 2026-12-03): the main EIP of the `pq` branch; its
+  text still describes fixed leaves. https://eips.ethereum.org/EIPS/eip-8530. Its discussion thread holds the
+  statement of 4 December 2026 on leanSPHINCS and lattices:
+  https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592
 - EIP-8310, "Post-Quantum Keystore for Stateful Keys" (draft, 2026-06-19), in the EIPs repository
-  (`EIPS/eip-8310.md`): state authority, commit-before-sign, reserved ranges.
+  (`EIPS/eip-8310.md`): state authority, synchronized mode and counter mode, commit-before-sign, reserved ranges.
+- ERC-8517, "Post-Quantum Validator Seed Derivation", and ERC-8519, "Post-Quantum Validator and Builder Keystore"
+  (drafts, November 2026), with their review threads on Ethereum Magicians (topics 30516 and 30525; copies in
+  `sources/raw/update-2026-12/forums/`): the derivation path, and the missing format of the signing history.
 - EIP-8292, "Post-Quantum Attestation Aggregators" (draft): why hash-based signatures do not aggregate; the
   "about 1.17 KiB" instance. https://eips.ethereum.org/EIPS/eip-8292
 
@@ -2657,9 +3284,15 @@ Stateless and stateful standards (Sections 26.10 and 26.11; summarised in `sourc
   `sources/raw/hash-signatures/leanSPHINCS_spec_3af32c7.tex`): parameters, the 7,740-byte layout, the 515-permutation
   cost, the security target.
   https://github.com/leanEthereum/leanVM/blob/3af32c76ee3ac16e91212876dc48ff6d2e9bd28c/doc/lean_sphincs/main.tex
+- EIP-8141 in its draft text of 7 December 2026, after EIPs pull request #12714 was merged on 5 December (copy in
+  `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`): `LEANSPHINCS_VERIFIER`, its gas price and the
+  signature limit. https://eips.ethereum.org/EIPS/eip-8141 and https://github.com/ethereum/EIPs/pull/12714
 - EIPs pull requests #12616 ("Update EIP-8141: add lean sphincs") and #12644 ("raise MAX_VERIFY_GAS to 300_000"),
-  both open on 2 December 2026: gas pricing and EVM verifier measurements. https://github.com/ethereum/EIPs/pull/12616
-  and https://github.com/ethereum/EIPs/pull/12644
+  both open on 2 December 2026: the earlier gas pricing and EVM verifier measurements.
+  https://github.com/ethereum/EIPs/pull/12616 and https://github.com/ethereum/EIPs/pull/12644
+- Bonsai (`ZPQ-B2SB-160`), a stateless scheme proposed for Zcash: README of the repository and the project page,
+  read on 7 December 2026: parameters, sizes, lifetimes, hypertree pruning. https://github.com/valargroup/bonsai and
+  https://bonsai.zakura.com/
 - BIP-360, "Pay-to-Merkle-Root (P2MR)", version 0.12.1: the output type and its changelog.
   https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki
 - SHRINCS draft specification, `SHRINCS.md` at commit `ab78e53e` (30 November 2026): keys, the stateful and
@@ -2717,7 +3350,13 @@ Code
 - The book's experiment `experiments/hash-sigs/` (README and `results/`): every toy table quoted in this chapter;
   `sphincs.py` for the birthday bound, FORS, the SPHINCS-like scheme, the size calculator and the security tables.
 - leanVM repository: the history of `doc/lean_sphincs` (commits `990b935`, `1753fde3`, `5e3ade21`) and the README
-  benchmarks of commit `f9182f4f` (23 November 2026). https://github.com/leanEthereum/leanVM
+  benchmarks of commit `f9182f4f` (23 November 2026) and of commit `b813e679` (7 December 2026; copy in
+  `sources/raw/update-2026-12/leanxmss/leanvm_README_benchmarks_2026-12-07.md`). https://github.com/leanEthereum/leanVM
+- Obol, `pqdv`, "post-quantum distributed validators" (README at commit `ea41e3d7`, 7 December 2026): threshold
+  signing with PRAWNS, key generation in a multi-party computation and its traffic, and what distributed validators
+  ask of the protocol. These are statements of one company; this chapter did not check its numbers.
+  https://github.com/ObolNetwork/pqdv. It cites ePrint 2026/2142 (PRAWNS, https://eprint.iacr.org/2026/2142) and
+  ePrint 2026/2194 (Kondi, Kumar, https://eprint.iacr.org/2026/2194); neither paper was read for this chapter.
 - BlockstreamResearch/SPHINCS-Parameters (commit `b84af7a`): the parameter search behind the SHRINCS stateless set,
   with compression counts for 128s. https://github.com/BlockstreamResearch/SPHINCS-Parameters
 - OpenSSL NEWS: SLH-DSA in 3.5.0, LMS verification in 3.6.0.
@@ -2741,6 +3380,9 @@ Forum posts and notes
 - Araghi, "Folding vs full-verifier recursion for PQ signature aggregation in leanVM" (November 2026): measured
   Keccak calls per signature inside leanVM. https://ethresear.ch/t/26227
 - pq.ethereum.org: the roadmap with the registry and post-quantum attestation forks. https://pq.ethereum.org
+- Ethereum Foundation blog, "PQAI #0" (23 November 2026) and "PQAI #1" (24 November 2026): the case for hash-based
+  signatures and the recommendation of Keccak-256. https://blog.ethereum.org/2026/11/23/pqai-0 and
+  https://blog.ethereum.org/2026/11/24/pqai-1
 - Kudinov, Nick, "Hash-Based Signatures for Bitcoin's Post-Quantum Future" (bitcoindev mailing list, 8 December
   2025): sizes at 2^20, 2^30 and 2^40 signatures and the open questions.
   https://gnusha.org/pi/bitcoindev/3e815d03-5e21-41ed-ba1a-4f9b2120a986n@googlegroups.com/raw
@@ -2752,6 +3394,12 @@ Discussions
 
 - Eth R&D Discord `#post-quantum` (archive in `sources/discord/archive/post-quantum.md`): 2025-08-13/14 key storage
   and lifetime, 2025-08-19/20 signature encoding, 2025-08-21 leaf index and the second key.
+- PQ consensus-layer breakout call #7 (4 December 2026), machine-made transcript in the `ethereum/pm` repository,
+  `.github/ACDbot/artifacts/pqcl/2026-12-04_007/transcript_corrected.vtt`: the choice of one tree, the removal of
+  the leaf check, the estimates of key generation and the request for final parameters.
+  https://github.com/ethereum/pm
+- The research notes for the changes of December 2026: `sources/notes/update-2026-12-leanxmss.md`,
+  `sources/notes/update-2026-12-pq-spec.md` and `sources/notes/update-2026-12-forums.md`.
 
 Other explanations of the same ground
 

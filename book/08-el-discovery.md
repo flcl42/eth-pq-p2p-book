@@ -455,7 +455,8 @@ all passing):
 ```
 
 In November 2026 a mainnet node announces `[0x07c9462e, 0]`: the BPO2 fork has passed and no later fork is scheduled
-(Glamsterdam has no mainnet date yet). Its encoding `c6 84 07c9462e 80` is 7 bytes. The ENR stores it under the key
+(Glamsterdam had no mainnet date yet; since 3 December 2026 mainnet is pencilled in for 26 January 2027). Its encoding
+`c6 84 07c9462e 80` is 7 bytes. The ENR stores it under the key
 `eth` as `[[FORK_HASH, FORK_NEXT]]`, about 12 bytes with the key name and the outer list. The Merge does not appear
 in the list because it was triggered by total difficulty, not by a block number.
 

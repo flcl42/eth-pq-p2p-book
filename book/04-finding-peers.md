@@ -1148,7 +1148,8 @@ manipulation. The discv5 handshake uses elliptic-curve Diffie-Hellman and is not
 traffic could also be decrypted later.
 
 **Why the repair is hard.** The ENR is limited to 300 bytes. Post-quantum signatures are much larger. An XMSS signature is
-2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. A
+2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. In the
+`pq` branch of the consensus specifications it is 1,556 bytes since 7 December 2026 (2,404 bytes in November). A
 record signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would not fit in one
 discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets. The ENR
 identity-scheme field is the designed upgrade path, but no post-quantum scheme has been proposed for it in the devp2p

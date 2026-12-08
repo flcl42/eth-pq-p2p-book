@@ -72,12 +72,15 @@ Table 30.2 - The lean network compared with the beacon-chain network (leanSpec `
 | Req/resp framing | response code + varint + snappy frames | same | kept | 30.7 |
 | ENR | `eth2`, `attnets`, `syncnets`, `cgc`, `quic` ... | `eth2`, `attnets`, `quic`, new `is_aggregator` | `is_aggregator` added | 30.4 |
 
-> **Status (November 2026).** Everything in this chapter is **Devnet** status. The lean network ran on the
-> pq-devnet-0 to pq-devnet-5 test networks from October 2025; the interop calls ended in July 2026, and a shared
-> devnet of three clients still ran in September 2026 (leanSpec issues #1210 and #1211). The specification is leanSpec
-> (`leanEthereum/leanSpec`), whose `main` branch has not changed since commit `0b7d33e` of 2 September 2026. No
-> mainnet fork uses this network. The beacon-chain post-quantum drafts of Chapter 31 reuse some of its ideas (an
-> aggregator role, proofs on gossip topics), but on the beacon-chain network, not on this one.
+> **Status (November 2026).** Everything in this chapter is **Devnet** status. The lean network ran on the pq-devnet-0
+> to pq-devnet-5 test networks from October 2025; the interop calls ended in July 2026, and a shared devnet of three
+> clients still ran in September 2026 (leanSpec issues #1210 and #1211). The specification is leanSpec
+> (`leanEthereum/leanSpec`), whose specification has not changed since commit `0b7d33e` of 2 September 2026. On 29
+> November 2026 the repository was archived (commit `657c740`), with a pointer to EthLib, a Lean 4 library that as of 7
+> December 2026 has no lean-consensus modules (Chapter 29, Section 29.1). What this chapter quotes from leanSpec stays
+> true as a record of the lean devnets. No mainnet fork uses this network. The beacon-chain post-quantum drafts of
+> Chapter 31 reuse some of its ideas (an aggregator role, proofs on gossip topics), but on the beacon-chain network, not
+> on this one.
 
 ## 30.2 The stack in one picture
 
@@ -1084,7 +1087,10 @@ Chapter 33 asks whether coded broadcast can remove the duplicates that gossipsub
 ## Sources and further reading
 
 Primary sources
-- leanSpec, commit `0b7d33e` (2 September 2026), https://github.com/leanEthereum/leanSpec - read `src/lean_spec/node/networking/` (`config.py`, `gossipsub/parameters.py`, `gossipsub/topic.py`, `gossipsub/behavior.py`, `enr/keys.py`, `reqresp/codec.py`, `reqresp/message.py`) for every constant in this chapter.
+- leanSpec, commit `0b7d33e` (2 September 2026; the repository was archived on 29 November 2026),
+  https://github.com/leanEthereum/leanSpec - read `src/lean_spec/node/networking/` (`config.py`,
+  `gossipsub/parameters.py`, `gossipsub/topic.py`, `gossipsub/behavior.py`, `enr/keys.py`, `reqresp/codec.py`,
+  `reqresp/message.py`) for every constant in this chapter.
 - Beacon-chain networking specification, https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/p2p-interface.md - the baseline the lean network was cut from.
 - Gossipsub v1.2 specification, https://github.com/libp2p/specs/blob/master/pubsub/gossipsub/gossipsub-v1.2.md - IDONTWANT.
 - libp2p TLS specification, https://github.com/libp2p/specs/blob/master/tls/tls.md - the certificate extension and ALPN used over QUIC.

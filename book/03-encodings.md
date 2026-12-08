@@ -395,6 +395,12 @@ tree changes shape and the hard-coded indices break. Section 3.9 shows the repai
 > **Try it.** `python ssz.py` prints the four objects of this section, both trees and the proof check;
 > `python ssz.py --selftest` runs the known-answer tests.
 
+A draft of 30 November 2026 would let one SSZ type choose its hash function. EIP-8526, "SSZ Keccak Merkleization"
+(Draft, **Specified**; not scheduled), adds a `hash` keyword: `Container(hash=Hasher.keccak256)` builds the same tree
+with Keccak-256 instead of SHA-256. The tree shape and the generalized indices stay the same. Its aim is to let
+execution-layer structures use SSZ with the hash that the execution layer already uses. Its motivation cites "PQAI #1"
+(24 November 2026), where Ethereum Foundation researchers recommend Keccak-256 for hash-based cryptography (Chapter 26).
+
 ## 3.5 RLP and SSZ side by side
 
 We now have two encodings that both give one byte string per value. What separates them is size, access and proofs.
@@ -857,7 +863,8 @@ proofs - then survive forks.
 The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is
 part of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and
 it adds explicit message size constants because progressive lists have no static limit (section 3.8). Gloas is
-scheduled for the Glamsterdam fork, which runs on Sepolia since 2026-10-06; mainnet is targeted for January 2027.
+scheduled for the Glamsterdam fork, which runs on Sepolia since 2026-10-06; mainnet is targeted for January 2027
+(pencilled in for 26 January 2027 on 3 December 2026; not locked).
 
 > **Design decision: keep RLP on the execution layer, for now**
 >
@@ -888,17 +895,20 @@ scheduled for the Glamsterdam fork, which runs on Sepolia since 2026-10-06; main
 The encodings in this chapter contain no elliptic curves. RLP, SSZ, Protobuf and Snappy are not broken by a quantum
 computer. SSZ's Merkle trees use SHA-256, and against a hash function Grover's algorithm gives at most a square-root
 speed-up (Chapter 25), which a 256-bit output absorbs. The post-quantum consensus designs keep SSZ: the lean consensus
-specification uses it, and the `pq` and `pq-dc` branches of the consensus specifications build on the same SSZ types
-(Chapters 29 and 31).
+specification uses it, and the `pq` branch (and the older `pq-dc` branch) of the consensus specifications build on the
+same SSZ types (Chapters 29 and 31).
 
 What changes is the size of what the encodings carry, and three points of this chapter feel it:
 
-1. **Fixed-size signature fields.** A BLS signature is a `Bytes96`. A leanXMSS signature is 2,404 bytes (Chapter 26).
-   If only that field changed, a 240-byte `SingleAttestation` would become 240 - 96 + 2,404 = 2,548 bytes, more than
-   ten times larger. The PQ-Gasper branch changes more than this field, so take the number as an order of magnitude.
+1. **Fixed-size signature fields.** A BLS signature is a `Bytes96`. A leanXMSS signature is 1,556 bytes since
+   7 December 2026 (2,404 bytes in the drafts of November 2026; Chapter 26). If only that field changed, a 240-byte
+   `SingleAttestation` would become 240 - 96 + 1,556 = 1,700 bytes (2,548 bytes with the November size), about seven
+   times larger. The PQ-Gasper branch changes more than this field, so take the number as an order of magnitude. The
+   leanXMSS parameters are not final.
 2. **Compression does not help.** Signatures and proofs look random, so Snappy leaves them as literals (Table 3.4).
    Every added kilobyte of signature is a kilobyte on the wire, in every copy that gossip makes.
-3. **Size bounds.** Aggregate proofs are a few hundred kibibytes (leanSpec has a hard bound of 512 KiB, Chapter 27).
+3. **Size bounds.** Aggregate proofs are a few hundred kibibytes (leanSpec, archived on 29 November 2026 in favour of
+   EthLib, has a hard bound of 512 KiB, Chapter 27).
    They fit under `MAX_PAYLOAD_SIZE` (10 MiB), but every new message type needs a type bound that is tight enough to
    stop abuse and loose enough for honest proofs. The explicit size constants of Gloas show the pattern.
 

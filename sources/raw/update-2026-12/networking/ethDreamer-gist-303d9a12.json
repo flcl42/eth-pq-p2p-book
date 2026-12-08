@@ -1,0 +1,119 @@
+{
+  "url": "https://api.github.com/gists/303d9a12ea99be5346761909efa631cc",
+  "forks_url": "https://api.github.com/gists/303d9a12ea99be5346761909efa631cc/forks",
+  "commits_url": "https://api.github.com/gists/303d9a12ea99be5346761909efa631cc/commits",
+  "id": "303d9a12ea99be5346761909efa631cc",
+  "node_id": "G_kwDOAjZ2HtoAIDMwM2Q5YTEyZWE5OWJlNTM0Njc2MTkwOWVmYTYzMWNj",
+  "git_pull_url": "https://gist.github.com/303d9a12ea99be5346761909efa631cc.git",
+  "git_push_url": "https://gist.github.com/303d9a12ea99be5346761909efa631cc.git",
+  "html_url": "https://gist.github.com/ethDreamer/303d9a12ea99be5346761909efa631cc",
+  "files": {
+    "eip-8205.js": {
+      "filename": "eip-8205.js",
+      "type": "text/javascript",
+      "language": "JavaScript",
+      "raw_url": "https://gist.githubusercontent.com/ethDreamer/303d9a12ea99be5346761909efa631cc/raw/d8aa54033eb5c84ef6ecccaecff082305d649d63/eip-8205.js",
+      "size": 353,
+      "truncated": false,
+      "content": "// create two functions\nfunction createValidator(pubkey, credentials, signature) payable {\n    require(!registered[hash(pubkey)]); // add this assert\n    registered[hash(pubkey)] = true; // save this\n\n    emit DepositEvent(...);\n}\n\nfunction topUp(pubkey) payable {\n    require(registered[hash(pubkey)]); // add this assert\n\n    emit DepositEvent(...);\n}",
+      "encoding": "utf-8"
+    }
+  },
+  "public": false,
+  "created_at": "2026-12-04T14:41:20Z",
+  "updated_at": "2026-12-04T14:41:45Z",
+  "description": "EIP-8205 if done in the deposit contract",
+  "comments": 0,
+  "user": null,
+  "comments_enabled": true,
+  "comments_url": "https://api.github.com/gists/303d9a12ea99be5346761909efa631cc/comments",
+  "owner": {
+    "login": "ethDreamer",
+    "id": 37123614,
+    "node_id": "MDQ6VXNlcjM3MTIzNjE0",
+    "avatar_url": "https://avatars.githubusercontent.com/u/37123614?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/ethDreamer",
+    "html_url": "https://github.com/ethDreamer",
+    "followers_url": "https://api.github.com/users/ethDreamer/followers",
+    "following_url": "https://api.github.com/users/ethDreamer/following{/other_user}",
+    "gists_url": "https://api.github.com/users/ethDreamer/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/ethDreamer/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/ethDreamer/subscriptions",
+    "organizations_url": "https://api.github.com/users/ethDreamer/orgs",
+    "repos_url": "https://api.github.com/users/ethDreamer/repos",
+    "events_url": "https://api.github.com/users/ethDreamer/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/ethDreamer/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "forks": [
+
+  ],
+  "history": [
+    {
+      "user": {
+        "login": "ethDreamer",
+        "id": 37123614,
+        "node_id": "MDQ6VXNlcjM3MTIzNjE0",
+        "avatar_url": "https://avatars.githubusercontent.com/u/37123614?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ethDreamer",
+        "html_url": "https://github.com/ethDreamer",
+        "followers_url": "https://api.github.com/users/ethDreamer/followers",
+        "following_url": "https://api.github.com/users/ethDreamer/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ethDreamer/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ethDreamer/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ethDreamer/subscriptions",
+        "organizations_url": "https://api.github.com/users/ethDreamer/orgs",
+        "repos_url": "https://api.github.com/users/ethDreamer/repos",
+        "events_url": "https://api.github.com/users/ethDreamer/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ethDreamer/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "version": "86e7fc340760a5913aaf75a85ece0e216a2e9f4b",
+      "committed_at": "2026-12-04T14:41:45Z",
+      "change_status": {
+        "total": 0,
+        "additions": 0,
+        "deletions": 0
+      },
+      "url": "https://api.github.com/gists/303d9a12ea99be5346761909efa631cc/86e7fc340760a5913aaf75a85ece0e216a2e9f4b"
+    },
+    {
+      "user": {
+        "login": "ethDreamer",
+        "id": 37123614,
+        "node_id": "MDQ6VXNlcjM3MTIzNjE0",
+        "avatar_url": "https://avatars.githubusercontent.com/u/37123614?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ethDreamer",
+        "html_url": "https://github.com/ethDreamer",
+        "followers_url": "https://api.github.com/users/ethDreamer/followers",
+        "following_url": "https://api.github.com/users/ethDreamer/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ethDreamer/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ethDreamer/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ethDreamer/subscriptions",
+        "organizations_url": "https://api.github.com/users/ethDreamer/orgs",
+        "repos_url": "https://api.github.com/users/ethDreamer/repos",
+        "events_url": "https://api.github.com/users/ethDreamer/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ethDreamer/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "version": "ed1149912aa512ce33902163bdeafc35dce1ce80",
+      "committed_at": "2026-12-04T14:41:20Z",
+      "change_status": {
+        "total": 13,
+        "additions": 13,
+        "deletions": 0
+      },
+      "url": "https://api.github.com/gists/303d9a12ea99be5346761909efa631cc/ed1149912aa512ce33902163bdeafc35dce1ce80"
+    }
+  ],
+  "truncated": false
+}

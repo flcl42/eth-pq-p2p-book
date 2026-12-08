@@ -201,16 +201,19 @@ six fields, or if offsets matter, use a table instead.
 
 ```mermaid
 flowchart TD
-    I["idx<br/>4 B"]
-    subgraph bottom["bottom layer, 1,200 B"]
+    subgraph head["header, 20 B"]
         direction LR
-        r1["rho<br/>16 B"] ~~~ c1["chain values<br/>928 B"] ~~~ p1["path<br/>256 B"]
+        i["idx<br/>4 B"] ~~~ r["rho<br/>16 B"]
     end
-    subgraph top["top layer, 1,200 B"]
+    subgraph chains["chain values, 1,024 B"]
         direction LR
-        r2["rho<br/>16 B"] ~~~ c2["chain values<br/>928 B"] ~~~ p2["path<br/>256 B"]
+        y0["y0<br/>16 B"] ~~~ y1["y1<br/>16 B"] ~~~ yd["..."] ~~~ y63["y63<br/>16 B"]
     end
-    I ~~~ bottom ~~~ top
+    subgraph path["path, 512 B"]
+        direction LR
+        p0["pi0<br/>16 B"] ~~~ p1["pi1<br/>16 B"] ~~~ pd["..."] ~~~ p31["pi31<br/>16 B"]
+    end
+    head ~~~ chains ~~~ path
 ```
 
 **A slot or another schedule.** Times are written in milliseconds from the start (`dateFormat x`); the axis shows
@@ -294,6 +297,11 @@ Use exactly these words when describing the state of a mechanism, and give the f
 
 The book describes the state of the world in **November 2026**. Write "as of November 2026" for anything that is
 likely to change, so that the reader knows what to re-check.
+
+The book was checked again on **7 December 2026**. A fact that changed in that check carries its own date ("since
+7 December 2026", "on 3 December 2026"), and the value it replaced stays in the text only as dated history ("2,404
+bytes in November 2026"). A status box for such a fact reads `> **Status (7 December 2026).**`. A measurement or a
+quotation that was made with an old value keeps that value and says so.
 
 ## 9. Truth rules
 

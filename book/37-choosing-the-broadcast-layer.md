@@ -21,6 +21,15 @@ Chapter 43 (open problems, Section 43.3).
 > to the PQ-CL breakout #7 on 4 December, both after this chapter was written. The scope of the Hegotá fork, which
 > decides what happens to EIP-8411, is to be revisited at ACDC #193 on 10 December. Re-check everything marked "as of
 > 2 December 2026".
+>
+> **Update (7 December 2026).** WOOF is now EIP-8529, an open pull request. Since 3 December only the aggregator
+> pushes, which makes it a segmented announce and pull. On 4 December its author froze it for the devnets: three
+> were planned side by side for 8 December, on gossipsub, on Waggle, and on Waggle with announce and pull. Their
+> results are not known. The first runs of votes on announce-and-request protocols and of WOOF under attack appeared
+> on 3 to 5 December (Section 37.5.7). Since 7 December the `pq` branch uses 1,556-byte signatures, so a vote is
+> 1,700 bytes; the parameters are not final. Hegotá is being cut to a minimal post-quantum fork: its consensus-layer
+> scope is due at ACDC #193 (10 December) and its final scope at ACDE #251 (17 December). The sources do not yet say
+> what that means for EIP-8411 and EIP-8334.
 
 ## 37.1 The problem: five questions under one name
 
@@ -36,8 +45,8 @@ So something was decided, and much was not. A reader who tries to say *what* was
 chapter. "Which broadcast protocol should Ethereum use?" sounds like one question. It is at least five:
 
 1. **Which object?** An execution payload of about 1 MiB (up to 10 MiB), a blob column, a post-quantum vote of about
-   2.5 kB (a 2,548-byte `SingleAttestation` on the `pq` branch, Chapter 28), an aggregate proof of 200 to 300 kB, a
-   block with a proof inside.
+   1.7 kB (a 1,700-byte `SingleAttestation` on the `pq` branch since 7 December 2026, 2,548 bytes before; Chapter 28),
+   an aggregate proof of 200 to 300 kB, a block with a proof inside.
 2. **Which carrier?** What moves bytes between two peers: gossipsub's one stream per peer, Waggle's one stream per
    topic, ethp2p's own QUIC streams.
 3. **Which rules?** Who pushes what to whom, who announces, who asks, and when: gossipsub's mesh, EIP-8411's push
@@ -123,15 +132,15 @@ shares a QUIC connection with libp2p but needs QUIC (Chapter 32, Section 32.5).
 Each object has its own owner, forum and clock. Table 37.1 collects what is written down. Where no date is recorded,
 the table says so.
 
-Table 37.1 - The decisions on the table, object by object (as of 2 December 2026)
+Table 37.1 - The decisions on the table, object by object (as of 2 December 2026; updated 7 December 2026)
 
 | Object | What the specifications say today | Open proposals | Fork or track | Who decides, and where | Dates written down |
 |---|---|---|---|---|---|
-| Execution payload (ePBS envelope) | one gossipsub message on `execution_payload` (EIP-7732, Gloas) | EIP-8411 chunks on gossipsub (merged Draft); on Waggle (EIPs PR #12671); with a descriptor and Reed-Solomon (PR #12674); SEACAST Tier 3 as the schedule (proposed in a review comment) | Hegotá; EIP-8411 Considered for Inclusion since ACDC #190 (29 October 2026) | ACDC for inclusion; EIP authors and client teams for the wire; EIP pull requests and P2P calls | none; the whole Hegotá scope is to be revisited at ACDC #193 (10 December 2026) |
+| Execution payload (ePBS envelope) | one gossipsub message on `execution_payload` (EIP-7732, Gloas) | EIP-8411 chunks on gossipsub (merged Draft); on Waggle (EIPs PR #12671); with a descriptor and Reed-Solomon (PR #12674, "Wildcomb" in Kiraly's runs of 3 December); SEACAST Tier 3 as the schedule (proposed in a review comment) | Hegotá; EIP-8411 Considered for Inclusion since ACDC #190 (29 October 2026); Hegotá is being cut to a minimal post-quantum fork (since 3 December 2026), and the sources do not say whether EIP-8411 stays | ACDC for inclusion; EIP authors and client teams for the wire; EIP pull requests and P2P calls | none for the wire; consensus-layer scope at ACDC #193 (10 December 2026), final Hegotá scope at ACDE #251 (17 December 2026) |
 | Blob columns and cells | `data_column_sidecar` on gossipsub, Partial Messages for cells (Fulu and Gloas partial-columns) | SEACAST as a schedule for cells (described as "a use of SEACAST, not a rival" in an agent-written research file) | deployed path; changes per fork | consensus-specs maintainers and client teams; consensus-specs pull requests, PeerDAS calls | none |
 | Bundled attestations (EIP-8334) | not specified | partial-messages variant (consensus-specs #5464, open); Waggle variant (EIPs PR #11905) | Hegotá; Considered for Inclusion since ACDC #190 | same as above | none |
-| Post-quantum single votes (about 2.5 kB) | gossipsub subnets on the `pq` branch | Waggle (size tables in go-waggle; the EIP-8334 Waggle variant); no SEACAST binding for single votes found | post-quantum devnets | PQ-CL breakout calls | the devnet cadence |
-| Post-quantum aggregate proofs (about 200 to 300 kB) | gossipsub; on EIP-8453 the aggregate topic is marked as still to be specified | WOOF on Waggle; announce and pull; SEACAST; the whole proof on gossipsub | post-quantum devnets; images `pq-devnet-0-waggle` and `pq-devnet-0-seacast` exist | PQ-CL breakouts and P2P calls | WOOF version 1 techniques on 3 December and its announcement at PQ-CL #7 on 4 December (machine-summary targets); a devnet "this week, or maybe latest next week" (Kamil) |
+| Post-quantum single votes (1.7 kB since 7 December 2026; 2.5 kB before) | gossipsub subnets on the `pq` branch | Waggle (size tables in go-waggle; the EIP-8334 Waggle variant); Pollinate on Waggle (spec of 2 December); the paced pull of the PQ-DC strawman (agent-written, 4 December); SEACAST in Kiraly's draft full slot (5 December), with no written binding for single votes | post-quantum devnets; votes on Waggle "maybe not for the third DevNet, maybe fourth" (PQ-CL #7) | PQ-CL breakout calls; for PQ-DC, the dc-networking group | the devnet cadence |
+| Post-quantum aggregate proofs (about 200 to 300 kB) | gossipsub; on EIP-8453 the aggregate topic is marked as still to be specified | WOOF (EIP-8529, PR #12792) on Waggle; announce and pull; SEACAST and its SW-Pull+2 profile; the whole proof on gossipsub | post-quantum devnets; three devnets planned for 8 December 2026 (gossipsub, Waggle, Waggle announce and pull) | PQ-CL breakouts and P2P calls | WOOF v1 settings chosen 3 December, frozen 4 December "if no other comments changing wire format"; devnets 8 December |
 | Post-quantum block's proof | whole block on gossipsub | SEACAST branch `pq-block-type` (30 November) | post-quantum track | not assigned | none |
 
 One more date matters, because it decides which vote objects exist at all. On the PQ-CL breakout of 1 December
@@ -170,6 +179,22 @@ So, as of 2 December 2026:
   gossipsub", and Justin Traglia and Potuz agreed in substance. On the same call Kamil said "I think we had a consensus
   on the last call that we are not doing gossipsub". The call of 2 December did not resolve this. Section 37.9 has the
   decision box.
+
+**What happened on 3 and 4 December 2026.** The technique question was answered for version 1, though not in a
+recorded call. The WOOF text had become a pull request to the EIPs repository (#12792) on 2 December and received the
+number EIP-8529 on 3 December. The same day Kamil's commits set its push window (`PUSH_PHASE`) from 250 ms to 0 and its
+request delay from 100 ms to 0. The EIP now says that "only the aggregator pushes chunks" and that "the protocol is
+essentially a segmented announce-and-pull protocol". It gives no reason for the change. On the PQ-CL breakout #7 of
+4 December Kamil said "I freezed the commit" and "If no other comments changing wire format, yeah, we can freeze ...
+the Woolf [WOOF] spec", adding that the EIP is "not, like, some final thing" and that Teku and another client had
+reported they were fine with it. (The corrected transcript and the machine summary of that call turn "Woolf" into
+"Waggle"; we quote the raw transcript.) The conflict about the baseline was settled by doing both. Barnabas had
+proposed three devnets for Tuesday 8 December, and Justin Traglia relayed the idea on the call: PQ DevNet 2 on
+gossipsub, "PQ DevNet2 waggle", and a third that the transcript writes as "Waggle Announce Pool", most likely announce
+and pull. Kamil: the two Waggle devnets "share the same codebase, it's just a different parameter set", because "if we
+just set push window to 0 milliseconds" WOOF becomes a segmented announce and pull. So, as of 7 December 2026, the
+frozen text has a push window of zero, the two Waggle devnets differ in their parameters (by Kamil's account, in the
+push window), erasure coding is not in version 1, and the three devnets have not yet reported.
 
 ### 37.1.4 Which candidates exclude each other
 
@@ -240,8 +265,9 @@ part (Chapter 32, Section 32.4).
 >   (Chapter 33, Sections 33.4.2 and 33.12). With (e), every relay waits for the whole payload before forwarding,
 >   which is the cost that all the measurements of Section 37.5 put at several times the chunked time on home links.
 > - **Status.** EIP-8411 (option a) Specified as a Draft EIP, Considered for Inclusion in Hegotá (29 October 2026);
->   PR #12671 and PR #12674 are open drafts, without activity after 27 and 23 November; Hegotá's scope is to be
->   revisited at ACDC #193 (10 December 2026). WOOF's commitment (proofs) is Proposed.
+>   PR #12671 and PR #12674 are open drafts (#12674 last updated on 3 December); Hegotá is being cut to a minimal
+>   post-quantum fork, with its consensus-layer scope due at ACDC #193 (10 December 2026) and its final scope at ACDE
+>   #251 (17 December). WOOF's commitment (proofs) is Proposed, in EIP-8529.
 
 ## 37.2 Each candidate on one page
 
@@ -317,20 +343,26 @@ its own authors admit. The chapter that explains it in full is named at the top.
     stacked on it, adds a descriptor and a Reed-Solomon scheme and turns the rules into a recommendation;
   - **the vote binding**, EIP-8334 over Waggle (PR #11905): new votes to 8 random peers every 20 ms, index lists to 2
     random peers every 100 ms (Section 34.5);
-  - **the proof binding**, WOOF (a draft EIP on notes.ethereum.org, 23 November): 64 proof chunks under a signed
-    `proof_chunks_root`, the same constants as the payload binding, rarest chunk first, and the signed header sent once
-    to each peer not known to hold it (Section 34.6).
+  - **the proof binding**, WOOF (a draft EIP on notes.ethereum.org, 23 November; since 3 December **EIP-8529**, in
+    ethereum/EIPs pull request #12792): 64 proof chunks under a signed `proof_chunks_root`, rarest chunk first, and
+    the signed header sent once to each peer not known to hold it (Section 34.6). Until 3 December it used the
+    constants of the payload binding; since then its push window and request delay are 0, so only the aggregator
+    pushes and every other node announces and requests at once.
 
   A fourth set of rules also runs on Waggle in the proof debate: **announce and pull** of the whole proof, where a node
   announces a proof only once it holds all of it and peers request it. WOOF with a push window of 0 ms
-  ("segmented announce and pull") lies between the two.
+  ("segmented announce and pull") lies between the two, and since 3 December it is what EIP-8529 specifies. A fifth
+  set is for single votes: **Pollinate** (Sukun Tarachandani, spec of 2 December), in which nodes send bitlists of the
+  votes they hold to many peers and peers pull the ones they lack (Chapter 36, Section 36.8.10).
 - **What a client must build.** One libp2p protocol (`/waggle/1.0`) and each binding. No scoring comes with it; the
   bindings say that a REJECT "SHOULD penalize" the sender without giving a score function.
 - **Where it stands.** Waggle: **Proposed** (libp2p/specs PR #732, open, "1A Working Draft", text unchanged since
   6 August 2026). Five implementations of the carrier, which on 30 November disagreed on which end of a stream writes
   `ObjectPieces`. The payload binding: **Proposed** (open draft pull request). The vote binding: **Specified** as a
-  draft EIP still in an open pull request. WOOF: **Proposed**; prototypes in a Lighthouse branch, in ethlambda PR #940
-  and in the `leansim` simulator; a devnet image `pq-devnet-0-waggle` exists, with no results found.
+  draft EIP still in an open pull request. WOOF: **Proposed**, EIP-8529 in an open pull request, frozen for the
+  devnets on 4 December 2026. Prototypes exist in a Lighthouse branch, in ethlambda PR #940, in the `leansim`
+  simulator and in go-waggle's `woof` branch, whose defaults still use the old 250 ms and 100 ms. Three devnets, two of
+  them on Waggle, were planned for 8 December, with no results by 7 December.
 - **Strongest argument.** It is small, and every byte of control traffic on a topic is one the binding chose to send.
   Per-topic streams avoid head-of-line blocking between topics on QUIC; the topic is named once per stream and the
   object once per message (Section 34.7.2). Kamil on why not plain request-response streams: they need "additional
@@ -340,7 +372,8 @@ its own authors admit. The chapter that explains it in full is named at the top.
 - **The weakness its authors admit.** The draft leaves framing and stream direction open. PR #12674: "There are no
   Waggle measurements for the schemes discussed here." WOOF: "The dissemination parameters are those proposed for
   execution payloads over Waggle, and were not tuned for proofs." go-waggle's specification (19 November): "How to
-  limit damage a single peer can do by sending too many garbage attestations?"
+  limit damage a single peer can do by sending too many garbage attestations?" EIP-8529 (4 December): an invalid
+  proof reaches most nodes before anyone can check it, and the aggregator is not penalised.
 
 ### 37.2.4 Informed diffusion and SEACAST (Chapter 35)
 
@@ -417,13 +450,13 @@ Table 37.3 - The wire (as of 2 December 2026)
 
 ### 37.3.2 The rules and their constants
 
-Table 37.4 - The rules and their constants (as of 2 December 2026)
+Table 37.4 - The rules and their constants (as of 2 December 2026; WOOF cells updated 7 December 2026)
 
 | | gossipsub | ethp2p ECBroadcast | Waggle and its bindings | SEACAST |
 |---|---|---|---|---|
-| Push | the whole message to the mesh (D = 8) after validation; the origin sends to all peers above a score threshold when `FloodPublish` is on | the origin sends each shard to every peer that still needs it, one shard per peer per round; a relay makes at most 4 successful sends per shard | #12671: the builder pushes each chunk to 2 tracking peers, with no time limit; other nodes push to 2 for 250 ms after their first valid chunk; WOOF: to peers "not known to hold the chunk", announced or not; EIP-8334: new votes to 8 random peers every 20 ms | each chunk to R = 2 peers minus those known to hold it (R_FAST = 6 on a forwarding node with at least 500 Mbit/s up); the source stripes over all connections only at 1 Gbit/s or more |
+| Push | the whole message to the mesh (D = 8) after validation; the origin sends to all peers above a score threshold when `FloodPublish` is on | the origin sends each shard to every peer that still needs it, one shard per peer per round; a relay makes at most 4 successful sends per shard | #12671: the builder pushes each chunk to 2 tracking peers, with no time limit; other nodes push to 2 for 250 ms after their first valid chunk; WOOF (EIP-8529, since 3 December 2026): only the aggregator pushes, to 2 peers (`PUSH_PHASE` 0); EIP-8334: new votes to 8 random peers every 20 ms | each chunk to R = 2 peers minus those known to hold it (R_FAST = 6 on a forwarding node with at least 500 Mbit/s up); the source stripes over all connections only at 1 Gbit/s or more |
 | Announce | IHAVE to D_lazy = 6 peers at each 0.7 s heartbeat; IDONTWANT on receipt; parts metadata with Partial Messages | routing bitmaps once a node holds `BitmapThreshold` = 50 % of the shards (0 in the benchmark files); the origin's full bitmap at once | `have` bitmap to every peer, at most 50 ms late (#12671, WOOF); EIP-8334: index lists to 2 random peers every 100 ms | holdings bitmaps on an urgent lane; IHAVE offers to the mesh peers not pushed to |
-| Request | IWANT after IHAVE; with Partial Messages, a request bitmap | none; push only | after 100 ms, one chunk per peer at a time (WOOF: per peer and aggregate, rarest first) | one ask per chunk, one announcer at a time; ask window 200 ms, promise 400 ms; a silent peer is parked for 30 s |
+| Request | IWANT after IHAVE; with Partial Messages, a request bitmap | none; push only | #12671: after 100 ms, one chunk per peer at a time; WOOF: at once (`REQUEST_DELAY` 0 since 3 December 2026), per peer and aggregate, rarest first | one ask per chunk, one announcer at a time; ask window 200 ms, promise 400 ms; a silent peer is parked for 30 s |
 | Timers | heartbeat 0.7 s; message cache of 6 heartbeats, 3 of them gossiped | session lifetime 5 minutes | retry after 500 ms + 16 µs per byte (762 ms for a 16 KiB chunk; 550 ms for a 3,125-byte proof chunk) | window timeout 500 ms; `GUARD_GRACE` 200 ms |
 | Peer set | the mesh of each topic, scored | every connection (a session spans all) | every peer on the topic (EIP-8334: random peers) | a mesh of about 8; how such a set is formed over Waggle is open |
 | Thin uplink | whole copies queue in the uplink | the origin has no limit; relays are bounded by the multiplier | a push budget of 2, then pull, one request outstanding per peer | one window per node, W = ⌈uplink × 132 ms / chunk bytes⌉ |
@@ -458,7 +491,7 @@ Table 37.6 - Validation before forwarding (as of 2 December 2026)
 Table 37.7 lists every study that ran at least one of the candidates on large objects, with its setup. Section 37.5
 reads the ones that ran several candidates together.
 
-Table 37.7 - Published measurements and their setups (as of 2 December 2026)
+Table 37.7 - Published measurements and their setups (as of 2 December 2026, with rows added on 7 December 2026)
 
 | Study | Setup | What ran | Headline result | Can others check it? |
 |---|---|---|---|---|
@@ -470,6 +503,12 @@ Table 37.7 - Published measurements and their setups (as of 2 December 2026)
 | Anton Nashatyrev's simulation (presented by Mikhail Kalinin, PQ-CL #3, 20 November) | 16 subnets, about 800,000 validators, 200 kB aggregates, gossipsub with D = 4 | gossipsub | attester nodes (EIP-7870 class, off the vote backbone) receive the 99th-percentile aggregates 11.7 s into the slot, "at capacity" (transcript) | not found as a publication |
 | The book's `choice` model (`experiments/gossip-sim/choice_sim.py`, Section 37.5.4) | 2,000 nodes with about 100 connections, half at home on 20/100 Mbit/s, 1 MiB compressed to 746,262 bytes, 5 seeds; proofs on 1,000 nodes with `leansim`'s mix of links; free control messages, no transport, no CPU | seven arms: whole message, EIP-8411 base text, #12671, WOOF (proofs only), SEACAST Lite, the RS and RLNC models | reference `t99`: SEACAST 1.013 s, whole message 1.328, #12671 1.597, RS 2.441; 16 proofs `t95`: SEACAST 1.007, WOOF 1.422 | public; one simple model by the book's authors |
 | The book's first model (`experiments/gossip-sim`, Chapter 33) | 2,000 to 10,000 nodes, a Python model, one message | mesh, mesh with IDONTWANT, models of ethp2p's RS and RLNC | 2 MB, all home nodes: 17.0 s to reach every node with the mesh, 12.4 s with IDONTWANT, 3.1 s with RS, 2.3 s with RLNC | public; a model, not a measurement |
+| *Added 7 December 2026:* WOOF variants (Kiraly, 3 December) | leansim on Shadow 3.3.0, 928 hosts (168 at 1 Gbit/s, the rest 100/50) and 3,713 hosts, 200,000-byte proofs, seed 42 | KW1 to KW4 (KW4 = the EIP-8529 settings), SEACAST profiles (SW-Pull+2 and others), announce and pull on Waggle; withholders and liars | one proof per committee, 95th percentile: SW-Pull+2 1,185 ms, KW4 1,238 ms; with 20 % withholders 1,502 against 3,400 ms (Section 37.5.7) | note public; reproduces Kamil's KW rows at 3,713 hosts; Go host against Rust host |
+| *Added 7 December 2026:* Wildcomb against #12671 (Kiraly, 3 December) | ec-sim (rust-libp2p, QUIC, Shadow), 512 nodes with a home builder at 25 Mbit/s up, and 928 and 3,713 nodes, 1 MiB | #12671's rules; Wildcomb (PR #12674 with Reed-Solomon, push until 2 peers hold a chunk); seacast-go pulling only | median node 29 to 39 % sooner with Wildcomb, at 2 to 3 payloads of bytes against 1.5 to 2 | Wildcomb branches not public; reruns over ten seeds announced |
+| *Added 7 December 2026:* full PQ slot (Kiraly, draft, 5 December) | Wavetank, 1,000 nodes in five tiers (10 Gbit/s pools to 50/25 homes), `pq` sizes of 26 November (votes 2,548 B, aggregates 266,240 B), 3 seeds × 4 slots | SEACAST against gossipsub for votes, aggregates, block, payload, columns and PTC votes | SEACAST delivered every kind to every tier in time; gossipsub delivered 4 to 8 % of votes in time at 100/50; median node of a home tier 17 to 24 MB per slot against 67 to 158 MB | simulator not public; the 50/25 tier holds no vote-subnet member |
+| *Added 7 December 2026:* Pollinate (Sukun Tarachandani, 3 December) and Pollinate with WOOF (his agent, 4 December) | 100 nodes (80 home), QUIC, 2,000 votes of 2,404 B in one burst; full slots on 100 and 200 nodes | Pollinate against gossipsub (D = 8 and 2); full slots with Pollinate votes and WOOF proofs | last vote at home links: Pollinate 2.15 s, gossipsub D = 8 15.10 s; 1.3 to 1.5 times the minimum bytes | run human; full-slot runs agent-written, "Not reviewed by a person"; code "completely vibecoded" |
+| *Added 7 December 2026:* PQ-DC strawman runs (agents, 4 December) | Shadow, 2,048 nodes (330 on 50/15, 976 on 50/25, 742 on 1 Gbit/s), 977 votes of 2,509 B per node per slot | gossipsub with disciplined IWANT and batch publishing; paced pull; full slot on 512 hosts | 50/15 holding every vote at 12 s (worst slot): gossipsub 60.9 %, paced pull 99.70 %; full slot: every class fails | agent-written; draft report and simulator not public; not reviewed by Yann Vonlanthen |
+| *Added 7 December 2026:* "Crossing the MTU Is Not the Goal" (Kamil, before 4 December) | QUICHE in Shadow, 1,024 nodes, 5 % at 1 Gbit/s, the rest 50/50 | messages of 1,500 B against 1,400 B | 95th percentile 1,731 against 1,698 ms, "no cliff at the MTU" | note public |
 
 ### 37.3.6 Implementations and maturity
 
@@ -478,7 +517,7 @@ count of lines, words and RFC 2119 keywords)
 
 | | gossipsub | ethp2p ECBroadcast | Waggle and its bindings | SEACAST |
 |---|---|---|---|---|
-| Status | Mainnet (v1.1); Partial Messages Specified, default in Lighthouse | Proposed | Waggle Proposed; payload binding Proposed; vote binding Specified (open pull request); WOOF Proposed | Proposed (release candidate) |
+| Status | Mainnet (v1.1); Partial Messages Specified, default in Lighthouse | Proposed | Waggle Proposed; payload binding Proposed; vote binding Specified (open pull request); WOOF Proposed (EIP-8529, open pull request, since 3 December 2026) | Proposed (release candidate) |
 | Specification size | Partial Messages 284 lines / 1,815 words / 24 keywords; Fulu partial columns 463 / 2,145 / 23 | broadcast `002` 723 / 4,556 / 30; RS `003` 243 / 1,604 / 0; RLNC `004` 233 / 1,577 / 0 | Waggle 105 / 1,396 / 23; EIP-8411 203 / 1,727 / 22; #12671 352 / 4,424 / 52; #12674 651 / 9,637 / 69; EIP-8334 123 / 1,280 / 28; WOOF draft 339 lines / 4,995 words | Lite 2,003 / 22,938 / 26; main 3,115 / 39,801 / 35; bindings 852 / 10,085 / 21 |
 | Implementations | every consensus client; Partial Messages in the Go, Rust and Nim libraries | Go reference only; two ports of an older wire format | carrier: two Rust, Go, Nim, a JavaScript fork; bindings: two Lighthouse branches, a Prysm branch (EIP-8334), ethlambda PR #940, `leansim` | executable Python specification, a Prysm branch, seacast-go, seacast-rs, Gattaca's `pq-silver`, a toy simulator |
 | Open review points | not applicable | issues #7, #12, #19, #20 | #732: three questions unanswered (where the core protocol is defined, the single-piece case, which end writes `ObjectPieces`); #12671: four correctness points unanswered | no issues on the repository; the four points it raised against #12671 |
@@ -519,7 +558,8 @@ Table 37.9 - Work for a client team that runs gossipsub today (as of 2 December 
 >   pull on one Waggle topic reached 95 % of hosts with the first proof 0.53 s sooner than with a new stream per
 >   message, which the report reads as about 1.5 round trips per hop against about 3.5 ("our reading of the code, not
 >   a measurement").
-> - **Status.** Waggle Proposed, chosen as the carrier of the proof protocol for a devnet (2 December 2026); ethp2p
+> - **Status.** Waggle Proposed, chosen as the carrier of the proof protocol for a devnet (2 December 2026), with
+>   two Waggle devnets planned for 8 December; ethp2p
 >   Proposed, placed in a fork after Hegotá on the strawmap; gossipsub extensions Mainnet (IDONTWANT, in clients) and
 >   Specified (Partial Messages).
 
@@ -768,7 +808,8 @@ The arithmetic says three things. First, whole-message gossipsub for both loads 
 three slots of uplink for one slot of data. Second, the proofs, not the payload, dominate the budget: with 64 proofs
 per slot, the choice of proof rules moves more seconds than the choice of payload rules. Third, even the floor, one
 copy of everything, uses almost half of the slot's uplink before a single vote is sent; Chapter 36 (Section 36.2.4)
-showed that one post-quantum vote subnet alone needs 7.7 Mbit/s over its window. Only a design in which home nodes
+showed that one post-quantum vote subnet alone needs 7.7 Mbit/s over its window with 2,404-byte signatures, and
+5.0 Mbit/s with the 1,556-byte signatures of 7 December 2026. Only a design in which home nodes
 upload less than they receive, so that fast nodes carry the difference, gets below the floor. None of the published
 runs splits bytes by link class, so none can say whether a candidate does this. Two cautions: `leansim`'s averages
 include the 1 Gbit/s hosts, which "likely send more", so a home host may send less than the average; and Kiraly's
@@ -779,10 +820,11 @@ payload runs used 16 connections, where a mainnet node keeps about 100 peers.
 > - **The question.** When a node gets a new piece, should it push the piece to peers unasked, or announce it and wait
 >   for requests? Every candidate answers it differently; for the proof protocol it is the open technique question
 >   of the call of 2 December 2026.
-> - **The options.** (a) Push only: gossipsub's mesh. (b) A short push, then announce and pull: #12671 and WOOF, 2 peers
->   for 250 ms. (c) Announce and pull only: `leansim`'s announce and pull of whole proofs, or WOOF with a push window
->   of 0 ms. (d) SEACAST's push budget, which shrinks with every peer known to hold the piece, with ask windows and
->   promises.
+> - **The options.** (a) Push only: gossipsub's mesh. (b) A short push, then announce and pull: #12671, and WOOF until
+>   3 December 2026, 2 peers for 250 ms. (c) Announce and pull only: `leansim`'s announce and pull of whole proofs, or
+>   WOOF with a push window of 0 ms, as in EIP-8529 since 3 December (only the source pushes). (d) SEACAST's push
+>   budget, which shrinks with every peer known to hold the piece, with ask windows and promises. (e) Pull of
+>   erasure-coded chunks with nobody pushing, and spare asks: SEACAST's SW-Pull+2 profile (Kiraly, 3 December).
 > - **The choice and the reason.** Open. For pull, Kamil Salakhiev: "from bandwidth consumption perspective, yeah,
 >   announce and pull was the best" (1 December); Csaba Kiraly: "Pulling is the most bandwidth efficient, because you
 >   just… there will be only one copy" (2 December); Potuz: "if each message just travels for 3 hops max without
@@ -799,10 +841,14 @@ payload runs used 16 connections, where a mainnet node keeps about 100 peers.
 >   (whole proofs on gossipsub) sent 6.3 to 6.8 times one copy. For payloads under #12671's short push, Kiraly found in
 >   his re-implementation that "54 % of the chunks become valid at a node after its 250 ms push phase", that "47 % of
 >   the chunks sent are answers to requests, one at a time per peer", and that "44 % of the chunks sent arrive as
->   duplicates". One pull round from a home server costs about 151 ms for a proof chunk (Section 34.6.6).
-> - **Status.** Open as of 2 December 2026. The machine summary of P2P #12 targets the WOOF version 1 techniques for
->   3 December; Kamil said WOOF can switch "just by simple configuration change" from segmented broadcast to announce
->   and pull (1 December).
+>   duplicates". One pull round from a home server costs about 151 ms for a proof chunk (Section 34.6.6). In
+>   Kiraly's runs of 3 December on 928 hosts, WOOF with push window 0 (KW4) reached the 95th percentile after
+>   1,238 ms and (e) after 1,185 ms with honest peers; with 20 % withholders (e) took 1,502 ms and KW4 3,400 ms
+>   (Section 37.5.7).
+> - **Status.** For proofs on the devnets: (c) as WOOF with push window 0, in EIP-8529 since 3 December 2026 and
+>   frozen on 4 December "if no other comments changing wire format"; the EIP gives no reason. Two Waggle devnets,
+>   which by Kamil's account share one codebase and differ in their parameters, among them the push window, were
+>   planned for 8 December. (e): Proposed by one author. For payloads and votes: open.
 
 ## 37.5 Measured together
 
@@ -810,7 +856,8 @@ A number from one harness and a number from another cannot be compared: links, q
 differ. Only a run that puts several candidates into one harness says something about their order. Three published
 harnesses did this: Csaba Kiraly's (two sets of runs), ethp2p's own (one candidate against gossipsub), and Kamil
 Salakhiev's `leansim`. Each is read here with its full setup and its limits; Chapters 33, 35 and 36 hold the complete
-tables. A fourth is the book's own model, which runs every candidate on one network (Section 37.5.4).
+tables. A fourth is the book's own model, which runs every candidate on one network (Section 37.5.4). The runs of 3 to
+5 December 2026, which came after this section was first written, are in Section 37.5.7.
 
 ### 37.5.1 Kiraly's harness: 1 MiB payloads
 
@@ -924,8 +971,9 @@ all four 0.68 s sooner, with 2.1% fewer bytes".
 
 **Its limits.**
 
-1. **One author, one harness, two seeds.** The harness, the report and the WOOF draft are by the same person; nobody
-   has reproduced the runs.
+1. **One author, one harness, two seeds.** The harness, the report and the WOOF draft are by the same person; by
+   2 December nobody had reproduced the runs. (On 3 December Csaba Kiraly reproduced the WOOF rows in the same
+   harness: KW4 3,262 ms against Kamil's 3,253 ms at 3,713 hosts; Section 37.5.7.)
 2. **Constants not tuned for each design.** WOOF ran with the payload binding's values, which its own draft says "were
    not tuned for proofs". For SEACAST the version of 30 November said: "SEACAST was run with its reference constants;
    nothing was tuned for 200 kB proofs on this network", and "We have not run the sweep that would show which of these
@@ -975,8 +1023,10 @@ Each arm has simplifications of its own, listed in the README:
   defaults, but not the settings of Kiraly's runs.
 - `waggle-8411` pushes at most twice the even share of chunks to one peer, as the Lighthouse prototype does, and asks
   for a random missing chunk, because #12671 leaves the order open.
-- `woof` asks for the rarest chunk first, and its signed header is 2,843 bytes (`leansim` used a 2,400-byte
-  signature).
+- `woof` asks for the rarest chunk first, and its signed header is 2,843 bytes, the figure of the WOOF draft for
+  2,404-byte signatures (1,995 bytes with the 1,556-byte signatures of 7 December 2026, our arithmetic; `leansim` used
+  a 2,400-byte signature). It models the draft of November, in which relays push for 250 ms; EIP-8529's push window
+  of 0, chosen on 3 December 2026, has not been run in this model.
 - Not modelled at all: #12674's coded descriptor, SEACAST's tier 3, and pure announce and pull.
 
 **How to read the output.**
@@ -1311,15 +1361,16 @@ no transport and no CPU.
 
 Table 37.16 sets the findings of the harnesses against each other.
 
-Table 37.16 - Where the harnesses agree and where they do not (as of 2 December 2026)
+Table 37.16 - Where the harnesses agree and where they do not (as of 2 December 2026; Kiraly's cells for proofs added
+from his runs of 3 December 2026)
 
 | Finding | Kiraly | ethp2p | EIP-8411 cross-check | `leansim` | the book's first model (`gossip_sim.py`) | the book's `choice` model | How strong |
 |---|---|---|---|---|---|---|---|
 | Pieces beat whole messages on home links for objects of about 1 MiB and more | yes, about 7 times (all-home) | yes, 4.2 times at 2 MiB (ratio in a ring) | yes, 4.1 to 6.5 times | at 200 kB: yes at the 95th percentile with one, two and four proofs per committee (WOOF 1.44, 1.86, 2.87 s against the whole proof's 1.80, 2.24, 3.17 s, seed 42); the whole proof led at the median and, with staggered aggregators, for the first proof | yes when links are slow; no when every node is in a data centre | with every node at home, yes (whole message `t99` 4.807 s, piece-based arms 1.286 to 2.424 s); with half at home, the whole message (1.328 s) beat every piece-based arm except SEACAST (1.013 s) | strong for 1 MiB when every node is at home; mixed when half are; weak at 200 kB; reversed on fast networks |
 | Whole messages cost several copies per node | 5.8 copies of the compressed payload at 1 MiB (Table 35.10) | not published | not published | 6.3 to 6.8 times one copy | 9.6 times uploaded (2 MB, half the nodes at home); 4.3 with IDONTWANT | 2.85 to 4.81 copies of a proof, far fewer than `leansim`; the README suspects its queue model | strong that it is several; the number depends on the queue model |
 | SEACAST's rules lead other piece-based rules | yes, against #12671 and ECBroadcast | not run | not run | no: behind WOOF in every case, untuned, then removed | not modelled | yes, in every payload run and for 1 to 16 proofs, on the gossipsub binding; this SEACAST is 29 to 44 % slower than the published runs | contested: the harness of its author and the book's model for it, `leansim` against it |
-| WOOF leads SEACAST for proofs | not run | not run | not run | yes, in every case and seed | not modelled | no: SEACAST first (`t95` 1.007 s for 16 proofs), WOOF fifth of seven (1.422 s) | two harnesses disagree; the cause has not been found |
-| Pure announce and pull is competitive | not run | not run | not run | yes with four proofs per committee; slowest with one | not modelled | not modelled | one harness, one author |
+| WOOF leads SEACAST for proofs | 3 December, in `leansim`: no; SW-Pull+2 level with KW4 when honest (1,185 against 1,238 ms), two to three times faster with withholders or liars; Go host against Rust host | not run | not run | yes, in every case and seed | not modelled | no: SEACAST first (`t95` 1.007 s for 16 proofs), WOOF fifth of seven (1.422 s) | contested: three sets of runs, two of them by authors of a candidate; the causes have not been found |
+| Pure announce and pull is competitive | 3 December, in `leansim`: 1,976 ms against KW4's 1,238 ms at 3.21 against 3.86 MB, one proof per committee | not run | not run | yes with four proofs per committee; slowest with one | not modelled | not modelled | two authors, one harness; slower with one proof per committee in both |
 | Coding helps | in the mixed network (775 to 540 ms on Waggle); little at home | claims RS within about 10 % of RLNC, without published data | not run | the coded design trailed the plain one, untuned | codes beat the mesh at 2 MB and lose at 1 kB | RLNC has the shortest median at 4 MiB; the RS model, with one chunk in flight per peer, is the slowest piece-based arm at 1 MiB; the last nodes of the two ethp2p models slow down most with silent nodes | the gain shows in tails and under withholding; no harness tested plain chunks under withholding |
 
 Why do they disagree? Seven differences in the setups explain most of it.
@@ -1355,10 +1406,14 @@ is what all of them leave out for this choice:
   access line matters more than raw speed (Section 36.6.5).
 - **Other traffic.** Proofs share the uplink with votes, blocks, columns and proving; payloads share it with
   attestations. Sukun Tarachandani on 2 December: "22MB in 4s is pretty much full bw utilisation of that node which
-  will interfere with other messages."
-- **Adversaries.** No run of WOOF, #12671 or announce and pull includes a withholding, slow or lying peer. Only
-  SEACAST's author published stress runs, of his own design. The book's `choice` model adds silent nodes (10 and
-  20 %), and nothing else: no withholding builder, no invalid chunks, no false bitmaps.
+  will interfere with other messages." Since 4 and 5 December three sets of full-slot runs exist (Section 37.5.7):
+  Kiraly's SEACAST slot in Wavetank, the agents' strawman slot on 512 hosts, and Pollinate with WOOF on 100 and 200
+  nodes.
+- **Adversaries.** Until 2 December no run of WOOF, #12671 or announce and pull included a withholding, slow or lying
+  peer. On 3 December Kiraly ran WOOF (KW4) and his SW-Pull+2 with 20 % withholders and 20 or 40 % liars (Section
+  37.5.7); withholding producers and invalid proofs remain unrun. Only SEACAST's author has published stress runs of
+  SEACAST. The book's `choice` model adds silent nodes (10 and 20 %), and nothing else: no withholding builder, no
+  invalid chunks, no false bitmaps.
 - **CPU.** Decoding, chunk proofs, signature checks and `stark_verify_aggregates` take no time in most models, and
   none in the book's.
 - **Transport and control.** The book's `choice` model has no QUIC, no congestion control and no loss, and its control
@@ -1373,6 +1428,75 @@ is what all of them leave out for this choice:
 So a model can rank designs on the happy path and show mechanisms. It cannot show that a design is safe, or that it
 fits a real slot. That is the job of devnets and adversarial tests, which Section 37.9 lists.
 
+### 37.5.7 The runs of 3 to 5 December 2026
+
+Five days after the call of 2 December, the picture had more runs in it, and some of them answer gaps that Section
+37.5.6 lists. All are simulations; none is a devnet result. They use the signature sizes of November (2,404 to
+2,548 bytes per vote), and this section quotes them with those sizes.
+
+**WOOF under attack** (Csaba Kiraly, "WOOF protocol variants", 3 December). Kiraly took `leansim`, Kamil's harness,
+and ran Kamil's WOOF variants KW1 to KW4 beside SEACAST profiles and announce and pull on Waggle. KW4 is WOOF with push
+window 0 and request delay 0, the settings of EIP-8529. SW-Pull+2 cuts the proof at 16 KiB into 13 data and 13 parity
+chunks, and nobody pushes. A node keeps at most one ask open at each peer for a proof, plus two spare asks beyond the
+chunks it lacks. It asks another peer after 400 ms and parks a peer after 800 ms. The network has 928 hosts (168 at
+1 Gbit/s, the rest at 100/50 Mbit/s), about 33 peers each, 16 committees and proofs of 200,000 bytes; seed 42.
+
+Table 37.17 - WOOF variants in Kiraly's runs (95th-percentile ready time; 928 hosts; 3 December 2026)
+
+| Case | SW-Pull+2 | KW4 (EIP-8529) |
+|---|---|---|
+| one proof per committee, honest | 1,185 ms, 4.35 MB per host | 1,238 ms, 3.86 MB per host |
+| four staggered proofs per committee | 3,173 ms, 17.24 MB | 3,175 ms, 15.37 MB |
+| 20 % withholders, one proof | 1,502 ms | 3,400 ms |
+| 20 % liars, one proof | 1,633 ms | 3,650 ms |
+| 40 % liars, one proof | 2,608 ms | 6,875 ms |
+| four staggered proofs and 20 % withholders | 3,576 ms | 5,397 ms |
+
+A **withholder** announces chunks and never serves them; a **liar** also announces every chunk. With honest peers the
+two are level, and KW4 sends about 11 % fewer bytes. With 20 % withholders or liars KW4 slows to between 2.7 and
+2.9 times its honest time, SW-Pull+2 to between 1.3 and 1.4 times. Kiraly credits the two spare asks: without them,
+his SW-Pull took 2,015 ms with 20 % withholders and 3,076 ms with 20 % liars. Our reading adds the code: a node that
+waits for one particular plain chunk depends on the peers that announced it, while any 13 of 26 coded chunks will do.
+Announce and pull of the whole proof took 1,976 ms at 3.21 MB. Kiraly: "That is why we recommend it" (SW-Pull+2). His
+caveats: Shadow charges no CPU; SW-Pull+2 runs in a Go host and KW4 in a Rust host, so the comparison crosses two
+software stacks; and liars that announce only what honest peers announce were not run. At 3,713 hosts his KW rows
+reproduce Kamil's (KW4 3,262 ms against Kamil's 3,253 ms), the first reproduction of `leansim` rows by a second person.
+
+**Wildcomb against #12671** (Kiraly, 3 December). For payloads, Kiraly ran the rules of #12671 against "Wildcomb",
+his schedule for PR #12674: Reed-Solomon at rate 1/2, push until 2 peers of a relation of about 8 hold a chunk, rarest
+first. He used ec-sim (rust-libp2p, QUIC, Shadow) with 1 MiB payloads. On 512 nodes with a home builder at 25 Mbit/s
+up, the median node held the payload after 1,633 ms with #12671 and 1,067 ms with Wildcomb, at 1.56 and 2.03
+payloads of bytes per node. seacast-go pulling only took 1,049 ms at 1.15. Over the networks he ran, the median node
+was 29 to 39 % sooner with Wildcomb, and the 99th percentile 0.3 to 0.65 s sooner. The Wildcomb branches are not
+public, and the implementation he ran departs from the written revision in several points; he announced reruns over
+ten seeds.
+
+**A full slot over SEACAST** (Kiraly, draft, 5 December). His simulator Wavetank ran 1,000 nodes in five tiers, from 10
+Gbit/s pools to 50/25 homes, with 100 peers each. They carried a whole slot at the `pq` sizes of 26 November: votes of
+2,548 bytes in 2 subnets, 16 to 64 aggregates of 266,240 bytes, the block, a 1 MiB payload, 128 columns and the PTC
+votes. SEACAST delivered every kind of message to every tier in time, in every slot of three seeds. Gossipsub by the
+fourth slot delivered 4 to 8 % of votes in time at 100/50, and the block's 99th percentile at 50/25 was 6,311 ms against
+306 ms for SEACAST. The median node of a home tier received 17 to 24 MB per slot with SEACAST and 67 to 158 MB with
+gossipsub. Two limits matter: Wavetank is not public, and the 50/25 tier holds no member of a vote subnet, while the
+100/50 tier holds only 12.
+
+**Votes by announce and request** (Chapter 36, Section 36.8.10). Sukun Tarachandani's Pollinate on 100 nodes
+delivered a burst of 2,000 votes of 2,404 bytes to home nodes in 2.15 s. Gossipsub at mesh degree 8 took 15.10 s. His
+agent's full slots with Pollinate and WOOF on 100 and 200 nodes are marked "Not reviewed by a person". The agents of
+the PQ-DC strawman, whose text Yann Vonlanthen has not reviewed, ran a paced pull on 2,048 nodes in Shadow. In the
+worst slot 99.70 % of 50/15 nodes held every vote
+at 12 s, against 60.9 % on gossipsub. With the whole slot on 512 hosts, every class failed.
+
+**The MTU.** Two notes looked at whether a vote should fit in one packet. Kamil's "Crossing the MTU Is Not the Goal"
+found messages of 1,500 bytes 33 ms slower than messages of 1,400 at the 95th percentile, "no cliff at the MTU".
+Kiraly's "The MTU budget for post-quantum votes" (7 December) shows that with 1,556-byte signatures every vote takes
+two packets on 1,500-byte paths. In his model a PQ-Gasper vote fits one packet only with a signature of at most
+1,071 bytes on the tightest path (1,102 on QUIC alone); 1,204 bytes sits just at the edge, with typical framing.
+
+Three things change in Table 37.16. "WOOF leads SEACAST for proofs" is now contested by three sets of runs, not two.
+Pure announce and pull is slower than KW4 with one proof per committee in Kiraly's runs too. And the first adversarial
+results for WOOF exist, from one author whose own profile wins them.
+
 ## 37.6 Under attack
 
 Mallory, the attacker of the book, can try four things against any broadcast. She can send **invalid pieces**. She can
@@ -1382,19 +1506,20 @@ holds so that honest nodes push to her. And she can try **amplification**: make 
 state for few of hers. A fifth case needs no attacker: a legitimate producer whose pieces are all valid but whose whole
 object is not.
 
-Table 37.17 lists what each candidate's text writes down against each attack. "Not specified" means the text is
+Table 37.18 lists what each candidate's text writes down against each attack. "Not specified" means the text is
 silent.
 
-Table 37.17 - Attacks and what is written down against them (as of 2 December 2026)
+Table 37.18 - Attacks and what is written down against them (as of 2 December 2026; WOOF cells updated 7 December
+2026)
 
 | Attack | gossipsub | ethp2p ECBroadcast | Waggle and its bindings | SEACAST |
 |---|---|---|---|---|
 | Invalid pieces | REJECT, and the score term for invalid messages; nothing is forwarded before validation | a shard that fails its hash is dropped; the framework "applies no penalty to a peer that sends an invalid chunk" (protocol text on ethp2p's unmerged `raulk/site` branch) | REJECT "SHOULD penalize the sender", with no score function; a sender may send each index of an object only once | level 1 failure penalises the peer that sent the chunk |
 | Valid pieces, invalid whole object | cannot spread: the whole message is checked first | decode failure is final; a signature on the preamble is still planned | payload: "The node does not penalize its peers for it"; WOOF: "an aggregator can make the network disseminate an invalid proof", and "The aggregator is not penalized for it" | only the builder can fail level 2, and it fails at every node alike; level 3 gates nothing in diffusion |
 | Withholding producer | not applicable: the object travels whole or not at all | any k of n shards suffice; relays cannot make missing shards | plain chunks: one missing chunk stops everyone; the payload falls back to a request by root (#12674); WOOF has no fallback after the tracking window; coding is future work | any K of 2K suffice: "A source that omits chunks, as many as the code can spare, is covered by the code, at a longer tail" (author's measured-results page) |
-| Relay that announces and never serves | a broken IWANT promise is penalised | not applicable: push only | ask again after 500 ms + 16 µs per byte; stop asking a peer that left `MAX_UNANSWERED_REQUESTS` = 1 request unanswered | promise of 400 ms, then the peer is parked for 30 s; "with half the network withholding the tail is about 1 s" (author's stress runs) |
+| Relay that announces and never serves | a broken IWANT promise is penalised | not applicable: push only | ask again after 500 ms + 16 µs per byte; stop asking a peer that left `MAX_UNANSWERED_REQUESTS` = 1 request unanswered; in Kiraly's runs (3 December) 20 % such withholders slowed WOOF's 95th percentile from 1,238 to 3,400 ms, and 20 % liars to 3,650 ms | promise of 400 ms, then the peer is parked for 30 s; "with half the network withholding the tail is about 1 s" (author's stress runs) |
 | Silent node (takes, forwards nothing) | in the book's first model, with 20 % silent nodes, the mesh still reached every honest node; in the `choice` model 20 % silent nodes raised `t99` from 1.328 to 1.451 s (whole message) and from 1.357 to 1.753 s (EIP-8411 base text) | in the book's first model, 20 % silent nodes raised the RS amplification from 2.9 to 4.6; in the `choice` model they raised the RS arm's `t99` from 2.441 to 3.179 s and its upload from 1.69 to 3.97 MiB per node | not specified beyond the request rules; in the `choice` model silent nodes "never announce, so nobody pushes to them", and `waggle-8411`'s `t99` fell from 1.597 to 1.449 s | about a quarter more time with half the network silent (author's stress runs); in the `choice` model 20 % silent nodes raised `t99` from 1.013 to 1.304 s |
-| False or shrinking announcements | limits on IHAVE (`MaxIHaveMessages` 10, `MaxIHaveLength` 5000) and IWANT retransmissions (3) | not specified | `have` may only grow, and `request` may not name chunks the sender announced (REJECT otherwise) | an under-reporter draws pushes; the "safer form" of card 16 and the guard answer it, at a cost: "The measured runs recorded demotions of honest peers at 200 ms" |
+| False or shrinking announcements | limits on IHAVE (`MaxIHaveMessages` 10, `MaxIHaveLength` 5000) and IWANT retransmissions (3) | not specified | `have` may only grow, and `request` may not name chunks the sender announced (REJECT otherwise); EIP-8529 (4 December) adds a REJECT for a second `AggregateID` with the same slot and aggregator from one sender | an under-reporter draws pushes; the "safer form" of card 16 and the guard answer it, at a cost: "The measured runs recorded demotions of honest peers at 200 ms" |
 | Amplification and state | flood publishing; scoring; message-size limits | the origin has no send limit; a relay sends at most 4 × n shards per object, so at most 8 times the object size at rate 1/2; sessions live 5 minutes | `MAX_REQUESTS_PER_PEER` limits what a node must serve (in WOOF per aggregate, so up to 64 requests from one peer at once); memory for unknown payloads "MUST be bounded"; go-waggle: "How to limit damage a single peer can do by sending too many garbage attestations?" | one window per node; a lower bound on pending groups added on `main` |
 
 Three gaps run through the table.
@@ -1406,7 +1531,10 @@ Three gaps run through the table.
    On gossipsub the same invalid proof stopped at the first hop (Chapter 34, Section 34.6.6).
 2. **Withholding is answered only by coding, and coding is measured only by its own author.** Plain chunks (EIP-8411,
    #12671, WOOF) have no answer inside the protocol to a producer that leaves out one chunk. SEACAST's and
-   ECBroadcast's codes do, and SEACAST's stress runs show it, but nobody else has run them.
+   ECBroadcast's codes do, and SEACAST's stress runs show it, but nobody else has run them. Kiraly's runs of
+   3 December add withholding and lying *relays* for WOOF, where his coded SW-Pull+2 kept two to three times shorter
+   tails (Section 37.5.7); they were run by the author of the coded profile, and withholding producers are still
+   unrun.
 3. **Scoring exists only for gossipsub.** The new carriers ship without a score function. Prysm developers asked how
    scoring would work under priorities (Chapter 34, Table 34.16), and ProbeLab asked "can I eclipse you if I just try
    to connect with you?" (P2P call of 18 November). No text answers either question.
@@ -1436,25 +1564,29 @@ against today's gossip" (Chapter 35, Section 35.14). ethp2p's origin announces i
 >   99th percentile from 775 to 540 ms, for 1.65 against 1.85 MiB per node, and changed little at home (985 to 938 ms).
 >   In SEACAST's own ladder, tier 3 (the code) brought the all-home p99 from 0.87 to 0.71 s at 2.0 to 2.5 copies, and
 >   "with four of 32 original chunks never sent, everybody still completes" (Section 35.6). Without a code, one
->   withheld chunk stalls every node; WOOF then has no fallback. With RLNC, relays could repair missing pieces
->   themselves (Chapter 33, Section 33.4.7), but the patent rules it out.
-> - **Status.** Open as of 2 December 2026. Proofs: plain chunks in WOOF for the devnet, coding listed as future work.
->   Payload: PR #12674 (open draft) adds a coded scheme. SEACAST: coded. ethp2p: RS implemented; RLNC only in a private
->   repository, for benchmarks.
+>   withheld chunk stalls every node; WOOF then has no fallback. In Kiraly's proof runs of 3 December, coded
+>   SW-Pull+2 and plain KW4 were level with honest peers (1,185 against 1,238 ms, at 13 % more bytes for the coded
+>   profile), and the coded profile was more than twice as fast with 20 % withholders or liars, at 7 to 32 % more
+>   bytes. Kiraly credits its two spare asks for much of that. With RLNC, relays could repair missing
+>   pieces themselves (Chapter 33, Section 33.4.7), but the patent rules it out.
+> - **Status.** Open as of 7 December 2026. Proofs: plain chunks in EIP-8529 (WOOF v1), frozen for the devnets on
+>   4 December, coding listed as future work; SW-Pull+2 Proposed by Kiraly. Payload: PR #12674 (open draft) adds a
+>   coded scheme. SEACAST: coded. ethp2p: RS implemented; RLNC only in a private repository, for benchmarks.
 
 ## 37.7 Object by object
 
 Not every candidate applies to every object, and for most pairs of candidate and object nobody has measured anything.
-Table 37.18 goes through the objects. Each cell says whether a written design exists and what evidence exists for it.
+Table 37.19 goes through the objects. Each cell says whether a written design exists and what evidence exists for it.
 
-Table 37.18 - Which candidate applies to which object, and the evidence for each pair (as of 2 December 2026)
+Table 37.19 - Which candidate applies to which object, and the evidence for each pair (as of 2 December 2026; the
+rows for votes and proofs updated 7 December 2026)
 
 | Object | gossipsub | ethp2p ECBroadcast | Waggle and its bindings | SEACAST |
 |---|---|---|---|---|
 | Execution payload (about 1 MiB, up to 10 MiB) | whole message in Gloas; chunks in EIP-8411's base text. Evidence: four harnesses and the book's `choice` model (Section 37.5) | its first stated target, after Glamsterdam, through a test deployment in Prysm (ethp2p issue #12). Evidence: own ring runs; Kiraly's harness; the book's RS and RLNC models, which are not ECBroadcast as Kiraly ran it | the payload binding (#12671, #12674). Evidence: Kiraly's Waggle runs; the book's model of #12671's rules (#12674 not modelled); PR #12674: "There are no Waggle measurements for the schemes discussed here" | designed for it. Evidence: Kiraly's harness, a Shadow cross-check, a size sweep from 32 KiB to 4 MiB; the book's model on the gossipsub binding, which ranks it first but runs 29 to 44 % slower than the published figures |
 | Blob columns and cells | Partial Messages, Specified, default in Lighthouse. Evidence: a Lighthouse node on Hoodi fell from 3 to 2 MiB/s (Chapter 20, Section 20.7.2) | "column-based distribution, cell-level deltas, 10x bandwidth reduction target" in the design text; nothing specified | no binding written; Waggle's data message has the shape of a partial message (Section 34.7.1) | column and row object types, checked with KZG proofs; never run against Partial Messages in a published harness |
-| Post-quantum single votes (about 2.5 kB, tens of thousands per slot) | subnets on the `pq` branch. Evidence: a simulation found that gossipsub cannot carry one post-quantum subnet to home nodes (Chapter 36) | batching by committee, bitmaps and QUIC datagrams in the design text, all unimplemented (Section 33.9) | the vote binding, written for BLS; with 2,404-byte signatures its layout saves about 5 % per byte (Section 34.9). Evidence: none for post-quantum votes | not designed for votes: "a different regime of networking techniques" |
-| Post-quantum aggregate proofs (200 to 300 kB, 16 to 64 per slot) | today's `pq` branch. Evidence: `leansim` (6.3 to 6.8 times one copy); Nashatyrev's simulation with D = 4; the book's model (2.85 to 4.81 copies) | not run on proofs; prototyped in lean clients but not benchmarked (Chapter 43, Section 43.3); the book's models of its strategies ran 1 to 16 proofs | WOOF, chosen as the devnet carrier; announce and pull. Evidence: `leansim`; the book's model of WOOF (1, 4 and 16 proofs; announce and pull not modelled) | in `leansim` until removed, untuned; first for 1 to 16 proofs in the book's model, on the gossipsub binding; "seacast over gossip for envelopes + aggregates is implemented in silver and prysm" (vlad, chat of 27 November); a devnet image with no results |
+| Post-quantum single votes (1.7 kB since 7 December 2026, 2.5 kB before; tens of thousands per slot) | subnets on the `pq` branch. Evidence: a simulation found that gossipsub cannot carry one post-quantum subnet to home nodes (Chapter 36); tuned gossipsub carries 400 to 600 votes per subnet (agent study) | batching by committee, bitmaps and QUIC datagrams in the design text, all unimplemented (Section 33.9) | the vote binding, written for BLS; with 2,404-byte signatures its layout saved about 5 % per byte, with 1,556-byte signatures about 8 % for a bundle of 50 (our arithmetic). Pollinate (spec of 2 December). Evidence: Pollinate on 100 and 200 nodes (Chapter 36, Section 36.8.10); none for the vote binding | not designed for votes: "a different regime of networking techniques"; yet in Kiraly's draft full slot (Wavetank, 5 December) SEACAST carried votes of 2,548 bytes in time, with few home nodes in vote subnets |
+| Post-quantum aggregate proofs (200 to 300 kB, 16 to 64 per slot) | today's `pq` branch. Evidence: `leansim` (6.3 to 6.8 times one copy); Nashatyrev's simulation with D = 4; the book's model (2.85 to 4.81 copies) | not run on proofs; prototyped in lean clients but not benchmarked (Chapter 43, Section 43.3); the book's models of its strategies ran 1 to 16 proofs | WOOF (EIP-8529), chosen as the devnet carrier, push window 0 since 3 December; announce and pull. Evidence: `leansim`; Kiraly's runs of KW4 with withholders and liars (3 December); the book's model of the November WOOF draft (1, 4 and 16 proofs; announce and pull not modelled) | in `leansim` until removed, untuned; SW-Pull+2 in Kiraly's `leansim` runs (3 December), level with KW4 when honest and faster under attack; first for 1 to 16 proofs in the book's model, on the gossipsub binding; "seacast over gossip for envelopes + aggregates is implemented in silver and prysm" (vlad, chat of 27 November); a devnet image with no results |
 | Post-quantum block's proof | the whole block | none | the WOOF draft says "The same scheme applies to other leanVM proofs that are broadcast with a signature of their producer", as an open question | draft object type on the `pq-block-type` branch (30 November): slices of `UNIT` bytes under a header, uncoded |
 | Transactions | the execution layer uses its own protocol (Chapter 10) | none for transactions | none | Kiraly's post on EIP-8288 applies the same tools to aggregated transaction signatures (Chapter 39) |
 
@@ -1473,17 +1605,22 @@ Kevaundray wrote on 1 December that "for execution payload perhaps 8411 will be 
 route verifiable pieces and stop sending what a peer has. A column is already erasure-coded by the blob producer, so a
 second code adds nothing (Chapter 33, Section 33.10). No candidate has shown a gain over Partial Messages for columns.
 
-**Single votes.** No candidate has been measured. Chunking or coding a 2.5 kB vote makes no sense: it leaves a
-20 Mbit/s uplink in about 1 ms, so there is nothing to pipeline (Section 33.9). The problem of votes is their number and
-the floor of one copy per node (Section 36.2.4), which no carrier removes. Mikhail Kalinin raised the question in the
-chat of 2 December: "Announce and pull fits DC well where we really can trade latency for low bandwidth consumption. I
-am curious how it would work for attestations, i.e. for much larger number of much smaller messages comparing to
-aggregates". No runs of votes on Waggle or with announce and
-pull exist.
+**Single votes.** Until 2 December no candidate had been measured. Chunking or coding a vote makes no sense: a vote of
+1,700 bytes leaves a 20 Mbit/s uplink in about 0.68 ms (1 ms for the 2,548-byte vote of November), so there is
+nothing to pipeline (Section 33.9). The problem of votes is their number and the floor of one copy per node (Section
+36.2.4), which no carrier removes. Mikhail Kalinin raised the question in the chat of 2 December: "Announce and pull
+fits DC well where we really can trade latency for low bandwidth consumption. I am curious how it would work for
+attestations, i.e. for much larger number of much smaller messages comparing to aggregates". The first answers came on
+3 to 5 December (Section 37.5.7): Pollinate on Waggle at 100 and 200 nodes, the agents' paced pull at 2,048 nodes, and
+SEACAST in Kiraly's draft full slot. On one topic of votes, pulling delivered about one copy per vote where gossipsub
+needed four or more; under a whole slot's load, the strawman's runs failed for every class. None used the 1,556-byte
+signature, and none is a devnet.
 
-**Proofs.** This is where the decision of 2 December was made, on the evidence of one harness. The book's model, the
-only other run with WOOF, matches `leansim`'s figures for WOOF but reverses its order of WOOF and SEACAST, for reasons
-not yet found (Section 37.5.4). The open part is the rules on the carrier, not the carrier.
+**Proofs.** This is where the decision of 2 December was made, on the evidence of one harness. The book's model
+matches `leansim`'s figures for WOOF but reverses its order of WOOF and SEACAST, for reasons not yet found (Section
+37.5.4). On 3 December the rules were chosen for version 1, push window 0, and Kiraly's runs in `leansim` added a third
+view: level with honest peers, slower for WOOF under attack (Section 37.5.7). The open part is the rules on the
+carrier for later versions, not the carrier.
 
 > **Design decision: one transport for everything, or one per object type**
 >
@@ -1506,9 +1643,11 @@ not yet found (Section 37.5.4). The open part is the rules on the carrier, not t
 >   than today (Section 36.8.7). With (c), every client builds a second stack whose only implementation is in Go.
 >   (d) costs two carriers for a long time, two attack surfaces, and two sets of rules to keep consistent; in exchange
 >   each step can be measured alone.
-> - **Status.** (d) is the devnet direction as of 2 December 2026: proofs on Waggle as WOOF, everything else on
->   gossipsub. Payload and votes undecided; EIP-8411 and EIP-8334 are Considered for Inclusion in Hegotá, whose scope is
->   under review.
+> - **Status.** (d) is the devnet direction as of 2 December 2026, confirmed by the plan of 4 December. Proofs go on
+>   Waggle as WOOF (EIP-8529) and everything else on gossipsub, with a gossipsub-only devnet beside the two Waggle
+>   devnets of 8 December. Votes on Waggle are "maybe not for the third DevNet, maybe fourth". Payload and votes are
+>   undecided; EIP-8411 and EIP-8334 were Considered for Inclusion in Hegotá, which is being cut to a minimal
+>   post-quantum fork (final scope at ACDE #251, 17 December 2026).
 
 > **Design decision: keep gossipsub for small messages, or replace it everywhere**
 >
@@ -1523,22 +1662,26 @@ not yet found (Section 37.5.4). The open part is the rules on the carrier, not t
 >   Waggle and has called Waggle "gossip sub v2" (Chapter 34, Table 34.16). Mikel Cortes of ProbeLab warned about the
 >   designs that remove almost all duplicates: this is "gonna backfire if you go away from the happy path" (18
 >   November).
-> - **If we had chosen differently.** With (b), the vote binding with post-quantum signatures saves about 5 % per byte
->   over separate votes, and a bundle of 50 votes grows to 120,744 bytes (Section 34.9); its gain is fewer messages,
->   not fewer bytes. With (c), small messages would depend on ethp2p tools that are not implemented. With (d), the
+> - **If we had chosen differently.** With (b), the vote binding with post-quantum signatures saves little per byte
+>   over separate votes. With 2,404-byte signatures a bundle of 50 votes grew to 120,744 bytes, a saving of about 5 %
+>   (Section 34.9). With the 1,556-byte signatures of 7 December it is 78,344 bytes against 85,000, about 8 % (our
+>   arithmetic). Its gain is fewer messages, not fewer bytes. With (c), small messages would depend on ethp2p tools
+>   that are not implemented. With (d), the
 >   proofs keep costing 6.3 to 6.8 times one copy. Chapter 20 (Section 20.10) gave the reason why one rule set cannot
 >   fit all: "One mesh rule cannot serve a 144-byte sync message, a 2.5 kB post-quantum vote, a 300 KiB proof and a 2 MB
 >   payload".
-> - **Status.** (a) as of 2 December 2026; EIP-8334's Waggle variant Considered for Inclusion in Hegotá; "ethp2p
->   unification" on the strawmap after Hegotá.
+> - **Status.** (a) as of 2 December 2026, and still on 7 December: votes stay on gossipsub for the devnets of
+>   8 December. EIP-8334's Waggle variant Considered for Inclusion in Hegotá (its place in the minimal post-quantum
+>   fork is not stated in the sources); Pollinate Proposed for PQ-DC votes; "ethp2p unification" on the strawmap after
+>   Hegotá.
 
 ## 37.8 Who says what
 
-The positions in Table 37.19 are quoted with name, place and date. Call quotations come from automatic transcripts and
+The positions in Table 37.20 are quoted with name, place and date. Call quotations come from automatic transcripts and
 chats published by forkcast; their words are approximate. Lines that come from a machine-made summary are marked as such
 and are never presented as a person's words.
 
-Table 37.19 - Recorded positions on the broadcast layer, 12 November to 2 December 2026
+Table 37.20 - Recorded positions on the broadcast layer, 12 November to 2 December 2026
 
 | Who | Position, in their words | Where and when |
 |---|---|---|
@@ -1606,35 +1749,39 @@ nobody has a reason to make them up.
 >   There are API reqs between the two." Mikhail Kalinin: "some of the CL networking is application specific, it's
 >   gonna be difficult to maintain it outside of the CL". Aarsh Shah asked for a separate Waggle EIP; Kamil had said
 >   earlier that "this thing should not live in libp2p at all" (Chapter 34, Table 34.16).
-> - **If we had chosen differently.** Today's split already costs readers: to implement WOOF, a client team reads the
->   Waggle draft in libp2p/specs, the WOOF page on notes.ethereum.org, EIP-8411 for the constants, and the `pq` branch for
->   the containers, four places with four review processes. With everything in (c), each rule change waits for a
->   consensus-specification release. With everything in (a), Ethereum-specific rules sit in a general library's
->   specification, which a Nimbus developer called "very 'application-specific'" for Partial Messages (Chapter 20,
->   Section 20.7.2).
+> - **If we had chosen differently.** The split already cost readers: until 2 December, to implement WOOF, a client
+>   team read the Waggle draft in libp2p/specs, the WOOF page on notes.ethereum.org, EIP-8411 for the constants, and
+>   the `pq` branch for the containers, four places with four review processes. EIP-8529 now lists its own constants
+>   and inlines the post-quantum definitions it uses, which leaves two places. With everything in (c), each rule
+>   change waits for a consensus-specification release. With everything in (a), Ethereum-specific rules sit in a
+>   general library's specification, which a Nimbus developer called "very 'application-specific'" for Partial
+>   Messages (Chapter 20, Section 20.7.2).
 > - **Status.** Moving as of 2 December 2026: according to the machine summary of P2P #12, Kamil is "to open PR in
 >   networking specs repo with WOOF spec description"; no such pull request existed when the repository was checked
->   after the call. network-specs has no broadcast directory yet, and its `transport/libp2p.md` lists `/meshsub/1.1.0`
->   as a MUST.
+>   after the call. Instead WOOF went to (b): ethereum/EIPs pull request #12792, opened on 2 December and numbered
+>   EIP-8529 on 3 December, still open on 7 December 2026, with no discussion link and no reference implementation
+>   yet. Kamil called it the spec "for now" (PQ-CL #7, 4 December). network-specs has no broadcast directory yet,
+>   and its `transport/libp2p.md` lists `/meshsub/1.1.0` as a MUST.
 
 ## 37.9 What nobody knows yet
 
-Section 37.5 showed how thin the evidence is. Table 37.20 lists the missing measurements and specifications, why each
+Section 37.5 showed how thin the evidence is. Table 37.21 lists the missing measurements and specifications, why each
 matters, who asked for it, and the experiment that would settle it.
 
-Table 37.20 - Missing evidence and the experiment that would settle it (as of 2 December 2026)
+Table 37.21 - Missing evidence and the experiment that would settle it (as of 2 December 2026; rows marked
+"7 December" record what has since been run)
 
 | Missing | Why it matters | Asked for by | The experiment that would settle it |
 |---|---|---|---|
-| Runs with withholding producers, peers that announce and do not serve, slow peers, churn | plain chunks and pure pull are tuned on the happy path; coding matters only under withholding. The book's model adds 10 and 20 % silent nodes; every other adversary is still missing | Csaba Kiraly and Felix Lange (P2P #12); Mikel Cortes (P2P #11); `leansim`'s own report | one harness, all candidates, a sweep of the share of withholding and silent nodes from 0 to 50 %, reporting the tail and bytes |
-| WOOF with a push window of 0 ms ("announce and pull with segmentation") | the open technique question of WOOF version 1 | Sukun Tarachandani and Csaba Kiraly (P2P #12) | the `leansim` setup with the push window as the only change |
+| Runs with withholding producers, peers that announce and do not serve, slow peers, churn | plain chunks and pure pull are tuned on the happy path; coding matters only under withholding. The book's model adds 10 and 20 % silent nodes. *7 December:* Kiraly ran 20 % withholding relays and 20 or 40 % liars for WOOF and SW-Pull+2 (Section 37.5.7); withholding producers, slow peers and churn are still missing | Csaba Kiraly and Felix Lange (P2P #12); Mikel Cortes (P2P #11); `leansim`'s own report | one harness, all candidates, a sweep of the share of withholding and silent nodes from 0 to 50 %, reporting the tail and bytes; a run by someone who wrote none of them |
+| WOOF with a push window of 0 ms ("announce and pull with segmentation") | the open technique question of WOOF version 1 | Sukun Tarachandani and Csaba Kiraly (P2P #12) | *answered 7 December:* run as KW4 by Kiraly (928 hosts: 1,238 ms at the 95th percentile, 3.86 MB per host) and by Kamil (3,713 hosts: 3,253 ms); chosen for EIP-8529 on 3 December |
 | SEACAST tuned for 200 kB proofs | it ran with constants sized for 1 MiB and was removed without a sweep; the book's model ran the same reference constants on another binding and ranked it first, so the two runs disagree | `leansim`'s report; vladimir-ea's PR #3 | a sweep of SEACAST's window, ask window, promise and push degree in `leansim`, ideally by someone other than either author |
-| A gossipsub baseline on a real devnet | every comparison so far is a simulation | Mark, Justin Traglia, Potuz (PQ-CL #6) | pq-devnet-2 with the `pq` branch's gossipsub, instrumented for per-node bytes and arrival times |
-| The same nodes relaunched with each stack | A/B results on identical machines and links | Barnabas (PQ-CL #3 and #6) | one devnet run three times: gossipsub, WOOF, SEACAST |
+| A gossipsub baseline on a real devnet | every comparison so far is a simulation | Mark, Justin Traglia, Potuz (PQ-CL #6) | pq-devnet-2 with the `pq` branch's gossipsub, instrumented for per-node bytes and arrival times; *7 December:* planned for 8 December, with telemetry specification v0.6 in all clients |
+| The same nodes relaunched with each stack | A/B results on identical machines and links | Barnabas (PQ-CL #3 and #6) | one devnet run three times: gossipsub, WOOF, SEACAST; *7 December:* three devnets side by side planned for 8 December (gossipsub, Waggle, Waggle announce and pull), without SEACAST |
 | Cross-checked harnesses | harnesses disagree by up to 30 % and in their ordering; the book's model is one cross-check, by the book's authors, and it disagrees with `leansim` on SEACAST against WOOF (Section 37.5.4) | Csaba Kiraly, Kevaundray Wedderburn (PQ-CL #3, #5, #6) | one scenario run in `leansim`, Kiraly's harness, Nashatyrev's simulator and Sukun's gossipsub runs |
 | Kiraly's methodology document and public harness | his 1 MiB comparisons cannot be checked | Kevaundray (PQ-CL #2); Kiraly: "I can lead on that" | publication of the harness and the method |
-| Votes (about 2.5 kB, tens of thousands per slot) on Waggle or with announce and pull | every candidate run so far concerns large objects | raised, not asked for, by Mikhail Kalinin ("I am curious how it would work for attestations", P2P #12 chat) | the vote study of Chapter 36 with the EIP-8334 binding and with announce and pull as further arms |
-| Other slot traffic during the proofs | "22MB in 4s is pretty much full bw utilisation" | Sukun Tarachandani (P2P #12 chat) | proof runs with votes and a block in the same slot, per link class |
+| Votes (1.7 kB since 7 December, 2.5 kB before; tens of thousands per slot) on Waggle or with announce and pull | every candidate run until 2 December concerned large objects. *7 December:* Pollinate on 100 and 200 nodes (Sukun Tarachandani; full slots by his agent) and paced pull on 2,048 nodes (agents of the PQ-DC strawman) have been run; none at 1,556 B, none with the EIP-8334 binding | raised, not asked for, by Mikhail Kalinin ("I am curious how it would work for attestations", P2P #12 chat) | the vote study of Chapter 36 with the EIP-8334 binding, Pollinate and announce and pull as further arms, at mainnet scale and with loss |
+| Other slot traffic during the proofs | "22MB in 4s is pretty much full bw utilisation" | Sukun Tarachandani (P2P #12 chat) | proof runs with votes and a block in the same slot, per link class. *7 December:* three sets exist (Kiraly's SEACAST slot in Wavetank, not public; the strawman's 512-host slot, agent-written, in which every class failed; Pollinate with WOOF, agent-written); none by an independent party |
 | Bytes per link class | the floor can only be beaten if home nodes upload less than they receive; the book's model reports the 99th percentile of home uploads, not home against data-centre totals | the book's arithmetic (Section 37.4.2) | any of the above runs, reporting bytes for home and data-centre hosts apart |
 | ECBroadcast tuned and run by its authors against SEACAST | the one comparison has no reply | nobody | ethp2p's team running Kiraly's scenario with their own settings |
 | The cost of coding in time | SEACAST's simulator "charges no time for coding", and neither does the book's model | Csaba Kiraly (living post) | codec benchmarks in the client languages, charged in the simulators |
@@ -1670,7 +1817,10 @@ methodology, simulation audit/validation and instrumentation standardisation."
 >   disagree on stream direction (30 November) and on rules that "were not tuned for proofs". (c) costs the most
 >   devnet time and is the only option that produces the A/B result asked for by Barnabas.
 > - **Status.** Unresolved as of 2 December 2026. A devnet image with WOOF exists (`pq-devnet-0-waggle`); pq-devnet-0
->   runs plain gossipsub; no results from either were found.
+>   runs plain gossipsub; no results from either were found. For the next step it was resolved as (c), run side by
+>   side rather than one after the other. On PQ-CL #7 (4 December) Justin Traglia relayed Barnabas's proposal of three
+>   devnets for 8 December: PQ DevNet 2 on gossipsub and two Waggle devnets that "share the same codebase, it's just
+>   a different parameter set" (Kamil). Results were not known on 7 December 2026.
 
 ## 37.10 How to decide
 
@@ -1680,17 +1830,18 @@ weigh it differently. This section keeps the three apart.
 
 ### 37.10.1 The criteria
 
-Table 37.21 lists the criteria that the calls and the documents use. For each one it gives the measure that would
+Table 37.22 lists the criteria that the calls and the documents use. For each one it gives the measure that would
 settle it, the candidate that today's evidence favours, and how strong that evidence is.
 
-Table 37.21 - Criteria, the evidence on each, and its strength (as of 2 December 2026)
+Table 37.22 - Criteria, the evidence on each, and its strength (as of 2 December 2026; proof and robustness rows
+updated 7 December 2026)
 
 | Criterion | The measure that would settle it | What today's evidence favours | How strong the evidence is |
 |---|---|---|---|
 | Time for a 1 MiB payload from a home source | 99th percentile in one harness, home and mixed networks, mainnet peer counts | SEACAST's rules, then #12671 with #12674's code and ECBroadcast; whole-message gossipsub last (Tables 37.12, 37.13) | pieces against whole messages: four harnesses agree, and the book's model when every node is at home. Order among piece-based rules: Kiraly's harness, and the book's model, whose SEACAST is 29 to 44 % slower than published and whose RS arm is not ECBroadcast as Kiraly ran it; a second independent harness is still missing |
-| Time for 200 kB proofs | time until a host holds one proof of every committee | WOOF with one or two proofs per committee; announce and pull with four (Table 37.14) | contested: `leansim`, by WOOF's author, puts WOOF ahead of SEACAST; the book's model reverses the order (SEACAST first, WOOF fifth of seven with 16 proofs), and nobody has found why |
+| Time for 200 kB proofs | time until a host holds one proof of every committee | WOOF with one or two proofs per committee; announce and pull with four (Table 37.14); with honest peers, KW4 and SW-Pull+2 level (Table 37.17) | contested: `leansim`, by WOOF's author, puts WOOF ahead of SEACAST; the book's model reverses the order (SEACAST first, WOOF fifth of seven with 16 proofs), and nobody has found why; Kiraly's runs of 3 December, by SEACAST's author in Kamil's harness, find them level |
 | Bytes a home node uploads | bytes per link class, all slot traffic together | announce and pull (1.02 copies of a proof), then WOOF (about 1.8), SEACAST, and whole-message gossipsub (6.3 to 6.8) | strong for the two ends; no run splits bytes by link class. The book's model gives whole-message gossipsub 2.85 to 4.81 copies, far fewer than `leansim`, and WOOF and #12671 the fewest |
-| Behaviour with withholding, silent and slow peers | a sweep of the share of bad nodes, tail latency and bytes | coded designs (SEACAST, #12674's Reed-Solomon scheme, ECBroadcast), on paper | almost none: in the book's model silent nodes slowed the last nodes of the two ethp2p models most and did not slow #12671's rules; no harness ran withholding (Table 37.20) |
+| Behaviour with withholding, silent and slow peers | a sweep of the share of bad nodes, tail latency and bytes | coded designs (SEACAST, #12674's Reed-Solomon scheme, ECBroadcast), on paper; since 3 December also in one set of runs (SW-Pull+2 two to three times faster than KW4 with withholding or lying relays) | thin: in the book's model silent nodes slowed the last nodes of the two ethp2p models most and did not slow #12671's rules; Kiraly's runs, by the author of the winning profile, are the only runs with withholding relays; no harness ran withholding producers (Table 37.21) |
 | Cost of an invalid object | who can make the network carry it, and how far | gossipsub (one hop); SEACAST's level 2 confines failure to the builder; WOOF lets an aggregator spread an invalid proof (Table 37.6) | written rules only |
 | Work for client teams | lines of new code, new codecs, new stacks | extended gossipsub; then Waggle, one libp2p protocol already in several libraries; then SEACAST; then ethp2p's second stack (Table 37.9) | moderate: read from the specifications and existing code, not counted in lines |
 | A specification a second team can build from | size, open review points, formal model, second implementation | no candidate on all four: Waggle short with three open questions; SEACAST long, with a formal model of Lite; ECBroadcast without a second implementation (Table 37.8) | strong as a description; weak as a forecast |
@@ -1702,8 +1853,8 @@ the same scenario, except the gap between pieces and whole messages for objects 
 that people quote most, the times for payloads and for proofs, are each backed by one harness, written by the author
 of the design that won in it. The book's model is a third party's run of all of them, but it is one simple model
 without transport or CPU: it agrees with Kiraly on the order of the payload rules, not on their times, and disagrees
-with `leansim` on proofs. Third, robustness, which most authors name as the reason for their designs, has no
-measurement at all.
+with `leansim` on proofs. Third, robustness, which most authors name as the reason for their designs, had no
+measurement at all until 3 December; since then it has one set of runs, by the author of the design that won them.
 
 ### 37.10.2 If you weigh this most, you choose that
 
@@ -1717,18 +1868,20 @@ it leads to, and the evidence that would overturn the choice.
    reproduction: it keeps SEACAST ahead of #12671 (1.96 times against 1.77 published), with longer times, so it
    supports the order and not the times. It does not model #12674's code, so it cannot test the case that would
    overturn the choice.
-2. **Upload bytes of home nodes above all.** Choose announce and pull for proofs, or WOOF with a push window of 0 ms.
-   The evidence: `leansim` (1.02 copies against 1.8). It would be overturned by runs with loss and slow servers in
-   which the round trips per hop push proofs past the aggregation deadline; vlad's warning ("it gets worse the more
-   hops you have") names the risk.
+2. **Upload bytes of home nodes above all.** Choose announce and pull for proofs, or WOOF with a push window of 0 ms,
+   which is what EIP-8529 has specified since 3 December 2026. The evidence: `leansim` (1.02 copies against 1.8), and
+   in Kiraly's runs KW4 sent the fewest bytes of the WOOF variants (3.86 MB per host). It would be overturned by runs
+   with loss and slow servers in which the round trips per hop push proofs past the aggregation deadline; vlad's
+   warning ("it gets worse the more hops you have") names the risk, and Kiraly's runs with withholders show how a pull
+   without a code slows down.
 3. **Shipping soon with the least client work.** Keep gossipsub for everything except proofs, and use WOOF on Waggle
    for proofs, which is where the devnets are going. The evidence: Table 37.9 and the decision of 2 December. A
    devnet baseline in which the proofs fit on gossipsub (the result Potuz and Mark asked for) would remove even the
    WOOF step.
 4. **Robustness under attack above all.** Choose a coded design, and refuse to decide before the adversarial runs of
-   Table 37.20. Today this weight gives no ranking among the coded designs, only an argument against plain pieces
-   without a fallback. Adversarial runs in which plain pieces with pull recover as fast as coded pieces would
-   overturn it.
+   Table 37.21. Today this weight gives no ranking among the coded designs, only an argument against plain pieces
+   without a fallback; for proofs, Kiraly's SW-Pull+2 is the one coded profile with adversarial runs (3 December).
+   Adversarial runs in which plain pieces with pull recover as fast as coded pieces would overturn it.
 5. **One stack for the long term above all.** ethp2p is the only candidate whose authors plan to carry every object on
    one stack ("ethp2p unification" on the strawmap). On today's evidence it is not a candidate for the next two years:
    one implementation, no runs with proofs or votes, a second stack in every client. A second implementation, and
@@ -1744,7 +1897,8 @@ it leads to, and the evidence that would overturn the choice.
 The next paragraphs are **our reading** of the evidence. They are the book's view, not a consensus of the calls. They
 rest on four assumptions: home nodes on 20 to 50 Mbit/s uplinks must keep up; the fork that brings post-quantum
 signatures should not wait for a new network stack; a result counts for more once a second group reproduces it; and
-the evidence is as described above on 2 December 2026, together with the book's own model.
+the evidence is as described above on 2 December 2026, together with the book's own model. The paragraph after the
+list says what the runs and decisions of 3 to 7 December change.
 
 - **Proofs.** WOOF on Waggle for the devnets is defensible. It is the only candidate with a written proof protocol,
   a client prototype and the lead in the one proof harness at one and two proofs per committee. Two things should go
@@ -1761,8 +1915,9 @@ the evidence is as described above on 2 December 2026, together with the book's 
   The book's model is a first cross-check, by us, in a model without transport costs whose SEACAST runs 29 to 44 %
   slower than published, and it agrees on the order; a reproduction with transport costs, by a group with no stake in
   either design, is still needed.
-- **Votes.** Stay on gossipsub subnets. No candidate has been measured on post-quantum votes, the vote binding saves
-  about 5 % per byte, and Chapter 36 showed that the limit is the floor of one copy per node, which no carrier removes.
+- **Votes.** Stay on gossipsub subnets. No candidate had been measured on post-quantum votes by 2 December, the vote
+  binding saves about 5 % per byte (about 8 % with the 1,556-byte signatures of 7 December), and Chapter 36 showed
+  that the limit is the floor of one copy per node, which no carrier removes.
 - **Columns.** Partial Messages. Nothing has been shown to beat it for cells, and a second code adds nothing to columns
   that the blob producer has already coded.
 - **ethp2p.** Not a candidate for the next fork on today's evidence. Its ideas (coding, sessions, bitmaps of held
@@ -1772,20 +1927,29 @@ What would change our reading: adversarial runs in which plain pieces fail (then
 that confirms SEACAST's lead (then SEACAST's rules for payloads and perhaps proofs); a devnet baseline in which the
 proofs fit on gossipsub (then no new carrier yet); vote runs on Waggle with a gain (then votes too).
 
-Figure 37.6 - How to decide, object by object (our reading as of 2 December 2026)
+**What the first week of December changes in this reading (7 December 2026).** EIP-8529 set the push window to 0 ms
+for version 1 on 3 December. Yet by Kamil's account the two Waggle devnets of 8 December share one codebase and differ
+in their parameters, the push window among them, and they run beside a gossipsub baseline. That is close to the
+switchable push window and the A/B test we asked for. Kiraly's runs are the first adversarial evidence, and they point
+where our first item said coding would matter: with 20 % withholding or lying relays, plain WOOF slowed to 2.7 to 2.9
+times its honest time, his coded profile with spare asks to 1.3 to 1.4 times.
+They come from the author of the coded profile and cross two software stacks, so we read them as the reason to run
+withholding and lying peers on the devnets and in a second harness before WOOF version 2, not yet as a reason to add
+coding. For votes, the first announce-and-request runs show about one copy per vote on one topic but a failure under a
+full slot, so our reading for votes does not change.
+
+Figure 37.6 - How to decide, object by object (our reading as of 2 December 2026, redrawn on 7 December 2026)
 
 ```mermaid
 flowchart TD
     Q["<b>Which object?</b>"]
     Q --> VC["votes: gossipsub<br/>subnets. Columns:<br/>Partial Messages"]
-    Q --> P1["proofs: WOOF<br/>on Waggle<br/>for the devnet"]:::shown
+    Q --> P1["proofs: WOOF v1<br/>(EIP-8529) on Waggle,<br/>push window 0 ms"]:::shown
     Q --> X1{"payload:<br/>the bottleneck?"}
-    P1 --> P2{"home upload<br/>the limit?"}
-    P2 -->|yes| P3["push window 0 ms:<br/>announce, pull"]
-    P2 -->|no| P4["push window<br/>250 ms"]
-    P3 --> A{"adversarial<br/>runs pass with<br/>plain pieces?"}:::path
-    P4 --> A
-    A -->|no| A1["add coding:<br/>Reed-Solomon 1/2"]
+    P1 --> D{"devnets of 8 Dec:<br/>Waggle better than<br/>the gossipsub baseline?"}:::path
+    D -->|no| D1["proofs stay<br/>on gossipsub"]
+    D -->|yes| A{"withholders, liars:<br/>plain pieces<br/>fast enough?"}:::path
+    A -->|no| A1["add coding:<br/>SW-Pull+2 or<br/>Reed-Solomon 1/2"]
     A -->|yes| A2["keep plain<br/>pieces"]
     X1 -->|no| X2["whole message,<br/>as in Gloas"]
     X1 -->|yes| X3["pieces on Waggle,<br/>descriptor<br/>in the bid"]
@@ -1796,19 +1960,31 @@ flowchart TD
     classDef path stroke-width:3px,stroke-dasharray:7 4
 ```
 
-Read Figure 37.6 from the top, one object at a time. The thick border marks the choice made for the devnet on
-2 December; the dashed borders mark the questions for which no evidence exists yet, so the branch below them is open.
+Read Figure 37.6 from the top, one object at a time. The thick border marks the choice made for the devnets: WOOF on
+Waggle on 2 December, with its push window set to 0 ms on 3 December. The dashed borders mark the questions whose
+answer is still open: the devnets of 8 December had not reported on 7 December, and the only adversarial runs (Kiraly,
+3 December) come from one author, in which plain pieces slowed two to three times.
 
 ## 37.11 What changes in the post-quantum era
 
 Every candidate in this chapter was designed before or beside the post-quantum work, and post-quantum signatures
 change the objects they carry in three ways.
 
-- **Votes grow about tenfold.** A BLS `SingleAttestation` is 240 bytes; on the `pq` branch it is 2,548 bytes, of
-  which 2,404 bytes are the hash-based signature (Chapter 28). The number of votes does not change, so the bytes of a
-  subnet grow by the same factor, and Chapter 36 showed that one subnet then no longer fits home nodes on gossipsub.
-  None of the new carriers was designed for this load. Waggle's vote binding saves little with signatures that cannot
-  be shared, and SEACAST and ethp2p have no vote design that has run.
+- **Votes grow about 7 times.** A BLS `SingleAttestation` is 240 bytes; on the `pq` branch it is 1,700 bytes since
+  7 December 2026, of which 1,556 bytes are the hash-based signature (2,548 and 2,404 bytes before, about ten times;
+  Chapter 28). The parameters are not final. The number of votes does not change, so the bytes of a subnet grow by the
+  same factor, and Chapter 36 showed that one subnet then no longer fits home nodes on gossipsub. None of the new
+  carriers was designed for this load. Waggle's vote binding saves little with signatures that cannot be shared, and
+  SEACAST and ethp2p have no written vote design; the first vote runs on other protocols appeared on 3 to 5 December
+  (Section 37.5.7).
+- **A vote no longer fits one packet, and that is accepted.** On the PQ-CL breakout #7 of 4 December the question was
+  whether to keep the signature small enough for a vote to fit one packet of a 1,500-byte path, at a cost in proving
+  time. owen put one side: "If we can't guarantee it will be 1 MTU then it's not worth giving up the massive cpu gain".
+  The call took the larger single tree. Kiraly's MTU budget (7 December) shows that with 1,556-byte signatures every
+  vote takes two packets on 1,500-byte paths, and that one packet needs a signature of at most about 1,071 to
+  1,102 bytes for a PQ-Gasper vote, depending on the transport; Kamil's
+  runs found "no cliff at the MTU" between messages of 1,400 and 1,500 bytes. For the carriers this means that a vote
+  is a small message of two packets, not a large object.
 - **An aggregate becomes a proof of about 200 kB.** A BLS aggregate is 96 bytes of signature; a post-quantum aggregate
   is a proof of 200 to 300 kB (`leansim` uses 200,000 bytes, Chapter 34's example 214,016 bytes), and a slot carries
   16 to 64 of them. This is what moved the proof object from "small message" to "large object", and why the decision
@@ -1828,14 +2004,14 @@ along that scale: the vote stays small, the aggregate becomes large.
 ## 37.12 Back to the opening problem
 
 At the start of this chapter, Kamil Salakhiev asked whether anyone was against building new protocols on Waggle, and
-nobody objected. With the layers of Section 37.1, what was decided can now be said exactly; Table 37.22 sets it out.
+nobody objected. With the layers of Section 37.1, what was decided can now be said exactly; Table 37.23 sets it out.
 
-Table 37.22 - The decision of 2 December 2026, layer by layer and object by object
+Table 37.23 - The decision of 2 December 2026, layer by layer and object by object
 
 | Layer | Proofs, for the devnet | Payload | Votes | Columns |
 |---|---|---|---|---|
 | Carrier | Waggle | unchanged: whole message on gossipsub | unchanged: gossipsub subnets | unchanged: gossipsub |
-| Rules | WOOF version 1; the push window still open | undecided: EIP-8411 Considered for Inclusion in Hegotá, scope under review | undecided | Partial Messages |
+| Rules | WOOF version 1; the push window still open (set to 0 ms on 3 December) | undecided: EIP-8411 Considered for Inclusion in Hegotá, scope under review | undecided | Partial Messages |
 | Coding | none for the devnet; listed as future work | open: #12674 offers a choice per payload | none | the blob producer's code |
 | Commitment | the aggregator's signature on `AggregateHeader`, which covers `proof_chunks_root` | open: a root or a descriptor in the bid | the vote's own signature | KZG commitments |
 
@@ -1846,6 +2022,15 @@ argument that a new libp2p protocol costs clients less than a new stack. In our 
 on the call, "You're just gonna version it", is the right one: the proof protocol has a name and a carrier, and its
 rules can change with each version. The payload and vote columns did not move, and Section 37.9 lists the experiments
 that would move them.
+
+**What changed in the first week of December.** By 7 December 2026 the proofs column had moved once more, still only
+for devnets. The rules became EIP-8529 with a push window of 0 ms (3 December), so WOOF version 1 is a segmented
+announce and pull; the text was frozen for the devnets on 4 December; and its commitment moved from a notes page into
+an EIP pull request. Coding is still future work, although Kiraly's runs of 3 December are the first to show what it
+buys under attack. The question of a gossipsub baseline was answered by three devnets planned side by side for
+8 December, whose results were not known when this was written. The vote column did not move: votes stay on gossipsub
+for those devnets, and votes on Waggle are "maybe not for the third DevNet, maybe fourth". The payload column waits
+for the scope of Hegotá, now a minimal post-quantum fork, due at ACDC #193 (10 December) and ACDE #251 (17 December).
 
 ## Summary
 
@@ -1863,8 +2048,10 @@ that would move them.
 - Pieces beat whole messages for objects of about 1 MiB on home links in four harnesses. Every other ordering rests on
   one published harness, run by the author of the design that won in it; the book's model is the only third-party
   check.
-- No published run has withholding producers, silent or slow peers, loss, or other slot traffic. The book's model
-  adds only silent nodes. Robustness, the main argument for coding, is unmeasured.
+- Until 2 December no published run had withholding producers, silent or slow peers, loss, or other slot traffic, and
+  the book's model adds only silent nodes. On 3 December Kiraly ran WOOF with 20 % withholding or lying relays: its
+  95th percentile slowed about threefold, his coded SW-Pull+2 by about a third. Withholding producers and loss remain
+  unrun.
 - The book's own model runs all seven arms on one network. It puts SEACAST's rules first for 1 MiB payloads and for
   1 to 16 proofs, keeps SEACAST ahead of #12671 as Kiraly found, and matches `leansim`'s figures for WOOF. It also
   reverses `leansim`'s order of SEACAST and WOOF, gives whole-message gossipsub far fewer copies, and runs its
@@ -1873,10 +2060,17 @@ that would move them.
 - On 2 December 2026 nobody objected to WOOF on Waggle as the devnet carrier for proofs; its push window, the payload,
   the votes and the place of the specifications remained open, and several speakers still asked for a gossipsub
   baseline on a devnet.
-- Votes stay on gossipsub subnets in every proposal that has run; columns use Partial Messages; ethp2p is placed after
-  Hegotá on the strawmap.
-- Our reading: WOOF for the devnet with a switchable push window and a baseline beside it; a descriptor in the style of
-  #12674 if the payload moves; no move for votes or columns until a run shows a gain.
+- By 7 December WOOF was EIP-8529 with a push window of 0 ms, a segmented announce and pull, frozen on 4 December
+  for three devnets planned side by side for 8 December (gossipsub, Waggle, Waggle with announce and pull); their
+  results were not yet known.
+- Votes stay on gossipsub subnets on the devnets; columns use Partial Messages; ethp2p is placed after Hegotá on the
+  strawmap. The first vote runs of announce and request (Pollinate, paced pull) and Kiraly's full SEACAST slot appeared
+  on 3 to 5 December; they are small, partly agent-written or not public, and use the old signature size.
+- Since 7 December a vote is 1,700 bytes, about 7 times a BLS vote, and takes two packets on 1,500-byte paths; the
+  call of 4 December accepted that rather than give up proving speed.
+- Our reading: WOOF for the devnet with a baseline beside it (the push window has since been fixed at 0 ms), and
+  adversarial runs before WOOF version 2; a descriptor in the style of #12674 if the payload moves; no move for votes
+  or columns until a run shows a gain.
 
 ## Check yourself
 
@@ -1900,8 +2094,8 @@ that would move them.
    the ratio, and give three reasons from Section 37.5 why a client team should not treat it as settled.
 9. Why does a Reed-Solomon code at rate one half double what a source pushes, and where does it earn this back? Which
    attack would show the benefit, and has any harness run it?
-10. A post-quantum vote is 2,548 bytes. Compute how long it takes to leave a 20 Mbit/s uplink, and use the result to
-    explain why nobody proposes to cut votes into pieces.
+10. Since 7 December 2026 a post-quantum vote is 1,700 bytes. Compute how long it takes to leave a 20 Mbit/s uplink,
+    and use the result to explain why nobody proposes to cut votes into pieces.
 11. A colleague proposes ethp2p's broadcast for every object in the next fork. Which three rows of Tables 37.8 and 37.9
     argue against it today, and which two results would reopen the question?
 12. The opening problem: list the four layers of the decision of 2 December for proofs, and say which of them could
@@ -1912,6 +2106,10 @@ that would move them.
 14. With 16 proofs of 200,000 bytes, the book's model gives `woof` an upload of 5.31 MB per node and `mesh+idontwant`
     9.11 MB. Compute `xcopy` for each, compare with `leansim`'s 1.82 and 6.36, and give the README's guess for
     the gap in gossipsub's copies. Has it been tested?
+15. In Kiraly's runs of 3 December, WOOF with the EIP-8529 settings (KW4) took 1,238 ms at the 95th percentile with
+    honest peers and 3,400 ms with 20 % withholders; SW-Pull+2 took 1,185 and 1,502 ms. Compute the slowdown of each,
+    explain the mechanism behind the difference, and give two reasons why the result does not yet settle the coding
+    question for WOOF.
 
 ### Answers
 
@@ -1941,12 +2139,14 @@ that would move them.
 9. Every source chunk gets one parity chunk, so 64 data pieces become 128, and pushing each to R peers doubles the
    bytes. It pays back in the tail: any 64 of 128 pieces suffice, so the last missing piece is rarely a specific one,
    and a producer that withholds some pieces cannot stop reconstruction as long as enough others are out. The attack
-   that would show it is withholding by the producer or by relays; no published harness has run it (Table 37.20).
-10. 2,548 × 8 / 20,000,000 ≈ 1.0 ms. A round trip is about 100 ms, a hundred times longer, so there is nothing to
-    pipeline: cutting a vote into pieces adds headers and proofs and saves no time. The cost of votes is their number
-    and the floor of one copy per node.
+   that would show it is withholding by the producer or by relays. Withholding producers have not been run (Table
+   37.21); withholding relays were run for proofs by Kiraly on 3 December, by the author of the coded profile
+   (Table 37.17).
+10. 1,700 × 8 / 20,000,000 = 0.68 ms (1.0 ms for the 2,548-byte vote of November). A round trip is about 100 ms,
+    well over a hundred times longer, so there is nothing to pipeline: cutting a vote into pieces adds headers and
+    proofs and saves no time. The cost of votes is their number and the floor of one copy per node.
 11. Table 37.8: one implementation (Go), so interoperability is untested; status Proposed. Table 37.9: a second stack
-    on QUIC in every client, with no scoring to reuse. Table 37.18 adds: no runs with proofs or votes. Two results
+    on QUIC in every client, with no scoring to reuse. Table 37.19 adds: no runs with proofs or votes. Two results
     would reopen it: a second, interoperable implementation, and ECBroadcast tuned by its authors in the same scenario
     as SEACAST.
 12. Carrier: Waggle. Rules: WOOF version 1. Coding: none. Commitment: the aggregator's signature on `AggregateHeader`,
@@ -1960,6 +2160,14 @@ that would move them.
     9.11 / 3.2 ≈ 2.85, the model's own `xcopy` values. `leansim` gave 1.82 and 6.36. The README guesses the
     queueing model: in the model a node's transmissions wait in one application queue where an IDONTWANT can
     still drop them, while a QUIC stack writes to streams at once. In its own words: "We have not tested this."
+15. KW4: 3,400 / 1,238 ≈ 2.7 times slower. SW-Pull+2: 1,502 / 1,185 ≈ 1.3 times. Kiraly credits the two spare asks,
+    which let a node ask other peers while a withholder holds one ask open (his SW-Pull without them took 2,015 ms).
+    Our reading adds the code: with plain chunks a node needs every one of the 64 chunks, so it waits on the
+    particular peers that announced a missing chunk, and a withholder makes it wait for a timeout before it asks
+    another; with 13 data and 13 parity chunks any 13 will do. The result does not settle the question because the
+    runs are by the author of SW-Pull+2, they compare a Go host with a Rust host, Shadow charges no CPU for
+    decoding, liars that announce only what honest peers announce were not run, and withholding producers were not
+    run at all.
 
 ## Terms introduced
 
@@ -1973,7 +2181,18 @@ that would move them.
 - **Decision layer** - one of object, carrier, rules, coding and commitment, the five parts into which this chapter
   splits the choice of a broadcast protocol.
 - **Push window** - the time after a node's first piece of an object during which it pushes pieces unasked; 250 ms in
-  #12671 and WOOF, 0 ms for pure announce and pull.
+  #12671 and in WOOF until 3 December 2026, 0 ms in EIP-8529 since then (only the source pushes) and for pure announce
+  and pull.
+- **EIP-8529** - the number of WOOF since 3 December 2026, "Fast leanVM Proof Broadcast (WOOF)", ethereum/EIPs pull
+  request #12792 by Kamil Salakhiev and Daniel Knopik; frozen for the devnets on 4 December.
+- **KW1, KW4** - in Kiraly's runs, KW1 is Kamil's WOOF as first drafted, and KW4 is the variant with push window 0
+  and request delay 0, the settings of EIP-8529.
+- **SW-Pull+2** - a SEACAST profile for WOOF proposed by Csaba Kiraly: the proof cut into 13 data and 13 parity chunks,
+  nobody pushes, one ask per peer per proof and two spare asks.
+- **Withholder / liar** - an adversarial peer that announces chunks and never serves them; a liar also announces every
+  chunk.
+- **Pollinate** - Sukun Tarachandani's protocol for post-quantum votes on one Waggle topic: nodes send bitlists of the
+  votes they hold, and peers pull the ones they lack.
 - **Floor** - the bytes every node must receive in any design: one copy of each object. A home node can only upload
   less than the floor if faster nodes upload more.
 - **Like-for-like comparison** - candidates run in one harness, on one network, with the same object and the same
@@ -2003,8 +2222,8 @@ Calls, positions and decisions:
   <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/pqcl/2026-12-01_006>. Agendas of #5 and #6:
   <https://github.com/ethereum/pm/issues/2319>, <https://github.com/ethereum/pm/issues/2321>. Copies:
   `sources/raw/broadcast-choice/calls/`.
-- ACDC #193, 10 December 2026, where the scope of Hegotá is to be revisited:
-  <https://github.com/ethereum/pm/issues/2322>.
+- ACDC #193, 10 December 2026, where the consensus-layer scope of Hegotá is to be decided (the final scope is due at
+  ACDE #251 on 17 December): <https://github.com/ethereum/pm/issues/2322>.
 - ACDT #105, 30 November 2026:
   <https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdt/2026-11-30_105>.
 - Potuz, his post on the post-quantum fork: <https://www.potuz.net/posts/pq/>. Copy:
@@ -2022,7 +2241,8 @@ Specifications and proposals:
   <https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613>.
 - EIP-8334 on Waggle, PR #11905: <https://github.com/ethereum/EIPs/pull/11905>; discussion
   <https://ethereum-magicians.org/t/eip-8334-bundled-attestation-propagation/29008>.
-- WOOF, "Fast leanVM Proof Broadcast" draft: <https://notes.ethereum.org/@kamilsa/rk_I4TMJme>. Copy:
+- WOOF, "Fast leanVM Proof Broadcast" draft (23 November 2026; since 3 December EIP-8529, listed below):
+  <https://notes.ethereum.org/@kamilsa/rk_I4TMJme>. Copy:
   `sources/raw/broadcast-choice/hm-kamilsa-woof-spec.md`. Prototype:
   <https://github.com/kamilsa/lighthouse/tree/leanvm-proof-broadcast>.
 - SEACAST specification: <https://github.com/cskiraly/seacast-spec>, release
@@ -2061,3 +2281,27 @@ Measurements:
   `experiments/gossip-sim/results/choice-*.txt` (and `-quick` versions). How to run it: Chapter 44, Section 44.4.5.
 
 The research note behind this chapter, with every source key and commit: `sources/notes/broadcast-choice.md`.
+
+Added for the update of 7 December 2026 (research note: `sources/notes/update-2026-12-networking.md`):
+
+- EIP-8529, "Fast leanVM Proof Broadcast (WOOF)": <https://github.com/ethereum/EIPs/pull/12792> - open pull request,
+  head `d8b7046` (4 December 2026). Copy:
+  `sources/raw/update-2026-12/networking/EIPs-pr12792_eip-8529-woof_d8b7046df4.md`.
+- Csaba Kiraly, "WOOF protocol variants" (3 December 2026):
+  <https://notes.ethereum.org/@cskiraly/woof-protocol-variants>;
+  "SEACAST for WOOF: the SW-Pull+2 profile": <https://notes.ethereum.org/@cskiraly/seacast-for-woof-sw-pull2>.
+- Csaba Kiraly, Wildcomb against #12671 (3 December 2026): <https://notes.ethereum.org/@cskiraly/eip-8411-wildcomb>.
+- Csaba Kiraly, the full PQ slot over SEACAST (draft, 5 December 2026):
+  <https://notes.ethereum.org/@cskiraly/pq-slot-over-seacast>.
+- Csaba Kiraly, "The MTU budget for post-quantum votes" (7 December 2026):
+  <https://notes.ethereum.org/@cskiraly/pq-vote-mtu>.
+- Kamil Salakhiev, "Crossing the MTU Is Not the Goal": <https://notes.ethereum.org/@kamilsa/r1dqD6wqMg>.
+- Sukun Tarachandani, go-waggle branch `woof` with the Pollinate spec (human-reviewed; the code is "completely
+  vibecoded"): <https://github.com/sukunrt/go-waggle/tree/woof>.
+- ethereum/dc-networking at commit `fe45a63` (7 December 2026): `personal/sukun/pollinate-sim-results.md` (human),
+  `personal/sukun/pollinate-woof-sims/` (agent, "Not reviewed by a person"), `overview.md` and
+  `research/strawman/README.md` (agent-written; not reviewed by Yann Vonlanthen).
+- PQ-CL breakout #7 (4 December 2026): chat, transcript and machine summary in the ethereum/pm repository, folder
+  `pqcl/2026-12-04_007/`. The corrected transcript and the summary turn "Woolf" (WOOF) into "Waggle"; quote the raw
+  transcript.
+- Chapter 36, Sections 36.8.9 and 36.8.10, for the WOOF and vote runs in full.

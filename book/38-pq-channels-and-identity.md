@@ -154,6 +154,10 @@ This is the key result of the section, and the rest of the chapter returns to it
 more than confidentiality of gossip. But the confidentiality fix has the earlier deadline, and, as we will see, it is
 also much cheaper. The two facts together explain the order of migration in Section 38.9.
 
+Both orderings assume that only a CRQC can compute a private key from a curve's public key. In December 2026 that
+assumption was publicly questioned, although no attack was published. Section 38.9.4 asks what would change if it
+failed.
+
 ## 38.2 The tools
 
 ### 38.2.1 Key encapsulation instead of Diffie-Hellman
@@ -198,9 +202,11 @@ matters during the handshake, AES (at 256 bits) is already quantum secure".
 
 ### 38.2.2 Hybrid key exchange
 
-ML-KEM is young compared with elliptic curves. If a classical attack on it appeared, a pure ML-KEM handshake would
-be weaker than today's. A **hybrid key exchange** removes that risk: it runs a classical DH and a post-quantum KEM side
-by side and derives the session key from both secrets. The result is secure if *either* part holds.
+ML-KEM is young compared with elliptic curves. When the proposals of this chapter were written, in 2025 and 2026,
+that was the doubt: if a classical attack on ML-KEM appeared, a pure ML-KEM handshake would be weaker than today's.
+A **hybrid key exchange** removes that risk: it runs a classical DH and a post-quantum KEM side by side and derives
+the session key from both secrets. The result is secure if *either* part holds. The risk can come from either side,
+and in December 2026 public doubt turned to the classical side (see below).
 
 Two hybrids matter in this chapter. Both combine X25519 with ML-KEM-768, and both have the sizes of the last row of
 Table 38.2:
@@ -212,23 +218,69 @@ Table 38.2:
   `KeyGen`/`Encaps`/`Decaps` interface: public key 1,216 bytes, ciphertext 1,120 bytes. The Tectonic RLPx proposal of
   Section 38.3 uses it.
 
+**Both halves under doubt (December 2026).** Chapter 25, the account of December 2026, tells who said what and when.
+For the hybrid argument, three groups of statements matter.
+
+- *The lattice half.* On 30 November 2026 Anthropic published four papers with a formalisation in the Lean proof
+  assistant. The main result is a quantum algorithm for **search Module-LWE**: recovering the secret of a Module
+  Learning With Errors instance, the problem under ML-KEM and ML-DSA. For every fixed rank the algorithm runs in
+  quasi-polynomial time. The README of the formalisation states its limit: "The results are asymptotic, and the
+  algorithms are not practical for the parameter sets of ML-KEM and ML-DSA." Cloudflare (1 December) called it a
+  **galactic algorithm**: faster in theory than the alternatives, but slower for every input size of practical
+  interest. Its estimate for ML-DSA is a cost "of the order of 2^x, for values of x greater than a thousand", against
+  a target of 2^128.
+- *The elliptic-curve half.* On 3 December 2026, on the All Core Devs execution call #250 (ACDE #250), Justin Drake of
+  the Ethereum Foundation said: "We're looking at classical attack, so no quantum computer required on elliptic
+  curves." On X the same day he wrote that secp256k1 "can no longer be considered unconditionally safe" and that "the
+  attack runtime is not public". On 2 December the cryptographer Filippo Valsorda read an advisory of the US National
+  Security Agency (NSA). His conclusion: "256-bit elliptic curves (P-256 and Curve25519/X25519/Ed25519) are likely
+  broken or significantly weaker than we thought", while "ML-DSA and ML-KEM are doing fine". He calls this "reading
+  between the lines". We could not read the advisory itself (its server refused our requests), so its wording reaches
+  us only through his quotations.
+- *The AI laboratories.* On 5 December Anthropic and OpenAI wrote that they had found "weaknesses in some of the
+  cryptography that protects the internet". These "do not affect NIST's post-quantum standards", and they are
+  "unrelated to Anthropic's recent papers on lattice cryptography".
+
+As of 7 December 2026 no attack on elliptic curves has been published, no source names a runtime, and no key is known
+to have been broken. The lattice attack that was published is far from practical. So the two halves now carry doubts
+of different kinds. Against the lattice half there is a published quantum algorithm that does not work at real sizes;
+against the curve half there is an announced classical attack that nobody can examine. The property "secure if either
+part holds" does not change. What changes is which part a designer may treat as the safe one. The proposals of
+2025-2026 treated X25519 as the proven half and ML-KEM as the new half that needed a backup. A reader in December 2026
+must allow for the opposite case as well, and a hybrid covers both.
+
+One more idea came from the lattice side. Vitalik Buterin wrote on 1 December that ring LWE and module LWE "get hit,
+but regular LWE remaind [sic] untouched". A reply to his post, written about stealth addresses, proposed FrodoKEM,
+a KEM built on plain LWE, as a backup suite next to ML-KEM-768. Its price is size: FrodoKEM-640 has 9,616-byte
+public keys and 9,752-byte ciphertexts, about eight and nine times the ML-KEM-768 sizes (9,616 / 1,184 ≈ 8.1;
+9,752 / 1,088 ≈ 9.0). No proposal in this chapter includes it.
+
 > **Design decision: hybrid or pure post-quantum key exchange**
 >
 > - **The question.** When a handshake adds ML-KEM, should it keep the classical X25519 (or secp256k1) exchange next
->   to it? Every proposal of 2025-2026 had to answer this.
+>   to it? Every proposal of 2025-2026 had to answer this. The statements of December 2026 asked the question again
+>   from the other side: is the classical half still worth keeping?
 > - **The options.** (a) Pure ML-KEM. (b) Hybrid: classical DH plus ML-KEM, secret derived from both. (c) Pure
 >   classical until a CRQC is near.
 > - **The choice and the reason.** (b), everywhere. TLS libraries ship X25519MLKEM768; the libp2p Noise proposal
 >   (libp2p/specs#723, June 2026) mixes ML-KEM-768 into the Noise chain "alongside the X25519 DHs" and "stays secure if
 >   either primitive holds"; the Tectonic RLPx proposal uses X-Wing "to provide hybrid security". The PSE survey of
 >   2025 calls composite (hybrid) keys "a strong recommendation from the IETF pquip team", because "PQ algorithms are
->   still under scrutiny and may be vulnerable".
-> - **If we had chosen differently.** With (a), a classical break of ML-KEM would make the new handshake weaker than
->   the old one, a risk that hybrid removes for 32 + 32 = 64 extra bytes on top of about 2,272. With (c), every session
->   recorded until the switch stays readable after Q-day. The honest case for (a): one primitive is simpler to
->   implement and audit, and Tectonic's own third protocol (Section 38.3.4) is "quantum only".
+>   still under scrutiny and may be vulnerable". December 2026 did not change the choice, because a hybrid also covers
+>   the new direction of doubt: if X25519 is weaker than believed, the ML-KEM half still protects the session.
+>   On 2 December Valsorda quoted the NSA: "If needing a hybrid key exchange, configure according to IETF RFC 10024
+>   specifications." He reads this as saying "that you can use the X25519MLKEM768 hybrid key exchange since it's the
+>   most widely available solution", and his own advice is: "get your TLS connections to X25519MLKEM768".
+> - **If we had chosen differently.** (a) would gain simplicity: one primitive to implement and audit, 64 bytes less
+>   on top of about 2,272, and no dependence on a curve whose classical strength was publicly questioned in December
+>   2026. Tectonic's own third protocol (Section 38.3.4) is "quantum only", and the NSA's CNSA 2.0 suite, as Valsorda
+>   describes it, requires ML-KEM-1024. But (a) would lose the second line of defence: every session would rest on
+>   module-LWE alone, the problem that the galactic algorithm of 30 November attacks in theory. With (c), every
+>   session recorded until the switch stays exposed to a future CRQC, and its whole protection rests on the curve
+>   half, the half that was publicly doubted in December 2026.
 > - **Status.** Hybrid TLS: on mainnet consensus-layer QUIC connections where both peers' libraries support it
->   (Section 38.6). Hybrid Noise and hybrid RLPx: proposed.
+>   (Section 38.6). Hybrid Noise and hybrid RLPx: proposed. We found no proposal that changed after the December
+>   statements, as of 7 December 2026.
 
 ### 38.2.3 Authentication with a KEM
 
@@ -263,8 +315,8 @@ Table 38.3 - Signature sizes against today's secp256k1 (bytes)
 | ML-DSA-44 | 1,312 | 2,420 | 3,732 | libp2p/specs PR #710, EIP-8355 |
 | ML-DSA-65 | 1,952 | 3,309 | 5,261 | same |
 | ML-DSA-87 | 2,592 | 4,627 | 7,219 | same |
-| leanXMSS (consensus drafts, Chapter 26) | 32 | 2,404 | 2,436 | consensus-specs drafts |
-| leanSPHINCS (EIP-8141 PR #12616, Chapter 39) | 32 | 7,740 | 7,772 | EIPs PR #12616 |
+| leanXMSS (consensus drafts, Chapter 26) | 32 | 1,556 | 1,588 | consensus-specs `pq` branch since 7 December 2026 (2,404 in the November drafts) |
+| leanSPHINCS (EIP-8141, Chapter 39) | 32 | 7,740 | 7,772 | EIP-8141 Draft, `LEANSPHINCS_VERIFIER` (since 5 December 2026; before in EIPs PR #12616) |
 
 Two facts stand out. First, the smallest post-quantum key plus signature, Falcon-512 at 1,563 bytes, is 16 times
 today's 98 bytes. Second, the hash-based schemes that Ethereum prefers for validators and accounts have tiny keys but
@@ -604,7 +656,7 @@ Table 38.5 - An execution-layer ENR with a post-quantum identity (bytes)
 |---|---|---|---|---|
 | secp256k1 key + ECDSA (today) | 97 | 140 | yes | yes |
 | Falcon-512 key + signature | 1,563 | ~1,606 | no | no |
-| leanXMSS key + signature | 2,436 | ~2,479 | no | no |
+| leanXMSS key + signature (since 7 Dec 2026) | 1,588 | ~1,631 | no | no |
 | ML-DSA-44 key + signature | 3,732 | ~3,775 | no | no |
 | leanSPHINCS key + signature | 7,772 | ~7,815 | no | no |
 | X-Wing KEM key, no signature | 1,216 | ~1,259 | no | barely, with nothing else |
@@ -824,6 +876,10 @@ changes neither":
    the result travels in an X.509 extension.
 2. **TLS `CertificateVerify`.** The certificate key (usually P-256) signs the handshake transcript.
 
+Both keys are elliptic-curve keys, even on a connection whose key exchange is hybrid. P-256 is one of the curves
+that Valsorda's reading of the NSA advisory names (December 2026, Section 38.2.2); Section 38.9.4 asks what that
+means for identities.
+
 A complete post-quantum version needs both to change. With ML-DSA-44 for both, each side sends two keys and two
 signatures more: 2 × 3,732 = 7,464 bytes per side, about 15 KB per handshake on top of the hybrid 4 KB of TLS
 messages, so about 19 KB. This is our
@@ -913,7 +969,8 @@ Every source in this chapter orders the work the same way: hybrid key exchange f
 (2025) reports that, for large companies, "migrating communication cryptography is more urgent than authentication",
 and calls authentication and node-ID generation "not immediately urgent". The libp2p proposals keep classical
 authentication because it "cannot be broken retroactively". The Nyx inventory: "Hybrid key exchange can therefore
-precede a complete PQ identity design, but it is not a complete P2P migration."
+precede a complete PQ identity design, but it is not a complete P2P migration." All these sources assume that the
+classical identity keys cannot be broken before Q-day; Section 38.9.4 asks what happens if that assumption fails.
 
 Three reasons support this order:
 
@@ -979,10 +1036,57 @@ expect". No written design exists for the p2p layer.
 >   gives the identity redesign, which needs all clients and a new discovery protocol, no time. (c) would delay the
 >   cheap fix by the years the identity design needs; with consensus-layer TLS already hybrid, this is no longer a
 >   real option there. The honest weakness of (b): until classical fallback is refused, an active attacker can force
->   classical sessions (Section 38.5.3), and a hybrid key exchange does nothing against impersonation.
+>   classical sessions (Section 38.5.3), and a hybrid key exchange does nothing against impersonation. (b) also
+>   assumes that identity keys stay safe until close to Q-day. If the classical attack on elliptic curves announced
+>   in December 2026 is real, that assumption fails first (Section 38.9.4).
 > - **Status.** Hybrid TLS on mainnet consensus-layer QUIC connections where both sides support it; hybrid Noise
 >   proposed; devp2p classical; post-quantum identities proposed for libp2p (ML-DSA peer IDs) and RLPx (KEM keys), no
->   proposal for discv5 and the ENR. Chapter 41 places this in the overall fork plan.
+>   proposal for discv5 and the ENR. None of the calls of December 2026 discussed transport or discovery keys (as of
+>   7 December). Chapter 41 places this in the overall fork plan.
+
+### 38.9.4 December 2026: what if the curves fail before Q-day?
+
+Every argument of this section assumes that only a CRQC can compute a curve's private key. The deadline row of
+Table 38.1 says so directly: "a forgery needs the CRQC at attack time". In December 2026 that assumption was
+publicly questioned (Section 38.2.2; Chapter 25, the account of December 2026, gives the full record). Justin Drake
+named secp256k1, BLS12-381 and BN254. Valsorda's reading of the NSA advisory names P-256 and X25519. Nobody named a
+runtime, and no attack is published. So we do not know whether anything has changed. We can say which parts of the
+network would be affected if a classical attack on 256-bit curves did exist.
+
+Table 38.7 - Which network keys rest on elliptic curves alone (state of 7 December 2026)
+
+| Part of the network | Curve | Also protected by ML-KEM? | Curve named in December 2026 by |
+|---|---|---|---|
+| Session keys of TLS on QUIC with X25519MLKEM768 | X25519 | yes | Valsorda's reading (X25519) |
+| Session keys of TLS with the X25519 fallback, and of Noise over TCP | X25519 | no | Valsorda's reading (X25519) |
+| RLPx handshake (ECIES and ECDH) | secp256k1 | no | Drake (secp256k1) |
+| discv4 and discv5 handshakes, ENR signatures | secp256k1 | no | Drake (secp256k1) |
+| Node IDs, libp2p peer IDs and identity signatures | secp256k1 | no | Drake (secp256k1) |
+| libp2p and ethp2p TLS certificate keys | P-256 | no | Valsorda's reading (P-256) |
+
+The first row is the only one that does not depend on a curve alone. For **confidentiality**, a hybrid session would
+keep its protection through ML-KEM whatever happens to X25519. Every classical session in the other rows would rest
+on a curve whose strength is in question. Whether recorded classical sessions would be at risk depends on the cost
+of the attack, and nobody has published that cost. For **identity**, the effect would be larger. Table 38.1 lets
+identity wait because a forgery needs a CRQC. With a classical attack, impersonating a bootnode or forging a DNS tree
+signature would be a question of computing cost, not of waiting for new hardware. Drake's own estimate for secp256k1
+is about 85 bits under one possible attack, which he calls "speculative best guesses".
+
+The December statements therefore raise questions that nobody has answered yet:
+
+- Does the order "key exchange first, identity later" still hold? The deadline argument for key exchange is
+  unchanged. The argument that identity can wait until close to Q-day would become weaker.
+- If identities must move earlier, the ENR problem of Section 38.4.3 moves earlier with them. No post-quantum
+  signature fits 300 bytes, and no discv5 proposal exists. Would discovery accept unsigned, hash-committed records
+  (Section 38.4) sooner, or would the 300-byte limit be raised?
+- Do short-lived classical keys still help? A new certificate key per connection (Section 38.6.2) and ephemeral
+  identity keys (Section 38.9.3) defeat a slow attack on a key that is public for years. Against a classical attack
+  of unknown speed, nobody knows how short "short-lived" must be.
+
+As of 7 December 2026 none of the calls discussed transport or discovery keys. ACDE #250, the post-quantum consensus
+breakout #7 and the P2P networking call #12 of 2 December dealt with forks, validator signatures and proof broadcast.
+The Ethereum Foundation's warning of 6 December says that BN254 "should now be treated as insecure" and that
+"Ethereum L1 is not at risk". It does not mention the network layer.
 
 ## 38.10 What is decided and what is open
 
@@ -1003,6 +1107,8 @@ Open, as of 18 November 2026:
   something else. The question needs a discv5 proposal; none exists.
 - The protocol id, test vectors and parameter set of hybrid Noise, and when to refuse `/noise`.
 - Whether the execution layer upgrades RLPx or moves to QUIC.
+- Added in December 2026: whether the announced classical attack on elliptic curves, if it is confirmed, makes
+  post-quantum identities and a new discovery design urgent before Q-day (Section 38.9.4).
 
 What would settle them: a concrete post-quantum discv5 and ENR design with measured lookup costs on a large
 simulated network (the Nyx author announced "a specific migration plan focused on Discv5"), handshake measurements
@@ -1026,6 +1132,9 @@ execution-layer network, the signed transaction.
   decryption of gossip metadata, but decryption has the earlier deadline and the cheaper fix.
 - A KEM replaces Diffie-Hellman but is not non-interactive; ML-KEM-768 costs 1,184 + 1,088 bytes per exchange, and the
   hybrid X25519MLKEM768 / X-Wing costs 1,216 + 1,120 bytes and is secure if either part holds.
+- The hybrid covers doubt in both directions: the proposals were written against a break of ML-KEM, while in
+  December 2026 public doubt turned to the curves (an announced but unpublished classical attack), and the published
+  quantum attack on module-LWE is not practical at ML-KEM's sizes.
 - The signature-free RLPx proposal binds identity to a KEM key; its recommended explicit handshake is 7,136 bytes in
   four messages (the published 7,552 bytes count 32-byte tags as 256 bytes), one round trip more than today's
   701-899 bytes.
@@ -1053,6 +1162,8 @@ execution-layer network, the signed transaction.
    over TCP. How can she do it today, and what stops her on QUIC?
 8. Why is the order "key exchange first, identity later" not in conflict with the statement that identity matters
    more than confidentiality?
+9. In December 2026 the doubt moved from ML-KEM to the elliptic curves. Why does this not change the choice of a
+   hybrid key exchange, and which keys of a hybrid TLS connection still rest on curves alone?
 
 ### Answers
 
@@ -1076,6 +1187,9 @@ execution-layer network, the signed transaction.
 8. The orders answer different questions. By damage, identity comes first; by deadline and cost, confidentiality
    comes first, because recordings made today stay exposed and the fix costs about 2.3 KB. Identity must still be
    fixed before Q-day.
+9. A hybrid is secure if either part holds, so it protects the session whether ML-KEM or X25519 turns out to be the
+   weaker half; dropping X25519 would save only 64 bytes. The hybrid covers only the key exchange: the secp256k1
+   identity key and the P-256 certificate key are still elliptic-curve keys (Table 38.7).
 
 ## Terms introduced
 
@@ -1109,6 +1223,11 @@ execution-layer network, the signed transaction.
   secrets.
 - **Downgrade attack** - an active attack that makes two peers use a weaker protocol than both support.
 - **Identity scheme (ENR)** - the named set of rules for keys, signatures and node IDs in an ENR; only "v4" exists.
+- **Search Module-LWE** - recovering the secret of a Module Learning With Errors instance, the problem under ML-KEM
+  and ML-DSA; a quantum algorithm for it, asymptotic and impractical at real parameters, was published on 30 November
+  2026.
+- **Galactic algorithm** - an algorithm that is faster than the alternatives in theory but slower for every input size
+  of practical interest (Cloudflare's term for the lattice algorithm of 30 November 2026).
 
 ## Sources and further reading
 
@@ -1151,3 +1270,24 @@ Forum posts, surveys and calls
   forkcast artifacts under `sources/_clones/ethereum_forkcast/` - the 80 % estimate, the execution-layer plans and the
   ENR-growth remark.
 - `experiments/wire-formats` - real ENR sizes and their growth with post-quantum identities.
+
+The statements of December 2026 (Chapter 25 gives the full account)
+- Anthropic, lattice papers and Lean formalisation (30 November 2026) -
+  https://github.com/anthropics/formal-math/tree/main/lattices - the search Module-LWE algorithm and its stated
+  limits.
+- Cloudflare, "Post-quantum cryptography is still safe" (1 December 2026, update of 3 December) -
+  https://blog.cloudflare.com/pq-is-still-safe/ - why the lattice algorithm is "galactic", and the 2^x estimate.
+- Filippo Valsorda, "What to Make of the NSA Advisory" (2 December 2026) - https://words.filippo.io/nsa-advisory/ -
+  his reading of the advisory, the quotations of it, and the hybrid advice. The advisory itself was not readable to
+  us.
+- Anthropic and OpenAI, joint statement (5 December 2026) -
+  https://www.anthropic.com/news/joint-statement-cryptography - the weaknesses that "do not affect NIST's
+  post-quantum standards".
+- Justin Drake, post on X (3 December 2026) - https://x.com/drakefjustin/status/2128545577956782355 (read through a
+  mirror) - the statement on secp256k1 and the "speculative" runtime guesses.
+- All Core Devs execution call #250 (3 December 2026), record `acde/2026-12-03_250` in the `ethereum/pm` clone
+  (`sources/_clones/pm`) - Drake's spoken statement.
+- Vitalik Buterin, FHE predictions "given recent lattice news" (1 December 2026) - https://ethresear.ch/t/26316 - ring
+  and module LWE against plain LWE, and the FrodoKEM reply.
+- Ethereum Foundation, "A security warning about the BN254 curve" (6 December 2026) -
+  https://blog.ethereum.org/2026/12/06/bn254-security-warning.

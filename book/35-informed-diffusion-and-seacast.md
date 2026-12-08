@@ -15,9 +15,10 @@ erasure-coded broadcast). **You will meet again:** Chapter 34 (Waggle and the Wa
 (Post-quantum votes on the wire), Chapter 37 (Choosing the broadcast layer), Chapter 40 (Data availability after
 KZG), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory).
 
-> **Status (2 December 2026).** Most of this book describes the state of 17-19 November 2026. This chapter describes
-> the state on **27 November 2026**, because its subject changes every few days; this box and the parts on running
-> code, reactions, reproduction and the post-quantum era (Sections 35.13.3 to 35.16) are updated to 2 December. The
+> **Status (2 December 2026; updated to 7 December 2026).** Most of this book describes the state of 17-19 November
+> 2026. This chapter describes the state on **27 November 2026**, because its subject changes every few days; this box
+> and the parts on running code, reactions, reproduction and the post-quantum era (Sections 35.13.3 to 35.16) are
+> updated to 2 December, and Section 35.13.4 adds the notes of 3 to 5 December. The
 > specification repository released versions v0.10.2 (16 November), v0.12.0 (22 November) and v0.13.0-rc.1 (tagged 26
 > November; its changelog entry is dated 25 November), and no release since. Every constant below is taken from
 > **release v0.12.0** of `seacast-lite.md`, unless the text names another version. The release candidate changes no
@@ -29,7 +30,10 @@ KZG), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 4
 > or libp2p specification has merged it, no EIP carries it, and no fork has adopted it, so it has no agreed
 > specification yet. EIP-8411, which carries a small part of it, is **Specified** (Draft EIP) and Considered for
 > Inclusion (CFI) in Hegotá since the consensus-layer call of 29 October 2026 (Forkcast's status history of the EIP);
-> Hegotá's scope is under review, with decisions expected on 10 December 2026 (Chapter 33, Section 33.12).
+> Hegotá's scope is under review: since 3 December 2026 the fork is heading for a minimal post-quantum scope, ACDC #193
+> (10 December) is to decide the consensus-layer EIPs and ACDE #251 (17 December) the final scope (Chapter 33,
+> Section 33.12). A first simulation of a full post-quantum slot on SEACAST appeared on 5 December, as a draft, and
+> there is still no devnet result (Section 35.13.4).
 
 ## 35.1 The problem: a megabyte from a home uplink in three seconds
 
@@ -1644,8 +1648,9 @@ their caveats.
 >   and their limits, among them that #12671's rules ran in Kiraly's own re-implementation). With (c), clients may run different
 >   schedules, so a network's behaviour is harder to predict and to simulate, and a selfish or careless schedule is
 >   allowed as long as it keeps the meanings.
-> - **Status.** Open draft pull request; no review by other authors as of 2 December 2026 (last updated on 23
->   November).
+> - **Status.** Open draft pull request; no review by other authors was found by 2 December 2026. Updated again on
+>   3 December, when Kiraly named its schedule Wildcomb and compared it with #12671 (Section 35.13.4; Chapter 34,
+>   Section 34.4.7).
 
 ### 35.13.3 Other strands, and what runs
 
@@ -1683,6 +1688,47 @@ described his own proof design, WOOF, as a subset: "I think seacast has so many 
 is maybe… we can consider it as a subset of features." Felix of the Geth team said that "seacast is literally just a
 collection of techniques", and that "Csaba is working right now on a more minimized spec ... And this optionality
 will, at some point, disappear"; Kiraly answered "Yeah, yes." Section 35.14 gives the other reactions.
+
+### 35.13.4 December: proofs, a full slot and a hidden payload
+
+Between 3 and 5 December 2026 Kiraly published four notes on notes.ethereum.org that matter here. None of them is a
+release of the specification, and all of them are by SEACAST's author.
+
+**SEACAST for proofs.** "WOOF protocol variants" (3 December) runs SEACAST profiles against Kamil Salakhiev's WOOF
+variants in Kamil's own simulator, `leansim`. The profile it recommends, SW-Pull+2, cuts a 200 kB proof into 13 data
+and 13 parity chunks of 16 KiB. Nobody pushes; a node keeps one ask open per peer, plus two spare asks. Without
+adversaries it was level with WOOF's settings of 3 December (1,185 against 1,238 ms at the 95th percentile, with one
+proof per committee), at about 12 % more bytes. With 20 % of the hosts withholding, or 20 % or 40 % lying, it took 34
+to 62 % less time. A companion note, "SEACAST for WOOF: the SW-Pull+2 profile", writes the profile as a specification
+text. Chapter 34, Section 34.6.7, gives the numbers and their limits: SEACAST's author ran them, and the SW-Pull+2 rows
+run in a Go host while WOOF's run in `leansim`'s Rust host. On 4 December WOOF was frozen for the devnets with its own
+settings; SW-Pull+2 was not adopted.
+
+**Wildcomb for payloads.** The same day Kiraly gave his schedule for pull request #12674 a name, Wildcomb, and
+compared it with #12671 in another simulator, ec-sim, with 1 MiB payloads. Wildcomb's median node was 29 to 39 %
+sooner, at 2 to 3 payloads of upload per node against 1.5 to 2. His Go implementation pulling only was 0.3 to 0.6 s
+sooner than #12671 with 26 to 43 % fewer bytes. Chapter 34, Section 34.4.7, gives the details.
+
+**A full post-quantum slot.** "Gossipsub and SEACAST over a full post-quantum slot" (5 December) is marked
+"**Draft.** The results are preliminary." It runs four slots of the `pq` branch on 1,000 nodes in five bandwidth
+tiers, with every kind of message: votes, aggregates, block, payload, columns and payload-timeliness votes. On
+SEACAST, "Every kind reached every tier by its deadline, in every slot of every seed". At the 50/25 Mbit/s tier the
+block reached 99 % of nodes in 306 ms on SEACAST and in 6,311 ms on gossipsub (medians over slots 2 to 4). The median
+node of a home tier received about 17 to 24 MB per slot on SEACAST, against 67 to 158 MB on gossipsub. The simulator,
+Wavetank, and the seacast-go branches it runs were not public on 7 December, so nobody else can rerun these numbers yet.
+The vote messages were sized for the November signature (2,548 bytes).
+
+**Pre-seeding.** A forum post of 18 November, "Reveal a key, not a payload" (ethresear.ch 26264), proposes that the
+builder sends its payload encrypted and erasure-coded before the reveal, and later reveals only a 32-byte key. Its
+simulation, in a reply of 23 November, uses SEACAST's executable specification on 500 home nodes. With 6-second slots,
+73 to 79 % of nodes held a 1 to 4 MiB payload by the 3 s deadline when it was pre-seeded, against 1.8 to 12 % when it
+was sent at the reveal. The idea is now an open pull request, EIPs #12706, "Add EIP: Pre-seeded Encrypted Execution
+Payloads" (state read on 7 December). It is a use of SEACAST's mechanisms, not a change to them; Chapter 16 tells the
+timing side.
+
+**Still no devnet result.** The devnets planned for 8 December run gossipsub and WOOF on Waggle (Chapter 34,
+Section 34.6.8), not SEACAST. No result from the `pq-devnet-0-seacast` images of Section 35.13.3 had been published by
+7 December, so SEACAST stays **Proposed**.
 
 ## 35.14 What is open
 
@@ -1734,11 +1780,14 @@ independent implementation of SEACAST, run on 200 kB proofs with its reference c
 trailed his own design in every case, and was then removed from the runs on 1 December with no reason given; a pull
 request to put it back questions the set-up (Chapter 36, Section 36.8.9). Kiraly's own position on the call was to
 evaluate attacks first: "we should really map out ... those tolerance, withholding, similar attacks ... before
-deciding, because, we are just making calls too early" (machine transcript).
+deciding, because, we are just making calls too early" (machine transcript). The next day he published such runs in
+the same simulator, with withholders and liars (Section 35.13.4); no reply to them by another author was
+found by 7 December.
 
-**What SEACAST is not for.** Votes. Asked on the P2P call of 21 October, Kiraly said that attestation aggregation "is
-more in-network compute. So that's ... a different regime of networking techniques", with "many-to-one traffic
-patterns". Chapter 36 treats post-quantum votes on the wire.
+**What SEACAST is not for.** Votes, at least on 21 October. Asked on the P2P call of that day, Kiraly said that
+attestation aggregation "is more in-network compute. So that's ... a different regime of networking techniques", with
+"many-to-one traffic patterns". His full-slot draft of 5 December nevertheless carries the single votes on SEACAST too
+(Section 35.13.4); aggregation itself stays outside it. Chapter 36 treats post-quantum votes on the wire.
 
 ## 35.15 What changes in the post-quantum era
 
@@ -1749,11 +1798,12 @@ text and pull request #12674.
 
 **The signature above the root is not.** The chain "installed block → bid → descriptor → Merkle proof → chunk" rests on
 the signature of the bid (by the builder) and of the block (by the proposer), and both are BLS signatures under Gloas,
-which Shor's algorithm breaks. With a post-quantum scheme the bid signature grows: 2,404 bytes for the leanXMSS instance
-of the November 2026 drafts (Chapter 26). But the design pays it **once per payload**, not per chunk. For the 1 MiB test
-payload that is 2,404 / 746,262 = 0.3 % of the compressed bytes. A signature on every 12 KB chunk would cost 2,404 /
-11,661 = 21 % per chunk. This is the "one signature over a Merkle root" design that Chapter 33 (Section 33.13) called
-the obvious post-quantum choice for coded broadcast; EIP-8411 and SEACAST already have it.
+which Shor's algorithm breaks. With a post-quantum scheme the bid signature grows: 1,556 bytes for the one-tree
+leanXMSS instance that the `pq` branch uses since 7 December 2026 (Chapter 26, Section 26.8). But the design pays it
+**once per payload**, not per chunk. For the 1 MiB test payload that is 1,556 / 746,262 = 0.21 % of the compressed
+bytes. A signature on every 12 KB chunk would cost 1,556 / 11,661 = 13.3 % per chunk. With the 2,404 bytes of the
+November drafts the two figures were 0.3 % and 21 %. This is the "one signature over a Merkle root" design that Chapter
+33 (Section 33.13) called the obvious post-quantum choice for coded broadcast; EIP-8411 and SEACAST already have it.
 
 **Larger objects are coming.** The October post lists what else the mechanisms could carry: block access lists,
 "consensus blocks with post-quantum (PQ) signatures, payloads carrying SNARK proofs of their transactions'
@@ -1777,8 +1827,8 @@ slot and proposer", and the header goes once on each link, on the urgent lane, a
 fetches the whole block." "The proposer's push degree is open (§6.3), and 2 is currently recommended in this draft."
 The draft lists "Six points are open in this draft", among them the bindings: "On the gossipsub binding a router
 forwards a message to every peer alike ... So a header can't go to one link and not to another there". The
-aggregate proofs, which travel apart from the block, and the only simulation that ran SEACAST on them, are the subject
-of Chapter 36, Section 36.8.9.
+aggregate proofs, which travel apart from the block, and the first simulation that ran SEACAST on them, are the
+subject of Chapter 36, Section 36.8.9; Kiraly's own runs on proofs of 3 December are in Chapter 34, Section 34.6.7.
 
 **Columns depend on KZG.** SEACAST's column and row object types verify cells with KZG proofs, which rest on pairings and
 are not quantum-safe (Chapter 40). The object-type interface separates verification from diffusion, so a hash-based
@@ -1803,10 +1853,12 @@ So the home builder's problem is solved in simulation, for the research implemen
 problems take its place. The numbers leave out proof checks, the wait for the block and decoding, and no independent
 group has reproduced them; the one independent implementation that ran (on 200 kB proofs, untuned, in another
 author's simulator) trailed that author's design and was then removed (Chapter 36, Section 36.8.9), which is not a
-test of the 1 MiB results. Every peer on the topic must speak the new bitmaps, so deployment needs a fork or a
-negotiated binding. The formal proofs cover models of the rules, not the code. And the source can still be found by its
-neighbours. Meanwhile EIP-8411, the part that is a fork candidate, specifies only tier 1, and pull request #12674 is
-where the next steps (a descriptor, a code, scheduling left to nodes) are being proposed.
+test of the 1 MiB results. Kiraly's own runs of 3 December in that simulator put a SEACAST profile level with WOOF and
+ahead under attack (Section 35.13.4), but they are the author's runs, not a reproduction. Every peer on the topic must
+speak the new bitmaps, so deployment needs a fork or a negotiated binding. The formal proofs cover models of the rules,
+not the code. And the source can still be found by its neighbours. Meanwhile EIP-8411, the part that is a fork
+candidate, specifies only tier 1, and pull request #12674 is where the next steps (a descriptor, a code, scheduling left
+to nodes) are being proposed.
 
 The mechanisms of this chapter are built for one large object from one source. The post-quantum era also brings the
 opposite shape: thousands of small votes from thousands of sources, every slot, which must be collected rather than
@@ -1848,6 +1900,9 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 - Nobody has reproduced the 1 MiB results. One independent implementation ran on 200 kB proofs in leansim, untuned and
   simplified, trailed WOOF, and was removed from those runs on 1 December (Chapter 36, Section 36.8.9). The SEACAST
   item of the P2P call of 2 December was not reached.
+- In Kiraly's own runs of 3 December in leansim, the SW-Pull+2 profile was level with WOOF's devnet settings and took
+  34 to 62 % less time with withholders or liars; his draft of 5 December carried a full post-quantum slot on SEACAST in
+  time at every tier, in a simulator that is not public. WOOF, not SEACAST, was frozen for the devnets of 8 December.
 
 ## Check yourself
 
@@ -1868,6 +1923,8 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 9. The Quint model's exhaustive check of the triangle with one data chunk found no violation. Which rules does that
    result say nothing about, and why?
 10. What does pull request #12674 put into the bid, and which of those fields does consensus check?
+11. Kiraly's draft of 5 December carried a full post-quantum slot on SEACAST, and every message arrived in time. Give
+    three reasons why this is not yet evidence that a fork should adopt SEACAST.
 
 ### Answers
 
@@ -1902,6 +1959,10 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 10. A `PayloadChunksDescriptor` (scheme, chunk count, chunk size, chunks root; 49 bytes) and an `envelope_root`.
     Consensus checks `envelope_root` against `hash_tree_root(envelope)`; only networking uses the descriptor, so new
     schemes can ship by client upgrade.
+11. The note calls itself a draft with preliminary results that "still need more runs". Its simulator, Wavetank, and
+    the seacast-go branches were not public on 7 December, so nobody else can rerun it. The runs were made by
+    SEACAST's author, with vote sizes of the November signature. No devnet has run SEACAST, and no EIP carries more
+    than tier 1 of it.
 
 ## Terms introduced
 
@@ -1965,6 +2026,13 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   2026) that sends a post-quantum block as a signed header and uncoded slices of its proof.
 - **seacast-go** - Kiraly's Go library of SEACAST's core, with stream, Waggle and gossipsub bindings; research code,
   first released on 27 November 2026.
+- **SW-Pull+2** - a SEACAST profile for WOOF's proofs (3 December 2026): 13 data and 13 parity chunks, no pushes, one
+  ask per peer and proof, and two spare asks.
+- **Wildcomb** - Kiraly's name, from 3 December 2026, for his schedule of EIP-8411 pull request #12674.
+- **Wavetank** - Kiraly's simulator for the full post-quantum slot (5 December 2026), built on simnet and simlibp2p;
+  not public on 7 December.
+- **pre-seeding** - sending a payload encrypted and erasure-coded before its reveal, so that only a short key has to
+  travel at the reveal (ethresear.ch 26264; EIPs pull request #12706).
 
 ## Sources and further reading
 
@@ -1986,6 +2054,16 @@ Primary sources (specifications, data, EIPs):
   Section 36.8.9 tells it.
 - P2P networking call #12 (2 December 2026), https://github.com/ethereum/pm/issues/2326 - transcript and chat in
   forkcast, https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012
+- Kiraly, "WOOF protocol variants: performance and adversarial evaluation" (3 December 2026),
+  https://notes.ethereum.org/@cskiraly/woof-protocol-variants, and "SEACAST for WOOF: the SW-Pull+2 profile",
+  https://notes.ethereum.org/@cskiraly/seacast-for-woof-sw-pull2 - SEACAST on proofs, with withholders and liars.
+- Kiraly, "Wildcomb and #12671: two schedules for EIP-8411's payload over Waggle" (3 December 2026),
+  https://notes.ethereum.org/@cskiraly/eip-8411-wildcomb
+- Kiraly, "Gossipsub and SEACAST over a full post-quantum slot" (draft, 5 December 2026),
+  https://notes.ethereum.org/@cskiraly/pq-slot-over-seacast
+- Kiraly, "Reveal a key, not a payload" (18 November 2026), https://ethresear.ch/t/26264, and EIPs pull request
+  #12706, "Add EIP: Pre-seeded Encrypted Execution Payloads" (open on 7 December 2026) - pre-seeded encrypted
+  payloads.
 - Measurement data and scripts, https://github.com/cskiraly/eth-networking-studies/tree/main/seacast - tags
   `seacast-u1`, `seacast-u2`, `seacast-u3`; every number of Sections 35.10-35.11.
 - EIP-8411 at `41ba25cc`,

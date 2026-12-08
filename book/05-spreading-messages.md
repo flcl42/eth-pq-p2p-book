@@ -884,10 +884,13 @@ SHA-256 hash, which a quantum computer does not break in any practical sense (Ch
 transition changes is the **size of the messages** and the **authentication of pieces**.
 
 **Sizes move to the right of every table.** Today's BLS signature is 96 bytes. The leanXMSS signature used in the
-PQ-Gasper specification branch is 2,404 bytes, 25 times larger. Replacing the signature in today's attestation of
-about 240 bytes (Chapter 1) gives about 240 − 96 + 2,404 = 2,548 bytes per vote, a rough estimate that ignores the
-other changes of the new formats. Aggregates become proofs of a few hundred KiB (about 204-209 KiB for 1,400
-signatures in the leanVM benchmarks of November 2026; leanSpec sets a hard bound of 512 KiB). In the language of this
+PQ-Gasper specification branch is 1,556 bytes since 7 December 2026 (2,404 bytes in the drafts of November 2026),
+about 16 times larger (1,556 / 96 ≈ 16.2; 25 times with the November size). Replacing the signature in today's
+attestation of about 240 bytes (Chapter 1) gives about 240 − 96 + 1,556 = 1,700 bytes per vote (2,548 bytes with the
+November size), a rough estimate that ignores the other changes of the new formats. The parameters are not final.
+Aggregates become proofs of a few hundred KiB (about 204-209 KiB for 1,400 signatures in the leanVM benchmarks of
+November 2026, and 204 KiB for 1,300 signatures on 7 December 2026; leanSpec, archived on 29 November 2026 in favour of
+EthLib, sets a hard bound of 512 KiB). In the language of this
 chapter, consensus messages move
 from the 1 kB rows, where the mesh is the right tool and duplicates are cheap, to the 100 kB-1 MB rows, where
 duplicates cost upload time on home nodes and where `IDONTWANT`, announcements and coding start to pay. Chapter 28
@@ -959,8 +962,8 @@ travels.
 8. Why does the consensus specification reject hash-only propagation, and in which case would announce-and-pull
    have been faster than the mesh in the simulator?
 9. What must a network know to run Turbine, and which of Ethereum's constraints does that conflict with?
-10. A post-quantum attestation with a 2,404-byte leanXMSS signature is about 2.5 kB. Which row of Table 5.2 is it closer to, and which repair from this
-    chapter becomes worth its cost first as messages grow?
+10. A post-quantum attestation with a 1,556-byte leanXMSS signature (since 7 December 2026) is about 1.7 kB. Which row
+    of Table 5.2 is it closer to, and which repair from this chapter becomes worth its cost first as messages grow?
 
 ### Answers
 

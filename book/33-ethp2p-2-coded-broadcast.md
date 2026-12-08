@@ -946,9 +946,11 @@ Table 33.7 - Where coded broadcast helps, from the simulations and arithmetic of
 | 1-3 kB (a single vote, a post-quantum signature) | slower: 0.70-0.90 s vs 0.31 s to reach everyone | gossip-sim, 1 kB rows |
 
 **Small messages.** A single attestation is about 190 bytes today; a post-quantum vote with a leanXMSS signature is
-about 2.4 kB (Chapter 28). Cutting such a message into 16 chunks of about 150 bytes makes no sense: each chunk would
+about 1.7 kB with the 1,556-byte signature of 7 December 2026 (Chapter 28; about 2.5 kB with the 2,404-byte signature
+of the November drafts). Cutting such a message into 16 chunks of about 106 bytes makes no sense: each chunk would
 carry more framing and stream overhead than data, and each round trip adds 20-200 ms while transfer time is
-negligible. A 2.4 kB message leaves a 20 Mbit/s uplink in about 1 ms, so there is nothing to pipeline. The problem of
+negligible. A 1.7 kB message leaves a 20 Mbit/s uplink in 1,700 × 8 / 20,000,000 = 0.68 ms, so there is nothing to
+pipeline. The problem of
 small messages is a different one: their *number* (about 24,600 attestations per slot today; Chapter 21) and the
 per-message overhead of topics, IDs and `IHAVE`/`IWANT`. The ethp2p design text answers it with different tools:
 batching by committee, bitmaps instead of message IDs, and QUIC datagrams, all unimplemented. The attestation draft
@@ -1059,8 +1061,10 @@ when the KZG proofs per cell must be replaced.
 >   control messages, and cancellation semantics. Redundancy via coding needs none of them." The strawmap of
 >   November 2026 puts fast payload broadcast in Hegotá and "ethp2p unification" in a later fork (L*). Hegotá's scope
 >   is itself under review: at ACDC #192 (26 November 2026) Ben Edgington said "We will come back to that in two
->   weeks' time, and try to make decisions about the whole, Heze Hegota scope" (machine transcript), so decisions are
->   expected at ACDC #193 on 10 December 2026.
+>   weeks' time, and try to make decisions about the whole, Heze Hegota scope" (machine transcript). On ACDE #250
+>   (3 December 2026) FOCIL's champions withdrew it as the fork's headliner, and the fork turned towards a minimal
+>   post-quantum scope. ACDC #193 (10 December) is to decide the consensus-layer EIPs, and ACDE #251 (17 December)
+>   the final scope.
 > - **If we had chosen differently.** With (a) alone, large payloads keep paying a full transfer per hop: in our
 >   all-home model a 2 MB object needs 12.4 s to reach everyone with `IDONTWANT`, against 3.1 s with RS chunks. With
 >   (c) now, every client would need a second stack, in every language, with no scoring and one implementation of
@@ -1070,12 +1074,13 @@ when the KZG proofs per cell must be replaced.
 >   comparison of Section 33.8.3 found SEACAST faster and lighter at 1 MiB, with the caveats given there.
 > - **Status.** (a) Mainnet; partial messages for columns Specified, on by default on mainnet in Lighthouse since
 >   October 2026 and rolling out in other clients; EIP-8411 Specified (Draft EIP), Considered for Inclusion in Hegotá
->   (29 October 2026), in a fork whose scope is under review (decisions expected on 10 December 2026); ethp2p
+>   (29 October 2026), in a fork whose scope is under review (decisions expected on 10 and 17 December 2026); ethp2p
 >   broadcast Proposed, its main branch unchanged since `63111f76` (19 October 2026) as of 2 December 2026; Waggle
 >   and SEACAST Proposed, with open draft pull requests that bind EIP-8411 onto Waggle and adapt SEACAST's coding (no
->   change after 27 November). For the post-quantum aggregate proofs, the P2P networking call of 2 December 2026
->   recorded no objection to a new protocol on Waggle, named WOOF, for the devnet (Chapter 36, Section 36.8.9);
->   ethp2p is not mentioned in that call's transcript or chat.
+>   change after 27 November; the coded one updated on 3 December as Wildcomb). For the post-quantum aggregate proofs,
+>   the P2P networking call of 2 December 2026 recorded no objection to a new protocol on Waggle, named WOOF, for the
+>   devnet (Chapter 36, Section 36.8.9); ethp2p is not mentioned in that call's transcript or chat. WOOF became
+>   EIP-8529 on 3 December and was frozen for two Waggle devnets planned for 8 December (Chapter 34, Section 34.6.8).
 
 ## 33.11 What other chains do, and why Ethereum does not copy them
 
@@ -1100,7 +1105,7 @@ is exactly what the simulations of Section 33.8 try to measure, and the notes of
 
 ## 33.12 Status and the road to mainnet
 
-> **Status (November 2026; checked again on 2 December 2026).**
+> **Status (November 2026; checked again on 2 December 2026; Hegotá and the proof broadcast updated to 7 December).**
 >
 > - **Code.** The broadcast engine and the RS strategy are implemented in the Go reference implementation
 >   (`ethp2p/ethp2p`, main branch, commit `63111f76` of 19 October 2026, unchanged on 2 December 2026; the open issues
@@ -1114,11 +1119,13 @@ is exactly what the simulations of Section 33.8 try to measure, and the notes of
 >   network beside libp2p and send every gossip message through both. No lean devnet specification requires it.
 > - **Ethereum specifications.** No EIP, no fork assignment. The nearest target the team names is execution-payload
 >   propagation after Glamsterdam, through a Prysm test deployment (issue #12, August 2026). The strawmap places
->   "ethp2p unification" in fork L*, after fast payload broadcast in Hegotá. Hegotá's whole scope is to be reviewed at
->   ACDC #193 on 10 December 2026, so that placement may change.
-> - **Post-quantum proofs.** The post-quantum track is choosing its proof broadcast among WOOF on Waggle, announce
->   and pull, and SEACAST; ethp2p was not among the designs compared in the only public harness for proofs (Chapter
->   36, Section 36.8.9).
+>   "ethp2p unification" in fork L*, after fast payload broadcast in Hegotá. Since 3 December 2026 Hegotá is heading
+>   for a minimal post-quantum scope; ACDC #193 (10 December) is to decide the consensus-layer EIPs and ACDE #251
+>   (17 December) the final scope, so that placement may change.
+> - **Post-quantum proofs.** For its devnets the post-quantum track chose WOOF on Waggle (EIP-8529, frozen on
+>   4 December 2026), with relays that only announce and pull. The rivals in the simulations were the whole proof on
+>   gossipsub, announce and pull of the whole proof, and SEACAST profiles; ethp2p was not among the designs compared in
+>   either public run in `leansim` (Chapter 34, Section 34.6.7).
 
 The execution-payload adoption draft states plainly that "Nothing in this document is implemented", and lists seven
 open questions: (1) the bid in the preamble or a reference to it; (2) a bid-to-body commitment, because today's bid
@@ -1140,9 +1147,10 @@ also what EIP-8411 uses.
 a commitment:
 
 - *Builder signatures per chunk.* Builder keys are BLS keys today, which Shor's algorithm breaks. A post-quantum
-  signature is much larger: 2,404 bytes for the leanXMSS instance of the November 2026 drafts (Chapter 26). On a
-  2 KiB chunk (k = 128, a 256 KiB payload) that is 2,404 / 2,048 = 117 % overhead; on a 16 KiB chunk, 2,404 / 16,384
-  = 14.7 %. A stateful hash-based key also has a limited number of one-time leaves, so signing hundreds of chunks per
+  signature is much larger: 1,556 bytes for the one-tree leanXMSS instance that the `pq` branch uses since
+  7 December 2026 (Chapter 26, Section 26.8). On a 2 KiB chunk (k = 128, a 256 KiB payload) that is 1,556 / 2,048 =
+  76 % overhead; on a 16 KiB chunk, 1,556 / 16,384 = 9.5 %. With the 2,404 bytes of the November drafts it was 117 %
+  and 14.7 %. A stateful hash-based key also has a limited number of one-time leaves, so signing hundreds of chunks per
   slot would not fit a scheme sized for one signature per slot. This last point is our inference from Chapter 26, not
   a statement of the ethp2p authors.
 - *One signature over a Merkle root.* One post-quantum signature per object, in the preamble or the bid, plus 192-256
@@ -1152,7 +1160,7 @@ a commitment:
   posts all rest on discrete logarithms or pairings, which Shor's algorithm breaks. The sources of this book name no
   post-quantum replacement. This adds a third argument against RLNC, beside patents and per-chunk verification.
 
-**Object sizes move towards coding.** A post-quantum vote of about 2.4 kB is still far too small for coding
+**Object sizes move towards coding.** A post-quantum vote of about 1.7 kB is still far too small for coding
 (Section 33.9). But aggregate proofs of about 204-303 KiB (Chapter 27), blocks that carry post-quantum transaction
 signatures (Chapter 39), and execution proofs of up to hundreds of kilobytes are in the size range where the
 simulations show coding or segmentation paying off. The time budget makes this sharper: the quick-slots proposal
@@ -1190,8 +1198,9 @@ test. Chapter 38 treats both.
   and it makes small messages such as single votes slower.
 - The ecosystem chose gossipsub-side steps first (partial messages for columns, EIP-8411 segmentation as a Hegotá
   candidate); ethp2p broadcast remains a proposal with one implementation, placed in fork L* on the strawmap. As of 2
-  December 2026 its main branch is unchanged since 19 October, Hegotá's scope is under review (decisions expected on
-  10 December), and the post-quantum track is choosing a proof broadcast on Waggle, not ethp2p.
+  December 2026 its main branch is unchanged since 19 October. Hegotá's scope is under review (decisions expected on
+  10 and 17 December 2026), and the post-quantum track chose WOOF on Waggle for its proof devnets, not ethp2p
+  (4 December).
 
 ## Check yourself
 
@@ -1208,7 +1217,7 @@ test. Chapter 38 treats both.
    object for this node, and why did the designers accept that?
 7. In a network where every node has 1 Gbit/s, should Ethereum switch large-object propagation to RS chunks? Use the
    simulation results.
-8. Why would coded broadcast not help a stream of 2.4 kB post-quantum votes, and what would?
+8. Why would coded broadcast not help a stream of 1.7 kB post-quantum votes, and what would?
 9. Builder signatures per chunk work with BLS today. What breaks after the post-quantum transition, and what design
    survives?
 
@@ -1233,10 +1242,10 @@ test. Chapter 38 treats both.
    decoding; the real fix is an authenticated preamble.
 7. No. In the all-data-centre setting the plain mesh reached every node in 0.78 s, against 0.87 s for RLNC and 1.11 s
    for RS; duplicates cost almost no time on 1 Gbit/s links. The gain of coding comes from slow uplinks.
-8. A 2.4 kB message leaves a 20 Mbit/s uplink in about 1 ms, so there is nothing to pipeline, and 16 chunks would add
-   round trips and per-chunk overhead (our 1 kB runs: 0.70-0.90 s against 0.31 s). The problem of votes is their
-   number and per-message overhead: batching, bitmaps instead of message IDs, aggregation, datagrams.
-9. BLS is broken by Shor's algorithm, and a post-quantum signature of 2,404 bytes per chunk costs 15-117 % of a chunk
+8. A 1.7 kB message leaves a 20 Mbit/s uplink in 0.68 ms, under 1 ms, so there is nothing to pipeline, and 16 chunks
+   would add round trips and per-chunk overhead (our 1 kB runs: 0.70-0.90 s against 0.31 s). The problem of votes is
+   their number and per-message overhead: batching, bitmaps instead of message IDs, aggregation, datagrams.
+9. BLS is broken by Shor's algorithm, and a post-quantum signature of 1,556 bytes per chunk costs 9.5-76 % of a chunk
    and would use up one-time leaves of a stateful key. One post-quantum signature over a Merkle root per object, with
    hash-based proofs of 192-256 bytes per chunk, survives.
 
@@ -1331,7 +1340,9 @@ Research posts:
   https://docs.monad.xyz/monad-arch/consensus/raptorcast - coded broadcast with stake-weighted relays.
 - ACDC #192 (26 November 2026), transcript in forkcast,
   https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdc/2026-11-26_192 - the review of Hegotá's
-  scope set for ACDC #193 (10 December 2026, https://github.com/ethereum/pm/issues/2322).
+  scope set for ACDC #193 (10 December 2026, https://github.com/ethereum/pm/issues/2322); ACDE #250 (3 December
+  2026), transcript in ethereum/pm, `.github/ACDbot/artifacts/acde/2026-12-03_250/` - FOCIL withdrawn as Hegotá's
+  headliner; ACDE #251 (17 December 2026, https://github.com/ethereum/pm/issues/2336) - the final scope.
 - P2P networking call #12 (2 December 2026), https://github.com/ethereum/pm/issues/2326, transcript and chat in
   forkcast, https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012 - the proof
   broadcast of the post-quantum devnets (Chapter 36, Section 36.8.9).

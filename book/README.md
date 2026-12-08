@@ -2,74 +2,74 @@
 
 *Ethereum networking, from devp2p to the post-quantum era.* How the execution and consensus networks work,
 why they were built this way, and what changes when elliptic curves stop being safe. State of the world:
-November 2026.
+November 2026, checked again on 7 December 2026.
 
 
 ## Orientation
 
-- [Preface: how to use this book](00-preface.md) - 2,146 words
-- [Chapter 1. The map: two networks, one chain](01-the-map.md) - 6,853 words
+- [Preface: how to use this book](00-preface.md) - 2,368 words
+- [Chapter 1. The map: two networks, one chain](01-the-map.md) - 7,155 words
 
 ## Part I - Foundations
 
-- [Chapter 2. Cryptography for network engineers](02-cryptography-for-network-engineers.md) - 12,402 words
-- [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,595 words
-- [Chapter 4. Finding peers: overlays, Kademlia, Sybil and eclipse](04-finding-peers.md) - 15,134 words
-- [Chapter 5. Spreading messages: flooding, gossip, trees, coding](05-spreading-messages.md) - 14,044 words
-- [Chapter 6. Transports and secure channels](06-transports-and-secure-channels.md) - 13,940 words
-- [Chapter 7. Consensus basics for network engineers](07-consensus-basics.md) - 10,375 words
+- [Chapter 2. Cryptography for network engineers](02-cryptography-for-network-engineers.md) - 13,090 words
+- [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,726 words
+- [Chapter 4. Finding peers: overlays, Kademlia, Sybil and eclipse](04-finding-peers.md) - 15,154 words
+- [Chapter 5. Spreading messages: flooding, gossip, trees, coding](05-spreading-messages.md) - 14,102 words
+- [Chapter 6. Transports and secure channels](06-transports-and-secure-channels.md) - 14,040 words
+- [Chapter 7. Consensus basics for network engineers](07-consensus-basics.md) - 10,463 words
 
 ## Part II - The execution-layer network
 
-- [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 14,713 words
-- [Chapter 9. RLPx: the devp2p transport](09-rlpx.md) - 13,270 words
-- [Chapter 10. The `eth` protocol, version by version](10-eth-protocol.md) - 44,459 words
-- [Chapter 11. Transactions and blobs in the pool](11-transactions-and-blobs-in-the-pool.md) - 13,097 words
-- [Chapter 12. Synchronisation and history: full, fast, snap, expiry, Portal](12-sync-and-history.md) - 15,384 words
-- [Chapter 13. The Merge and the Engine API](13-the-merge-and-the-engine-api.md) - 11,407 words
+- [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 14,725 words
+- [Chapter 9. RLPx: the devp2p transport](09-rlpx.md) - 13,350 words
+- [Chapter 10. The `eth` protocol, version by version](10-eth-protocol.md) - 44,694 words
+- [Chapter 11. Transactions and blobs in the pool](11-transactions-and-blobs-in-the-pool.md) - 13,216 words
+- [Chapter 12. Synchronisation and history: full, fast, snap, expiry, Portal](12-sync-and-history.md) - 15,406 words
+- [Chapter 13. The Merge and the Engine API](13-the-merge-and-the-engine-api.md) - 11,472 words
 
 ## Part III - Consensus: what the network carries
 
-- [Chapter 14. Gasper I: slots, committees, votes, LMD-GHOST](14-gasper-1-lmd-ghost.md) - 12,017 words
-- [Chapter 15. Gasper II: Casper FFG, finality, attacks and repairs](15-gasper-2-casper-ffg.md) - 13,331 words
-- [Chapter 16. The slot as a schedule: deadlines, timing games, ePBS, FOCIL, shorter slots](16-the-slot-as-a-schedule.md) - 14,903 words
+- [Chapter 14. Gasper I: slots, committees, votes, LMD-GHOST](14-gasper-1-lmd-ghost.md) - 12,080 words
+- [Chapter 15. Gasper II: Casper FFG, finality, attacks and repairs](15-gasper-2-casper-ffg.md) - 13,440 words
+- [Chapter 16. The slot as a schedule: deadlines, timing games, ePBS, FOCIL, shorter slots](16-the-slot-as-a-schedule.md) - 16,319 words
 
 ## Part IV - The consensus-layer network
 
-- [Chapter 17. libp2p as Ethereum uses it](17-libp2p.md) - 15,255 words
-- [Chapter 18. Discovery and peer management on the consensus layer](18-cl-discovery-and-peers.md) - 14,268 words
-- [Chapter 19. Gossipsub I: the mesh](19-gossipsub-1-the-mesh.md) - 14,678 words
-- [Chapter 20. Gossipsub II: scoring, attacks and evolution](20-gossipsub-2-scoring-and-evolution.md) - 15,903 words
-- [Chapter 21. Attestations on the wire: subnets and BLS aggregation](21-attestations-and-bls-aggregation.md) - 12,008 words
-- [Chapter 22. Request/response, sync and light clients](22-reqresp-sync-light-clients.md) - 15,569 words
-- [Chapter 23. Blobs and data availability: from sidecars to PeerDAS and beyond](23-blobs-and-data-availability.md) - 15,137 words
-- [Chapter 24. Attacks, privacy and measurement](24-attacks-privacy-measurement.md) - 13,421 words
+- [Chapter 17. libp2p as Ethereum uses it](17-libp2p.md) - 15,530 words
+- [Chapter 18. Discovery and peer management on the consensus layer](18-cl-discovery-and-peers.md) - 14,364 words
+- [Chapter 19. Gossipsub I: the mesh](19-gossipsub-1-the-mesh.md) - 14,749 words
+- [Chapter 20. Gossipsub II: scoring, attacks and evolution](20-gossipsub-2-scoring-and-evolution.md) - 16,100 words
+- [Chapter 21. Attestations on the wire: subnets and BLS aggregation](21-attestations-and-bls-aggregation.md) - 12,061 words
+- [Chapter 22. Request/response, sync and light clients](22-reqresp-sync-light-clients.md) - 15,845 words
+- [Chapter 23. Blobs and data availability: from sidecars to PeerDAS and beyond](23-blobs-and-data-availability.md) - 15,152 words
+- [Chapter 24. Attacks, privacy and measurement](24-attacks-privacy-measurement.md) - 13,619 words
 
 ## Part V - The post-quantum era
 
-- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 14,546 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 32,521 words
-- [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 13,025 words
-- [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 19,914 words
-- [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 12,593 words
-- [Chapter 30. Lean networking: specification and devnets](30-lean-networking.md) - 13,587 words
-- [Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives](31-roads-to-pq-finality.md) - 12,168 words
+- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 19,712 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 41,432 words
+- [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 15,854 words
+- [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,119 words
+- [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 12,862 words
+- [Chapter 30. Lean networking: specification and devnets](30-lean-networking.md) - 13,645 words
+- [Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives](31-roads-to-pq-finality.md) - 17,339 words
 - [Chapter 32. ethp2p I: a network stack built for Ethereum](32-ethp2p-1-architecture.md) - 15,079 words
-- [Chapter 33. ethp2p II: erasure-coded broadcast](33-ethp2p-2-coded-broadcast.md) - 16,970 words
-- [Chapter 34. Waggle: a pubsub for objects made of pieces](34-waggle.md) - 35,219 words
-- [Chapter 35. Informed diffusion and SEACAST: push a little, ask for the rest](35-informed-diffusion-and-seacast.md) - 27,797 words
-- [Chapter 36. Post-quantum votes on the wire: what the simulations found](36-pq-votes-on-the-wire.md) - 26,643 words
-- [Chapter 37. Choosing the broadcast layer](37-choosing-the-broadcast-layer.md) - 30,166 words
-- [Chapter 38. Secure channels and node identity after elliptic curves](38-pq-channels-and-identity.md) - 13,261 words
-- [Chapter 39. Post-quantum transactions and the execution-layer network](39-pq-transactions.md) - 14,688 words
-- [Chapter 40. Data availability after KZG](40-pq-data-availability.md) - 11,936 words
-- [Chapter 41. Migration: changing the engine in flight](41-migration.md) - 12,202 words
+- [Chapter 33. ethp2p II: erasure-coded broadcast](33-ethp2p-2-coded-broadcast.md) - 17,167 words
+- [Chapter 34. Waggle: a pubsub for objects made of pieces](34-waggle.md) - 39,767 words
+- [Chapter 35. Informed diffusion and SEACAST: push a little, ask for the rest](35-informed-diffusion-and-seacast.md) - 28,977 words
+- [Chapter 36. Post-quantum votes on the wire: what the simulations found](36-pq-votes-on-the-wire.md) - 33,038 words
+- [Chapter 37. Choosing the broadcast layer](37-choosing-the-broadcast-layer.md) - 35,211 words
+- [Chapter 38. Secure channels and node identity after elliptic curves](38-pq-channels-and-identity.md) - 15,235 words
+- [Chapter 39. Post-quantum transactions and the execution-layer network](39-pq-transactions.md) - 18,116 words
+- [Chapter 40. Data availability after KZG](40-pq-data-availability.md) - 13,546 words
+- [Chapter 41. Migration: changing the engine in flight](41-migration.md) - 16,888 words
 
 ## Part VI - Synthesis
 
-- [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 52,596 words
-- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 13,867 words
-- [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 13,905 words
+- [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 56,140 words
+- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 19,204 words
+- [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 14,577 words
 
 ## Appendices
 
@@ -81,5 +81,5 @@ November 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 758,992. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 45. Words in chapters: 827,128. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

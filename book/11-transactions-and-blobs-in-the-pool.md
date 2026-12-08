@@ -37,8 +37,9 @@ Today the pool has four kinds of reader:
 - **Wallets and RPC providers** read it to estimate fees and to show pending transfers.
 - **The consensus client** of every node reads blob data from it through the Engine API (`getBlobs`, Section 11.6).
   This reader appeared in 2024 and became critical with PeerDAS in December 2025.
-- **Inclusion-list committees** of FOCIL (EIP-7805, scheduled for the Hegotá fork) would pick transactions from the
-  public pool to force them into the next block (Chapter 16).
+- **Inclusion-list committees** of FOCIL (EIP-7805) would pick transactions from the public pool to force them into
+  the next block (Chapter 16). FOCIL was scheduled for the Hegotá fork; its champions withdrew it on 3 December 2026,
+  and the decision is pending.
 
 Now look at the pool through the eyes of Mallory. A transaction pays a fee only if it is included in a block. Every
 other step - signing, sending, relaying across 9,000 nodes, storing for hours, being replaced, being dropped - costs
@@ -63,8 +64,8 @@ could, in the end, be made to pay.
 >   and stake-weighted quality of service after its 2022 outages to protect the leader path. Option (c) is what part
 >   of the market did anyway: private order flow to builders "has partly recreated a leader-known path
 >   off-protocol" (research notes, DR-4). Section 11.8 shows what that costs the public pool.
-> - **Status.** Mainnet since 2015. FOCIL (Hegotá, scheduled; contested in November 2026) would make the public pool
->   load-bearing for censorship resistance.
+> - **Status.** Mainnet since 2015. FOCIL (scheduled for Hegotá; withdrawn by its champions on 3 December 2026, decision
+>   pending) would make the public pool load-bearing for censorship resistance.
 
 The rest of the chapter follows a transaction through the pool in the order a node meets the questions: should I
 accept it (Section 11.2), may it replace another one (11.3), to whom do I send it and how (11.4), and what is
@@ -806,7 +807,9 @@ For the network this has five consequences:
    publish an inclusion list of at most 8 KiB of transactions taken from their view of the public pool, and the
    next block must include them (Chapter 16). A transaction that the public pool never carries cannot be protected
    this way. EIP-8184 says so: FOCIL "relies on open propagation", so "it cannot provide CR for transactions subject
-   to MEV extraction". FOCIL is scheduled for Hegotá, but its place was contested in November 2026.
+   to MEV extraction". FOCIL was scheduled for Hegotá, but its champions withdrew it on 3 December 2026 and all six
+   execution-layer client teams agreed to remove it. The consensus-layer decision is due on 10 December 2026 and the
+   final scope on 17 December. The design remains a plan for later, and the dependence on the public pool stays.
 
 ## 11.9 Origin privacy
 
@@ -851,17 +854,20 @@ quantum safety".
 Note how LUCID answers the free relay problem of Section 11.1. A node cannot read an encrypted transaction, so it
 cannot check its fee, nonce or balance. The signed ticket restores what the pool needs: a sender who can be charged
 whether or not the content is valid. For the network, sealed transactions are new gossip objects with their own size
-limits and validation rules. Status: **Proposed** (Draft EIP, requires EIP-7805); the strawmap places encrypted
-mempools in the longer term, and a Discord channel ("Encrypt The Mempool") follows the work.
+limits and validation rules. Status: **Proposed** (Draft EIP, requires EIP-7805, which its champions withdrew from
+Hegotá on 3 December 2026); the strawmap places encrypted mempools in the longer term, and a Discord channel
+("Encrypt The Mempool") follows the work.
 
 ## 11.11 What changes in the post-quantum era
 
 Every per-account rule of this chapter - the per-account slots, the nonce queue, the 16-transaction blob cap, the
 per-sender choice of push peers - starts with recovering the sender from an ECDSA signature on secp256k1. Shor's
 algorithm breaks that signature (Chapter 25). The replacement under discussion is account abstraction: frame
-transactions (EIP-8141, type 6, scheduled for Hegotá) with a list of signatures in several schemes, and a proposed
-hash-based scheme, leanSPHINCS, whose signature is 7,740 bytes with a 32-byte public key (EIPs pull request #12616,
-2026-11-04). Chapter 39 treats the choice. Here we only look at what the size does to the pool.
+transactions (EIP-8141, type 6, scheduled for Hegotá). Until 5 December 2026 they carried a list of signatures in
+several schemes. Since then the text of EIP-8141 has `PROOF` frames that protocol verifiers check. One verifier serves
+the hash-based scheme leanSPHINCS, at 13,200 gas. That signature is 7,740 bytes with a 32-byte public key (EIPs pull
+request #12616, 2026-11-04, targeted the removed list and is still open). Chapter 39 treats the choice. Here we only
+look at what the size does to the pool.
 
 - **Propagation.** A single-signature transaction becomes larger than 4,096 bytes, so under today's Geth policy every
   such transaction would be announced only, with the 500 ms wait and a round trip per hop (Section 11.4.4), and the
@@ -880,9 +886,9 @@ hash-based scheme, leanSPHINCS, whose signature is 7,740 bytes with a 32-byte pu
   the proofs: once more, a large object leaves the push path.
 - **Blobs.** KZG commitments and cell proofs use pairings and are not post-quantum. EIP-8479 (Draft, unmerged pull
   request) would replace the 48-byte cell proof by a 224-byte Merkle authentication path (7 × 32 bytes) in `Cells`
-  responses, in a provisional eth/76 that EIP-8518 (unmerged pull request #12713) also claims (Section 10.13).
-  Chapter 40 treats
-  data availability after KZG.
+  responses, in a provisional eth/76. A second draft, EIP-8518 (pull request #12713), also claimed eth/76 until its
+  author closed it on 2026-11-30; EIP-8479 is now the only candidate (Section 10.13). Chapter 40 treats data
+  availability after KZG.
 
 ## Summary
 
