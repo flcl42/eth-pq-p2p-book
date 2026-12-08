@@ -68,7 +68,7 @@ November 2026, checked again on 7 December 2026.
 ## Part VI - Synthesis
 
 - [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 56,140 words
-- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 19,204 words
+- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 19,243 words
 - [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 14,577 words
 
 ## Appendices
@@ -81,7 +81,7 @@ November 2026, checked again on 7 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 827,128. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 45. Words in chapters: 827,167. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.
 
 
@@ -61548,8 +61548,9 @@ By 7 December 2026 more had been simulated, and three devnets were set. For meas
 networking group ran votes by announce and request in Shadow (2,048 nodes, 4 December; text and runs by agents, not
 reviewed by the design's owner). For the slowest home links (50 Mbit/s down, 15 Mbit/s up), gossipsub delivered every
 vote by 12 s to 60.9 % of the nodes in the worst slot, and a paced pull to 99.70 %. Under the full load of a slot,
-nothing passed on those links yet. Smaller runs of Pollinate, a vote protocol on Waggle, used 100 and 200 nodes. Csaba
-Kiraly simulated a whole post-quantum slot over SEACAST in his own simulator, which is not public (draft of 5 December).
+nothing passed on those links yet. Smaller runs of Pollinate, a vote protocol on Waggle, used 100 and 200 nodes
+(most of them written up by agents, not reviewed by a person). Csaba Kiraly simulated a whole post-quantum slot over
+SEACAST in his own simulator, which is not public (draft of 5 December).
 These runs used signatures of 2,404 bytes (Chapter 36, Section 36.8.10; Chapter 37, Section 37.5.7). On the PQ-CL
 breakout of 4 December the group planned three devnets for 8 December: pq-devnet-2 on gossipsub (65,000 validators,
 according to forkcast's report of 4 December) and two Waggle devnets. According to Kamil Salakhiev the two Waggle
@@ -61580,8 +61581,8 @@ paid well, the role centralises.
   June-July 2026). This is an idea with no written design.
 - *PQ-DC*: in EIP-8453 on the `pq` branch, the finality votes use the same aggregation committees of four; the selection
   of head-vote aggregators is still to be written. The networking strawman of 3-4 December 2026 proposes 64 leaf and 16
-  intermediate aggregators in four aggregation subnets. The design's owner, Yann Vonlanthen, chose the subnets; the rest
-  is the agents' proposal.
+  intermediate aggregators in four aggregation subnets. The design's owner, Yann Vonlanthen, chose this option; the
+  agents added a global topic for full proofs and a merge that unites proofs.
 - *More aggregators per vote.* Agent-written studies of 27 November to 1 December 2026 in `ethereum/dc-networking`
   count how many aggregators an attacker must flood to halt finality: 24 for the specification's 16 subnets, about 35
   with "woven" committees on 64 subnets. No selection rule was adopted.
@@ -61650,9 +61651,10 @@ against 13.9 million for the old top tree. Chapter 26 explains the scheme and th
 bits of quantum security, short of the NIST Level 1 target. The one-tree specification expects "about 64 quantum
 bits, NIST category 1" and adds: "This remains a conjecture." A signature of 1,556 bytes is still above the
 1,280-byte minimum IPv6 MTU and above the common 1,500 bytes. Csaba Kiraly's MTU budget (7 December 2026) finds that at
-1,556 bytes every vote type fits two packets on a 1,500-byte path and none fits one; the edge for one packet is about
-1,204 bytes. Kamil Salakhiev's simulation of 1,500-byte against 1,400-byte messages found "no cliff at the MTU" on QUIC
-streams (p95 1,731 against 1,698 ms). The packet count matters for QUIC datagrams, not for streams.
+1,556 bytes every vote type fits two packets on a 1,500-byte path and none fits one; with his 64-byte margin, one
+packet needs a signature of at most 1,071 bytes, and one of about 1,204 bytes fits only on quic-go with no margin.
+Kamil Salakhiev's simulation of 1,500-byte against 1,400-byte messages found "no cliff at the MTU" on QUIC streams
+(p95 1,731 against 1,698 ms). The packet count matters for QUIC datagrams, not for streams.
 
 **The positions and what is still open.**
 
@@ -61665,7 +61667,7 @@ streams (p95 1,731 against 1,698 ms). The packet count matters for QUIC datagram
   back pending a security proof (lean call notes, July 2026).
 - *Keys for distributed validators.* A threshold key must be generated in a multi-party computation. The call heard
   spoken estimates of about one day of such key generation for three years of duties (the estimates on the call
-  differ by a factor of about five), and the specification now allows
+  differ by a factor of about 15), and the specification now allows
   a key pruned to a range of leaves. Obol's analysis (`ObolNetwork/pqdv`, 7 December 2026) lists dense leaves and
   pruned keys as granted, and key rotation and leaf-protection rules for threshold signers as open. A re-key today
   means a new validator through the activation queue; Potuz argued against in-protocol rotation in the first fork.
@@ -61770,7 +61772,7 @@ These are open, but each depends on the answers above.
   specification moved FOCIL out of `specs/heze/` into the feature folder `specs/_features/eip7805/`. The formal
   decision is a consensus-layer one, due at ACDC #193 on 10 December 2026; until then the removal is pending, and the
   meta EIP-8081 still lists FOCIL as Scheduled (6 December).
-- **The key registry.** EIP-8483 registers post-quantum keys in advance through execution requests signed by the
+- **The key registry.** EIP-8483 registers post-quantum keys in advance through execution requests sent from the
   withdrawal address. It was merged as a Draft EIP on 3 December 2026 and has been part of the Heze specification on
   the consensus-specs default branch since 5 December. On 4 December the working group preferred it to EIP-8450
   (registration signed with the BLS key) and planned to add the registrations to Hegotá; the formal inclusion waits
@@ -61905,7 +61907,7 @@ text still uses the 2,404-byte signature: a header of 2,843 bytes for a committe
 host, and his erasure-coded profile SW-Pull+2 in 1,185 ms with 4.35 MB. With 20 % of peers that announce pieces but
 never serve them, the EIP-8529 settings slowed to 3,400 ms and SW-Pull+2 to 1,502 ms. Kiraly recommends SW-Pull+2;
 that is one author's proposal, not adopted. His runs at 3,713 hosts reproduce Kamil's figure for the EIP-8529
-settings (3,262 against 3,253 ms). On the devnets of the `pq` branch, a client developer observed one proof per
+settings (3,262 against 3,253 ms). On the devnets of the `pq` branch, a developer observed one proof per
 subnet instead of four, because gossipsub drops proofs that add no votes (P2P call #12).
 
 **What would settle it.** Measurement (3) of Section 43.2.1: the delivery time of the staggered proofs to every node
@@ -61934,7 +61936,7 @@ a machine-made summary). EIP-8411 became Considered for Inclusion for Hegotá at
 gossipsub text. As of 2 December 2026 that text is unchanged on master, and three open pull requests would change it:
 #12535 puts the block access list first in the chunk stream, #12671 moves the chunks onto Waggle (Chapter 34), and
 #12674 adds a chunking descriptor and Reed-Solomon coding and leaves the schedule to each node (Chapter 35). Only
-#12674 changed after 27 November (last update 3 December). Kiraly's comparison of 3 December on 1 MiB payloads found
+#12674 changed after 27 November (last commit 2 December). Kiraly's comparison of 3 December on 1 MiB payloads found
 his schedule for #12674, "Wildcomb", 29 to 39 % faster than #12671 for the median node, at 2 to 3 payloads of traffic
 against 1.5 to 2 (his own simulator). The fork itself is under review: at ACDC #192 (26 November) Ben Edgington said
 "We will come back to that in two weeks' time, and try to make decisions about the whole, Heze Hegota scope" (machine
@@ -61966,11 +61968,11 @@ deliver one PQ-Gasper subnet of about 1,600 votes to home nodes on EIP-7870 link
 about 300 votes per subnet (Chapter 36, Section 36.5). Runs that ended on 26-27 November confirm the failure at 1,600
 votes even with a more careful IWANT and batch publishing. The rest is unresolved.
 
-**What would settle it.** Measured savings on a devnet, a decision on how much of the change survives the
-post-quantum redesign of attestations, and a simulation of a new vote broadcast at the load of Chapter 36. The first
-such runs appeared on 3-4 December 2026: Pollinate on Waggle (100 and 200 nodes) and a paced pull in the PQ-DC
-strawman (2,048 nodes, agent-written), both announce-and-request designs, and Kiraly's whole slot over SEACAST in a
-simulator that is not public (Section 43.2.1; Chapter 36, Section 36.8.10). Nobody has reproduced them yet, and the
+**What would settle it.** Measured savings on a devnet, a decision on how much of the change survives the post-quantum
+redesign of attestations, and a simulation of a new vote broadcast at the load of Chapter 36. The first such runs
+appeared on 3-4 December 2026: Pollinate on Waggle (100 and 200 nodes, mostly agent-written) and a paced pull in the
+PQ-DC strawman (2,048 nodes, agent-written), both announce-and-request designs, and Kiraly's whole slot over SEACAST in
+a simulator that is not public (Section 43.2.1; Chapter 36, Section 36.8.10). Nobody has reproduced them yet, and the
 devnet plan keeps votes on gossipsub.
 
 **Background.** Chapter 21; Chapter 28; Chapters 34 and 36.
@@ -62163,7 +62165,7 @@ aggregation network, with the same questions as the consensus layer's.
 - *Inline or segregated witnesses.* The merged design carries the signature inside the transaction's proof frame.
   EIP-8504 (open PR #12672) would keep it beside the transaction, as EIP-8288's dependency triples do. LambdaClass
   compared four such designs on one client (ethresear.ch 26304, 27 November 2026): without aggregation a 200M-gas
-  block holds about 385 leanSPHINCS transfers, against 7,677 with secp256k1. With a builder's proof it holds
+  block holds 270-385 leanSPHINCS transfers, against 7,677 with secp256k1. With a builder's proof it holds
   2,989-3,591, but building the block took 7.6-9.3 s, and peers still carry every raw signature. Open: whether proofs
   may be stripped from blocks and the mempool, and how a transaction keeps one identity when they are; LambdaClass's
   prototype of the merged design changed the transaction hash.

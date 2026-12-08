@@ -68,7 +68,7 @@ November 2026, checked again on 7 December 2026.
 ## Part VI - Synthesis
 
 - [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 56,140 words
-- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 19,204 words
+- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 19,243 words
 - [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 14,577 words
 
 ## Appendices
@@ -81,5 +81,5 @@ November 2026, checked again on 7 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 827,128. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 45. Words in chapters: 827,167. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

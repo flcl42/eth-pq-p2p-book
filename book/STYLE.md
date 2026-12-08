@@ -48,6 +48,10 @@ Point 3 is what makes this book different from a specification. Treat it as the 
    argument, then say what evidence would settle it. Do not invent a consensus.
 9. **Close the loop.** End each chapter by returning to the opening problem and stating what is now solved and what
    new problem appeared. That new problem is the bridge to the next chapter.
+10. **Say who holds what, and who does what.** When you explain a scheme or a protocol, state for every party what
+    it stores, what it computes when needed and what it sends. For a signature scheme this means: what the private
+    key is, what the public key is, and each of key generation, signing and verification as numbered steps on one
+    worked example. A reader must never have to guess where a secret lives.
 
 ## 4. Language rules (B2+ English)
 
@@ -161,6 +165,9 @@ Mermaid Support". The rules below exist because the same block is drawn by sever
 - **Source lines** are at most 100 columns wide. No tabs.
 - **Say what the picture shows.** Follow each diagram with one or two sentences that tell the reader how to read it.
   Everything that the text refers to ("the dashed nodes", "the second arrow") must exist in the diagram.
+- **Define every name in a picture.** A label such as N(l, i) or C[i][j] is notation. Define it in the text before
+  the diagram, with its formula if it has one, and say from where the numbers count (from the bottom, from the left,
+  from 0). A small example drawn in full is better than a corner of a large one.
 
 Check every diagram by rendering it, and look at the result:
 
@@ -326,6 +333,8 @@ propose a split.
 
 - [ ] Could the reader pass the four tests in section 2?
 - [ ] Is every term defined before use and listed under "Terms introduced"?
+- [ ] Is every name and symbol in a diagram or formula defined in the text, and does the text say what each party
+      stores, computes and sends?
 - [ ] Does every number have a unit, a derivation or a source, and a date if it can change?
 - [ ] Does every mechanism carry a status label?
 - [ ] Are there decision boxes for all real choices, each with a concrete "if we had chosen differently"?
