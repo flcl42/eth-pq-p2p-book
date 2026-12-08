@@ -48,7 +48,7 @@ November 2026, checked again on 7 December 2026.
 ## Part V - The post-quantum era
 
 - [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 19,712 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 41,432 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 55,500 words
 - [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 15,854 words
 - [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,119 words
 - [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 12,862 words
@@ -81,7 +81,7 @@ November 2026, checked again on 7 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 827,167. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 45. Words in chapters: 841,235. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.
 
 
@@ -32036,28 +32036,40 @@ The simplest hash-based signature is Lamport's scheme. It signs one message, and
 secure.
 
 Let H be a hash function with 32-byte outputs, for example SHA-256. To sign messages, Alice first hashes each message
-to a 256-bit **digest**. Then:
+to a 256-bit **digest**. We write d_i for bit i of the digest. Bit positions are counted from 0 at the first (most
+significant) bit, so i runs from 0 to 255, and each d_i is 0 or 1. Then:
 
-- **Secret key.** Alice draws 512 random 32-byte strings and arranges them in two rows: s[i][0] and s[i][1] for
-  each bit position i = 0 ... 255.
-- **Public key.** The hashes of all 512 strings: p[i][b] = H(s[i][b]).
+- **Secret key.** Alice draws 512 random 32-byte strings and arranges them in two rows. We write s[i][b] for the
+  string at bit position i in row b: row 0 serves when bit i is 0, and row 1 when it is 1.
+- **Public key.** The hashes of all 512 strings: p[i][b] = H(s[i][b]). Alice publishes them, and Bob must get them
+  from a source that he trusts before he can check anything.
 - **Signature.** For each bit position i, Alice reveals the secret selected by bit i of the digest: s[i][d_i].
-- **Verification.** Bob hashes each revealed string and compares it with p[i][d_i]. All 256 must match.
+- **Verification.** Bob hashes the message himself to get the digest and its bits d_i. Then he hashes each revealed
+  string and compares it with p[i][d_i]. All 256 must match.
+
+> **Example.** Take a toy key for a 3-bit digest: six secrets s[0][0], s[0][1], s[1][0], s[1][1], s[2][0], s[2][1]
+> and their six hashes p[i][b]. The message hashes to the digest 101, so d_0 = 1, d_1 = 0 and d_2 = 1. Alice sends
+> the message with the signature (s[0][1], s[1][0], s[2][1]). Bob computes the digest 101 himself and checks
+> H(s[0][1]) = p[0][1], H(s[1][0]) = p[1][0] and H(s[2][1]) = p[2][1].
 
 ```mermaid
 flowchart TD
-    d0(["bit 0 = 1"]) ~~~ s00["s0,0"]
-    d0 --> s01["s0,1"]:::shown
-    d1(["bit 1 = 0"]) --> s10["s1,0"]:::shown
-    d1 ~~~ s11["s1,1"]
-    d255(["bit 255 = 0"]) --> s2550["s255,0"]:::shown
-    d255 ~~~ s2551["s255,1"]
+    d0(["bit 0 = 1"]) ~~~ s00["s[0][0]"]
+    d0 --> s01["s[0][1]"]:::shown
+    d1(["bit 1 = 0"]) --> s10["s[1][0]"]:::shown
+    d1 ~~~ s11["s[1][1]"]
+    d255(["bit 255 = 0"]) --> s2550["s[255][0]"]:::shown
+    d255 ~~~ s2551["s[255][1]"]
     classDef shown stroke-width:4px
 ```
 
 The picture shows three of the 256 bit positions: the first two and the last. Each bit of the digest selects one
 secret of its pair. The signature is the selected secrets (thick border), one per bit position: 256 strings. The
 other 256 secrets stay with Alice.
+
+After this one signature the key is spent. Half of its secrets are now public, and Alice must never sign a second
+message with it; Section 26.2.3 shows what goes wrong if she does. For her next message she needs a new key pair,
+and Bob needs the new public key, again from a trusted source. Section 26.5 removes this burden.
 
 Forging a signature on a new digest needs, at some bit position, the secret that Alice did not reveal. Mallory knows
 only its hash. To get the secret she must invert H, which is exactly what a good hash function prevents.
@@ -32082,6 +32094,9 @@ Lamport (256-bit digest, n=32)          [one output row, shown as two lines]
    8192              16384             32      1024       1       257
 ```
 
+"sig B" and "pk B" are sizes in bytes. "keygen H", "sign H" and "verify H" count hash calls. Key generation costs
+1,024 calls: the experiment does not store 512 random strings but computes them from one 32-byte seed, with 512 hash
+calls (Section 26.5.2 explains this pseudorandom function), and then makes the 512 public values with 512 more.
 Signing costs one hash (the digest); verification costs 257 hashes (256 bit positions plus the digest). Lamport
 signatures are cheap to compute and large.
 
@@ -32090,7 +32105,15 @@ signatures are cheap to compute and large.
 Each signature reveals half of the secret key. Two signatures on different digests reveal both secrets at every
 position where the two digests differ. A random pair of 256-bit digests differs in about half of the positions. At
 those positions Mallory can now choose either bit. She then searches for a message whose digest agrees with Alice's
-two digests at the remaining positions.
+two digests at the remaining positions. Step by step:
+
+1. Mallory collects several messages that Alice signed with the same key, and their signatures.
+2. For each bit position she notes which secrets she has seen: one of the two, or both.
+3. She hashes candidate messages; the experiment uses "attacker: pay Mallory 1000 ETH (seed 1) #0", "#1" and so on.
+   She keeps the first one whose digest has, at every position where she knows only one secret, the bit of that
+   secret.
+4. She takes, at every position, the secret that the bit of her digest selects. This is a valid signature under
+   Alice's public key.
 
 The experiment runs this attack (`python lamport.py`; the column "P(random msg forgeable)", which equals 2^-f, is
 left out here to fit the page):
@@ -32107,11 +32130,18 @@ sigs seen  both known  fixed bits f    tries  seconds  forgery verifies
         5         244            12     8584     0.13               yes
 ```
 
+"sigs seen" is the number of Alice's signatures that Mallory holds. "both known" counts the positions where she
+knows both secrets, and "fixed bits f" the positions where she knows only one, so the two columns add up to 256
+(133 + 123 = 256). At a fixed position her digest must have Alice's bit, which a random digest has with probability
+1/2, so a message fits with probability 2^-f and she needs about 2^f tries. The script does not try when 2^f is
+larger than its cap of 2,097,152 = 2^21 tries ("skipped", "infeasible here"). "tries" is the number of messages that
+it hashed, "seconds" the time this took, and "forgery verifies" says whether Bob's check accepts the result.
+
 After two signatures, 133 positions are free and 123 are fixed, so a random message is forgeable with probability
 2^-123 per try. That is out of reach, but it is no longer 2^-256, and each further signature roughly halves the
-fixed positions. After five signatures the script forged a signature on the text "pay Mallory 1000 ETH" in 8,584
-tries and 0.13 s. The rule is absolute: **one key, one message**. A key with this rule is a **one-time signature
-(OTS)**.
+fixed positions. After five signatures only 12 positions are fixed, so about 2^12 = 4,096 tries are expected; the
+script forged a signature on the text "pay Mallory 1000 ETH" in 8,584 tries and 0.13 s. The rule is absolute:
+**one key, one message**. A key with this rule is a **one-time signature (OTS)**.
 
 Lamport gives us the two ideas that every later step keeps. Security comes from the one-wayness of the hash: the
 signer reveals preimages, the verifier hashes them. And reuse is fatal, because revealed preimages cannot be
@@ -32123,11 +32153,32 @@ hidden again.
 
 Lamport spends one 32-byte secret per bit. The **Winternitz one-time signature (WOTS)** spends one secret per
 *digit* of several bits. Write the digest in base B instead of base 2. For base B = 16, each digit has 4 bits and
-the 256-bit digest becomes 64 digits, each between 0 and 15.
+the 256-bit digest becomes 64 digits, each between 0 and 15. We write x_i for digit i; digits are counted from 0 at
+the start of the digest, as in the experiment. So a digest whose first byte is 0xA3 has x_0 = 10 (hex A) and x_1 = 3.
 
-For each digit position i, Alice builds a **hash chain**: a secret start C[i][0], then C[i][j+1] = H(C[i][j]), up to
-the end C[i][B-1]. The public key contains the 64 chain ends. To sign digit value x_i, Alice reveals C[i][x_i], the
-element at position x_i. Bob hashes it B - 1 - x_i more times and checks that he arrives at the published end.
+For each digit position i, Alice builds a **hash chain**. We write C[i][j] for the value at position j of chain i.
+Positions count hash steps from the start, so j runs from 0 to B - 1. The start C[i][0] is secret; each next value
+is the hash of the one before, C[i][j+1] = H(C[i][j]); and C[i][B-1] is the end. In base 16 a chain has 16 positions
+and 15 hash steps. To sign digit value x_i, Alice reveals C[i][x_i], the element at position x_i. Bob hashes it
+B - 1 - x_i more times and checks that he arrives at the published end.
+
+Who holds what. The one-time private key is the list of the 64 secret chain starts. Alice draws them at random, like
+Lamport's secrets; the experiment computes them from a seed (Section 26.5.2 explains how). The public key is the
+list of the 64 chain ends. The experiment publishes one 32-byte hash of the ends instead, like Lamport's compressed
+key in Section 26.2.2; this works because Bob rebuilds every end from the signature. The signature is 64 chain
+values, one per digit, 32 bytes each. The three procedures:
+
+1. **Key generation.** Alice chooses the 64 starts, walks each chain 15 steps to its end and publishes the ends (or
+   their hash).
+2. **Signing.** Alice hashes the message to the digest and cuts it into the digits x_0, ..., x_63. For each i she
+   walks chain i from its start x_i steps and puts C[i][x_i] into the signature.
+3. **Verification.** Bob computes the same digits from the message. For each i he hashes the received value
+   15 - x_i more times. Every result must equal the published end of its chain (or the hash of all results must
+   equal the published hash).
+
+Section 26.3.3 adds three chains for a checksum, so the real key has 67 chains. (In the experiment, each chain step
+also hashes the key number, the chain number i and the position j; Section 26.5.4 explains why real schemes do
+this.)
 
 ```mermaid
 flowchart LR
@@ -32187,6 +32238,15 @@ w  chains (cs)  cs chains needing backward step  forgery verifies (cs)
 8            6                                1                     no
 ```
 
+Here w is the number of bits per digit, so the base is 2^w, and a 32-bit digest gives 32 / w message chains
+("chains (no cs)"). Alice signs one message. Mallory hashes candidate messages until one has every digit greater
+than or equal to Alice's digit at the same position; she then walks each chain forward to her digit. A random digit
+is at least x_i in B - x_i of the B cases, so "P(forge)/try", the chance that one candidate fits, is the product of
+(B - x_i) / B over all chains. "tries" is the number of candidates that she hashed. The second half repeats the
+attack with the checksum of the next section, on a fresh key, with Alice's message and Mallory's fitting message from
+the first half. "chains (cs)" counts all chains, checksum chains included, and the next column counts the checksum
+chains in which Mallory's message needs a lower position than Alice's signature reveals.
+
 ### 26.3.3 The repair: a checksum
 
 The classic repair adds a **checksum**: a number that goes *down* whenever a message digit goes up. Alice computes
@@ -32195,10 +32255,24 @@ The classic repair adds a **checksum**: a number that goes *down* whenever a mes
 checksum = Σ (B - 1 - x_i)      over all message digits i
 ```
 
-writes it in base B, and signs its digits with extra chains, exactly like message digits. If Mallory raises any
-message digit, the checksum falls, so at least one checksum digit falls, and that chain would need a backward step.
-In the table above, the columns on the right show that the same attacker message needed one or two backward steps
-in the checksum chains, and the forgery failed every time.
+writes it in base B, and signs its digits with extra chains, exactly like message digits. Each term B - 1 - x_i is
+the number of steps that chain i still has to go to its end. The checksum always has the same number of digits,
+enough for the largest possible checksum, and its most significant digit comes first. Bob computes the checksum from
+the message digits himself, so nobody can choose it freely, and he verifies the checksum chains like the others.
+
+> **Example.** Return to the toy key of Section 26.3.2: 4 message chains in base 4. The largest checksum is
+> 4 × 3 = 12, which needs two base-4 digits (4 ≤ 12 < 16), so the key has 4 + 2 = 6 chains. Alice signs the digits
+> (2, 3, 3, 1). Her checksum is (3 - 2) + (3 - 3) + (3 - 3) + (3 - 1) = 3, which is 03 in base 4, so she signs the six
+> digits (2, 3, 3, 1, 0, 3). Mallory wants (3, 3, 3, 3), which she reached without the checksum. Its checksum is 0,
+> written 00, so she must sign (3, 3, 3, 3, 0, 0). Chain 5 is at position 3 in Alice's signature and would have to go
+> back to position 0. That means inverting H, so the forgery fails.
+
+If Mallory raises any message digit, the checksum falls, so at least one checksum digit falls, and that chain would
+need a backward step. (A smaller number written with the same count of digits has a smaller digit at the first
+place where the two differ, as 0 < 3 in the last digit of the example.) Lowering a message digit to raise the
+checksum does not help her either, because that needs a backward step in a message chain. In the table above, the
+columns on the right show that the same attacker message needed one or two backward steps in the checksum chains,
+and the forgery failed every time.
 
 ### 26.3.4 Where the bytes come from
 
@@ -32219,6 +32293,12 @@ w  base  len1  len2  chains L  sig B  keygen H  sign H  verify H
 4    16    64     3        67   2144      1073     559       516
 8   256    32     2        34   1088      8705    4140      4566
 ```
+
+"len1" is the number of message digits, "len2" the number of checksum digits, and "chains L" their sum. "sig B" is
+L × 32 bytes. The last three columns count hash calls. For base 16, key generation is 67 calls that compute the
+chain starts from the seed, 67 × 15 = 1,005 chain steps, and 1 call that hashes the 67 ends into the 32-byte public
+key: 67 + 1,005 + 1 = 1,073. Signing is the 67 chain starts, the digest and the steps up to each digit; verification
+is the digest, the remaining steps and the hash of the ends.
 
 From base 4 to base 256 the signature shrinks four times, from 4,256 to 1,088 bytes, while key generation grows from
 533 to 8,705 hash calls. Each chain has B - 1 steps, so the cost grows with B while the size falls only with log₂ B.
@@ -32266,6 +32346,25 @@ verifier: digits = encode(H(params, message, rho))
           walk chain i from digits[i] to its end; compare ends with the key
 ```
 
+The names in this pseudocode:
+
+- `encode` cuts the hash into v digits of base B, as in Section 26.3.1; v is the number of chains, and each digit
+  names a position in its chain.
+- `params` stands for public values of the key that enter the hash. Section 26.5.4 explains them; the toy of
+  `target_sum.py` has none.
+- `start` is the first randomiser that the signer tries. Real schemes compute it from the secret seed and the
+  message, so that Mallory cannot predict it, and so that signing the same message again gives the same signature;
+  Section 26.4.3 shows how leanXMSS does it. The toy instead makes each new randomiser a fresh hash of the seed, a
+  counter and the message.
+- T is the target sum, and `1 / P(sum = T)` is the expected number of tries, where P(sum = T) is the probability that
+  the digits of a random hash sum to T. Section 26.4.2 shows how to compute it.
+
+The signer keeps the first randomiser that gives a codeword and throws the others away. Each try costs one hash of
+the message (the toy spends a second call to make the randomiser), and the tries are the whole price of grinding.
+The verifier does not search: it hashes once, with the randomiser from the signature. Its check `sum(digits) == T`
+is what stops forward walking. Without it, Mallory could walk chains forward from Alice's signature, as in Section
+26.3.2.
+
 ### 26.4.2 What it buys
 
 Three things.
@@ -32284,12 +32383,19 @@ classic WOTS w=4 (67 chains)           422           587            506   2144
 ```
 
 The classic verifier needed between 422 and 587 hash calls depending on the message; the target-sum verifier needed
-482 every time. When the verifier is a proof system with a fixed budget per signature, a constant cost is worth more
-than a low average.
+482 every time: 64 × 15 - 480 = 480 chain steps, 1 call for the digest and 1 for the hash of the ends. Its signature
+is the 16-byte randomiser and 64 chain values: 16 + 64 × 32 = 2,064 bytes. When the verifier is a proof system with
+a fixed budget per signature, a constant cost is worth more than a low average.
 
 **A dial between signer and verifier.** The signer walks T steps in total, the verifier walks the rest. If T is set
-above the mean digit sum, the verifier walks less and the signer grinds more, because high sums are rare. The
-experiment shows the dial for 64 chains in base 16 (mean sum 64 × 7.5 = 480). The output is printed here in two
+above the mean digit sum, the verifier walks less and the signer grinds more, because high sums are rare.
+
+How rare? P(sum = T) is the share of all B^v digit vectors whose digits sum to T. The experiment counts them exactly.
+It adds one digit at a time and keeps, for every possible sum, the number of vectors that have it (this is called a
+convolution). A small case shows the idea: of the 16 vectors of 2 digits in base 4, four have sum 3, namely (0, 3),
+(1, 2), (2, 1) and (3, 0). So P(sum = 3) = 4/16 = 1/4, and a signer with T = 3 expects 4 tries.
+
+The experiment shows the dial for 64 chains in base 16 (mean sum 64 × 7.5 = 480). The output is printed here in two
 halves; "ms/sig" is the time for the encoding only:
 
 ```text
@@ -32314,12 +32420,20 @@ max = 960
 580               580                 380
 ```
 
+"expected tries" is 1 / P(sum = T). "measured tries" is the mean over the signatures that the script made, and
+"sigs" is their number: 100, or fewer when the script's budget of about 300,000 tries per row runs out first
+(300,000 × 2.71 × 10^-4 ≈ 81 at T = 580). The second half gives the chain steps: the signer walks T, and the
+verifier walks 64 × 15 - T = 960 - T. At T = 480 the signer's 93 expected tries cost less than its 480 chain steps;
+at T = 580 its 3,690 tries cost more than six times its 580 chain steps.
+
 Moving T from 480 to 580 saves the verifier 100 chain steps and costs the signer about 40 times more tries. In
 Ethereum's setting that is a good trade. A validator signs one message per slot; the aggregator that verifies
 signatures inside a proof (Chapter 27) verifies thousands.
 
-The experiment also ran the forward-walking attack against the target-sum scheme: of 300,000 attacker digests, 357
-could be reached by walking chains forward, and none of them had the required sum, so no forgery verified.
+The experiment also ran the forward-walking attack against the target-sum scheme, with a toy 32-bit digest (8 chains
+in base 16, T = 60) so that Mallory finds candidates quickly. Of 300,000 attacker digests, 357 could be reached by
+walking chains forward from Alice's signature. None of them had the required sum, so no forgery verified: a digest
+reached by walking forward, and different from Alice's, has a sum above 60.
 
 ### 26.4.3 The two Ethereum encodings
 
@@ -32329,19 +32443,44 @@ Ethereum's two main parameter sets both use target sums. Here is where their num
 chains, `BASE = 8` (digits 0 to 7), `TARGET_SUM = 200`. The mean sum of 46 uniform digits is 46 × 3.5 = 161, so the
 target sits above the mean. The verifier walks 46 × 7 - 200 = **122** chain steps instead of 161. Our convolution
 (the same method as the experiment) gives P(sum = 200) ≈ 0.0011, so about 913 expected tries, well below the cap
-`MAX_TRIES = 100_000`. The digits come from field elements of the KoalaBear field: each element is split into
-`Z = 8` base-8 digits using `Q * BASE^Z == P - 1` with `Q = 127`. The construction rejects the one value P - 1 so that
-the digits are exactly uniform; ePrint 2026/016 calls this an **aborting** encoding.
+`MAX_TRIES = 100_000`. If all 100,000 tries fail, signing stops with an error; with about 100,000 / 913 ≈ 110
+expected successes in that many tries, this practically never happens. The randomiser `rho` is 7 field elements
+(28 bytes). The signer derives each one from its secret PRF key, the slot, the message and the try counter, so
+signing the same message in the same slot again gives the same signature.
+
+The digits come from field elements of the KoalaBear field, whose prime is P = 2^31 - 2^24 + 1 = 2,130,706,433 (Table
+26.2 in Section 26.8.1; this P is not the public parameter of Section 26.5.4). The message hash is Poseidon, a hash
+built from field arithmetic (Section 26.9), and one call outputs ⌈46 / 8⌉ = 6 such elements. Each element is split into
+`Z = 8` base-8 digits, which gives 48 digits, and the first 46 are used. The split rests on `Q * BASE^Z == P - 1` with
+`Q = 127`: 127 × 8^8 = 127 × 16,777,216 = 2,130,706,432 = P - 1. The element is divided by Q, rounded down, and the
+quotient, a number from 0 to 8^8 - 1, is written as 8 base-8 digits. Each quotient comes from exactly Q values, except
+that the one value P - 1 has no quotient. The construction rejects that value, so that the digits are exactly uniform;
+ePrint 2026/016 calls this an **aborting** encoding. A rejection happens with probability 1/P ≈ 4.7 × 10^-10 per
+element, and the signer then tries the next randomiser.
 
 **leanXMSS** (the draft specification in the leanVM repository, in its state of 5 December 2026, commit
 `2af6d8f4`): v = 64 chains of 4 positions (digits 0 to 3) and T = 133. The digest is 16 bytes, that is 128 bits, and
-gives exactly 64 base-4 digits, one per chain. A digest is a codeword when its 64 digits sum to 133. The mean sum of
-64 uniform digits is 64 × 1.5 = 96, so the target sits far above the mean, and codewords are rare. Our convolution
+gives exactly 64 base-4 digits, one per chain. The specification reads the digest D as a little-endian number and
+takes digit i as x_i = ⌊D / 4^i⌋ mod 4, so x_0 is made of the two lowest bits. A digest is a codeword when its 64
+digits sum to 133. The mean sum of 64 uniform digits is 64 × 1.5 = 96, so the target sits far above the mean, and
+codewords are rare. Our convolution
 gives P(sum = 133) ≈ 7.15 × 10^-6, about 2^-17.1, so about 139,942 expected tries (`python compare.py`, table 3).
 The specification gives the same value: "a signature takes about 2^17.1 trials on average, one permutation each".
 The verifier walks 3 × 64 - 133 = **59** chain steps; with the target at the mean it would walk 96. The
 specification arranges the input so that each trial is exactly one Keccak permutation: the randomiser is a counter
-added to a start value, not a fresh hash.
+added to a start value, not a fresh hash. In detail:
+
+1. The signer computes the start value R_0, a 16-byte hash of its secret (derived from the seed), of the leaf index
+   and of the 32-byte message. Mallory, who lacks the secret, cannot predict it.
+2. Trial c, for c = 0, 1, 2, ..., uses the randomiser ρ_c = R_0 + c (as a 128-bit number) and hashes the public
+   parameter, an address, the message and ρ_c: 16 + 16 + 32 + 16 = 80 bytes. An input of fewer than 136 bytes costs
+   one Keccak permutation (Section 26.5.4 explains the parameter and the address).
+3. The signer keeps the first ρ_c whose digest is a codeword. It gives up after A_max = 2^32 trials (the decision box
+   below gives the probability of that).
+
+The same message at the same leaf index always gives the same ρ: the specification calls signing "deterministic".
+The expected 139,942 trials are 139,942 permutations. At the 2^28 = 268,435,456 permutations per second that the
+specification uses for its estimate of key generation, that is 139,942 / 268,435,456 ≈ 0.52 ms per signature.
 
 The draft of November 2026 used the same idea with other numbers: v = 58 chains and T = 106. Its 16-byte digest also
 gave 64 digits, so a codeword needed two things. The last six digits had to be zero, which happens with probability
@@ -32391,12 +32530,13 @@ large h is.
 
 **Names for the nodes.** We write N(l, i) for the node at level l and position i. Levels are counted from the
 bottom: the leaves are level 0 and the root is level h. Positions are counted from the left and start at 0. So
-N(0, 5) is the sixth leaf, and N(h, 0) is the root. Every node is a hash:
+N(0, 5) is the sixth leaf, and N(h, 0) is the root. Every node is a hash,
+and a node above the leaves is the hash of its two children:
 
 ```text
-N(0, i) = H( one-time public key i )             a leaf
-N(l, i) = H( N(l-1, 2i) || N(l-1, 2i+1) )        a node above the leaves: the hash of its two children
-root    = N(h, 0)                                the long-term public key
+a leaf:                    N(0, i) = H( one-time public key i )
+a node above the leaves:   N(l, i) = H( N(l-1, 2i) || N(l-1, 2i+1) )
+the root, the public key:  N(h, 0)
 ```
 
 A one-time public key is a list of chain ends, 64 hashes or more (Sections 26.3 and 26.4). The first line compresses
@@ -32470,8 +32610,9 @@ r of each signature (below), and a public value that goes into every hash call (
 **Key generation.** Alice chooses the seed. For every i from 0 to 2^h - 1 she computes the chain starts of key i,
 walks each chain to its end and hashes the ends into the leaf N(0, i). Then she hashes pairs of nodes, level by
 level, up to the root. She must compute every one-time key once, so key generation costs 2^h times the work of one
-one-time key. That is the price of a large tree, and Sections 26.7.4 and 26.7.5 return to it. Alice may keep the
-nodes of the tree in a file, because they are not secret, or throw them away and compute them again from the seed.
+one-time key. That is the price of a large tree. Alice may keep the nodes of the tree in a file, because they are
+not secret, or throw them away and compute them again from the seed. "A tree with a billion leaves" below shows
+what she really does when the tree is large.
 
 **Signing with key e.** Alice does two things:
 
@@ -32497,15 +32638,63 @@ other leaf.
 For e = 5 the climb of step 2 has three hash calls:
 
 ```text
-position 5 (odd):   N(1,2) = H( N(0,4) || N(0,5) )      the sibling N(0,4) stands on the left
-position 2 (even):  N(2,1) = H( N(1,2) || N(1,3) )      the sibling N(1,3) stands on the right
-position 1 (odd):   N(3,0) = H( N(2,0) || N(2,1) )      the sibling N(2,0) stands on the left
+position 5 (odd):  N(1,2) = H( N(0,4) || N(0,5) )  sibling N(0,4) on the left
+position 2 (even): N(2,1) = H( N(1,2) || N(1,3) )  sibling N(1,3) on the right
+position 1 (odd):  N(3,0) = H( N(2,0) || N(2,1) )  sibling N(2,0) on the left
 ```
 
 Why can Mallory not cheat? She has two ways, and both are closed. To sign with one of Alice's one-time keys, she
 needs its chain starts, which only the seed gives (Section 26.3). To make Bob accept a one-time key of her own, she
 must find a leaf and siblings that hash to Alice's root. That means finding a second input of H with the same
 output as a known input, which second-preimage resistance forbids (Chapter 2).
+
+**A tree with a billion leaves.** The example has 8 leaves, and Alice could keep all of it on one sheet of paper. A
+real key is much larger. Take h = 30: the tree has 2^30 = 1,073,741,824 one-time keys, about a billion. (Ethereum's
+validator keys have 2^32, four times more.) Three questions come up at this size.
+
+*Where are the billion one-time public keys stored?* Nowhere. A one-time public key is only a step of a calculation.
+Alice computes it from the seed, hashes it into its leaf and throws it away. She can compute any of them again at
+any time: key number i needs only the seed and the number i. Bob needs no list of them either. The root stands for
+all of them, and each signature lets him rebuild the one key that it uses. Nobody could afford the list anyway. With
+the Winternitz keys of Section 26.3, 2^30 one-time public keys of 2,144 bytes are 2,144 GiB. Even the leaves alone,
+one 32-byte hash for each key, are 32 GiB.
+
+*How are they generated?* All of them, one after the other, once, during key generation. There is no shortcut,
+because the root depends on every leaf. In our experiment one one-time key costs 1,073 hash calls: 67 chain starts,
+67 chains of 15 steps, and 1 call for the leaf. So the leaves of the whole tree cost
+
+```text
+2^30 keys × 1,073 hash calls = 1,152,124,977,152 hash calls
+                             = about 1.15 × 10^12, that is 1,150 billion
+```
+
+and the 2^30 - 1 nodes above them add only one call each, about 1 billion more. So the count of hash calls is about a
+thousand times the count of keys, because every key has many chains and every chain has many steps. If one hash call
+takes 0.3 to 1 µs, the estimate that Section 26.7.4 uses for one processor core, this is 4 to 13 days on one core. The
+work divides well over many cores, because each leaf is computed on its own. It needs little memory: Alice goes through
+the leaves from left to right and keeps only the nodes that still wait for their right neighbour, at most one per level.
+
+*How does Alice find the authentication path later?* The path needs 30 nodes of the tree, and Alice has thrown the
+tree away or has kept only a part of it. She has three choices:
+
+| What Alice keeps | Its size for h = 30 | Work for a signature |
+|---|---|---|
+| Only the seed | 32 bytes | she builds the whole tree again: about 1.15 × 10^12 hash calls |
+| Every node of the tree | 2^31 - 1 hashes of 32 bytes, about 64 GiB | she looks up 30 nodes |
+| The nodes from level 15 up, and the block of 2^15 leaves in which she signs now | twice 2^16 hashes, about 4 MiB | she looks up 30 nodes; once per 32,768 signatures she builds a new block |
+
+The third choice is the usual one, and Ethereum's schemes are built for it (Section 26.7.4). The nodes from level
+15 up are 2^16 - 1 hashes, about 2 MiB, and Alice computes
+them once, during key generation. Below each node of level 15 hangs a block: a small tree with 2^15 = 32,768 leaves.
+Alice builds the block that holds her current leaf, which costs 32,768 × 1,073 = 35,160,064 hash calls, 10 to 35
+seconds on one core by the same estimate. A path is then 15 siblings from the block and 15 from the kept upper
+part. While the leaf index stays in the same block, a signature costs almost nothing beyond the one-time signature.
+When the index leaves the block, Alice builds the next one, best before she needs it.
+
+So a key with a billion one-time keys is, on disk, a seed, a counter and a few megabytes of public hashes. The
+price is the long key generation. A signer that will not use all leaves can build only a range of them and so pay
+only for that range. Section 26.7.4 gives these numbers for Ethereum's schemes (the split into an upper part and
+blocks, and keys over a range of leaves), and Section 26.7.5 lists what a validator must store and back up.
 
 This is the **eXtended Merkle Signature Scheme (XMSS)**. Its reference description is RFC 8391 (May 2018), an
 Informational RFC of the Internet Research Task Force (IRTF), not an Internet standard. The document that approves
@@ -32537,34 +32726,93 @@ Sizes with WOTS w=4, n=32 (signature = 4 B index + WOTS + h*n path)
 32  4,294,967,296        2144         1024         3172    32
 ```
 
+Each row is one tree height h. "leaves" is 2^h, the number of one-time keys and so of signatures. "WOTS sig B" is
+the one-time signature, 67 × 32 = 2,144 bytes in every row. "auth path B" is h × 32 bytes. "total sig B" adds the
+4-byte leaf index: for h = 10, 4 + 2,144 + 320 = 2,468 bytes. "pk B" is the public key, the 32-byte root.
+
 These are the sizes of our toy, which has no randomness field. The parameter set XMSS-SHA2_10_256 of RFC 8391 has
 the same one-time signature and the same path, plus the 32-byte r: 4 + 32 + 67 × 32 + 10 × 32 = 2,500 bytes, and
 XMSS-SHA2_20_256 is 2,820 bytes (RFC 8391, Table 3).
 
 This is the good news of the chapter. Going from one message to four billion messages costs 1,024 bytes of path,
 and the public key stays at 32 bytes. With the target-sum one-time signature instead of classic WOTS, the toy h = 32
-signature is 3,092 bytes (`python compare.py`). Ethereum's real parameter sets come down to 2,536 and 1,556 bytes,
-and Section 26.8 shows exactly how.
+signature is 4 + 2,064 + 1,024 = 3,092 bytes (`python compare.py`). Ethereum's real parameter sets come down to
+2,536 and 1,556 bytes, and Section 26.8 shows exactly how.
 
 ### 26.5.4 Tweaks: every hash call is different
 
 Real schemes do not use a bare H. They use a **tweakable hash**: a hash that also takes a public parameter of the key
 and a **tweak** (in leanXMSS, an **address**) that names the position of the call: which kind of hash, which
 one-time key, which tree node, which chain step. In leanXMSS the call is Th(P, A, M) = H(P || A || M), cut to its
-first 16 bytes, with a 16-byte public parameter P and a 16-byte address A. In leanSpec the tweaks carry a prefix for
-chain (`0x00`), tree (`0x01`) and message (`0x02`) hashing.
+first 16 bytes, with a 16-byte public parameter P and a 16-byte address A. Here H is Keccak-256, Ethereum's hash, and
+|| joins byte strings. The three inputs:
+
+- **P, the public parameter**, is the same in every hash call of one key and differs from key to key. In leanXMSS
+  nobody picks it by hand: key generation computes it as a hash of Alice's secret seed, so she can compute it again
+  at any time. It is stored in the public key, next to the root, and Bob reads it from there.
+- **A, the address**, says where in the key the call stands: what kind of hash it is, and which one-time key, chain
+  step or tree node. Nobody stores addresses. Signer and verifier both build A from the leaf index and the position
+  of the call.
+- **M** is the data that the call hashes: a chain value, two child nodes, the chain ends of a leaf, or the message
+  with the randomiser.
+
+The leanXMSS specification packs an address into 16 bytes: a 4-byte number lo, a 3-byte number hi, one byte that
+holds a type τ plus 32 × μ, where μ is a chain step, and 8 zero bytes. The table shows what an address holds for
+each kind of call; e is the leaf index, and N(l, j) is the tree node of Section 26.5.2.
+
+| Hash call | Type τ | lo | hi | μ |
+|---|---|---|---|---|
+| secret chain starts of key e (one call gives two) | 0 | e | pair number | 0 |
+| chain step from position μ to μ + 1, key e | 1 | e | 0 | μ |
+| leaf of key e (hash of its chain ends) | 2 | e | 0 | 0 |
+| tree node N(l, j) | 3 | j | l | 0 |
+| public parameter P | 5 | 0 | 0 | 0 |
+| start value R_0 of the randomiser, key e | 7 | e | 0 | 0 |
+| message digest, key e | 12 | e | 0 | 0 |
+
+The chain number does not stand in the address: a chain step hashes it, as a 16-byte number, in M after the chain
+value. So in leanXMSS the step from position 1 to position 2 of chain 10 of key 5 is Th(P, A, C[10][1] || 10), with
+lo = 5, hi = 0 and the type byte 1 + 32 × 1 = 33 in A. The node N(1, 2) of the picture in Section 26.5.2 uses lo = 2,
+hi = 1 and type 3.
+
+In leanSpec, P is 5 field elements drawn at random during key generation and kept in both the public and the secret
+key, and the tweaks carry a prefix for chain (`0x00`), tree (`0x01`) and message (`0x02`) hashing. Our toy uses
+simpler tweaks (a letter and the numbers in each hash call) and no public parameter, so its public key is the root
+alone.
 
 The purpose is domain separation. The registry post says the tweaks ensure that "different uses of the hash (tree
-nodes, chain steps, message hashing) cannot collide across contexts". This matters for the byte count: the public
-parameter is part of the public key. In leanSpec it is 5 field elements (20 bytes), in leanXMSS 16 bytes. That is why
-the public keys are 52 and 32 bytes rather than the root alone.
+nodes, chain steps, message hashing) cannot collide across contexts". Without addresses, every chain step of every
+one-time key, and every tree node, would be the same function, and a value computed for one place would also fit
+at another. Section 26.10.5 gives the deeper reason, multi-target attacks: P and A make each of the many hash
+outputs of a key the output of a different function, so that one guess of Mallory's can hit only one of them.
+
+This matters for the byte count: the public parameter is part of the public key. In leanSpec it is 5 field elements
+(5 × 4 = 20 bytes), in leanXMSS 16 bytes. That is why the public keys are 32 + 20 = 52 and 16 + 16 = 32 bytes rather
+than the root alone.
 
 ### 26.5.5 The new problem: state
 
 Every leaf is a one-time key, so the signer must never use a leaf twice. In generic XMSS the signer keeps a counter,
 signs with the next unused leaf, and stores the new counter. The experiment shows what happens when an operator
-restores a backup of the key file after a crash (`python xmss.py`, toy 32-bit digest; the title and the last
-column header are wrapped or shortened to fit):
+restores a backup of the key file after a crash. Its key has h = 4, so 16 leaves, and a toy 32-bit digest in base 16:
+8 message chains and 2 checksum chains per leaf. The signer's steps:
+
+1. Alice signs three messages, at leaves 0, 1 and 2. Her counter is now 3.
+2. The operator copies the key file: the seed and the counter 3.
+3. Alice signs "vote slot 3, head A" at leaf 3. Her counter becomes 4.
+4. The machine dies, and the operator restores the copy. The counter is 3 again.
+5. Alice signs "vote slot 4, head B", again at leaf 3.
+
+Mallory sees both signatures. She attacks in three steps:
+
+1. For each of the 10 chains of leaf 3 she keeps the value from the signature with the lower position. She can walk
+   forward from it.
+2. She hashes candidate messages until one has, in every chain, checksum chains included, a digit at least as high
+   as that lower position.
+3. She walks each chain forward to her digit, and copies the leaf index 3 and the authentication path from one of
+   Alice's signatures. The path is the same for both, because it depends only on the leaf.
+
+The output (`python xmss.py`; the title and the last column header are wrapped or shortened to fit):
 
 ```text
 State rollback: backup restored -> leaf reused -> forgery
@@ -32574,10 +32822,32 @@ reused leaf  attacker tries         forged message  verifies under root
           3              64  attacker (seed 1) #63                  yes
 ```
 
+"reused leaf" is the leaf that signed twice. "attacker tries" is the number of candidate messages that Mallory
+hashed in her step 2. "forged message" is the candidate that fitted: the candidates are numbered from #0, so #63 is
+the 64th. "verifies under root" says that Bob, who knows only Alice's root, accepts the forged signature.
+
+The digits of this run show the attack. We printed them with the experiment's own functions; the 8 message digits
+come first, and the 2 checksum digits stand after the bar:
+
+```text
+message A at leaf 3:     6  1 13  4  3  3 14  6 | 4  6
+message B at leaf 3:    12  7  5  5 15 13  7  5 | 3  3
+lower position:          6  1  5  4  3  3  7  5 | 3  3
+attacker (seed 1) #63:  11  4  7 15  4  9  7  6 | 3  9
+```
+
+Every digit of the attacker's message is at least the lower position, so Mallory can walk every chain forward. A
+random candidate fits with probability (16 - 6)/16 × (16 - 1)/16 × ... × (16 - 3)/16 ≈ 0.051 over the 10 chains, so
+about 1 in 20 candidates fits; this run needed 64.
+
 After the restore the signer signed a different message at leaf 3 again. Mallory, holding both one-time signatures,
 knows every chain of leaf 3 at the lower of the two revealed positions, and found a forgeable message after 64 tries.
-With a real 256-bit digest the same reuse gave a per-message forgery probability of at most about 2^-40.5 for this
-seed: slow for a Python script, but within reach of dedicated hardware.
+The checksum does not save the key: Alice's two checksums differ, and each of Mallory's checksum digits only has to
+be at least the lower of Alice's two. With a real 256-bit digest the same reuse gave a per-message forgery
+probability of at most about 2^-40.5 for this seed. The script computes this bound from two random digests, as the
+product of (16 - lower position) / 16 over the 64 message chains; the checksum chains could only make it smaller.
+So Mallory needs at least about 2^40.5 ≈ 1.6 × 10^12 candidate messages: slow for a Python script, but within reach
+of dedicated hardware.
 
 This defect is why stateful hash-based signatures stayed in niches such as firmware signing. The forum post
 ethresear.ch 26003 (September 2026) collects the views of practitioners. One co-author of the IETF guidance on state
@@ -32611,17 +32881,37 @@ that both signer and verifier know, and each position is used once. The papers b
 built on this model. Two consequences follow at once:
 
 - **The verifier knows the leaf.** In lean consensus the leaf index of a vote is its slot. The aggregation statement
-  in leanSpec even keeps the slot outside the proof: "The message and slot stay outside the proof. The verifier
+  in leanSpec, the claim that a proof of many signatures proves (Section 26.9.1), even keeps the slot outside the
+  proof: "The message and slot stay outside the proof. The verifier
   rederives them from the block body it already trusts." The beacon-chain draft of November 2026 said the same of
   its own leaves: "Each signature carries its leaf index, and verification checks that the message may use it."
 - **An honest validator cannot reuse a leaf by accident**, as long as it does not double-vote. Equivocation and leaf
   reuse become the same event.
 
+Here is the rule step by step, for Alice's attestation key in lean consensus, where one leaf serves one 4-second
+slot. The functions are those of leanSpec (`spec/crypto/xmss/interface.py`).
+
+1. **Key generation.** Alice builds a key whose leaves cover the slots in which she will vote, for example slots 0
+   to 2^32 - 1. Leaf i is the one-time key for slot i.
+2. **Signing.** In slot 1,000 Alice signs her vote with `sign(secret_key, slot, message)`, and the function uses
+   leaf 1,000. The signature holds the randomiser, the chain values and the path, but no leaf index.
+3. **Verifying.** Bob calls `verify(public_key, slot, message, signature)`. He takes the slot, and so the leaf,
+   from the vote itself. A signature made at leaf 999 does not verify for slot 1,000, because Bob climbs the tree
+   from position 1,000 and arrives at another root.
+4. **What Alice remembers.** No counter. She remembers which vote she signed in each recent slot, as her
+   slashing-protection database already does (Section 26.7.1). Then she never signs a second, different vote in
+   slot 1,000, and so never a second message at leaf 1,000.
+
+So a leanSig signature carries no leaf index at all (Section 26.8.1). A beacon-chain signature carries one, and in
+November 2026 the verifier compared it with the leaf that the message was allowed to use (Section 26.6.3).
+
 ### 26.6.2 What the rule says exactly
 
 The precise rule is about pairs of a leaf and a message. The leanSig README: "each pair of secret key and epoch must
-not be used twice as input to `sign`". The leanXMSS specification: "**A leaf index must never sign two different
-messages**: their two codewords would reveal every chain at the smaller of their two positions."
+not be used twice as input to `sign`". In leanSig's code an "epoch" is a leaf index, one period of the key's clock.
+It is not a 32-slot epoch of the beacon chain: lean consensus passes the slot as this epoch. The leanXMSS specification:
+"**A leaf index must never sign two different messages**: their two codewords would reveal every chain at the smaller
+of their two positions."
 
 Signing the same message twice at the same leaf is harmless in practice: signing is deterministic, so it returns
 the same signature and reveals nothing new. The leanXMSS specification adds that its security theorem "does not cover
@@ -32637,7 +32927,11 @@ Table 26.1 - What goes wrong with each kind of repeated signing.
 | Same vote signed twice | harmless | harmless (deterministic), outside the security proof |
 | Signing for a slot outside the key's prepared window | not applicable | impossible: no valid signature exists |
 
-The second column of the first row needs care. Mallory can forge only at the broken leaf, because every other leaf
+The key's prepared window in the last row is the range of slots for which the signer holds built leaves at the
+moment. In leanSpec, `sign` refuses any other slot. The activation window is the range of slots for which the key
+was made. Outside it the root covers no one-time key at all, so nobody can sign there (Sections 26.7.3 and 26.7.4).
+
+The last cell of the first row needs care. Mallory can forge only at the broken leaf, because every other leaf
 is a different one-time key. At the broken leaf she can produce further valid signatures on messages of her choice.
 What those messages may be depends on the verifier. Where the verifier checks that a message may use its leaf, as
 lean consensus does with leaf = slot, the broken leaf signs only for that one slot. A validator that equivocates
@@ -32713,6 +33007,17 @@ with `XMSS_RESERVED_LEAVES = 2**15`, `XMSS_ATTESTATION_LEAVES = 2**29`, `XMSS_BU
 position, such as a voluntary exit, used a reserved leaf, and
 "The signer MUST use each reserved leaf at most once, for example by allocating them in increasing order": for these
 few messages, a counter had already returned.
+
+An example with these formulas. Slot 1,000 lies in epoch 31 (1,000 / 32 = 31.25, rounded down). An attestation with
+target epoch 31 used leaf 2^15 + 31 = 32,799. If the validator also proposed in slot 1,000, its block used offset 0:
+
+```text
+2^15 + 2^29 + 2^30 + 1,000 × 8 + 0
+  = 32,768 + 536,870,912 + 1,073,741,824 + 8,000 = 1,610,653,504
+```
+
+A PTC vote in the same slot used offset 2, leaf 1,610,653,506. The verifier computed the same numbers from the
+message and rejected a signature that carried any other leaf index.
 
 How long would this layout have lasted? We do the arithmetic. The per-slot range had
 2^32 - 2^30 - 2^29 - 2^15 = 2,684,321,792 leaves, so 2,684,321,792 / 8 = 335,540,224 slots. At 12 s per slot that is
@@ -32825,6 +33130,27 @@ sequenceDiagram
 Read the diagram from top to bottom. The write comes before the signature leaves the client. If the client stops
 between the two steps, it loses one leaf, which is harmless; the other order could release a signature and then
 forget that the leaf is used.
+
+Here is the same procedure on one example. Alice's record on disk says 1,000: leaves 0 to 999 are used.
+
+1. A duty arrives, for example an attestation. The client reads 1,000.
+2. It writes 1,001 to disk and waits until the disk confirms the write.
+3. It calls `xmss_sign(privkey, 1000, signing_root)` and gets a signature that carries the leaf index 1,000.
+4. It sends the signature. The next duty, of any type, gets leaf 1,001.
+
+Steps 1 and 2 must be one indivisible step. If two duties arrive at the same moment and both read 1,000, both sign
+at leaf 1,000; this is the guide's "concurrent signing requests". Now the failures:
+
+- **A crash after step 2.** On restart the client reads 1,001. Leaf 1,000 is never used; one leaf is lost.
+- **A crash after step 4.** On restart the client reads 1,001, which is correct.
+- **A restored backup.** Suppose the backup was made when the record said 900, and Alice restores it. The client
+  signs again at leaves 900 to 999, which already signed other messages. Each of those leaves is now broken, and
+  Mallory, who saw both signatures, can forge at it. The slashing-protection database does not catch this, because
+  the two messages at one leaf are often of different types or slots.
+
+The guide gives no starting value. Our reading: a new key starts at the first leaf that it holds, leaf 0 for a full
+key, and its first message is the preregistration. Section 26.7.1 shows how a client recovers when it has lost the
+record.
 
 **Why the draft changed.** The decision was taken on the PQ consensus-layer breakout call #7 on 4 December 2026.
 The call's transcript, which is machine-made, gives three reasons. Its speaker labels can be wrong, so we do not
@@ -32948,7 +33274,8 @@ EIP-8310 fixes the order of operations for every signature, in both modes:
 The reason, in the EIP's words: "a crash between release and persistence causes index reuse on restart". The same
 EIP forbids the operations that are routine with BLS keystores. A BLS keystore never changes and can be restored
 from any backup; an XMSS key "advances state on every signature", and "Restoring a *stale* XMSS state rolls back the
-high-water mark and invites reuse". Import "with empty/fresh state" is a hard error, not a warning.
+high-water mark and invites reuse". The high-water mark is the highest leaf index that the key has used so far. Import
+"with empty/fresh state", that is a key file without its record, is a hard error, not a warning.
 
 > **Common mistake.** "Leaf = slot, so XMSS keys have no state to lose." The signing position has no state, but the
 > record of *what* was signed at each position does. Lose that record in the middle of an epoch, restart, and the
@@ -32957,9 +33284,10 @@ high-water mark and invites reuse". Import "with empty/fresh state" is a hard er
 > that the lost record might cover is in the past.
 
 With a leaf counter the recovery is different. Waiting does not help, because a leaf that the lost record covered
-is not tied to any slot. The client must move the counter forward, past every leaf that it might have used. Leaves
-are plentiful, so a large jump costs little. A counter may jump forward at any time; it must never go back. This
-rule is our reading of the guide; the draft gives no recovery procedure.
+is not tied to any slot. The client must move the counter forward, past every leaf that it might have used. For
+example, if the last record that survives says 1,000 and the client may have signed up to 500 messages since then, it
+continues at leaf 1,500 or later. Leaves are plentiful, so a large jump costs little. A counter may jump forward at
+any time; it must never go back. This rule is our reading of the guide; the draft gives no recovery procedure.
 
 The format of the record is not standardised either. ERC-8519 ("Post-Quantum Validator and Builder Keystore", a
 draft of 27 November 2026) defines the keystore file and says that a tool must not sign without the signing history.
@@ -33031,9 +33359,14 @@ Key lifetime with one signature per slot
 32  4,294,967,296   1,633.2 y    816.6 y    544.4 y         256.0 GiB
 ```
 
-(The table omits the h = 12 row of the original output.) In August 2025 the lean-consensus teams debated the lifetime.
+(The table omits the h = 12 row of the original output.) "Signatures" is the number of leaves, 2^h. The three slot
+columns give the time until the last leaf is used: 2^h times the slot length. The units are hours (h), days (d) and
+years (y); for example 2^16 × 12 s = 786,432 s, which is 9.1 days. The last column is the memory for every node of
+the tree, (2^(h+1) - 1) nodes of 32 bytes, as in the experiment's toy. In August 2025 the lean-consensus teams
+debated the lifetime.
 One researcher guessed 2^24 to 2^27 for production; another noted that "nobody on mainnet will run with 2^18 lifetime
-keys", which last 12 days at 4-second slots. The decision was `LOG_LIFETIME = 32` as the maximum, with each validator
+keys", which last 12 days at 4-second slots. The decision was `LOG_LIFETIME = 32` as the maximum (the base-2 logarithm
+of the number of leaves, so 2^32 leaves), with each validator
 free to prepare a shorter **activation window**: the range of slots for which its key is actually built.
 
 The table counts one leaf per slot. That is the synchronized model, in which a leaf passes whether the validator
@@ -33083,10 +33416,29 @@ signature and one path of 32 hashes: the split exists only inside the signer. Fo
 registry post reports "on the order of hours on a modern multi-core machine (e.g., 8-16 cores)", and a Discord
 message of August 2025 quoted "keygen: 3.5h on a 10-core Macbook Pro for 8 years of lifetime" (older parameters).
 
+leanSpec's code (`key_gen` and `advance_preparation` in `interface.py`) shows what the signer stores and rebuilds:
+
+1. **Key generation.** The signer rounds the activation window out to whole bottom trees, at least two of them
+   (131,072 slots). It builds every bottom tree of the window once and keeps only its root. Then it builds the top
+   tree over these roots. It keeps the top tree and the first two bottom trees in full.
+2. **Signing in slot s.** The signer takes 16 siblings from the bottom tree that holds leaf s and 16 from the top
+   tree.
+3. **Moving the window.** When half of the prepared interval has passed (leanSig README), the signer calls
+   `advance_preparation`. It builds bottom tree i + 2 again from the seed, drops tree i and so moves the window one
+   bottom tree forward. So every bottom tree after the first two is built twice: once for its root during key
+   generation, and once when its slots come near.
+
+At the edges of the window the top tree needs siblings that no built bottom tree gives. leanSpec puts a random value
+there (`HashTreeLayer.padded` in `merkle.py`). Nobody knows what such a value is the hash of, so no leaf outside the
+window has a path to the root.
+
 **leanXMSS**, since 5 December 2026, is one tree of height 32 as well, and its specification counts what the tree
 costs. Key generation is paid in full, once, before the first signature: "Key generation builds the tree, in
 233·2^h+1 ≈ 2^39.9 permutations: 2 for S and P, then per key 32 for the chain starts, 3v = 192 chain steps and 8 for
-the leaf, then 2^h - 1 nodes." We redo the count:
+the leaf, then 2^h - 1 nodes." Here S is a secret that one hash computes from the seed, and P is the 16-byte public
+parameter (Sections 26.7.5 and 26.8.4). One Keccak call gives 32 bytes, that is two 16-byte chain starts, so the
+64 chains of one key need 32 permutations for their starts. Each chain then has 3 steps of one permutation each, and
+each inner node costs one permutation. We redo the count:
 
 ```text
 one one-time key:   32 + 192 + 8      =               232 permutations
@@ -33109,14 +33461,45 @@ nodes of 16 bytes, about 2 MiB. Each time its leaves enter a new block of 65,536
 233 × 65,536 = 15,269,888 permutations: 5 to 15 s on one core by the estimate above. So the top-bottom split of
 leanSig returns in leanXMSS as a cache inside the signer.
 
+The specification gives the cache in one sentence. Our reading of it, step by step, with the names N(l, i) of
+Section 26.5.2:
+
+1. Key generation computes every node of the tree anyway. The signer keeps the 2^17 - 1 nodes from level 16 up and
+   drops the rest.
+2. Before it signs at leaf e, the signer rebuilds block b = ⌊e / 65,536⌋: the 65,536 one-time keys below node
+   N(16, b) and the nodes above them up to N(16, b). It keeps these 2^17 - 1 nodes too, another 2 MiB.
+3. A signature at leaf e takes 16 siblings from the block and 16 from the kept upper part.
+4. When the counter (or the slot) comes near the end of block b, the signer builds block b + 1 and drops block b.
+
+So the signer holds about 4 MiB. With a leaf counter and one attestation per epoch, one block lasts
+65,536 / 82,181 = 0.8 years, about 290 days.
+
 A validator that will never use 2^32 leaves need not build them. The specification allows a **pruned key**: "An
 implementation may build a key over a range [a, b] of leaf indices only". Every subtree outside the range is
 replaced by one **surrogate node**, "a hash of the seed that nobody can open", and the range is hashed into the
-public parameter P. "The key signs at the leaf indices of its range, and verification is unchanged." Key generation
-then costs about 233 permutations per leaf of the range. For 2^20 leaves that is 233 × 1,048,576 = 244,318,208
-permutations: under one second at the specification's rate, and 1 to 4 minutes on one core by our estimate. With a
-leaf counter, 2^20 leaves are 12.8 years of attestations (Section 26.7.3). A pruned key is the activation window of
-leanSig under another name. A verifier cannot tell a pruned key from a full one: both have a 32-byte public key and
+public parameter P. "The key signs at the leaf indices of its range, and verification is unchanged."
+
+The specification gives the details. A node N(l, i) below the root lies above no leaf of the range when
+i < ⌊a / 2^l⌋ or i > ⌊b / 2^l⌋. Such a node is not computed from children. It is the surrogate
+Th(P, A, S): the tweakable hash of Section 26.5.4 over the secret S, with an address A of its own type (6) that
+holds l and i. The range enters P as two 32-bit words: P = Th(16 zero bytes, A_param, S || a || b), and a full key has
+a = 0 and b = 2^32 - 1. So a pruned key has another public key than the full key of the same seed.
+
+An example on the tree of height 3 drawn in Section 26.5.2, with the range [2, 5]. At level 1 the rule gives
+N(1, 0) (0 < ⌊2/2⌋ = 1) and N(1, 3) (3 > ⌊5/2⌋ = 2): both are surrogates. Alice computes the one-time keys 2 to 5
+only; leaves 0, 1, 6 and 7 are never needed. The path of leaf 2 is N(0, 3), then the surrogate N(1, 0), then N(2, 1),
+which is the hash of N(1, 2) and the surrogate N(1, 3).
+
+Why is verification unchanged? Bob only hashes the siblings that the signature carries. He cannot see whether a
+sibling is the hash of two children or a surrogate, and he does not need to. Why can nobody sign at a leaf outside the
+range? A path to it would have to pass through a surrogate, and nobody knows two children that hash to it: finding
+them means finding a preimage of Th. At most one surrogate on each side of the range is a sibling at each level, so
+the surrogates add at most 2 × 32 hashes to key generation.
+
+Key generation then costs about 233 permutations per leaf of the range. For 2^20 leaves that is 233 × 1,048,576 =
+244,318,208 permutations: under one second at the specification's rate, and 1 to 4 minutes on one core by our estimate.
+With a leaf counter, 2^20 leaves are 12.8 years of attestations (Section 26.7.3). A pruned key is the activation window
+of leanSig under another name. A verifier cannot tell a pruned key from a full one: both have a 32-byte public key and
 1,556-byte signatures.
 
 > **History.** The leanXMSS draft of November 2026 made the split visible in the signature: "two layers of XMSS ...
@@ -33143,6 +33526,19 @@ different needs:
   signer's choice: about 2 MiB for the nodes from level 16 up, up to about 128 GiB for every node of a full key.
   This file is not secret, but it is worth a backup. A signer that has only the seed of a full key must repeat the
   whole key generation before it can sign again.
+
+The 8.39 MB of the leanSig test key are almost all the two resident bottom trees. Each has 2^17 - 1 nodes of
+32 bytes, and 2 × 131,071 × 32 = 8,388,544 bytes. leanSig's format also puts the seed into the same file: the SSZ
+container `SecretKey` has the fields `prf_key` (the 32-byte seed), `parameter`, `activation_slot`,
+`num_active_slots`, `top_tree`, `left_bottom_tree_index`, `left_bottom_tree` and `right_bottom_tree`. So a leanSig
+key file as a whole must be guarded like the seed; only the trees in it are public data.
+
+What does a signer lose if it keeps the seed and loses the cache? In leanXMSS, only time. The signer repeats the key
+generation of its range: about 2^39.9 permutations for a full key, about 233 permutations per leaf for a pruned key.
+The public key comes out the same, because P and every node, the surrogates included, are computed from the seed.
+In leanSpec's Python code this is not so. The public parameter and the values at the edges of the window are drawn
+at random, not computed from the seed (`random_parameter` and `HashTreeLayer.padded`), and only the key file keeps
+them. Our reading: in that code a signer who loses the key file cannot rebuild the same root from the seed alone.
 - **the leaf record**, on the beacon-chain draft since 5 December 2026: the counter of Section 26.6.4. It is a few
   bytes, and it must never go back.
 
@@ -33188,15 +33584,21 @@ When you read a size in a document, first ask which instance it belongs to, and 
 ### 26.8.1 leanSig in leanSpec: 52-byte key, 2,536-byte signature
 
 This is the instance of the lean-consensus specification and of the pq-devnets until mid-2026. The specification is
-leanSpec, whose text last changed on 2 September 2026 and whose repository was archived on 29 November 2026. Its
-constants, from `PROD_CONFIG`:
+leanSpec, whose text last changed on 2 September 2026 and whose repository was archived on 29 November 2026.
+
+One word first. leanSig does not compute with bytes but with **field elements**. A field element of KoalaBear is a
+whole number from 0 to P - 1, with P = 2^31 - 2^24 + 1 = 2,130,706,433. Additions and multiplications are done
+modulo P, so the result is again a number in that range. P is below 2^31, so one element takes 4 bytes on the wire
+and carries a little less than 31 bits. Every size in the table below is therefore a count of elements times 4 bytes.
+A hash value of 8 elements is 32 bytes and carries about 8 × 31 = 248 bits. Section 26.9 explains why a hash over
+field elements was chosen. The constants, from `PROD_CONFIG`:
 
 Table 26.2 - The leanSig production parameters in leanSpec (`spec/crypto/xmss/constants.py`).
 
 | Constant | Value | Meaning |
 |---|---|---|
 | Field | KoalaBear, P = 2^31 - 2^24 + 1 | every value is a list of 4-byte field elements |
-| Hash | Poseidon1 over KoalaBear, widths 16 and 24 | a hash built from field arithmetic (Section 26.9) |
+| Hash | Poseidon1 over KoalaBear, widths 16 and 24 | a hash built from field arithmetic (Section 26.9); the width is its internal state in field elements: 16 for chain steps, 24 for tree and message hashing |
 | `LOG_LIFETIME` | 32 | one tree of 2^32 leaves (split only inside the signer) |
 | `DIMENSION` | 46 | chains per one-time key |
 | `BASE` | 8 | positions per chain |
@@ -33225,6 +33627,38 @@ The 12 bytes are three 4-byte SSZ offsets for the three variable-length fields; 
 exactly 32 siblings and 46 hashes, so that one signature has only one valid encoding. There is no leaf index in the
 signature: the verifier takes it from the slot.
 
+The diagram groups the fields; on the wire SSZ puts the fixed-size parts first and the lists after them. The public
+key is the container `PublicKey`, whose two fields both have a fixed size, so it needs no offsets:
+
+```text
+public key (52 B)
+  bytes  0-31         root
+  bytes 32-51         parameter
+signature (2,536 B)
+  bytes     0-3       offset of path (value 36)
+  bytes     4-31      rho, 7 elements
+  bytes    32-35      offset of hashes (value 1,064)
+  bytes    36-39      offset of siblings inside path (value 4)
+  bytes    40-1,063   32 siblings, from the leaf upwards
+  bytes 1,064-2,535   46 chain values, chain 0 first
+```
+
+The steps, from leanSpec's `sign` and `verify` (`interface.py`), for a vote in slot s:
+
+1. **Signing.** Alice derives a randomiser rho from her seed, the slot, the message and a try number. She hashes the
+   parameter, the slot, rho and the message with Poseidon and splits the result into 46 base-8 digits. If the
+   digits do not sum to 200, she takes the next try number (at most `MAX_TRIES`).
+2. For each chain i she derives the chain start from the seed, walks it x_i steps, where x_i is digit i, and puts
+   the value into `hashes`. She adds the 32 siblings of leaf s.
+3. **Verifying.** Bob rejects a slot of 2^32 or more. He recomputes the 46 digits from the parameter, s, rho and the
+   message, and rejects unless they sum to 200. He rejects unless there are exactly 46 chain values and 32 siblings.
+4. He walks chain i from position x_i to position 7. That is 46 × 7 - 200 = 122 chain steps in all.
+5. He hashes the 46 chain ends into the leaf and climbs the 32 levels from position s, as in Section 26.5.2. He
+   accepts if he arrives at the root.
+
+The message hash and every chain step also take the parameter and a tweak that holds the slot (Section 26.5.4). So a
+chain value made for slot s does not fit the chains of any other slot.
+
 Timings: the leanBench suite measured signing at 4.3 ms and verification at 0.4 ms on an Apple M1 Max (2026-06-11),
 and 7.5 ms and 0.8 ms on a 2-core Google Cloud n1-standard-4 machine (2026-06-18), as medians.
 
@@ -33241,16 +33675,22 @@ The 64-chain numbers match the production parameters announced on Discord in Aug
 the remaining 12 bytes are the same SSZ offsets as in Section 26.8.1 is our inference. A target sum of 375 is far
 above the mean of 64 uniform base-8 digits (224), so this instance used a non-uniform encoding, the "top layer"
 hypercube encoding of ePrint 2025/889 and ePrint 2025/1332 (the experiment computes that uniform digits would need
-about 2.3 × 10^18 tries). **Status:** superseded by the 46-chain set.
+about 2.3 × 10^18 tries). The words come from the papers. The **hypercube** is the set of all digit vectors, here
+8^64 of them, one vertex per vector. A **layer** is the set of vectors with one digit sum; leanSpec's code calls a
+codeword "a vertex on the hypercube layer whose digit sum is TARGET_SUM". In the words of ePrint 2025/889, its
+encoding maps messages "non-uniformly into the top layers of a much bigger hypercube than needed". `FINAL_LAYER = 77` is
+a parameter of that encoding, called `domain_layer` in the parameter generator (Discord, 26 August 2025); the sources
+read for this chapter do not define it further. **Status:** superseded by the 46-chain set.
 
 ### 26.8.3 The leanVM devnet instance: about 1.17 KiB
 
 EIP-8292 (draft, June 2026) says: "The exact size depends on the chosen parameter set: the instance currently used by
 the leanVM aggregation engine is about 1.17 KiB." The interop call notes of mid-2026 mention a "sub-MTU XMSS signature
-branch (~1KB vs ~3KB)" that was faster to prove, and later that leanVM's main branch used it and that clients had to
-switch to leanVM's internal implementation. An issue filed against leanSpec on 2026-10-13 reports that every client
-on the shared devnet then ran "leanVM's BLAKE2s XMSS, whose public key is the bare 32-byte root", which the
-specification's test fixtures could not describe.
+branch (~1KB vs ~3KB)" that was faster to prove. "Sub-MTU" means smaller than one network packet: the MTU is the
+largest packet that a link carries, 1,500 bytes on Ethernet (Section 26.9.3). Later notes say that leanVM's main branch
+used this signature and that clients had to switch to leanVM's internal implementation. An issue filed against leanSpec
+on 2026-10-13 reports that every client on the shared devnet then ran "leanVM's BLAKE2s XMSS, whose public key is the
+bare 32-byte root", which the specification's test fixtures could not describe.
 
 The sources read for this book do not give the parameters of this instance. One observation: 1,200 bytes is
 1.17 KiB (1,200 / 1,024 = 1.172), and 1,200 bytes was the size of one layer of the leanXMSS draft of November 2026
@@ -33284,6 +33724,11 @@ Every value is 16 bytes: chain values, path nodes, randomiser, root and public p
 serialisation: "The signature is LE_32(idx) || ρ || y_0 || ... || y_{v-1} || π_0 || ... || π_{h-1}: 4+16(1+v+h) = 1556
 bytes."
 
+The names in this line: idx is the leaf index, written as 4 bytes with the lowest byte first (LE_32, little-endian).
+ρ is the randomiser. Chain i of key idx has the values C(i,0), its secret start, to C(i,3), its end. The value y_i is
+C(i, x_i), the value of chain i at position x_i, where x_i is digit i of the codeword. The node π_l is the sibling at
+level l on the way up: π_0 is the sibling of the leaf, and π_31 is a child of the root.
+
 ```mermaid
 flowchart TD
     subgraph head["leaf index and randomiser: 20 B"]
@@ -33311,13 +33756,48 @@ leanXMSS signature:  4 + 16 + 1,024 + 512 = 1,556 bytes
 leanXMSS public key: root (16 B) || public parameter P (16 B) = 32 bytes
 ```
 
-The verification cost can be derived the same way. One Keccak permutation absorbs 136 bytes, so "a k-byte input
-costs ⌊k/136⌋ + 1 permutations". The verifier computes:
+Byte by byte, with the root written as N(32, 0) in the names of Section 26.5.2:
 
-- message digest: P, A, the 32-byte message and the 16-byte randomiser make 80 bytes: 1 permutation;
-- chains: 3 × 64 - 133 = 59 steps of 1 permutation each;
-- leaf: P, A and 64 chain ends make 16 + 16 + 1,024 = 1,056 bytes: ⌊1,056/136⌋ + 1 = 8 permutations;
-- path: 32 nodes, each from 64 bytes of input: 32 permutations.
+```text
+public key (32 B)               signature (1,556 B)
+bytes  0-15  root N(32, 0)      bytes     0-3      idx, little-endian
+bytes 16-31  P                  bytes     4-19     ρ
+                                bytes    20-1,043  y_0 ... y_63, 16 B each
+                                bytes 1,044-1,555  π_0 ... π_31, 16 B each
+```
+
+**Who holds what.** The private key is the 32-byte seed S_0 and nothing else. From it Alice computes the secret
+S = H("leanXMSS" || S_0). Then she computes P = Th(16 zero bytes, A_param, S || a || b), where a and b are the first
+and last leaf of the key (Section 26.7.4). Then she builds the tree. She publishes the root and P. Her cache holds
+public nodes only.
+
+**Signing at leaf idx.** The specification's `Sig` and `Ots.sign` do four things:
+
+1. Alice computes a start value R_0 = Th(P, A_rnd(idx), S || m) from the secret and the 32-byte message m.
+2. For c = 0, 1, 2, ... she sets ρ = R_0 + c, read as a 128-bit number, and computes the digest
+   D = Th(P, A_msg(idx), m || ρ). Digit i of D is x_i = ⌊D / 4^i⌋ mod 4, with D read as a little-endian number, for
+   i = 0 to 63. She stops at the first c whose 64 digits sum to 133. That takes about 2^17.1 tries; after 2^32 she
+   gives up.
+3. For each chain i she computes the start C(i,0) from S (one permutation gives the starts of two chains) and walks
+   x_i steps. The value she reaches is y_i.
+4. She takes the 32 siblings π_0 to π_31 from her cache (Section 26.7.4) and sends idx || ρ || y_0..y_63 || π_0..π_31.
+
+Signing is deterministic: the same message at the same leaf gives the same signature, because R_0 depends only on S,
+idx and m.
+
+**Verifying, with the cost of each step.** One Keccak permutation absorbs 136 bytes, so "a k-byte input costs
+⌊k/136⌋ + 1 permutations". Bob has the root, P, the message and the signature:
+
+1. He rejects the signature unless it is 1,556 bytes, and reads idx, ρ, y and π from it.
+2. Message digest: P, A, the 32-byte message and the 16-byte randomiser make 80 bytes: 1 permutation. He computes
+   the 64 digits x_i and rejects unless they sum to 133.
+3. Chains: he walks y_i from position x_i to position 3 with C(i, μ+1) = Th(P, A_chain(idx, μ), C(i, μ) || i), where
+   μ is the position the step starts from and i is written as 16 bytes. The input is 16 + 16 + 16 + 16 = 64 bytes,
+   so each step is 1 permutation, and there are 3 × 64 - 133 = 59 steps.
+4. Leaf: P, A and 64 chain ends make 16 + 16 + 1,024 = 1,056 bytes: ⌊1,056/136⌋ + 1 = 8 permutations.
+5. Path: for l = 0 to 31 he hashes his current node with π_l. If bit l of idx is 1, π_l stands on the left. That is
+   32 nodes, each from 64 bytes of input: 32 permutations.
+6. He accepts exactly when the last node equals the root.
 
 That is 1 + 59 + 8 + 32 = **100 Keccak permutations** per signature, as the specification states. Signing costs
 about 2^17.1 trials of one permutation each to find the codeword (Section 26.4.3). The signer reads the path from
@@ -33351,6 +33831,9 @@ on 4 December 2026.
 
 ### 26.8.5 All instances side by side
 
+In the table below, "Chains, base, T" gives the number of chains per one-time key, the number of positions per chain
+and the target sum. "Value size" is the size of one chain value or tree node.
+
 Table 26.4 - The instances of Ethereum's hash-based validator signature. Never mix their numbers.
 
 | Instance (where the number comes from) | Hash, field | Chains, base, T | Value size | Public key | Signature | Status (7 Dec 2026) |
@@ -33375,21 +33858,45 @@ A single signature verifies in under a millisecond. The cost that matters is els
 be added together like BLS signatures, so Ethereum compresses them with a proof: an aggregator proves "I know valid
 signatures from these validators on this message" (Chapter 27). The proof is a **SNARK** (succinct non-interactive
 argument of knowledge): a short proof that a computation was done correctly, which a verifier checks much faster than
-it could redo the computation. A hash is **SNARK-friendly** when proving its evaluation is cheap. Inside that
+it could redo the computation. A hash is **SNARK-friendly** when proving its evaluation is cheap. In practical terms,
+the prover writes down every step of the computation and proves that each step follows the rules. A hash whose
+steps are few and native to the proof system costs the prover little work and memory per call. Inside that
 proof, the aggregator must re-execute every hash call of every verification: 100 Keccak permutations per leanXMSS
 signature since 5 December 2026. Measurements agree with the count. In November 2026, when the two-layer draft
 needed 186 permutations, a measurement of the binary-field leanVM found 186.5 Keccak calls per signature
 (ethresear.ch 26227). The leanVM README of 7 December 2026 lists 2^16.995 Keccak steps, about 130,600, for 1,300
-signatures of the one-tree draft: 100.5 per signature (our division). The price of the
+signatures of the one-tree draft: 100.5 per signature (our division). The half permutation beyond 100 is other
+hashing in the same run; we did not find it named. The price of the
 hash *inside the proof* therefore sets the price of aggregation, and aggregation is the bottleneck of post-quantum
 consensus (Chapters 27 and 28).
 
-Proof systems of the 2025 generation worked over a prime field such as KoalaBear. In such a system, field additions
-and multiplications are cheap, and bit operations are expensive. Poseidon is a hash designed for this: its rounds are
-field operations. The registry post explains why KoalaBear suits it: the cube map x ↦ x³ is a permutation of the
-field because gcd(3, p - 1) = 1, so Poseidon can use the smallest possible S-box degree, which means "fewer
+What does the aggregator do with a signature? In leanVM one program, the guest (`guests/lean_ethereum.py`), runs
+the verification of Section 26.8.4 inside the virtual machine (VM):
+
+1. The guest takes a public key, the message and the 1,556-byte signature as input.
+2. It executes the six steps of verification. Each Keccak permutation is one instruction, `KECCAK`, which leanVM
+   proves with a GKR argument (Section 26.9.2). The README counts the executed instructions, the VM steps, as
+   cycles.
+3. After the last signature, the prover proves that the whole run was correct and that it covered a list of claims,
+   pairs of (public key, message). It publishes the proof.
+
+The signatures themselves are not in the proof. In the README's run of 1,300 signatures the proof is 204.4 KiB,
+that is 209,306 bytes, while the signatures were 1,300 × 1,556 = 2,022,800 bytes: about 9.7 times more.
+
+Proof systems of the 2025 generation worked over a prime field such as KoalaBear: every value in the proof is a
+field element, a number modulo p (Section 26.8.1). In such a system, field additions and multiplications are cheap,
+and bit operations are expensive. An XOR or a rotation of a word is not an addition or a multiplication modulo p.
+So the proof system must take the word apart into single bits and handle each bit as a field element of its own.
+Poseidon is a hash designed for this: its rounds are field operations. This is also why leanSig's sizes are
+multiples of 4 bytes. Its hash produces field elements, so a hash value is 8 elements of 4 bytes (32 bytes). The
+randomiser is 7 elements (28 bytes) and the public parameter 5 elements (20 bytes). With the 32-byte root, that makes
+the 52-byte public key. The registry post explains why KoalaBear suits Poseidon. Each round of Poseidon contains a
+non-linear step, the S-box, which here raises a field element to a power. The cube map x ↦ x³ is a permutation of the
+field because gcd(3, p - 1) = 1: every element has exactly one cube root, so the step loses no information. So
+Poseidon can use the smallest possible S-box degree, which means "fewer
 multiplications per round, which directly translates to faster hashing and fewer constraints inside the SNARK
-circuit". Bitwise hashes go the other way: they "are orders of magnitude faster to compute on standard CPUs than
+circuit". A constraint is one equation between field elements that the proof shows to hold. Bitwise hashes go the
+other way: they "are orders of magnitude faster to compute on standard CPUs than
 algebraic hashes like Poseidon" (registry post), but a fall-back to them was expected to come "at significant proving
 cost" (registry post, open question 1).
 
@@ -33406,9 +33913,13 @@ cost" (registry post, open question 1).
 - **2026-11-24:** the Ethereum Foundation's post "PQAI #1" makes the choice a recommendation: "We recommend
   Keccak-256 as the hash function for Ethereum's hash-based cryptography."
 
-The binary-field prover made a traditional hash cheap enough to prove. The leanVM README of 7 December 2026 (commit
-`b813e679`) reports 1,300 leanXMSS signatures of the one-tree draft aggregated in 0.382 s on an Apple M4 Max, CPU
-only: 3,399.74 signatures per second. The README of 23 November 2026 (commit `f9182f4f`) gave 1,400 signatures of
+The binary-field prover made a traditional hash cheap enough to prove. In a binary field an element is a string of
+bits, here 64 bits or, in the extension that leanVM uses for one word of its memory, 128 bits. Addition of two
+elements is the XOR of their bits. So an XOR, which Keccak uses in every round, is one field addition. The leanVM
+README of 7 December 2026 (commit `b813e679`) reports 1,300 leanXMSS signatures of the one-tree draft aggregated in
+0.382 s on an Apple M4 Max, CPU only: 3,399.74 signatures per second. The time is that of producing one proof that
+covers all 1,300 signatures, and the rate is 1,300 divided by that time (1,300 / 0.382 = 3,403 with the rounded
+time). The README of 23 November 2026 (commit `f9182f4f`) gave 1,400 signatures of
 the two-layer draft in 0.702 s, 1,994.397 per second, and before that commit 0.885 s. So the rate on this machine
 rose by a factor of 3,399.74 / 1,994.397 = 1.70 in two weeks (Section 26.9.3 explains most of it). The registry post
 had quoted "roughly 1k XMSS signatures per second" for the Poseidon stack in June. Chapter 27 explains the prover.
@@ -33444,7 +33955,9 @@ third was turned around on 4 December 2026.
 
 **16-byte values instead of 32.** leanXMSS halves every chain value and path node. With 32-byte values the same
 layout would be 4 + 32 × (1 + 64 + 32) = 3,108 bytes. The price is the security margin: 127 classical bits,
-proved, and an expected 64 quantum bits, conjectured. In the registry discussion a co-author of the leanSig papers
+proved, and an expected 64 quantum bits, conjectured. The two numbers come from the output size. A 16-byte value has
+128 bits, so finding a preimage costs about 2^128 hash calls, and Grover's search (Section 26.1) cuts this to about
+2^(128/2) = 2^64. In the registry discussion a co-author of the leanSig papers
 wrote that he "would always vote for a conservative choice of parameters, especially if we use Poseidon". The same
 post lists the move from the standard model to the random-oracle model as an open question: less conservative, but
 it "would shrink the signature size below the IPv6 MTU limit". The MTU (maximum transmission unit) is the largest
@@ -33460,8 +33973,8 @@ permutations. The decision was taken on the PQ consensus-layer breakout call #7 
 was the speed of aggregation. The call's transcript records how the author of leanVM put the choice: "either we get
 sub-[MTU] signature, like, the signature is 1,200 bytes, and 25% faster aggregation of the XMSS. Or, we have a
 slightly bigger than MTU, like, I don't know, 1,500 bytes signature. And the aggregation throughput is almost 2x
-faster for XMSS." He asked the question behind it in one line: "are we more network bottlenecked or compute
-bottlenecked?"
+faster for XMSS." In our reading, both speed-ups compare with the two-layer design of the time. He asked the
+question behind it in one line: "are we more network bottlenecked or compute bottlenecked?"
 
 The network side answered that the packet limit is not sharp. A networking researcher said that "in most of the
 scenarios, it doesn't really matter if we have slightly larger or slightly below MTU signatures", and another that
@@ -33476,8 +33989,9 @@ remark: the top layer of a validator's signature stays the same for 65,536 leave
 in advance. One tree makes that extra protocol unnecessary.
 The leanVM README shows the result: 3,399.74 signatures per second on 7 December against 1,994.397 on 23 November,
 a factor of 1.70 on the same machine (Section 26.9.2). Not all of this factor comes from the tree. The VM steps per
-signature fell by a factor of about 1.53 (1,141,666 for 1,400 signatures against 693,523 for 1,300), and the rest
-came from faster proving per step (our division of the README's numbers).
+signature fell by a factor of about 1.53 (1,141,666 for 1,400 signatures against 693,523 for 1,300, that is about
+815 against 533 per signature), and the rest, a factor of about 1.70 / 1.53 = 1.11, came from faster proving per
+step (our division of the README's numbers).
 
 The real one-tree design is not the one that this chapter estimated in November 2026. That estimate kept the
 one-time signature of the November draft and changed only the tree: 4 + 16 × (1 + 58 + 32) = 1,460 bytes and
@@ -33569,7 +34083,8 @@ obvious replacement is chance: for each message, pick a leaf at random. Two sign
 coordination, as long as they never pick the same leaf for two different messages.
 
 That condition is the **birthday problem**: among q random choices from N = 2^h values, how likely is it that two
-are equal? The exact answer and the usual approximation are
+are equal? (Here q is the number of signatures, and N is the number of leaves, not a node name of Section 26.5.2.)
+The exact answer and the usual approximation are
 
 ```text
 P(some leaf used twice) = 1 - (1 - 1/N)(1 - 2/N) ... (1 - (q-1)/N)
@@ -33624,16 +34139,37 @@ of the t secrets; a second signature reveals up to k more. Mallory can forge onl
 select secrets that are already revealed, and that is unlikely while few secrets are known. Security falls with
 each signature, but gradually. That is the few-time property.
 
+So the two parameters are t, the number of secrets (a power of 2, numbered from 0), and k, the number of secrets
+that one signature reveals. The private key is the t secrets; in practice they come from a seed by a PRF, like the
+chain starts of Section 26.5.2. The public key is the t hashes p_j = H(s_j). A signature is k secrets. Here is a
+small example with t = 8 and k = 2, so that each number has log₂ 8 = 3 bits and the digest has 2 × 3 = 6 bits:
+
+```text
+key generation: secrets s_0 ... s_7; public key p_0 ... p_7 with p_j = H(s_j)
+signature 1:    digest 101 001 -> numbers 5, 1 -> reveal s_5 and s_1
+verification:   check H(s_5) = p_5 and H(s_1) = p_1 -> accept
+signature 2:    digest 011 101 -> numbers 3, 5 -> reveal s_3 and s_5
+Mallory knows:  after signature 1: s_1, s_5;  after signature 2: s_1, s_3, s_5
+```
+
+After the first signature, Mallory can sign a digest only if both of its numbers are 1 or 5: 2 × 2 = 4 of the
+2^6 = 64 digests, a chance of 1/16 per try. After the second signature she knows three secrets, and 3 × 3 = 9 of the
+64 digests are forgeable, a chance of 9/64, about 1/7. Each signature makes the next forgery easier. Real
+parameters start from a much smaller chance; the formula for FORS follows below.
+
 HORS has two defects. Its public key is t hashes, and t is large: SPHINCS-256 used t = 2^16, which with 32-byte
 values is 2 MB. Under a leaf of a stateless tree the verifier must receive this key with every signature.
 **HORST** (HORS with a tree) repairs this as XMSS repaired Lamport: it puts the t public values under one Merkle tree,
 publishes the root, and adds an authentication path to each revealed secret. The SPHINCS paper: this reduces the
 few-time part "from 2 MB to just 16 KB". The second defect is **weak messages**. In HORS and HORST all k numbers select
-from the same set of t secrets, so a digest whose numbers repeat needs fewer secrets. In the extreme case, the SPHINCS+
-rationale notes, "for the signature of a message only a single secret value has to be know[n]".
+from the same set of t secrets, so a digest whose numbers repeat needs fewer secrets. In the example above, the
+digest 101 101 selects s_5 twice, and Mallory, who knows s_5, can sign it after the first signature. In the extreme
+case, the SPHINCS+ rationale notes, "for the signature of a message only a single secret value has to be know[n]".
 
 **FORS.** SPHINCS+ replaced HORST by **FORS**, the Forest Of Random Subsets. FORS gives each of the k numbers its own
-tree:
+tree. It has three parameters: k, the number of trees; a, the height of each tree, so that each tree has t = 2^a
+leaves; and n, the length in bytes of every secret and every hash value (16 bytes in the sets of category 1; Table
+26.5 lists all sets). Trees and leaves are numbered from 0, leaves from the left.
 
 - **Secret key.** k trees, each with t = 2^a secret leaves. All secrets derive from the seed.
 - **Signing.** Split the first ⌈k·a/8⌉ bytes of the digest into k numbers of a bits each, idx_0 ... idx_(k-1). In
@@ -33641,7 +34177,8 @@ tree:
 - **Public key.** Bob hashes each revealed secret into its leaf and climbs with the path to the root of its tree.
   Then he hashes the k roots together with one call. The result is the FORS public key. Nobody sends it: the
   verifier recomputes it from the signature.
-- **Size.** Each tree costs one secret and a path nodes: k·(1 + a) values of n bytes.
+- **Size.** Each tree costs one secret and a path nodes: k·(1 + a) values of n bytes. For SLH-DSA-128s (k = 14,
+  a = 12, n = 16): 14 × 13 × 16 = 2,912 bytes.
 
 ```mermaid
 flowchart TD
@@ -33666,6 +34203,40 @@ above the leaves, named as in Section 26.5.2); only the first and the last of it
 k trees are drawn. The digest selects leaf 1 in tree 0 and leaf 2 in tree k-1. The revealed secrets have a thick
 border, and the two nodes of each authentication path a dashed border. The roots are not sent: the verifier
 recomputes them and hashes them into the FORS public key at the top.
+
+**FORS by hand.** Take k = 3 trees of height a = 2; then the picture shows the whole key except tree 1. Write
+s(i, j) for the secret at leaf j of tree i. Below, F, H and T_k are three uses of the hash function: F hashes one
+value, H two values and T_k the k roots (Section 26.10.5 gives their exact inputs). The digest md is one byte, 0x78,
+read from its most significant bit, as FIPS 205 does.
+
+```text
+key generation (nothing is stored; Alice repeats it whenever she signs)
+  1. 12 secrets   s(i, j) = PRF(seed, i, j)   for tree i = 0..2, leaf j = 0..3
+  2. 12 leaves    N(0, j) = F(s(i, j))        in each tree
+  3. in each tree N(1,0) = H(N(0,0) || N(0,1)),  N(1,1) = H(N(0,2) || N(0,3)),
+                  root = N(2,0) = H(N(1,0) || N(1,1))
+  4. FORS public key = T_k(root of tree 0 || root of tree 1 || root of tree 2)
+     hash calls: 3 × (4 + 4 + 3) + 1 = 34
+signing md = 0x78 = 01 11 10 00 (bits)
+  5. the first k·a = 6 bits give idx_0 = 01 = 1, idx_1 = 11 = 3,
+     idx_2 = 10 = 2; the last 2 bits are not used
+  6. tree 0: s(0,1), path N(0,0), N(1,1)
+     tree 1: s(1,3), path N(0,2), N(1,0)
+     tree 2: s(2,2), path N(0,3), N(1,0)
+     signature: 3 × (1 + 2) = 9 values, 9 × 16 = 144 bytes
+verification
+  7. in each tree: leaf = F(secret), then two calls of H up the path -> a root
+  8. FORS public key = T_k(the three roots); it must equal the key of step 4
+     hash calls: 3 × (1 + 2) + 1 = 10
+```
+
+In FIPS 205 the k·t secrets of one FORS key are numbered as one row, so s(i, j) is secret number i·t + j, and the
+PRF takes that number and the address of the FORS key (Section 26.10.4). In SLH-DSA, step 8 compares nothing
+directly: the recomputed FORS public key is the value that a WOTS+ key of the hypertree has signed, so a wrong
+secret leads to a wrong root at the top (Section 26.10.5). At the real size of SLH-DSA-128s, one FORS key has
+14 × 4,096 = 57,344 secrets, and steps 1 to 4 cost k·(3t - 1) + 1 = 14 × 12,287 + 1 = 172,019 hash calls. Signing
+repeats them, because nothing is stored. Verification costs k·(a + 1) + 1 = 14 × 13 + 1 = 183 calls (the
+experiment's table 2a counts one more call, for the digest: 184).
 
 Even if a digest selects the same number twice, it selects it in two different trees, so a signature always reveals
 k different secrets. SPHINCS+ (version 3.1, Section 8.1.3): "Even if a message maps k-times to the same index, the
@@ -33768,6 +34339,14 @@ History), taken further: a **hypertree**.
 
 A hypertree is d layers of XMSS trees, each of height h' = h/d. For 128s, d = 7 layers of height 9 (7 × 9 = 63).
 
+The three letters, once more in words: h is the total height, the number of tree levels between a FORS key and the
+public key, so there are 2^h FORS keys; d is the number of layers; h' is the height of each XMSS tree in a layer.
+Why h = 63 for 128s? FIPS 205 allows 2^64 signatures per key (Section 26.10.8). Spread over 2^63 FORS keys, that
+is 2^64 / 2^63 = 2 signatures per FORS key on average, which FORS tolerates (table 2c). The layers are numbered
+from the bottom: layer 0 holds the trees that sign FORS keys, and layer d - 1 is the top. In each layer the trees
+are numbered from the left, from 0. Layer j has 2^((d - 1 - j)·h') trees: for 128s, 2^54 trees in layer 0, 2^45 in
+layer 1, and so on up to one tree in layer 6.
+
 - The single tree of the top layer has 2^9 = 512 leaves. Each leaf is a one-time key. The root of this tree is the
   public key.
 - Each one-time key of a tree signs the root of one tree in the layer below. So the top layer certifies 512 trees,
@@ -33776,9 +34355,19 @@ A hypertree is d layers of XMSS trees, each of height h' = h/d. For 128s, d = 7 
   FORS keys.
 - The FORS key signs the message digest.
 
+Which tree hangs below which? Tree number x of layer j hangs below leaf x mod 2^h' of tree ⌊x / 2^h'⌋ in layer
+j + 1. In other words, the low h' bits of a tree number name a leaf in the layer above, and the other bits name the
+tree there. Section 26.10.5 follows one signature through the layers with real numbers.
+
 The one-time keys are **WOTS+**: the Winternitz signature of Section 26.3, with the checksum, and with a tweakable
 hash (Section 26.5.4) in every chain step. FIPS 205 uses base 16 (lg_w = 4 bits per digit). For n = 16, that is 32
 message chains and 3 checksum chains: len = 35.
+
+FIPS 205 writes lg_w for the bits per digit and w = 2^lg_w = 16 for the base, the number of positions in a chain.
+(The experiment's `wots.py` uses w for the bits per digit, Section 26.3.1; `sphincs.py` follows FIPS 205.) Every
+WOTS+ key in the hypertree signs an n-byte value, a root or a FORS public key. So it needs len1 = 8n / lg_w message
+chains, here 128 / 4 = 32, and len2 checksum chains, here 3. The total number of chains is len = len1 + len2 = 35.
+Section 26.10.6 gives the formula for len2.
 
 ```mermaid
 flowchart TD
@@ -33819,8 +34408,48 @@ messages is the FORS key. That is why only the bottom of the structure needs the
 upper layers can use one-time keys without keeping any state. Section 26.11.3 shows what happens when a hardware
 fault breaks this rule.
 
+So no state is needed anywhere. The message chooses the FORS key (Section 26.10.5). If two messages choose the same
+FORS key, FORS tolerates it. Every other key signs one fixed value. Any copy of the seed may therefore sign at any
+time, and two copies never need to exchange a message.
+
+**Key generation** (FIPS 205, Section 3.1 and Algorithm 18) has three steps:
+
+1. Draw three random n-byte values from an approved random bit generator: SK.seed, SK.prf and PK.seed.
+2. Build the top tree (layer d - 1, tree 0): compute its 2^h' WOTS+ public keys from SK.seed, then its nodes.
+3. Its root is PK.root. The private key is (SK.seed, SK.prf, PK.seed, PK.root), the public key (PK.seed, PK.root).
+
+For the shape of 128s, step 2 is 287,743 hash calls in the experiment (Section 26.10.7). The table shows who holds
+what. The sizes are those of 128s (n = 16).
+
+| Item | Size | What it is for | Who knows it |
+|---|---|---|---|
+| SK.seed | 16 B | every WOTS+ chain start and every FORS secret is computed from it | only Alice |
+| SK.prf | 16 B | the key of PRF_msg, which makes the randomiser R of each signature | only Alice |
+| PK.seed | 16 B | a public input of every hash call; it separates this key pair from all others | everybody |
+| PK.root | 16 B | the root of the top tree; every verification must arrive at it | everybody |
+| trees, WOTS+ keys, FORS keys | none stored | computed for one signature, then thrown away | Alice computes them |
+| counter, list of used keys | none | not needed: the message chooses the FORS key | nobody |
+
+Alice keeps the copies of PK.seed and PK.root in her private key because signing needs them: H_msg takes both as
+input (Section 26.10.5). Without the copy she would rebuild the top tree, 287,743 calls, to learn PK.root. Bob
+keeps only the public key and recomputes the rest from the signature: the digest, the FORS public key, d WOTS+
+public keys and d roots.
+
+**How large the structure is.** For 128s the seed stands for 2^63 FORS keys, each with 14 × 2^12 secrets, so
+2^63 × 14 × 2^12 ≈ 2^78.8 FORS secrets. The WOTS+ keys are 2^63 + 2^54 + ... + 2^9, a little more than 2^63. No
+signer could store this, and none does.
+
+**What statelessness costs.** Alice stores 64 bytes and nothing else. So for every signature she builds again the
+14 FORS trees of the chosen FORS key and the seven XMSS trees above it, each with all its 512 WOTS+ keys. For the
+128s shape that is 2,186,223 hash calls in the experiment, of which the seven XMSS trees take 7 × 287,743 =
+2,014,201, or 92%. In optimised code a signature takes about 0.21 s (Section 26.10.7). The top tree is the same
+for every signature, but FIPS 205's algorithms do not keep it. The draft SP 800-230 says that an implementation
+"may optionally cache some specific levels (a part) of the SLH-DSA hypertree or the whole hypertree" (Section
+26.11.2).
+
 A hypertree signature carries d WOTS+ signatures and h path nodes, (h + d·len)·n bytes, and signing builds d trees of
-2^h' leaves. Fewer layers give smaller signatures and slower signing. Section 26.10.6 shows the trade in numbers.
+2^h' leaves. For 128s: (63 + 7 × 35) × 16 = 308 × 16 = 4,928 bytes, and 7 trees of 512 leaves. Fewer layers give
+smaller signatures and slower signing. Section 26.10.6 shows the trade in numbers.
 
 > **Design decision: a hypertree instead of one tree**
 >
@@ -33871,6 +34500,35 @@ idx_leaf = next ceil(h'/8) bytes mod 2^h'          -> the leaf in that tree,
 
 For 128s, m = ⌈14 × 12/8⌉ + ⌈54/8⌉ + ⌈9/8⌉ = 21 + 7 + 2 = 30 bytes, the value in FIPS 205's Table 2.
 
+Each part is read as a number with its most significant byte and bit first. The mod operation keeps only the low
+bits that are needed and throws away the rest of the last byte. In 128s, md is 21 bytes, exactly 14 numbers of 12
+bits (168 bits); idx_tree comes from 7 bytes (56 bits, of which 54 are kept); idx_leaf comes from 2 bytes (16 bits,
+of which 9 are kept).
+
+**A worked example.** Take a toy hypertree with d = 3 layers of height h' = 2, so h = 6 and 2^6 = 64 FORS keys,
+and FORS keys with k = 3 and a = 2, as in the FORS example of Section 26.10.3. Then md has ⌈3 × 2/8⌉ = 1 byte,
+idx_tree ⌈4/8⌉ = 1 byte and idx_leaf ⌈2/8⌉ = 1 byte, so m = 3. Suppose H_msg gives the bytes 78 B7 2E
+(hexadecimal):
+
+```text
+md       = 0x78 = 0111 1000      -> idx_0 = 1, idx_1 = 3, idx_2 = 2
+                                    (the FORS indices of Section 26.10.3)
+idx_tree = 0xB7 mod 2^4 = 183 mod 16 = 7    tree 7 of the 16 trees of layer 0
+idx_leaf = 0x2E mod 2^2 =  46 mod 4  = 2    leaf 2 of that tree
+FORS key = 7 × 4 + 2 = 30                   of the 64 FORS keys
+
+         tree                leaf              the leaf's WOTS+ key signs
+layer 0: tree 7,             leaf 2            the FORS public key
+layer 1: tree 7 div 4 = 1,   leaf 7 mod 4 = 3  the root of tree 7, layer 0
+layer 2: tree 1 div 4 = 0,   leaf 1 mod 4 = 1  the root of tree 1, layer 1
+the root of tree 0 of layer 2 is PK.root
+```
+
+The three layer lines follow the rule of Section 26.10.4: the tree number of one layer splits into a leaf number in
+the layer above (the low h' bits, here "mod 4") and the tree number there (the other bits, here "div 4"). Layer 0
+has 16 trees, layer 1 has 4 and layer 2 has 1. A second message gives other bytes and so, almost always, another
+FORS key; nothing records which keys have been used.
+
 ```mermaid
 flowchart TD
     SK(["SK.prf and opt_rand"])
@@ -33913,7 +34571,8 @@ choice. Nothing else is needed: no counter and no index field. SPHINCS+ calls th
 5. for each layer from 0 to d-1: the WOTS+ key at the current leaf signs
    the current value; append its signature and the h' path nodes; the
    tree's root becomes the value for the next layer; the leaf of the next
-   layer is the low h' bits of the tree index, the tree is the rest
+   layer is the low h' bits of the tree index, the tree is the rest; the
+   d appended pairs together are SIG_HT, the hypertree signature
 6. signature = R || SIG_FORS || SIG_HT
 ```
 
@@ -33942,7 +34601,11 @@ and pre-hash signing were separated after the initial public draft of 2023.
 **Addresses and tweakable hashes.** Every hash call inside the structure, that is, every chain step, tree node,
 compression and secret derivation, has the form F(PK.seed, ADRS, M): the public seed of the key, a 32-byte **address
 (ADRS)** that names the position of the call, and the input. (FIPS 205, Section 4.1: F, H, T_l and PRF take an
-address; the two message functions PRF_msg and H_msg do not.) FIPS 205 (Section 11.1) gives
+address; the two message functions PRF_msg and H_msg do not.) The three hash functions differ only in the length of
+the input: F hashes one n-byte value (a chain step, or a FORS secret into its leaf), H hashes two (a tree node from
+its two children), and T_l hashes l values (the len chain ends of a WOTS+ key, or the k FORS roots). All three give
+n bytes. Here, and in the FORS example of Section 26.10.3, H is this two-input function, not the plain hash
+function H of the earlier sections. FIPS 205 (Section 11.1) gives
 the SHAKE form `F(PK.seed, ADRS, M1) = SHAKE256(PK.seed || ADRS || M1, 8n)`. The address holds the layer, the tree,
 a type, and three words that depend on the type. The seven types (FIPS 205, Section 4.2):
 
@@ -34028,6 +34691,10 @@ signature = n · (1 + k·(1 + a) + h + d·len)   bytes
             R    FORS         paths  WOTS+ signatures
 ```
 
+Every term counts values of n bytes. The 1 is R. The term k·(1 + a) is the FORS signature: one secret and a path of
+a nodes in each of the k trees. The term h is the authentication paths of the hypertree: d paths of h' nodes, and
+d·h' = h. The term d·len is the d WOTS+ signatures of len chain values each.
+
 Now the worked example, SLH-DSA-128s, with n = 16 and lg_w = 4:
 
 ```text
@@ -34090,7 +34757,10 @@ the successors of Section 26.11.2 attack: better few-time schemes shrink the fir
 second.
 
 The same formula gives all twelve sets of FIPS 205; the experiment's size calculator reproduces every published
-size (`python sphincs.py`, table 4a).
+size (`python sphincs.py`, table 4a). A reminder of the columns: n is the bytes of every hash value; h the total
+height of the hypertree; d the number of layers; h' = h/d the height of each XMSS tree; a the height and k the
+number of the FORS trees; lg_w the bits per WOTS+ digit; m the bytes of the digest H_msg. The public key is 2n bytes
+(PK.seed, PK.root), the private key 4n bytes (SK.seed, SK.prf and the two public values).
 
 Table 26.5 - The SLH-DSA parameter sets of FIPS 205 (Table 2 there). Each row exists as a SHA2 set and a SHAKE set.
 
@@ -34156,6 +34826,15 @@ toy: verify worst case 1,648 (S = 0); this message: S = 810
 128s shape: verify worst case 3,929 (S = 0); this message: S = 1770
 ```
 
+The letters in the formulas: T is the cost of building one XMSS tree of the hypertree. w = 2^lg_w = 16 is the base,
+as in FIPS 205, so each chain costs w calls in key generation: one PRF call for its start and 15 steps. The "+ 1"
+after len·w is the compression of one WOTS+ public key, and 2^h' - 1 is the number of nodes above the leaves. t = 2^a
+is the number of leaves of a FORS tree, and k(3t - 1) counts, in each FORS tree, t secrets, t leaves and t - 1
+nodes. D is the number of SHA-256 calls for the digest: ⌈(k·a + h)/256⌉ = ⌈231/256⌉ = 1 for 128s. In the signing
+formula, the 2 is the toy's derivation of its SK.prf from the seed and the call for R, and the 1 after the FORS
+term is the compression of the k roots. In the verification formula, len(w - 1) + 1 + h' per layer is the longest
+walk of all chains, the compression and the climb of h' nodes.
+
 Key generation builds the top tree: 512 leaves of 35 chains with 16 calls each (15 steps and the secret) plus the
 compression of each WOTS+ key, and 511 inner nodes, 287,743 calls. Signing rebuilds the 14 FORS trees (172,018
 calls) and seven trees of the hypertree (7 × 287,743 = 2,014,201). Verification walks the rest of each chain from
@@ -34190,6 +34869,10 @@ bits = -log2( sum over γ of
             × C(q, γ) (1 - 2^-h)^(q-γ) 2^(-hγ) ) chance of exactly γ uses
 ```
 
+The first line is the formula of Section 26.10.3, with t = 2^a leaves per FORS tree and k trees. In the second
+line, each of the q signatures lands on the attacked FORS key with probability 2^-h, because there are 2^h FORS
+keys; C(q, γ), the binomial coefficient, is the number of ways to choose which γ of the q signatures land there.
+
 The experiment evaluates the sum exactly (`python sphincs.py`, table 5a):
 
 ```text
@@ -34222,7 +34905,9 @@ every set with n = 16 at 128 bits; the quantum column is the specification's con
 analysis. (SPHINCS+ 3.1's Table 3 lists 133 bits for 128s. The experiment finds all six values of that table equal to
 this sum, rounded down, when 1 - (1 - 1/t)^γ is replaced by γ/t, the approximation that the specification itself
 suggests; table 5f.) Beyond the limit security falls smoothly: 116.7 bits
-at 2^66, 94.8 at 2^68, 43.0 at 2^72. There is no point at which the scheme breaks at once.
+at 2^66, 94.8 at 2^68, 43.0 at 2^72. There is no point at which the scheme breaks at once. Nothing in the scheme
+counts, so nothing stops a signature beyond the limit either: it verifies like every other, and only the security
+of the key is lower.
 
 How much is 2^64? FIPS 205, footnote 22: "If a key pair were used to sign 10 billion (10^10) messages per second, it
 would take over 58 years to sign 2^64 messages." For any real signer the limit is out of reach, and that is its
@@ -34278,26 +34963,86 @@ counter, as in Section 26.5, and both have a multi-tree form that works like the
 with a counter instead of a random index.
 
 **XMSS and XMSS^MT.** RFC 8391 (May 2018; Huelsing, Butin, Gazdag, Rijneveld, Mohaisen) is a document of the IRTF
-with the category "Informational": a careful description, not an Internet standard. An XMSS signature is
-4 + n + len·n + h·n bytes: the index, the randomness r of Section 26.5.2, a WOTS+ signature with base 16, and the
-path. **XMSS^MT** (multi-tree XMSS) stacks d layers of XMSS trees, with an index of ⌈h/8⌉ bytes. The largest single
-set, XMSSMT-SHA2_60/3_256, allows 2^60 signatures: 8 + 32 + 3 × 2,144 + 60 × 32 = 8,392 bytes.
+with the category "Informational": a careful description, not an Internet standard. XMSS is the scheme of Section
+26.5.2 with WOTS+ (Section 26.10.4) as its one-time signature. Its parts, with n the size of a hash value in bytes
+(32 in the sets below), h the height of the tree and len the number of chains (67 for base 16, Section 26.3.4):
+
+- **Private key.** The index idx of the next unused leaf, the secret from which the 2^h WOTS+ keys come, a second
+  secret SK_PRF for the randomness r, and copies of the root and of a public value SEED (RFC 8391, Algorithm 10).
+  The RFC allows the WOTS+ keys to come from one n-byte seed by a pseudorandom method (Section 4.1.11 there), so
+  the secret is short, as in Section 26.5.2. The RFC defines no file format for the private key.
+- **Public key.** A 4-byte type, the root and SEED: 4 + 32 + 32 = 68 bytes. SEED keys every hash call (Section
+  26.10.5).
+- **Signature.** 4 + n + len·n + h·n bytes: the 4-byte index, the randomness r of Section 26.5.2, a WOTS+ signature
+  with base 16, and the path. For h = 10: 4 + 32 + 67 × 32 + 10 × 32 = 2,500 bytes (Section 26.5.3).
+- **State.** idx. It goes up by one with each signature, and a key with 2^h leaves gives 2^h signatures.
+
+**XMSS^MT** (multi-tree XMSS) stacks d layers of XMSS trees, each of height h/d, like the hypertree of Section
+26.10.4. The single tree of the top layer, layer d - 1, holds the root that is the public key. Each WOTS+ key of a
+tree signs the root of one tree in the layer below, and the WOTS+ keys of the 2^(h - h/d) trees of layer 0 sign
+the messages. Two things differ from SLH-DSA. The bottom leaves are one-time keys, not FORS keys, because a counter
+chooses the leaf and no leaf is used twice. And the index is not a hash of the message but the counter idx_sig, of
+⌈h/8⌉ bytes, which numbers all 2^h bottom leaves from the left; one key gives 2^h signatures. The private key holds
+the same secrets as for XMSS, the public key is again type, root and SEED, and the state is idx_sig. A signature is
+⌈h/8⌉ + n + (h + d·len)·n bytes: the index, r, and for each layer one WOTS+ signature and h/d path nodes. The largest
+single set, XMSSMT-SHA2_60/3_256, has three layers of height 20 and allows 2^60 signatures:
+8 (index, ⌈60/8⌉) + 32 (r) + 3 × 2,144 (three WOTS+ signatures of 67 × 32 bytes) + 60 × 32 (paths) = 8,392 bytes.
+RFC 8391's counts for key generation (with its method of computing paths, below) equal one tree per layer:
+2,476,032 hash calls for XMSSMT-SHA2_20/2_256, which is 2 × 1,238,016, two trees of height 10 (Table 26.6); and
+about 3,803 × 10^6 for 60/3, close to 3 × 1,268 × 10^6, three trees of height 20. A full single tree of height 60
+could never be built.
 
 **LMS and HSS.** RFC 8554 (April 2019; McGrew, Curcio, Fluhrer), also an Informational IRTF document, from its
 Crypto Forum Research Group. **LMS** (Leighton-Micali Signatures) is a Merkle tree of **LM-OTS** one-time keys, a
 Winternitz variant; **HSS** (the Hierarchical Signature System) stacks up to 8 LMS trees. An LM-OTS signature is
-4 + n·(p + 1) bytes for p chains: 8,516, 4,292, 2,180 or 1,124 bytes for 1, 2, 4 or 8 bits per digit (the types W1,
-W2, W4, W8). LMS trees have heights 5, 10, 15, 20 or 25. Every hash includes a 16-byte key identifier I and the
-number of the node or leaf, the LMS answer to multi-target attacks. The bytes of HSS with one level, h = 20, W8:
+4 + n·(p + 1) bytes for p chains: a 4-byte type, an n-byte randomiser C that is hashed with the message, and p chain
+values. With n = 32 that is 8,516, 4,292, 2,180 or 1,124 bytes for 1, 2, 4 or 8 bits per digit (the types W1, W2,
+W4, W8, with p = 265, 133, 67 and 34 chains; for W8, 4 + 32 × (34 + 1) = 1,124). LMS trees have heights 5, 10, 15,
+20 or 25. Every hash includes a 16-byte key identifier I and the number of the node or leaf, the LMS answer to
+multi-target attacks.
+
+LMS differs from XMSS in three ways that a reader of the two RFCs meets at once. Its hash inputs start with this
+fixed prefix (I, the leaf or node number and a 2-byte code for the kind of hash) where XMSS also XORs bitmasks into
+the input (SP 800-208, Section 3.4). Its digits may have 1, 2, 4 or 8 bits, where the sets of RFC 8391 all use base
+16. And its security argument is made in the random-oracle model (RFC 8391, Section 1). The parts of an LMS key:
+
+- **Private key.** The leaf number q of the next unused one-time key, the identifier I, and a secret SEED of at
+  least 32 bytes. Chain start i of one-time key q is computed as H(I || q || i || 0xff || SEED), the pseudorandom
+  method that RFC 8554 recommends (its Appendix A; the RFC also allows storing the one-time keys).
+- **Public key.** Type, LM-OTS type, I and root: 4 + 4 + 16 + 32 = 56 bytes. An HSS public key puts the number of
+  levels L in front: 4 + 56 = 60 bytes.
+- **Signature.** The leaf number q, the LM-OTS signature, the LMS type, and the h path nodes of 32 bytes.
+- **State.** q. It starts at 0 and goes up by one with each signature; a verifier rejects q ≥ 2^h.
+
+**Which tree signs which in HSS.** HSS has L levels, numbered from the top: level 0 is one LMS tree whose root is
+in the public key. Each one-time key of a tree at level i signs the public key of one LMS tree at level i + 1, and
+the trees of the last level, L - 1, sign the messages. One key gives the product of the leaves of all levels:
+2^(h_0 + ... + h_(L-1)) signatures, where h_i is the height of the trees at level i, for example 2^(20 + 10) = 2^30
+for two levels of heights 20 and 10. An HSS signature starts with the number of signed public keys, L - 1. Then come,
+for each level above the last, the LMS signature on the next public key and that public key itself, and at the end
+the LMS signature on the message. Key generation builds only the tree at level 0 (and, if the signer wants, the first
+tree of each lower level). When a bottom tree is used up, the signer builds a new one and signs its public key with
+the next leaf of the level above. So the state of HSS is one counter q per level and the current lower trees with
+their signed public keys. The RFC (Section 9.2) suggests keeping the private key of the second level only in memory:
+after a crash or a restart the signer builds a new second-level tree, and a lost counter of that level cannot cause a
+reuse. The counter of the top level must still be written to storage.
+
+The bytes of HSS with one level, h = 20, W8:
 
 ```text
-number of signed public keys     4
+number of signed public keys     4   = L - 1 = 0, as a 4-byte number
 leaf index q                     4
 LM-OTS signature (W8)        1,124   = 4 + 32 × (34 + 1)
 LMS type                         4
 path                           640   = 20 × 32
 total                        1,776 bytes
 ```
+
+With two levels, the format adds the signed public key of the lower tree (56 bytes) and a second LMS signature. For
+heights 20 and 10 that is 4 + 1,772 + 56 + 1,452 = 3,284 bytes, where 1,772 = 4 + 1,124 + 4 + 20 × 32 and
+1,452 = 4 + 1,124 + 4 + 10 × 32. RFC 8554's Table 3, from which Table 26.6 takes its row, lists 3,332 bytes, 48 more,
+and every two-level row there is 48 bytes above this sum; the sources read for this book do not explain the
+difference.
 
 Table 26.6 - Selected standardised stateful parameter sets (n = 32 bytes, SHA-256; RFC 8391 Tables 3 and 5, RFC 8554
 Table 3, timings on a 3.3 GHz Xeon).
@@ -34306,13 +35051,23 @@ Table 3, timings on a 3.3 GHz Xeon).
 |---|---|---|---|
 | XMSS-SHA2_10_256 | 2^10 | 2,500 B | key generation 1,238,016 calls; signing 5,725; verification 1,149 |
 | XMSS-SHA2_20_256 | 2^20 | 2,820 B | key generation about 1,268 × 10^6 calls; signing 11,455; verification 1,159 |
-| XMSSMT-SHA2_20/2_256 | 2^20 | 4,963 B | |
-| XMSSMT-SHA2_60/3_256 | 2^60 | 8,392 B | |
+| XMSSMT-SHA2_20/2_256 | 2^20 | 4,963 B | key generation 2,476,032 calls; signing 7,227; verification 2,298 |
+| XMSSMT-SHA2_60/3_256 | 2^60 | 8,392 B | key generation about 3,803 × 10^6 calls; signing 13,417; verification 3,477 |
 | LMS, h = 15, W8 (HSS, one level) | 2^15 | 1,616 B | key generation 6 s |
 | LMS, h = 20, W8 (HSS, one level) | 2^20 | 1,776 B | key generation 3 min |
 | LMS, h = 25, W8 (HSS, one level) | 2^25 | 1,936 B | key generation 1.5 h |
 | HSS, two levels 20/10, W8 | 2^30 | 3,332 B | |
 | HSS, two levels 25/15, W8 | 2^40 | 3,652 B | "34 years" of signing at 1,000 per second |
+
+How to read the table. A name such as XMSS-SHA2_20_256 gives the hash (SHA-256), the height h = 20 and the hash
+size in bits (256, so n = 32); XMSSMT-SHA2_60/3_256 adds the number of layers d = 3. "W8" is LM-OTS with 8 bits per
+digit, and "20/10" means two HSS levels, a top tree of height 20 and bottom trees of height 10. "Signatures per key"
+is 2^h, or the product over the levels. For XMSS the RFC counts calls of its hash functions in the worst case, with
+the BDS algorithm (an algorithm for computing authentication paths, RFC 8391 Section 4.1.9); for LMS it gives the
+measured time of key generation with threads enabled. That time follows from the count of RFC 8554: one LM-OTS
+public key takes p·(2^w - 1) + 1 hash calls, 34 × 255 + 1 = 8,671 for W8, so a tree of height 20 needs
+2^20 × 8,671 = 9,092,202,496 calls, about 9.1 × 10^9, before its root exists. The "34 years" of the last row is
+2^40 / 1,000 = 1.1 × 10^9 seconds, 34.8 years of 31,557,600 seconds.
 
 On the same machine without multithreading, LMS signs a short message in about 4 ms and verifies in about 2.6 ms;
 these times are for a two-level set, and the RFC notes that one level would about halve the verification time.
@@ -34395,7 +35150,9 @@ SPHINCS+ for fewer than 2^64 signatures, with the OpenTitan firmware signer as a
 "security degrades slowly if one exceeds the limits". Fluhrer and Dang ("Smaller Sphincs+", ePrint 2024/018) gave a
 simpler formula for security against the number of signatures and searched the parameter space. NIST then published
 the initial public draft (ipd) of **SP 800-230**, "Additional SLH-DSA Parameter Sets for Limited-Signature Use Cases"
-(Dang and Moody, 13 April 2026), with six sets limited to 2^24 signatures. Each row exists with SHA2 and with SHAKE:
+(Dang and Moody, 13 April 2026), with six sets limited to 2^24 signatures. Each row exists with SHA2 and with SHAKE.
+The columns are those of Table 26.5: n bytes per hash value, total height h, d layers of height h', k FORS trees of
+height a, lg_w bits per WOTS+ digit, an m-byte digest, and the security category of Section 26.10.6:
 
 | Set (SP 800-230 ipd) | n | h | d | h' | a | k | lg_w | m | Category | Public key | Signature |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -34405,7 +35162,13 @@ the initial public draft (ipd) of **SP 800-230**, "Additional SLH-DSA Parameter 
 
 The shape is new. There is no hypertree (d = 1): one XMSS tree of height 21 or 22. The chains are short (lg_w = 2
 or 3 bits per digit), so there are more of them. And there are few, very tall FORS trees (a = 24 or 25). The bytes of
-128-24 by the formula of Section 26.10.6: 16 × (1 + 6 × 25 + 22 + 1 × 68) = 16 × 241 = 3,856.
+128-24 by the formula of Section 26.10.6, n · (1 + k·(1 + a) + h + d·len): with 2-bit digits a 16-byte value gives
+len1 = 128 / 2 = 64 message chains, and the largest checksum, 64 × 3 = 192, needs len2 = 4 base-4 digits, so
+len = 68. Then 16 × (1 + 6 × 25 + 22 + 1 × 68) = 16 × 241 = 3,856. The other two rows follow in the same way:
+24 × (1 + 9 × 26 + 21 + 67) = 7,752 (len = 64 + 3 with 3-bit digits) and 32 × (1 + 12 × 26 + 21 + 133) = 14,944
+(len = 128 + 5). The keys keep the FIPS 205 form (Section 26.10.4): the public key is PK.seed and PK.root, 2n bytes,
+and the private key adds SK.seed and SK.prf, 4n bytes. As in FIPS 205 the signer keeps no state, but it must count
+its signatures against the limit.
 
 The price is signing time. A tree of 2^22 leaves must be built for every signature, unless the signer keeps it. By the
 experiment's exact formulas, a 128-24 signature costs 1,451,229,181 hash calls, of which 301,989,884 are the FORS
@@ -34415,6 +35178,12 @@ T = 2^22 × (68 × 4 + 1) + 2^22 - 1). That agrees with the
 Fluhrer's public comment for Cisco. The draft therefore says that "an implementation may optionally cache some
 specific levels ... or the whole hypertree". With the tree cached, only the FORS part remains: about 302 million
 calls in Fluhrer's count, and those cannot be cached, because each signature uses other FORS trees.
+
+In numbers a signer can feel: with the estimate of 0.3 to 1 µs per hash call on one core (Section 26.5.2), 1.45
+billion calls are 435 to 1,450 seconds, 7 to 24 minutes per signature, and the 302 million FORS calls are 1.5 to 5
+minutes. The cache is public data, but it is large: the tree of height 22 has 2^23 - 1 = 8,388,607 nodes of 16 bytes,
+134,217,712 bytes, about 128 MiB. So the reduced sets trade bytes on the wire for minutes of signing or a large
+cache in the signer.
 
 The public comments, compiled by NIST on 1 July 2026, show how far from final the draft is. The NSA wrote that it
 does "not have a use case for SLH-DSA". It suggested a cushion above 2^24, rate limiting of signatures, and "weaker
@@ -34426,7 +35195,10 @@ tallest new tree, against 1,023 for the tallest tree of FIPS 205. FIPS 205 had a
 footnote 20 and in a reference marked "Forthcoming". On 2 December 2026 it is still the initial public draft.
 
 **Past the limit.** What happens to a key that signs more than its limit? The experiment evaluates the formula of
-Section 26.10.8 for four sets, counted in doublings of q past each set's own limit (`python sphincs.py`, table 5g):
+Section 26.10.8 for four sets, counted in doublings of q past each set's own limit (`python sphincs.py`, table 5g).
+Column "+x" is the security in bits after 2^x times the limit: for 128-24, column "+4" is q = 2^28. "Sum only" means
+the sum of Section 26.10.8 without the 2^-128 term, so values above 128 can appear. The SHRINCS and leanSPHINCS sets
+are described later in this section:
 
 ```text
 5g. Past the stated limit: bits after +x doublings of q (sum only)
@@ -34450,7 +35222,10 @@ So the difference between the standard and the reduced sets is the margin, not t
 busy signer can pass 2^24 or 2^30. That is why the NSA asks for a cushion, for rate limiting and for weaker forms of the
 SP 800-208 restrictions: a limit that can be reached brings back a small piece of state.
 
-**Better parts.** The other lever is the one-time and few-time signatures themselves.
+**Better parts.** The other lever is the one-time and few-time signatures themselves. Section 26.10.6 showed where
+to aim: the WOTS+ message chains are 46% of a 128s signature and the FORS paths 34%. SPHINCS+C and forced pruning
+use grinding (Section 26.4.1): the signer tries counters or randomisers until the hash falls into a set of values
+that has a shorter signature. The signer pays the expected number of tries; the verifier checks one value.
 
 - **SPHINCS+C** (Kudinov, Hülsing, Ronen, Yogev; ePrint 2022/778) introduced **WOTS+C** and **FORS+C**. The abstract:
   "there are predefined specific subsets of messages for which the WOTS+ and FORS signatures ... can be compressed
@@ -34458,15 +35233,23 @@ SP 800-208 restrictions: a limit that can be reached brings back a small piece o
   subset." For WOTS+C the subset is the set of digit vectors with a fixed sum: the target-sum idea of Section 26.4,
   which removes the checksum chains. This paper is where the name WOTS+C of leanXMSS and leanSPHINCS comes from. The
   result for 128s: 6,304 bytes instead of 7,856, about 20% less, "while still reducing the signer's running time".
-  The ePrint page lists the paper as a preprint.
+  So in this setting grinding makes the signer faster, not slower. The abstract does not say which subset FORS+C
+  uses, and the sources read for this book do not describe it. The ePrint page lists the paper as a preprint.
 - **SPHINCS-α** (Zhang, Cui, Yu; CRYPTO 2023) uses a constant-sum WOTS+ that its authors call "size-optimal not only
-  under Winternitz's OTS framework, but also among all tree-based OTS designs".
+  under Winternitz's OTS framework, but also among all tree-based OTS designs". The dial is the same as in WOTS+C,
+  a fixed digit sum in place of the checksum, but the abstract reports no sizes, only "certain degrees of
+  improvement in both sign time and signature size".
 - **Forced pruning (FP)** grinds the message randomness until the revealed leaves of a few-time key share many
   authentication nodes, so that the signature needs few of them. Abri and Katz apply it to PORS (PORS+FP; ePrint
   2025/2069, CRYPTO 2026) and report that it "can improve upon SPHINCS+C ... in all respects", with signatures up to
-  20% smaller than the Fluhrer-Dang sets. Two preprints of 2026 refine it: bucket thinning (BPORS+FP, ePrint
-  2026/1328), 22% to 26% smaller on the SP 800-230 sets, and short hash chains at the leaves with blockwise pruning
-  (BPORS-C+BFP, ePrint 2026/2374), 32.5% to 36.5% smaller on three limited-use settings.
+  20% smaller than the Fluhrer-Dang sets. PORS is the few-time scheme of Gravity-SPHINCS (Section 26.10.3): one tree
+  of t leaves from which k different leaves are chosen. The example in the README of the authors' tool shows the
+  price (a set for 2^10 signatures with n = 16, h = 12, d = 2, t = 512 leaves and k = 17 revealed leaves, at most
+  118 authentication nodes): about 1,574 tries of the randomness on average and, against the tool's own baseline,
+  signing 1.6% slower (99,621 hash calls), verification 2.4% faster (728 calls) and a signature 13.7% smaller,
+  3,492 bytes. Two preprints of 2026 refine it: bucket thinning (BPORS+FP, ePrint 2026/1328), 22% to 26% smaller on
+  the SP 800-230 sets, and short hash chains at the leaves with blockwise pruning (BPORS-C+BFP, ePrint 2026/2374),
+  32.5% to 36.5% smaller on three limited-use settings.
 
 **The Bitcoin line of work.** Bitcoin has the same problem as Ethereum's accounts, and its researchers moved in
 parallel.
@@ -34474,7 +35257,9 @@ parallel.
 - Kudinov and Nick (ePrint 2025/2203; announced on the bitcoindev list on 8 December 2025): "Standard SPHINCS+
   signatures are almost 8KB. ... SPHINCS+ is designed to support up to 2^64 signatures. We argue that this bound can
   be set lower for Bitcoin use-cases." With WOTS+C, FORS+C and PORS+FP they report 4,036 bytes at 2^40 signatures,
-  3,440 at 2^30 and 3,128 at 2^20. They argue that NIST category 1 is enough, and they leave open "Should multiple
+  3,440 at 2^30 and 3,128 at 2^20. Two dials are turned at once: the limit, and the one-time and few-time parts of
+  the previous list. The post says only that the signing time stays "reasonable"; the sources read for this book
+  give no signing cost in numbers. They argue that NIST category 1 is enough, and they leave open "Should multiple
   schemes with different signature limits be standardized?" and "Is there value in supporting stateful schemes
   alongside stateless ones?"
 - **SHRINCS** (Delving Bitcoin topic 2158, from 11 December 2025) answers the second question with yes. One public key
@@ -34484,7 +35269,13 @@ parallel.
   A device restored from its seed marks its state as lost and signs only statelessly. In the draft specification of 30
   November 2026 the public key is 48 bytes, stateful signatures are 548 to 4,619 bytes, and the stateless signature is
   5,777 bytes: one indicator byte and an SLH-DSA-like set with h = 45, d = 5, h' = 9, k = 10, a = 13, lg_w = 4 and a
-  budget of 2^40 signatures. A draft security analysis of 24 November 2026 gives 121.4 to 122.7 bits classically,
+  budget of 2^40 signatures. The 48 bytes are three 16-byte values: a public seed, the root of the stateless key and
+  the root of the stateful tree (pk_seed, sl_root, sf_root). The stateless bytes follow from the formula of Section
+  26.10.6: 1 + 16 × (1 + 10 × 14 + 45 + 5 × 35) = 1 + 16 × 361 = 5,777. The state is the number of the next unused
+  stateful leaf, and the dial is the limit: 2^40 instead of 2^64 lets the hypertree have h = 45 instead of 63, five
+  layers instead of seven. The stateless signer pays 1,707,229 SHA-256 compressions on average per signature, against
+  2,218,200 for 128s in the Blockstream report, and 1.93 to 7.71 seconds on the small boards of a SeedSigner-class
+  hardware wallet. A draft security analysis of 24 November 2026 gives 121.4 to 122.7 bits classically,
   resting on three conjectures and, in its authors' words, "not been sufficiently peer reviewed yet". SHRINCS has no BIP
   number.
 - **BIP-360** is often cited as "Bitcoin's post-quantum signature proposal". It is no longer one. Its version 0.12.1
@@ -34516,9 +35307,17 @@ except where Section 2 says otherwise." The departures:
 - Keccak-256 with Ethereum's padding, cut to n = 16 bytes, for every hash;
 - WOTS+C with 2 bits per digit: v = 64 chains of 4 positions whose digits sum to T = 128, and a 4-byte counter per
   layer that the signer searches (up to 2^32 tries);
-- three layers of heights 8, 8 and 10 (h = 26); FORS with k = 24 trees of height a = 10; m = 34;
+- three layers of heights 8, 8 and 10 (h = 26; the top tree has height 10); FORS with k = 24 trees of height
+  a = 10; a digest of m = 34 bytes: 30 for the 24 FORS indices of 10 bits, 3 for the tree on the bottom layer and 1
+  for the leaf in it;
 - one 32-byte seed as the whole secret key; deterministic signing only, under the fixed context string
   `leanSPHINCS`; a lifetime of 2^30 signatures per key.
+
+Who holds what. The secret key is SK.seed, 32 bytes. PK.seed and SK.prf, the second secret of Section 26.10.5, are
+hashes of it, so they need not be stored. The public key is PK.seed and PK.root, 16 + 16 = 32 bytes. The signer
+keeps no state; like any stateless signer it should count its signatures against the limit (Section 26.11.3). The
+2^26 bottom leaves each hold one FORS key: 2^18 trees on the bottom layer times 2^8 leaves, under 2^10 trees of the
+middle layer and the one top tree.
 
 Its bytes and its verification cost, from the specification:
 
@@ -34532,13 +35331,25 @@ verify    = 2 (H_msg) + 264 (FORS trees) + 4 (FORS roots)
           = 515 Keccak-f permutations, the same for every signature
 ```
 
+The verification terms count Keccak permutations as in Section 26.8.4 (one permutation per 136 bytes of input):
+H_msg is computed twice; each FORS tree costs 1 + a = 11 permutations (the leaf and 10 path steps), 24 × 11 = 264;
+the 24 roots are 432 bytes of input with the seed and address, 4 permutations; each layer has 1 encoding,
+3 × 64 - 128 = 64 chain steps and 8 permutations for the leaf, so 3 × (64 + 8) = 216; and the 26 path nodes cost one
+each.
+
 FORS is more than half of the signature (4,224 of 7,740 bytes) and of the verification (264 + 4 of 515). With
 ordinary WOTS+ checksums at 2 bits per digit (68 chains), the hypertree part would be 180 bytes larger, 7,920 bytes
-in total (our arithmetic). Key generation costs 271,361 permutations and signing about 5.25 × 10^5, including about
-14,670 encoding tries per layer. The specification targets an attack probability of (q + c)/2^127 for up to 2^30
-signatures, with a Lean proof of the bound for 1,182,000,000 signatures (about 2^30.14), and about 64 quantum bits as
-a target, not a proof. Its leanVM benchmark (README of 7 December 2026, commit `b813e679`): 500 leanSPHINCS
-signatures aggregated in 0.723 s on an Apple M4 Max, with a 282.9 KiB proof. On 23 November 2026 the README gave
+in total (our arithmetic). Key generation costs 271,361 permutations: the top tree of 2^10 one-time keys at 264
+each (64 chain starts, 3 × 64 = 192 chain steps and 8 for the leaf), its 2^10 - 1 inner nodes, and 2 for PK.seed and
+SK.prf. Signing costs about 5.25 × 10^5, and the specification lists the parts: 5 for the derivations and the
+digest, 271,359 to rebuild the top tree, 73,708 for FORS, 135,678 for the two lower trees, and for each of the
+three one-time signatures 64 chain starts, 128 chain steps and about 14,670 encoding tries, 3 × 14,862 = 44,586 in
+all. A signer that caches the top tree saves about half. The specification targets an attack probability of
+(q + c)/2^127 for up to 2^30 signatures, where q counts the attacker's own hash calls and c is a constant that does
+not depend on the attacker (265,072 in the proof). There is a Lean proof of the bound for 1,182,000,000 signatures
+(about 2^30.14), and about 64 quantum bits as a target, not a proof. Its leanVM benchmark (README of 7 December
+2026, commit `b813e679`): 500 leanSPHINCS signatures aggregated in 0.723 s on an Apple M4 Max, with a 282.9 KiB
+proof. On 23 November 2026 the README gave
 0.722 s and 285.6 KiB.
 
 The scheme is young, and its history is short:
@@ -34582,7 +35393,11 @@ account side: the lifetime debate between 2^24 and 2^30 (Section 39.8), the plan
 >   In the draft text of EIP-8141 since 5 December 2026, as `LEANSPHINCS_VERIFIER` (13,200 gas).
 
 **Size against limit.** Table 26.7 puts the published parameter sets side by side, stateless and stateful, ordered by
-their signature limit.
+their signature limit. "Limit" is the number of signatures per key: for a stateless set the signature limit of
+Section 26.10.8, for a stateful set the number of leaves, 2^h. "Signature" is the size in bytes, derived in the
+section that describes the scheme (26.5.3 and Table 26.6 for the RFC sets, 26.8.4 for leanXMSS, 26.10.6 for SLH-DSA,
+this section for the others). Blockstream candidate 2 has the hypertree of candidate 1 (h = 45, d = 5) with k = 8
+FORS trees of height a = 16 (Blockstream report).
 
 Table 26.7 - Signature size against the signature limit, published parameter sets only (status on 2 December 2026;
 the leanXMSS, leanSPHINCS and Bonsai rows on 7 December 2026).
@@ -34625,14 +35440,31 @@ multi-tree set needs several layers of one-time signatures too, and the advantag
 with a short drop of the supply voltage, so that it produces a wrong result. Section 26.10.4 showed that the WOTS+
 keys of the hypertree are safe only because each of them always signs the same root. A fault breaks this. If a
 fault corrupts the computation of a lower tree while the signer is signing, the WOTS+ key above it signs a wrong
-root: a second message for a one-time key. "Grafting Trees" (Castelnovi, Martinelli, Prest; ePrint 2018/102, PQCrypto
+root: a second message for a one-time key. The attack runs in five steps:
+
+1. Mallory has access to Alice's signing device, for example a hardware wallet, and asks it to sign a message M.
+2. While the device rebuilds one tree of the hypertree, Mallory drops the supply voltage for a moment. The root of
+   that tree comes out wrong, and the WOTS+ key above it signs the wrong root.
+3. She asks for a signature on M again, without a fault. With deterministic signing the device goes through the same
+   trees and the same WOTS+ key, which now signs the correct root. Mallory holds two signatures of one one-time key
+   on two different values.
+4. As in Section 26.5.5, she knows every chain of that key at the lower of the two revealed positions and can walk
+   forward. She builds trees of her own one-time keys until one has a root whose digits she can reach. This search
+   is the computational cost of the attack.
+5. She grafts her tree under Alice's key: with her own one-time keys she signs any message, and the signature
+   verifies under Alice's public key.
+
+"Grafting Trees" (Castelnovi, Martinelli, Prest; ePrint 2018/102, PQCrypto
 2018) is "the first fault attack against the framework underlying SPHINCS, Gravity-SPHINCS and SPHINCS+". It "allows to
 forge any message signature at the cost of a single faulted message", and "the faulted signatures remain valid, which
 renders our attack both stealthy and practical": Mallory grafts a subtree of her own under the doubly used key. Genêt,
 Kannwischer, Pelletier and McLauchlan (ePrint 2018/674) did it with "a simple voltage glitch injection" on an Arduino
 Due board and built "a universal forgery within seconds". The same paper notes that the attack "also applies to stateful
 schemes", where "caching one-time signatures can entirely prevent the attack", while protecting stateless schemes "is
-more challenging". Deterministic signing helps the attacker, because it makes the signer recompute exactly the same tree
+more challenging". The reason: a stateful multi-tree signer can sign each tree root once and store that signature,
+as SP 800-208 requires (its footnote 9), so steps 2 and 3 never meet a second computation of the same root. For a
+stateless signer, whose messages may land in any of its trees, the paper says that the countermeasure "does not apply
+as efficiently". Deterministic signing helps the attacker, because it makes the signer recompute exactly the same tree
 on request. FIPS 205 makes hedged signing the default, and SPHINCS+ 3.1 names the randomness of opt_rand as "one
 additional line of defense". leanSPHINCS signs deterministically only, so a hardware wallet that runs it must bring its
 own protection against faults. FIPS 205 also cites later work on fault attacks and their prevention, an FPGA study
@@ -34644,6 +35476,10 @@ this book do not describe their content.
 classical security of these parameter sets by approximately 40 bits". Antonov had shown that the tweakable hashes
 built on SHA-256 lack, at category 5, a second-preimage property that the security proof relies on; the attack
 applies his technique to WOTS+ public keys and builds "a slightly altered version of the original hypertree".
+In steps: Mallory applies Antonov's technique to a WOTS+ public key of Alice's hypertree and gets "a new one-time
+key that can sign a very limited set of hash values"; she places that key into a slightly changed hypertree; and
+from it she signs messages of her choice, "yielding signatures that appear valid". All this costs about 2^40 times
+less work than the parameter sets claimed.
 FIPS 205's fix: in the SHA2 sets of categories 3 and 5, SHA-512 replaces SHA-256 in H_msg, PRF_msg, H and T_l.
 The lesson for an engineer: an SLH-DSA-SHA2-256 set is not "SPHINCS+ with SHA-256"; code written for round 3 of the
 competition is not FIPS 205.
@@ -34662,12 +35498,25 @@ the schemes were fixed.
 standards are built so that it never happens, and when it does, the damage is that of Section 26.5.5. Groot
 Bruinderink and Hülsing ("'Oops, I Did It Again' – Security of One-Time Signatures Under Two-Message Attacks", SAC
 2017) analysed what two signatures from one Winternitz key give an attacker; FIPS 205 cites it for the statement
-that forgeries become feasible if a WOTS+ key is used twice. In
-the toy of Section 26.5.5 the reuse gave a forgery after 64 tries; with a full 256-bit digest the experiment bounds
-the chance at about 2^-40.5 per try for its seed, within reach of dedicated hardware. Table 26.1 shows the same
-event for a synchronized key: the broken leaf lets anyone who saw both signatures sign further messages at that leaf.
-RFC 8554 (Section 9.2) adds an operational warning: a state update written through the caches of the operating system
-and the disk can be lost silently, so the write must be forced to storage before the signature leaves the device.
+that forgeries become feasible if a WOTS+ key is used twice. The usual sequence of events:
+
+1. Alice's signing server holds an XMSS or LMS key and its counter. It crashes, and the operator restores the key
+   file from a backup of yesterday. The counter is now q, a leaf that already signed a message M1 after the backup.
+2. The server signs a new message M2 with leaf q. Both signatures are public.
+3. Mallory compares them. For every chain of the one-time key of leaf q she now knows the lower of the two revealed
+   positions, and she can hash forward from it (Section 26.3.4).
+4. She hashes candidate messages until one has digits, checksum digits included, that are all at or above those
+   positions.
+5. She completes its one-time signature by walking the chains forward, and copies the index q and the path of leaf q
+   from either signature. Bob accepts the forgery under Alice's public key.
+
+In the toy of Section 26.5.5 step 4 took 64 tries; with a full 256-bit digest the experiment bounds the chance at
+about 2^-40.5 per try for its seed, within reach of dedicated hardware. Table 26.1 shows the same event for a
+synchronized key: the broken leaf lets anyone who saw both signatures sign further messages at that leaf.
+RFC 8554 (Section 9.2) adds an operational warning, with the same end and a different start: the server writes q + 1
+to its key file, the operating system or the disk keeps the write in a cache, the signature leaves the device, and
+then the power fails. After the restart the file still says q, and step 2 follows. So the write must be forced to
+storage before the signature leaves the device.
 
 > **Common mistake.** "A stateless key needs no care: it has no state and no limit." It has a limit, and the limit
 > can be reached for the reduced sets (2^24 for SP 800-230, 2^30 for leanSPHINCS). Past it, security falls; for
@@ -34701,6 +35550,15 @@ Table 26.8 - Candidate validator signatures. Sizes in bytes.
 | SLH-DSA-128-24 (stateless, 2^24 signatures) | 32 B | 3,856 B | no | SP 800-230 ipd (draft) |
 | ML-DSA-44 (lattice) | 1,312 B | 2,420 B | no | FIPS 204 (checked by the experiment) |
 | Falcon-512 (lattice) | 897 B (with the header byte) | 666 B | no; 74.07 KB proof for 10,000 with LaBRADOR | Falcon specification; ethresear.ch 22282 |
+
+How to read the table. "Native aggregation" means that many signatures can be added into one short signature by
+arithmetic, as BLS points are added (Chapter 21); every "no" means that many signatures become one object only
+through a proof that they verify (Section 26.13 and Chapter 27). "Keccak-f" counts Keccak permutations, as in Section
+26.8.4. The hash-based sizes are derived in this chapter: leanXMSS in Section 26.8.4 (4 + 16 + 1,024 + 512),
+leanSig in Section 26.8.1 (12 + 1,024 + 28 + 1,472), leanSPHINCS in Section 26.11.2, SLH-DSA-128s in Section 26.10.6
+and the 2^24 set in Section 26.11.2. The lattice sizes are quoted from their standards and are not derived here.
+LaBRADOR is a lattice-based proof system; the forum post ethresear.ch 22282 measured how it aggregates Falcon
+signatures into one proof.
 
 Two facts in the table surprise many readers. First, a lattice signature is not small by nature. The ML-DSA-44
 signature is about 1.6 times the leanXMSS signature (2,420 / 1,556 = 1.56), and its public key is 1,312 bytes
@@ -34754,12 +35612,15 @@ A signature scheme is a network decision. Let us put the 1,556 bytes on the wire
 
 **One signature.** A leanXMSS signature does not fit into the 1,280 bytes that every IPv6 path must carry, and it
 does not fit into the 1,500 bytes of an Ethernet packet either. A signature of 1,200 bytes would be below both
-limits, and for this reason the call of 4 December 2026 asked for the numbers of such a set (Section 26.9.3). When
+limits, and for this reason the call of 4 December 2026 asked for the numbers of such a set (Section 26.9.3). So a
+vote with a leanXMSS signature travels in at least two packets of 1,280 bytes (1,556 / 1,280 = 1.2), before any
+header and before the rest of the attestation. When
 the home node in Lisbon sends one attestation to its 8 mesh peers, it uploads
 8 × 1,556 = 12,448 bytes of signature, about 5.0 ms at 20 Mbit/s (2.5 MB/s). One message is cheap.
 
-**One slot.** At about 786,795 validators and one attestation per validator per epoch, about 24,600 attestations
-are produced per slot (Chapter 1). Their signatures alone:
+**One slot.** On the beacon chain, with about 786,795 validators and one attestation per validator per epoch of 32
+slots, about 786,795 / 32 = 24,587, roughly 24,600, attestations are produced per slot (Chapter 1). Their signatures
+alone:
 
 ```text
 BLS today:  24,600 × 96 B    =  2.36 MB per slot (before aggregation)
@@ -34768,12 +35629,15 @@ leanSig:    24,600 × 2,536 B = 62.4  MB per slot
 ```
 
 For leanXMSS that is 16 times more than today before anything is aggregated (1,556 / 96 = 16.2), and the total must
-reach aggregators within a few seconds. With the two-layer draft of November 2026 the line was
+reach aggregators within a few seconds. Counted in packets, a BLS vote fits into one, and a leanXMSS vote needs two:
+at least 24,600 × 2 = 49,200 packets per slot instead of 24,600. No single node receives all of them: votes travel in
+subnets to aggregators. With the two-layer draft of November 2026 the line was
 24,600 × 2,404 B = 59.1 MB, 25 times more than today. Chapter 28 follows these bytes through subnets and
 aggregators.
 
 **Stateless signatures on the wire.** A leanSPHINCS signature (7,740 bytes) or an SLH-DSA-128s signature (7,856
-bytes) fills more than six packets of 1,280 bytes; the draft 2^24 set (3,856 bytes) fills a little more than three.
+bytes) fills more than six packets of 1,280 bytes (7,740 / 1,280 = 6.05), so it travels in at least seven; the
+draft 2^24 set (3,856 bytes) fills a little more than three (3,856 / 1,280 = 3.01), so at least four.
 If validators signed with leanSPHINCS, the signatures of one slot would be 24,600 × 7,740 B = 190.4 MB instead of
 38.3 MB, and the home node's upload of one attestation to 8 peers would be 8 × 7,740 = 61,920 bytes, about 25 ms at
 20 Mbit/s. Accounts sign far less often than validators; Chapter 39 does that arithmetic for the transaction pool.
@@ -34805,7 +35669,10 @@ what is sent / checked                             bytes on the wire
 ```
 
 (The experiment calls the leanSpec instance "gen-1" and leanXMSS "gen-2"; "Nov" is the two-layer draft of November
-2026 and "Dec" the one-tree draft of 5 December.) A BLS aggregate of 1,000 signatures is
+2026 and "Dec" the one-tree draft of 5 December.) In each row the first line says what is sent and its size; the
+second line says what it costs to check, and for a proof also to make it ("proving" is the time to build the proof,
+"verify" the time to check it). The **bitfield** is a list of one bit per validator of the committee that says who
+signed; for 1,000 validators it is 1,000 / 8 = 125 bytes. A BLS aggregate of 1,000 signatures is
 96 bytes plus a 125-byte bitfield. A hash-based signature is a list of preimages and path nodes for one specific key;
 there is no operation that adds two of them into one shorter object. EIP-8292 states it plainly: "there is no cheap
 way to combine many signatures into one short object ... N signatures cost roughly N times as much." The way out is a
@@ -34817,6 +35684,11 @@ December did and did not do: the proof stayed at about 204 KiB, and the proving 
 signatures to 0.382 s for 1,300. Before commit `f9182f4f` the README gave
 209.4 KiB, 0.885 s and 4.5 ms for leanXMSS. The leanSPHINCS row shows the stateless case: 500 signatures of 7,740
 bytes are 3,870,000 bytes unaggregated, and the proof is about 13 times smaller.
+
+Per vote, the arithmetic is easy to repeat. A BLS aggregate costs 221 / 1,000 = 0.22 bytes per signer. The one-tree
+leanXMSS proof costs 209,306 / 1,300 = 161 bytes per signer, about a tenth of the 1,556-byte signature. The
+leanSPHINCS proof costs 282.9 × 1,024 / 500 = 289,690 / 500 = 579 bytes per signer, against 7,740 unaggregated.
+These figures belong to the batch sizes measured here (1,300 and 500 signatures); Chapter 27 explains the proofs.
 
 **Keys and records.** Hash-based public keys are small (32 bytes), which helps the beacon state and the registry.
 But no post-quantum signature fits into a 300-byte Ethereum Node Record next to the other fields, so node identity
@@ -34831,108 +35703,117 @@ questions as of 7 December 2026.
 
 - Lamport and Winternitz: textbook constructions. XMSS and XMSS^MT are described in RFC 8391 and LMS and HSS in
   RFC 8554, both Informational documents of the IRTF; NIST SP 800-208 (October 2020) approves all four, and CNSA 2.0
-  allows LMS and XMSS without their multi-tree forms. None runs on Ethereum mainnet.
+  allows LMS and XMSS without their multi-tree forms (Section 26.11.1). None runs on Ethereum mainnet.
 - SLH-DSA (SPHINCS+ 3.1 with small changes): **standard**, FIPS 205, published and effective on 13 August 2024;
-  shipped in OpenSSL 3.5.0 (April 2025). Not approved for national security systems under CNSA 2.0.
+  shipped in OpenSSL 3.5.0 (April 2025). Not approved for national security systems under CNSA 2.0 (Sections 26.10
+  and 26.11.1).
 - The SLH-DSA sets limited to 2^24 signatures: **draft**, SP 800-230 initial public draft of 13 April 2026, still a
-  draft on 2 December 2026 after 18 public comments.
+  draft on 2 December 2026 after 18 public comments (Section 26.11.2).
 - leanSPHINCS (7,740-byte signature, 2^30 signatures per key): **Specified** as a draft in the leanVM repository
   (commit `3af32c76`) and, since 5 December 2026, in the draft text of EIP-8141 as `LEANSPHINCS_VERIFIER`, priced at
-  13,200 gas from its 515 permutations. A transaction-signature testnet ran an intermediate
+  13,200 gas from its 515 permutations (Section 26.11.2). A transaction-signature testnet ran an intermediate
   parameter set (Chapter 39, Section 39.8).
 - Smaller stateless designs (SPHINCS+C, PORS+FP and its successors, the Kudinov-Nick sets): **Proposed** (papers).
   SHRINCS: **Proposed** (draft specification, no BIP number). BIP-360 now specifies an output type and no signature
-  scheme.
+  scheme (all in Section 26.11.2).
 - leanSig with Poseidon over KoalaBear (52-byte key, 2,536-byte signature): **Specified** in leanSpec (last change
   to the specification 2026-09-02; repository archived on 29 November 2026 in favour of EthLib); **Devnet** on
-  pq-devnet-1 to pq-devnet-5 (November 2025 to July 2026) with successive parameter sets.
+  pq-devnet-1 to pq-devnet-5 (November 2025 to July 2026) with successive parameter sets (Section 26.8.1).
 - The leanVM devnet XMSS of about 1.17 KiB: **Devnet** (2026); parameters not published in a specification read for
-  this book.
+  this book (Section 26.8.3).
 - leanXMSS with Keccak-256 (32-byte key, 1,556-byte signature, one tree of height 32): **Specified** as a draft in
   the leanVM repository since 5 December 2026, and used since 7 December 2026 by the beacon-chain drafts in the `pq`
   branch of consensus-specs (PQ-Gasper, now also written as EIP-8530; Chapter 31). The parameters are not final: the
   call of 4 December 2026 asked for the final scheme within about a week. The two-layer draft of November 2026
-  (2,404-byte signature) is replaced.
+  (2,404-byte signature) is replaced (Sections 26.8.4 and 26.9.3).
 - The choice of the leaf on the beacon chain: a counter in the validator client, **Specified** in the `pq` branch
-  since 5 December 2026. Lean consensus keeps leaf = slot.
+  since 5 December 2026. Lean consensus keeps leaf = slot (Section 26.6).
 - Key registration: EIP-8483 (beacon-chain registration, draft) and the registry design of ethresear.ch 25040
   (**Proposed**); the pq.ethereum.org roadmap of June 2026 placed the registry at fork I* and post-quantum attestations
-  at L*.
+  at L* (placeholder names of future forks, Chapters 1 and 25; Section 26.7.5).
 - Keystore with state: EIP-8310 (**Specified**, draft, June 2026). Seed derivation and the keystore file for
-  validators and builders: ERC-8517 and ERC-8519 (**Specified**, drafts, November 2026).
+  validators and builders: ERC-8517 and ERC-8519 (**Specified**, drafts, November 2026) (Sections 26.7.1 and 26.7.2).
 
 **Open questions.**
 
 1. Which parameters ship. The one-tree leanXMSS is "not the definitive parameter set", a set of about 1,200 bytes
-   may join it, and the archived leanSpec describes leanSig with another hash, another field and other sizes.
-2. Whether a sub-MTU parameter set is safe enough, and how conservative the parameters must be.
-3. Hash agility in the registry: one hash per key or several keys per validator.
-4. Revocation of a compromised key before its leaves run out.
+   may join it, and the archived leanSpec describes leanSig with another hash, another field and other sizes
+   (Sections 26.8 and 26.9.3).
+2. Whether a sub-MTU parameter set, one whose signature fits into one packet, is safe enough, and how conservative
+   the parameters must be (Section 26.9.3).
+3. Hash agility in the registry: one hash per key or several keys per validator (Section 26.9.2).
+4. Revocation of a compromised key before its leaves run out (Section 26.7.3).
 5. Tooling for state: a format in which the leaf record moves between clients, recovery after a lost record, and
-   migration of slashing-protection records.
+   migration of slashing-protection records (Section 26.7.1).
 6. Distributed validators. Obol's analysis of 7 December 2026 finds that threshold signing works without changes
    to verifiers, and that key generation needs a multi-party computation for every one-time key. The `pq` branch
    now gives distributed validators leaves of their own choice and pruned keys. Two requests stay open: a cheap
    way to move to a new key, and leaf-protection rules that fit threshold signers (Section 26.7.2).
-7. Whether the whole family survives a better idea: the lead researchers say so openly.
+7. Whether the whole family survives a better idea: the lead researchers say so openly (Section 26.12, the status of
+   the decision box).
 8. For the stateless side: the leanSPHINCS lifetime (2^24 or 2^30, Chapter 39), whether SP 800-230 becomes final and
    in which shape, whether forced pruning replaces FORS in a future standard, and how a deterministic signer is
-   protected against faults.
+   protected against faults (Sections 26.11.2 and 26.11.3).
 
 Transactions use a different scheme for a different reason: users have no slot clock, so the execution layer is
 moving towards the stateless leanSPHINCS, with signatures aggregated in the mempool (EIP-8288). Chapter 39 treats
 that choice and its effect on the transaction pool.
 
-We return to the opening question. Can a signature trust only a hash? Yes: Lamport showed how, Winternitz chains and
-target sums made it compact, and a Merkle tree turned one-time keys into a 32-byte long-term key. The tree brought
-state, and there are two answers to it. For validators, Ethereum keeps the state and makes it manageable. Lean
-consensus ties each one-time key to a slot, so that the state problem becomes the double-vote rule that the protocol
-already enforces. The beacon-chain draft gave this up in December 2026 for a counter in the validator client: keys
-become cheaper to build and to share, and the old duty returns never to lose a number. For signers without a clock
-or a safe counter, the
-stateless road puts a few-time key under each leaf, chooses the leaf with the hash of the message, and builds a tree
-of trees from one seed, at the price of about five times the bytes. What remains on both roads is size, and the
-absence of any algebra to add signatures together. Thousands of 1.6 KB leanXMSS signatures per slot cannot each
-reach every node. The next chapter shows how they become one proof.
+We return to the opening question. Can a signature trust only a hash? Yes: Lamport showed how (Section 26.2),
+Winternitz chains and target sums made it compact (Sections 26.3 and 26.4), and a Merkle tree turned one-time keys
+into a 32-byte long-term key (Section 26.5). The tree brought state, and there are two answers to it. For
+validators, Ethereum keeps the state and makes it manageable. Lean consensus ties each one-time key to a slot, so
+that the state problem becomes the double-vote rule that the protocol already enforces (Section 26.6). The
+beacon-chain draft gave this up in December 2026 for a counter in the validator client: keys become cheaper to build
+and to share, and the old duty returns never to lose a number (Section 26.6.4). For signers without a clock or a
+safe counter, the stateless road puts a few-time key under each leaf, chooses the leaf with the hash of the message,
+and builds a tree of trees from one seed (Section 26.10), at the price of about five times the bytes (7,740 / 1,556,
+Section 26.12). What remains on both roads is size, and the absence of any algebra to add signatures together
+(Section 26.13). Thousands of 1.6 KB leanXMSS signatures per slot cannot each reach every node. The next chapter
+shows how they become one proof.
 
 ## Summary
 
 - A hash-based signature reveals preimages of a hash function, and the verifier recomputes hashes; its security rests
-  only on the hash, which a quantum computer weakens (Grover) but does not break (Shor).
+  only on the hash, which a quantum computer weakens (Grover) but does not break (Shor; Section 26.1).
 - Lamport signs one bit per 32-byte secret (8,192 bytes per signature); Winternitz hash chains sign several bits per
   chain and need a checksum against forward-walking forgeries (67 chains, 2,144 bytes for base 16); target-sum
   encodings replace the checksum, because codewords with one fixed digit sum never dominate each other, and they make
-  the verifier's cost constant and, with T above the mean, smaller.
+  the verifier's cost constant and, with T above the mean, smaller (Sections 26.2 to 26.4).
 - An XMSS signature is a leaf index, one one-time signature and an authentication path of h hashes (RFC 8391 adds an
   n-byte randomness, so XMSS-SHA2_10_256 is 2,500 bytes); a 2^32-leaf tree costs only 32 path hashes more than a
-  one-time signature, and the public key stays a root plus a public parameter. The price is key generation: about
-  2^39.9 Keccak permutations for a full leanXMSS key, which a pruned key avoids.
+  one-time signature, and the public key stays a root plus a public parameter (Sections 26.5.2 and 26.5.3). The
+  private key is one secret seed from which every one-time key is computed when it is needed; the signer stores the
+  seed, the counter and, if it wants, a cache of public tree nodes (Section 26.5.2). The price is key generation:
+  about 2^39.9 Keccak permutations for a full leanXMSS key, which a pruned key avoids (Section 26.7.4).
 - Every leaf may sign only one message. Lean consensus ties the leaf to the slot, so leaf reuse becomes the same
   event as a slashable double vote. The beacon-chain draft has used a leaf counter in the validator client since
   5 December 2026, because fixed leaves made keys expensive to build, and its verifier accepts any leaf. In both
   models the signer's record is state, and restored backups and redundant signers break keys, not only cause
-  slashings.
+  slashings (Sections 26.5.5 to 26.7).
 - leanSpec's leanSig has a 52-byte key and a 2,536-byte signature (1,024 path + 28 randomiser + 1,472 chain values +
   12 offset bytes). leanXMSS has a 32-byte key and, since 5 December 2026, a 1,556-byte signature
   (4 + 16 + 1,024 + 512) that verifies with 100 Keccak permutations: one tree of height 32 replaced two layers of
   height 16 (2,404 bytes, 186 permutations) to make aggregation faster. EIP-8292's "about 1.17 KiB" belongs to a
-  third, devnet instance, and no parameter set is final.
+  third, devnet instance, and no parameter set is final (Section 26.8).
 - The hash inside the signature moved from Poseidon2 to Poseidon1 to Keccak-256 because the cost of proving the hash
-  in the aggregation proof, and the cryptanalysis of algebraic hashes, both changed in 2026.
+  in the aggregation proof, and the cryptanalysis of algebraic hashes, both changed in 2026 (Section 26.9).
 - A stateless signer cannot pick random leaves of a tree of one-time keys, because by the birthday bound a leaf repeats
   after about 2^(h/2) signatures; SPHINCS and its successors put a few-time FORS key under each leaf, choose the FORS
   key with a hash of the message and a randomiser R, and certify 2^63 or more FORS keys with a hypertree whose every
-  secret derives from one seed.
+  secret derives from one seed (Sections 26.10.2 to 26.10.5).
 - SLH-DSA-128s (FIPS 205, 13 August 2024) is 16 + 2,912 + 4,928 = 7,856 bytes with a 32-byte public key; it signs
   with about 2.19 million hash calls and verifies with at most 3,929; it keeps its security up to 2^64 signatures
-  and loses it smoothly beyond; the draft SP 800-230 sets halve the size at 2^24 signatures (3,856 bytes) at the
-  price of about 1.45 billion hash calls per signature without a cached tree.
+  and loses it smoothly beyond (Sections 26.10.6 to 26.10.8); the draft SP 800-230 sets halve the size at 2^24
+  signatures (3,856 bytes) at the price of about 1.45 billion hash calls per signature without a cached tree
+  (Section 26.11.2).
 - The stateful standards XMSS and LMS are Informational RFCs approved by NIST SP 800-208 for narrow uses such as
-  firmware; leanSPHINCS, Ethereum's account signature, is FORS under a three-layer hypertree of WOTS+C keys
-  (7,740 bytes, 515 Keccak permutations, 2^30 signatures); a single faulty signature can break a stateless key.
+  firmware (Section 26.11.1); leanSPHINCS, Ethereum's account signature, is FORS under a three-layer hypertree of
+  WOTS+C keys (7,740 bytes, 515 Keccak permutations, 2^30 signatures; Section 26.11.2); a single faulty signature
+  can break a stateless key (Section 26.11.3).
 - Ethereum chose stateful hash-based signatures for validators over stateless ones (about 5 times larger, about 5.2
   times more verification hashing) and over lattices (younger assumptions, large public keys, slow lattice
-  aggregation), at the price of state management and no native aggregation.
+  aggregation), at the price of state management and no native aggregation (Sections 26.12 and 26.13).
 
 ## Check yourself
 
@@ -34965,6 +35846,11 @@ reach every node. The next chapter shows how they become one proof.
     hedged mode. What happens in each case, and does either device need to tell the other anything?
 16. Past its limit, SLH-DSA-128-24 loses about 5 bits per doubling of the signatures, leanSPHINCS about 20. Explain
     the difference from the parameters (128-24: h = 22, a = 24, k = 6; leanSPHINCS: h = 26, a = 10, k = 24).
+17. Alice has an XMSS-style key with 2^32 leaves. What exactly is her private key, where does the private key of
+    one-time key number i come from, and what must she store besides the private key?
+18. A signer uses a tree of height h = 30 with the experiment's Winternitz keys (1,073 hash calls per one-time key).
+    How much work is key generation, are the one-time public keys stored, and what does the signer keep and compute
+    if it keeps the nodes from level 15 up?
 
 ### Answers
 
@@ -35021,6 +35907,17 @@ reach every node. The next chapter shows how they become one proof.
     the signatures doubles the uses of the attacked FORS key, and each doubling of the uses costs about k bits (Section
     26.10.3): about 6 for 128-24 and about 24 for leanSPHINCS. Table 5g shows a little less, 4.6 to 5.7 and 18 to
     21 bits, because the chance that some key has been used γ times also enters the sum of Section 26.10.8.
+17. Her private key is one secret seed (32 bytes in leanXMSS, Section 26.7.5). Chain start j of one-time key i is
+    PRF(seed, i, j), computed when it is needed and thrown away after signing (Section 26.5.2). Besides the seed she
+    must store the state, the next unused leaf index, which must never go back (Section 26.5.5). She may also keep
+    public tree nodes to sign faster; they are not secret. Real schemes add small items: RFC 8391 keeps a second
+    secret for the randomness r and a public SEED (Section 26.11.1).
+18. Key generation computes every one-time key once: 2^30 × 1,073 = 1,152,124,977,152 hash calls, plus about one
+    billion for the inner nodes, 4 to 13 days on one core at 0.3 to 1 µs per call. The one-time public keys are not
+    stored: each is hashed into its leaf and thrown away, and it can be computed again from the seed and its number
+    (2^30 of them would be 2,144 GiB). With the nodes from level 15 up (2^16 - 1 hashes, about 2 MiB) and the current
+    block of 2^15 leaves, a path is 15 siblings from the block and 15 from the upper part. A new block costs
+    32,768 × 1,073 = 35,160,064 hash calls, once per 32,768 signatures (Section 26.5.2).
 
 ## Terms introduced
 
@@ -35072,6 +35969,10 @@ reach every node. The next chapter shows how they become one proof.
   by surrogate nodes, and verification is unchanged.
 - **Surrogate node** - in a pruned key, a hash of the seed that stands in place of a subtree which was not built
   and which nobody can open.
+- **Field element** - a number from 0 to P - 1 that is used in arithmetic modulo a prime P; 4 bytes for the KoalaBear
+  prime of leanSig.
+- **Hypercube** - the set of all digit vectors that a one-time key can sign; a **layer** of it holds the vectors
+  with one digit sum.
 - **Top-bottom split** - the division of a 2^32-leaf tree into an upper part that the signer keeps and lower parts
   that it builds when needed, so that a signer needs memory only for O(√lifetime) nodes; in leanSig a top tree of
   height 16 over 2^16 bottom trees of height 16.
@@ -35135,7 +36036,8 @@ reach every node. The next chapter shows how they become one proof.
   its signatures from other uses of the key.
 - **HashSLH-DSA** - the pre-hash form of SLH-DSA, which signs a hash of the message together with the hash
   function's identifier.
-- **Address (ADRS)** - the 32-byte value in every SLH-DSA hash call that names its layer, tree, type and position.
+- **Address (ADRS)** - the value in every tweakable hash call that names the position of the call: 32 bytes in
+  SLH-DSA (layer, tree, type and position), 16 bytes in leanXMSS (Section 26.5.4).
 - **ADRSc** - the 22-byte compressed address of the SHA2 parameter sets.
 - **Multi-target attack** - an attack that succeeds if it breaks any one of many hash targets; countered by keying
   every call with the public seed and the address.
@@ -64300,7 +65202,7 @@ shown and the other chapters are listed. This file is generated by `tools/build_
 - **Account abstraction** [39] - a design in which an account defines in its own code what counts as a valid authorisation, instead of the protocol fixing one signature scheme.
 - **Activation window** [26] - the range of leaves for which a validator actually prepares its key.
 - **Active validator** [14] - a validator whose activation epoch has passed and whose exit epoch has not.
-- **Address (ADRS)** [26] - the 32-byte value in every SLH-DSA hash call that names its layer, tree, type and position.
+- **Address (ADRS)** [26] - the value in every tweakable hash call that names the position of the call: 32 bytes in SLH-DSA (layer, tree, type and position), 16 bytes in leanXMSS (Section 26.5.4).
 - **Address gossip** [4] - learning peer addresses from addresses that peers send, as in Bitcoin's `addr` messages.
 - **Address manager** [4] - Bitcoin's local table of known addresses, with secret-keyed placement into buckets.
 - **ADRSc** [26] - the 22-byte compressed address of the SHA2 parameter sets.
@@ -64614,6 +65516,7 @@ shown and the other chapters are listed. This file is generated by `tools/build_
 - **Fiat-Shamir** [27] - deriving the verifier's random challenges by hashing what the prover has already committed, so that no interaction is needed.
 - **Fiat-Shamir transform** [40] - deriving a verifier's random challenge by hashing the prover's earlier messages, here the commitment, so that the proof needs no interaction.
 - **Fibonacci hashing** [33] - multiplication by the 64-bit golden-ratio constant to give each relay its own shard order.
+- **Field element** [26] - a number from 0 to P - 1 that is used in arithmetic modulo a prime P; 4 bytes for the KoalaBear prime of leanSig.
 - **Final (finalized)** [15] - a block that honest nodes will never revert; reverting it would require slashable votes from at least one third of the stake.
 - **Finality** [7] - the guarantee that a block will never be reverted while the protocol's fault bound holds.
 - **Finality gadget** [7] - a separate voting protocol that marks a prefix of the available chain as final. Also: Chapter 15.
@@ -64717,6 +65620,7 @@ shown and the other chapters are listed. This file is generated by `tools/build_
 - **HORST** [26] - HORS with a Merkle tree over the t public values, so that the public key is one root; used in SPHINCS.
 - **HSS (Hierarchical Signature System)** [26] - the multi-tree form of LMS, up to 8 levels.
 - **Hybrid key exchange** [25] - running a classical key exchange and a post-quantum KEM together so the session is safe if either holds; X25519MLKEM768 is the TLS example. Also: Chapter 38.
+- **Hypercube** [26] - the set of all digit vectors that a one-time key can sign; a **layer** of it holds the vectors with one digit sum.
 - **Hypertree** [26] - d layers of Merkle trees of height h/d in which each one-time key signs the root of a tree in the layer below; the top root is the public key.
 
 ## I
