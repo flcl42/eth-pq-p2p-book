@@ -1,0 +1,362 @@
+Source: The KECCAK reference, version 3.0, Bertoni, Daemen, Peeters, Van Assche, 14 January 2011
+URL: https://keccak.team/files/Keccak-reference-3.0.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf; ligatures normalised (tt, ft, fi, ff). The Greek names of the step mappings are rendered by the extraction as Latin letters: q = theta, r = rho, p = pi, c = chi, i = iota (e.g. 'R = i o c o p o r o q' is R = iota o chi o pi o rho o theta). Passages are verbatim apart from that.]
+--- Cover page: version and date ---
+##### pdf page 1 #####
+The KECCAK reference
+Guido Bђџѡќћі1
+Joan Dюђњђћ1
+Michaël PђђѡђџѠ2
+Gilles Vюћ AѠѠѐѕђ1
+http://keccak.noekeon.org/
+Version 3.0
+January 14, 2011
+1STMicroelectronics
+2NXP Semiconductors
+##### pdf page 2 #####
+--- Section 1.2 KECCAK-f definition: state indexing, round R, round constants (LFSR), number of rounds nr = 12 + 2l ---
+The permutation KECCAK- f [b] is described as a sequence of operations on a state a that
+is a three-dimensional array of elements of GF(2), namely a[5][5][w], with w = 2ℓ. The
+expression a[x][y][z] with x, y ∈ Z5 and z ∈ Zw, denotes the bit in position (x, y, z). It
+follows that indexing starts from zero. The mapping between the bits of s and those of a is
+s[w(5y + x) + z] = a[x][y][z]. Expressions in the x and y coordinates should be taken modulo
+5 and expressions in the z coordinate modulo w. We may sometimes omit the [z] index, both
+the [y][z] indices or all three indices, implying that the statement is valid for all values of the
+omitted indices.
+KECCAK- f [b] is an iterated permutation, consisting of a sequence of nr rounds R, indexed
+with ir from 0 to nr − 1. A round consists of five steps:
+R = i ◦ c ◦ p ◦ r ◦ q, with
+q : a[x][y][z] ← a[x][y][z] +
+4
+å
+y′=0
+a[x − 1][y′][z] +
+4
+å
+y′=0
+a[x + 1][y′][z − 1],
+r : a[x][y][z] ← a[x][y][z − (t + 1)(t + 2)/2],
+with t satisfying 0 ≤ t < 24 and
+(0 1
+2 3
+)t (1
+0
+)
+=
+(x
+y
+)
+in GF(5)2×2,
+or t = −1 if x = y = 0,
+p : a[x][y] ← a[x′][y′], with
+(x
+y
+)
+=
+(0 1
+2 3
+)(x′
+y′
+)
+,
+c : a[x] ← a[x] + (a[x + 1] + 1)a[x + 2],
+i : a ← a + RC[ir].
+The additions and multiplications between the terms are in GF(2). With the exception of
+the value of the round constants RC[ir], these rounds are identical. The round constants are
+given by (with the first index denoting the round number)
+RC[ir][0][0][2j − 1] = rc[j + 7ir] for all 0 ≤ j ≤ ℓ,
+and all other values of RC[ir][x][y][z] are zero. The values rc[t] ∈ GF(2) are defined as the
+output of a binary linear feedback shift register (LFSR):
+rc[t] =
+(
+xt mod x8 + x6 + x5 + x4 + 1 ) mod x in GF(2)[x].
+The number of rounds nr is determined by the width of the permutation, namely,
+--- Section 2.3 step mappings, 2.3.1 chi ---
+2.3 The step mappings of KECCAK- f
+A round is composed from a sequence of dedicated mappings, each one with its particular
+task. The steps have a simple description leading to a specification that is compact and in
+which no trapdoor can be hidden.
+Mapping the lanes of the state, i.e., the one-dimensional sub-arrays in the direction of the
+z axis, onto CPU words, results in simple and efficient software implementation for the step
+mappings. We start the discussion of each of the step mappings by pseudocode where the
+variables a[x, y] represent the old values of lanes and A[x, y] the new values. The operations
+on the lanes are limited to bitwise Boolean operations and rotations. In our pseudocode we
+denote by ROT(a, d) a translation of a over d bits where bit in position z is mapped to position
+z + d mod w. If the CPU word length equals the lane length, the latter can be implemented
+14 / 69
+##### pdf page 15 #####
+2. The KECCAK- f permutations The KECCAK reference
+Figure 2.1: c applied to a single row
+with rotate instructions. Otherwise a number of shift and bitwise Boolean instructions must
+be combined or bit-interleaving can be applied [10].
+In this section we discuss the difference propagation and input-output correlation prop-
+erties of the different mappings. We refer to [8, Sections “Differential cryptanalysis” and
+“Linear cryptanalysis”] for an introduction of the terminology and concepts.
+2.3.1 Properties of c
+Figure 2.1 contains a schematic representation of c and Algorithm 2 its pseudocode.
+Algorithm 2 c
+for y = 0 to 4 do
+for x = 0 to 4 do
+A[x, y] = a[x, y] ⊕ ((NOT a[x + 1, y]) AND a[x + 2, y])
+end for
+end for
+c is the only nonlinear mapping in KECCAK- f . Without it, the KECCAK- f round function
+would be linear. It can be seen as the parallel application of 5w S-boxes operating on 5-
+bit rows. c is translation-invariant in all directions and has algebraic degree two. This has
+consequences for its differential propagation and correlation properties. We discuss these
+in short in Sections 2.3.1.1 and Section 2.3.1.2 and refer to [20, Section 6.9] for an in-depth
+treatment of these aspects.
+c is invertible but its inverse is of a different nature than c itself. For example, it does not
+have algebraic degree 2. We refer to [20, Section 6.6.2] for an algorithm for computing the
+inverse of c.
+c is simply the complement of the nonlinear function called g, that is used in RюёіќGюѡҼћ
+--- Section 2.3.2 theta (why chosen) ---
+2.3.2 Properties of q
+Figure 2.2 contains a schematic representation of q and Algorithm 3 its pseudocode.
+Algorithm 3 q
+for x = 0 to 4 do
+C[x] = a[x, 0]
+for y = 1 to 4 do
+C[x] = C[x] ⊕ a[x, y]
+end for
+end for
+for x = 0 to 4 do
+D[x] = C[x − 1] ⊕ ROT(C[x + 1], 1)
+for y = 0 to 4 do
+A[x, y] = a[x, y] ⊕ D[x]
+end for
+end for
+The q mapping is linear and aimed at diffusion and is translation-invariant in all direc-
+tions. Its effect can be described as follows: it adds to each bit a[x][y][z] the bitwise sum of
+the parities of two columns: that of a[x − 1][·][z] and that of a[x + 1][·][z − 1]. Without q, the
+KECCAK- f round function would not provide diffusion of any significance. The q mapping
+has a branch number as low as 4 but provides a high level of diffusion on the average. We
+refer to Section 2.4.3 for a more detailed treatment of this.
+In fact, we have chosen q for its high average diffusion and low gate count: two XORs
+--- Section 2.3.3 pi (why chosen) ---
+The mapping p is a transposition of the lanes that provides dispersion aimed at long-
+term diffusion. Without it, KECCAK- f would exhibit periodic trails of low weight. p operates
+in a linear way on the coordinates (x, y): the lane in position (x, y) goes to position (x, y)MT,
+with M =
+( 0 1
+2 3
+)
+a 2 by 2 matrix with elements in GF(5). It follows that the lane in the origin
+(0, 0) does not change position. As p operates on the slices independently, it is translation-
+invariant in the z-direction. The inverse of p is defined by M−1.
+Within a slice, we can define 6 axes, where each axis defines a direction that partitions the
+25 positions of a slice in 5 sets:
+• x axis: rows or planes;
+--- Section 2.3.4 rho: offsets table and rule i(i+1)/2 ---
+2.3.4 Properties of r
+Figure 2.4 contains a schematic representation of r, while Table 2.1 lists its translation offsets.
+Algorithm 5 gives pseudocode for r.
+Algorithm 5 r
+A[0, 0] = a[0, 0](x
+y
+)
+=
+(1
+0
+)
+for t = 0 to 23 do
+A[x, y] = ROT(a[x, y], (t + 1)(t + 2)/2)(x
+y
+)
+=
+(0 1
+2 3
+)(x
+y
+)
+end for
+21 / 69
+##### pdf page 22 #####
+The KECCAK reference 2. The KECCAK- f permutations
+Figure 2.4: r applied to the lanes. Note that x = y = 0 is depicted at the center of the slices.
+x = 3 x = 4 x = 0 x = 1 x = 2
+y = 2 153 231 3 10 171
+y = 1 55 276 36 300 6
+y = 0 28 91 0 1 190
+y = 4 120 78 210 66 253
+y = 3 21 136 105 45 15
+Table 2.1: The offsets of r
+The mapping r consists of translations within the lanes aimed at providing inter-slice
+dispersion. Without it, diffusion between the slices would be very slow. It is translation-
+invariant in the z-direction. The inverse of r is the set of lane translations where the constants
+are the same but the direction is reversed.
+The 25 translation constants are the values defined by i(i + 1)/2 modulo the lane length.
+It can be proven that for any ℓ, the sequence i(i + 1)/2 mod 2ℓ has period 2ℓ+1 and that any
+sub-sequence with n2ℓ ≤ i < (n + 1)2ℓ runs through all values of Z2ℓ . From this it follows
+that for lane lengths 64 and 32, all translation constants are different. For lane length 16,
+9 translation constants occur twice and 7 once. For lane lengths 8, 4 and 2, all translation
+constants occur equally often except the translation constant 0, that occurs one time more
+often. For the mapping of the (one-dimensional) sequence of translation constants to the
+lanes arranged in two dimensions x and y we make use of the matrix of p. This groups
+the lanes in a cycle of length 24 on the one hand and the origin on the other. The non-zero
+translation constants are allocated to the lanes in the cycle, starting from (1, 0).
+r is very similar to the transpositions used in RюёіќGюѡҼћ[4], Pюћюњю [21] and Sѡђѝ-
+RієѕѡUѝ [20]. In hardware its computational cost corresponds to wiring.
+As r is a linear function, a mask u at the output propagates to the mask v at the input
+with v = rT(u) (see Section 2.3.2.2). Moreover, we have rT = r−1, yielding u = r(v). This
+follows directly from the fact that r is a bit transposition and that subsequently its matrix is
+orthogonal: MT M = I.
+2.3.5 Properties of i
+The mapping i consists of the addition of round constants and is aimed at disrupting sym-
+metry. Without it, the round function would be translation-invariant in the z direction and
+all rounds would be equal making KECCAK- f subject to attacks exploiting symmetry such as
+slide attacks. The number of active bit positions of the round constants, i.e., the bit positions
+22 / 69
+##### pdf page 23 #####
+2. The KECCAK- f permutations The KECCAK reference
+in which the round constant can differ from 0, is ℓ + 1. As ℓ increases, the round constants
+add more and more asymmetry.
+The bits of the round constants are different from round to round and are taken as the
+output of a maximum-length LFSR. The constants are only added in a single lane of the state.
+Because of this, the disruption diffuses through q and c to all lanes of the state after a single
+round.
+In hardware, the computational cost of i is a few XORs and some circuitry for the gener-
+ating LFSR. In software, it is a single bitwise XOR instruction.
+2.3.6 The order of steps within a round
+--- Section 2.3.6 order of steps ---
+2.3.6 The order of steps within a round
+The reason why the round function starts with q is due to the usage of KECCAK- f in the sponge
+construction. It provides a mixing between the inner and outer parts of the state. Typically,
+the inner part is the part that is unknown to, or not under the control of the adversary. The
+order of the other step mappings is arbitrary.
+2.4 Differential and linear cryptanalysis
+--- Section 4.4.1 Zero-sum distinguishers, and the decision to increase the number of rounds from 12+l to 12+2l (18 to 24 rounds for KECCAK-f[1600]) ---
+Given an upper bound of N free bits one can construct a zero-sum distinguisher with
+log2 N forward rounds and log3 N backward rounds. While in a distinguisher using only
+the forward direction maximum degree cannot be reached before 11 rounds, the start-in-
+the-middle technique allows going up to 16 rounds.
+This was further refined by Boura and Canteaut in two papers [15, 14] extending the
+distinguishers to 18 rounds for KECCAK- f [1600] in [15] and up to 20 rounds in [14]. The new
+ideas are the following. First, the Walsh spectrum of c allows one to bound the degree of
+the inverse rounds more tightly. In particular, while 7 inverse rounds are expected to be
+of maximal degree (as 37 > 1599), they show that it cannot be higher than 1369. Second,
+by aligning the bits that are varied and those that are fixed on row boundaries, c works
+independently and bĳectively row per row. This can be generalized to cover several rounds.
+Boura and Canteaut were joined by De Cannière in [16] and they extended the distin-
+guisher to the full 24 rounds of KECCAK- f [1600]. The novel idea that allowed this is the dis-
+covery of a saturation effect imposing an upper bound on the degree of iterated permuta-
+tions. They showed this effect for round functions in which the nonlinear step consists of
+the parallel application of S-boxes with a very elegant and simple argument. The effect is
+strongest for small S-boxes but can also be observed for large S-boxes. While initially the
+algebraic degree D increases exponentially by a factor d (with d the algebraic degree of the
+round function) per round, above some degree it only converges exponentially to b.
+Finally, Duan and Lai further considered the evolution of the degree of the inverse per-
+mutation [26]. They noticed that the product of two output bits of c−1 yields degree-3 poly-
+nomials, and this leads to better bounds on the degree of the inverse rounds. In Table 4.6, we
+list the bounds on the algebraic degrees of reduced-round versions of KECCAK- f [1600] and
+its inverse, based on this property and our own analysis.
+Triggered by the initial publication on zero-sums by Aumasson and Meier in [2], we
+decided to increase the number of rounds in KECCAK- f from 12 + ℓ to 12 + 2ℓ. The motivation
+behind this was the following. The applicability of the zero-sum distinguishers is limited by
+the maximum number of free bits N, namely the width. Doubling the width allows to add a
+forward round in the distinguisher and possibly a backward round. So when doubling the
+width, roughly two additional rounds are required to provide resistance against zero-zum
+60 / 69
+##### pdf page 61 #####
+4. Analysis of KECCAK- f The KECCAK reference
+# Rounds Degree f 1600− Degree f Degree f −1 1600− Degree f −1
+1 2 3
+2 4 9
+3 8 27
+4 16 81
+5 32 243
+6 64 729 871
+7 128 1164 432
+8 256 1382 218
+9 512 1491 109
+10 1024 576 1545 55
+11 1408 192 1572 28
+12 1536 64 1586 14
+13 1578 22 1593 7
+14 1592 8 1596 4
+15 1597 3 1598 2
+16 1599 1 1599 1
+Table 4.6: Bounds on the algebraic degrees of reduced-round versions of KECCAK- f [1600]
+and its inverse.
+distinguishers. This may be the case for other distinguishers too and so we felt it would be
+more appropriate to increase the number of rounds by 2 when doubling the width.
+The zero-sum partitions distinguish the 24 rounds of KECCAK- f [1600] from a randomly-
+chosen permutation, although without implying a distinguisher on KECCAK itself [16, 26].
+Not increasing the number of rounds, strictly speaking, contradicts the hermetic sponge
+strategy. Still, we decided to stick the number of rounds specified by 12 + 2ℓ due to the fact
+that these distinguishers can in no way be used to attack KECCAK for many reasons, of which
+the following two are the most important (see also [8, Section “The usability of structural
+distinguishers”]).
+First, the advantage of a zero-sum distinguisher (or partition) is 0 for any number of
+queries N to f or f −1 with N smaller than the size of the partition. This means that using
+a permutation f that has zero-sum distinguishers has no impact on the RO differentiating
+advantage for N below the size of the partition. In the flat sponge claim, no resistance is
+claimed for attacks requiring a workload of more than 2c/2 queries to f and the maximum
+value for the capacity is c = b − 1. So distinguishers that have zero advantage for N below
+2b/2 do not compromise the flat sponge claim. The zero-sum distinguishers for the full 24
+rounds of KECCAK- f [1600] have zero advantage below something like 21575 queries. Only
+structural distinguishers on f that have non-zero advantage below 2800 queries can possibly
+qualify as a threat for the security of a sponge function that uses it.
+Second, exploiting zero-sum distinguishers would require the adversary to apply inputs
+to the sponge function such that the input to f has the values of her choice, for many different
+inputs. In the sponge construction, an attacker can not choose the value of bits in the inner
+part of the input to f directly, but only influence their value in an indirect way by injecting
+bits in the previous iteration of f .
+Further discussions about the applicability of the zero-sum distinguishers can be found
+in [7].
+61 / 69
+--- Section 5.3 and 5.4 design rationale: number of rounds, strength estimation ---
+compact code and hardware circuits.
+5.3 Designing the KECCAK- f permutations
+The design criterion for the KECCAK- f permutations is to have no specific properties that can
+be exploited in an attack when being used in the sponge construction. It is constructed as
+an iterated block cipher similar to Nќђјђќћ [23] and RӒћёюђљ [24], with the key schedule
+replaced by some simple round constants. Here we give a rationale for its features:
+Bit-oriented structure Attacks where the bits are grouped (e.g., in bytes), such as integral
+cryptanalysis and truncated trails or differentials, are unsuitable against the KECCAK- f
+structure.
+Bitwise logical operations and fixed rotations Dependence on CPU word length is only due
+to rotations, leading to an efficient use of CPU resources on a wide range of processors.
+Implementation requires no large tables, removing the risk of table-lookup based cache
+miss attacks. They can be programmed as a fixed sequence of instructions, providing
+protection against timing attacks.
+Symmetry This allows to have very compact code in software and a very compact co-processor
+circuit suitable for constrained environments [10] .
+Parallelism Thanks to its symmetry and the chosen operations, the design is well-suited for
+ultra-fast hardware implementations and the exploitation of SIMD instructions and
+pipelining in CPUs.
+Round degree 2 This makes the analysis with respect to differential and linear cryptanal-
+ysis easier, leads to relatively simple (albeit large) systems of algebraic equations and
+allows the usage of very powerful protection measures against differential power anal-
+ysis (DPA) both in software and hardware that are not suited for most other nonlinear
+functions [6].
+Matryoshka structure The analysis of small versions is relevant for larger versions (see Sec-
+tion 2.2).
+Number of rounds nr = 12 + 2ℓ: The value of nr has been chosen to have a good safety
+margin and still have good performance. See Section 5.4.
+64 / 69
+##### pdf page 65 #####
+5. Design rationale summary The KECCAK reference
+Attack Number of rounds
+KECCAK- f distinguisher below 2b/2 9 + 2ℓ
+KECCAK distinguisher 7 + ℓ
+Inner collision 5 + ℓ
+State recovery 5 + ℓ
+Table 5.1: Sufficient number of rounds of KECCAK- f to resist to different types of attack or
+distinguisher
+5.4 Strength estimation
+We here provide our estimates of how many rounds in KECCAK- f are sufficient to provide
+resistance against two types of distinguisher and two types of attack. These estimations cover
+all instances of KECCAK[r, c].
+KECCAK- f distinguisher below 2b/2 A structural distinguisher for KECCAK- f [b] requiring less
+than 2b/2 queries, for any supported width.
+KECCAK distinguisher A structural distinguisher for KECCAK[r, c].
+Inner collision The generation of an inner collision with success probability above N22−(c+1),
+with a workload equivalent to N calls to KECCAK- f [r + c].
+State recovery State recovery from a keyed sponge with success probability above N M2−c
+with a workload equivalent to N calls to KECCAK- f [r + c] and a sequence of queries to
+the keyed sponge requiring it to make in total M calls to the permutation.
+We list the number of rounds that we estimate to be sufficient to resist these attacks in
+Table 5.1. These estimates are based on the results of our preliminary analysis that is treated
+in this document and the third-party analysis in [1, 34, 2, 15, 14, 36, 16, 3].

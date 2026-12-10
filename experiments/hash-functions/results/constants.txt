@@ -1,0 +1,148 @@
+Derivation of the constants (integer arithmetic; asserted equal to the tables)
+
+1. SHA-256 K[0] from the first prime p = 2 (cube root, first 32 fraction bits)
+   p * 2^96              = 2^97 = 158456325028528675187087900672
+   floor(cube root)      = 5411319704
+   in hex                = 0x1428a2f98
+   integer part          = 1  (the cube root of 2 is 1.2599...)
+   fraction, 32 bits     = 0x428a2f98  = K[0] of SHA-256
+   check: 0x428a2f98 / 2^32 = 0.2599210497 = frac(2^(1/3))
+
+2. SHA-256 H0[0] from p = 2 (square root, first 32 fraction bits)
+   floor(sqrt(2 * 2^64)) = 6074000999 = 0x16a09e667
+   fraction, 32 bits     = 0x6a09e667  = H0[0] of SHA-256 (sqrt 2 = 1.4142...)
+
+3. The primes used
+   first 8 (SHA-256/512 H0): 2 3 5 7 11 13 17 19
+   9th-16th (SHA-224/384 H0): 23 29 31 37 41 43 47 53
+   64th prime = 311 (last of SHA-256 K), 80th = 409 (last of SHA-512 K)
+
+4. K[0..7] of SHA-256 and SHA-512 (the 64-bit values extend the 32-bit ones)
+   p= 2  K256=0x428a2f98  K512=0x428a2f98d728ae22
+   p= 3  K256=0x71374491  K512=0x7137449123ef65cd
+   p= 5  K256=0xb5c0fbcf  K512=0xb5c0fbcfec4d3b2f
+   p= 7  K256=0xe9b5dba5  K512=0xe9b5dba58189dbbc
+   p=11  K256=0x3956c25b  K512=0x3956c25bf348b538
+   p=13  K256=0x59f111f1  K512=0x59f111f1b605d019
+   p=17  K256=0x923f82a4  K512=0x923f82a4af194f9b
+   p=19  K256=0xab1c5ed5  K512=0xab1c5ed5da6d8118
+
+5. SHA-512/t initial values (FIPS 180-4 5.3.6)
+   IV'' = SHA-512 H0 XOR a5a5a5a5a5a5a5a5; H0(t) = SHA-512 of 'SHA-512/t'
+   t=224: 8c3d37c819544da2 73e1996689dcd4d6 ...
+   t=256: 22312194fc2bf72c 9f555fa3c84c64c2 ...
+
+6. Keccak rho offsets: the walk (x,y) -> (y, 2x+3y mod 5) from (1,0)
+    t  (x,y)  (t+1)(t+2)/2  mod 64
+    0  (1,0)             1       1
+    1  (0,2)             3       3
+    2  (2,1)             6       6
+    3  (1,2)            10      10
+    4  (2,3)            15      15
+    5  (3,3)            21      21
+    6  (3,0)            28      28
+    7  (0,1)            36      36
+    8  (1,3)            45      45
+    9  (3,1)            55      55
+   10  (1,4)            66       2
+   11  (4,4)            78      14
+   12  (4,0)            91      27
+   13  (0,3)           105      41
+   14  (3,4)           120      56
+   15  (4,3)           136       8
+   16  (3,2)           153      25
+   17  (2,2)           171      43
+   18  (2,0)           190      62
+   19  (0,4)           210      18
+   20  (4,2)           231      39
+   21  (2,4)           253      61
+   22  (4,1)           276      20
+   23  (1,1)           300      44
+
+   offsets r[x,y] (rows y = 0..4, columns x = 0..4)
+   y=0:   0   1  62  28  27
+   y=1:  36  44   6  55  20
+   y=2:   3  10  43  25  39
+   y=3:  41  45  15  21   8
+   y=4:  18   2  61  56  14
+
+7. Keccak round constants from the LFSR x^8 + x^6 + x^5 + x^4 + 1
+   rc(0..27) = 1000000 0101100 0111101 0000111
+   RC[i] puts rc(7i + j) at bit 2^j - 1 (bits 0, 1, 3, 7, 15, 31, 63)
+   RC[ 0] = 0x0000000000000001   rc(  0..  6) = 1000000
+   RC[ 1] = 0x0000000000008082   rc(  7.. 13) = 0101100
+   RC[ 2] = 0x800000000000808a   rc( 14.. 20) = 0111101
+   RC[ 3] = 0x8000000080008000   rc( 21.. 27) = 0000111
+   RC[ 4] = 0x000000000000808b   rc( 28.. 34) = 1111100
+   RC[ 5] = 0x0000000080000001   rc( 35.. 41) = 1000010
+   RC[ 6] = 0x8000000080008081   rc( 42.. 48) = 1001111
+   RC[ 7] = 0x8000000000008009   rc( 49.. 55) = 1010101
+   RC[ 8] = 0x000000000000008a   rc( 56.. 62) = 0111000
+   RC[ 9] = 0x0000000000000088   rc( 63.. 69) = 0011000
+   RC[10] = 0x0000000080008009   rc( 70.. 76) = 1010110
+   RC[11] = 0x000000008000000a   rc( 77.. 83) = 0110010
+   RC[12] = 0x000000008000808b   rc( 84.. 90) = 1111110
+   RC[13] = 0x800000000000008b   rc( 91.. 97) = 1111001
+   RC[14] = 0x8000000000008089   rc( 98..104) = 1011101
+   RC[15] = 0x8000000000008003   rc(105..111) = 1100101
+   RC[16] = 0x8000000000008002   rc(112..118) = 0100101
+   RC[17] = 0x8000000000000080   rc(119..125) = 0001001
+   RC[18] = 0x000000000000800a   rc(126..132) = 0110100
+   RC[19] = 0x800000008000000a   rc(133..139) = 0110011
+   RC[20] = 0x8000000080008081   rc(140..146) = 1001111
+   RC[21] = 0x8000000000008080   rc(147..153) = 0001101
+   RC[22] = 0x0000000080000001   rc(154..160) = 1000010
+   RC[23] = 0x8000000080008008   rc(161..167) = 0010111
+
+8. The full derived tables (each row starts with its first index)
+   SHA-224/SHA-256 K[0..63], cube roots of the first 64 primes:
+    0: 428a2f98 71374491 b5c0fbcf e9b5dba5 3956c25b 59f111f1 923f82a4 ab1c5ed5
+    8: d807aa98 12835b01 243185be 550c7dc3 72be5d74 80deb1fe 9bdc06a7 c19bf174
+   16: e49b69c1 efbe4786 0fc19dc6 240ca1cc 2de92c6f 4a7484aa 5cb0a9dc 76f988da
+   24: 983e5152 a831c66d b00327c8 bf597fc7 c6e00bf3 d5a79147 06ca6351 14292967
+   32: 27b70a85 2e1b2138 4d2c6dfc 53380d13 650a7354 766a0abb 81c2c92e 92722c85
+   40: a2bfe8a1 a81a664b c24b8b70 c76c51a3 d192e819 d6990624 f40e3585 106aa070
+   48: 19a4c116 1e376c08 2748774c 34b0bcb5 391c0cb3 4ed8aa4a 5b9cca4f 682e6ff3
+   56: 748f82ee 78a5636f 84c87814 8cc70208 90befffa a4506ceb bef9a3f7 c67178f2
+   SHA-384/SHA-512 K[0..79], cube roots of the first 80 primes:
+    0: 428a2f98d728ae22 7137449123ef65cd b5c0fbcfec4d3b2f e9b5dba58189dbbc
+    4: 3956c25bf348b538 59f111f1b605d019 923f82a4af194f9b ab1c5ed5da6d8118
+    8: d807aa98a3030242 12835b0145706fbe 243185be4ee4b28c 550c7dc3d5ffb4e2
+   12: 72be5d74f27b896f 80deb1fe3b1696b1 9bdc06a725c71235 c19bf174cf692694
+   16: e49b69c19ef14ad2 efbe4786384f25e3 0fc19dc68b8cd5b5 240ca1cc77ac9c65
+   20: 2de92c6f592b0275 4a7484aa6ea6e483 5cb0a9dcbd41fbd4 76f988da831153b5
+   24: 983e5152ee66dfab a831c66d2db43210 b00327c898fb213f bf597fc7beef0ee4
+   28: c6e00bf33da88fc2 d5a79147930aa725 06ca6351e003826f 142929670a0e6e70
+   32: 27b70a8546d22ffc 2e1b21385c26c926 4d2c6dfc5ac42aed 53380d139d95b3df
+   36: 650a73548baf63de 766a0abb3c77b2a8 81c2c92e47edaee6 92722c851482353b
+   40: a2bfe8a14cf10364 a81a664bbc423001 c24b8b70d0f89791 c76c51a30654be30
+   44: d192e819d6ef5218 d69906245565a910 f40e35855771202a 106aa07032bbd1b8
+   48: 19a4c116b8d2d0c8 1e376c085141ab53 2748774cdf8eeb99 34b0bcb5e19b48a8
+   52: 391c0cb3c5c95a63 4ed8aa4ae3418acb 5b9cca4f7763e373 682e6ff3d6b2b8a3
+   56: 748f82ee5defb2fc 78a5636f43172f60 84c87814a1f0ab72 8cc702081a6439ec
+   60: 90befffa23631e28 a4506cebde82bde9 bef9a3f7b2c67915 c67178f2e372532b
+   64: ca273eceea26619c d186b8c721c0c207 eada7dd6cde0eb1e f57d4f7fee6ed178
+   68: 06f067aa72176fba 0a637dc5a2c898a6 113f9804bef90dae 1b710b35131c471b
+   72: 28db77f523047d84 32caab7b40c72493 3c9ebe0a15c9bebc 431d67c49c100d4c
+   76: 4cc5d4becb3e42b6 597f299cfc657e2a 5fcb6fab3ad6faec 6c44198c4a475817
+   initial values H(0), words H0..H7 (rows start at H0 and H4):
+   SHA-256
+     0: 6a09e667 bb67ae85 3c6ef372 a54ff53a
+     4: 510e527f 9b05688c 1f83d9ab 5be0cd19
+   SHA-224
+     0: c1059ed8 367cd507 3070dd17 f70e5939
+     4: ffc00b31 68581511 64f98fa7 befa4fa4
+   SHA-512
+     0: 6a09e667f3bcc908 bb67ae8584caa73b 3c6ef372fe94f82b a54ff53a5f1d36f1
+     4: 510e527fade682d1 9b05688c2b3e6c1f 1f83d9abfb41bd6b 5be0cd19137e2179
+   SHA-384
+     0: cbbb9d5dc1059ed8 629a292a367cd507 9159015a3070dd17 152fecd8f70e5939
+     4: 67332667ffc00b31 8eb44a8768581511 db0c2e0d64f98fa7 47b5481dbefa4fa4
+   SHA-512/224
+     0: 8c3d37c819544da2 73e1996689dcd4d6 1dfab7ae32ff9c82 679dd514582f9fcf
+     4: 0f6d2b697bd44da8 77e36f7304c48942 3f9d85a86a1d36c8 1112e6ad91d692a1
+   SHA-512/256
+     0: 22312194fc2bf72c 9f555fa3c84c64c2 2393b86b6f53b151 963877195940eabd
+     4: 96283ee2a88effe3 be5e1e2553863992 2b0199fc2c85b8aa 0eb72ddc81c52ca2
+
+all derived constants equal the published tables: OK

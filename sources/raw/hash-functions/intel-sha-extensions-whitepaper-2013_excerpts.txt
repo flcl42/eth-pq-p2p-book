@@ -1,0 +1,77 @@
+Source: Intel SHA Extensions: New Instructions Supporting the Secure Hash Algorithm on Intel Architecture Processors, white paper, July 2013 (Gulley, Gopal, Yap, Feghali, Guilford, Wolrich)
+URL: https://www.intel.com/content/dam/develop/external/us/en/documents/intel-sha-extensions-white-paper-402097.pdf
+Fetched: 2026-12-08
+[Note: The article page https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sha-extensions.html returned only a script-driven shell without text, so the white paper PDF it links to was used. Text extracted with pypdf.]
+--- Title page ---
+##### pdf page 1 #####
+Intel® SHA
+Extensions
+New Instructions
+Supporting the Secure
+Hash Algorithm on Intel®
+Architecture Processors
+       July 2013
+White Paper
+Sean Gulley
+Vinodh Gopal
+Kirk Yap
+Wajdi Feghali
+Jim Guilford
+Gil Wolrich
+IA Architects
+Intel Corporation
+--- Executive summary: seven new instructions, four for SHA-1 and three for SHA-256 ---
+##### pdf page 2 #####
+Intel® SHA Extensions: New Instructions Supporting the
+Secure Hash Algorithm on Intel® Architecture Processors
+2
+Executive Summary
+This paper provides an introduction to the family of new instructions that
+support performance acceleration of the Secure Hash Algorithm (SHA) on
+Intel® Architecture processors.  There are seven new SSE based
+instructions, four supporting SHA-1 and three for SHA-256.  A detailed
+description of the Intel® SHA Extensions and example code sequences to
+fully process SHA-1 and SHA-256 blocks is provided.
+##### pdf page 3 #####
+ Intel® SHA Extensions: New Instructions Supporting the
+Secure Hash Algorithm on Intel® Architecture Processors
+  3
+--- SHA-256 instructions sha256msg1, sha256msg2, sha256rnds2 (pages 10-12) ---
+SHA-256
+To aid with the message schedule component of SHA-256, there are two
+instructions called sha256msg1 and sha256msg2.  The first instruction,
+sha256msg1, calculates the σ0(Wt-15) + Wt-16 portion of the message schedule
+calculation.  The second instruction, sha256msg2, is intended to accelerate
+σ1(Wt-2) + the previously calculated Wt-7 + σ0(Wt-15) + Wt-16 to finalize the
+message schedule for four consecutive 32-bit dwords (note Wt-7 is expected
+to be added to the result of sha256msg1 using the paddd instruction).
+##### pdf page 11 #####
+ Intel® SHA Extensions: New Instructions Supporting the
+Secure Hash Algorithm on Intel® Architecture Processors
+  11
+Figure 4: SHA256MSG1 xmm1, xmm2/m128
+##### pdf page 12 #####
+Intel® SHA Extensions: New Instructions Supporting the
+Secure Hash Algorithm on Intel® Architecture Processors
+12
+Figure 5: SHA256MSG2 xmm1, xmm2/m128
+The SHA-256 specification for the hash computation of a block of message
+data is 64 rounds.  The rounds instruction, sha256rnds2, performs two of
+these rounds at once.  The instruction was designed to be two rounds to
+simplify the assignment of the eight 32-bit working variables (A, B, C, D, E,
+F, G, and H).  The variables C, D, G, and H are stored in one 128-bit XMM
+register and A, B, E, and F are stored in another XMM register.  Once
+sha256rnds2 is executed, the XMM register originally containing CDGH is
+updated with the new ABEF values two round calculations later.  The SHA-
+256 specification is such that the values of CDGH after two rounds are the
+original values of ABEF.  This is a very simple property that the sha256rnds2
+instruction makes use of, hence the non-obvious ordering of working
+variables.  The third input to sha256rnds2 is the message dwords (Wn) added
+to the round constants (Kn).  This W+K value must be in the architectural
+XMM0 register, since the register is implicitly used by the instruction.
+##### pdf page 13 #####
+ Intel® SHA Extensions: New Instructions Supporting the
+Secure Hash Algorithm on Intel® Architecture Processors
+  13
+SHA256RNDS2 xmm1, xmm2/m128, <XMM0>
+C0 ← SRC1[127:96];

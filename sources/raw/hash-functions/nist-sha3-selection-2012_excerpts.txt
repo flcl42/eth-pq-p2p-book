@@ -1,0 +1,77 @@
+Source: NIST, SHA-3 Selection Announcement (2 October 2012) and NIST news release 'NIST Selects Winner of Secure Hash Algorithm (SHA-3) Competition' (2 October 2012)
+URL: https://csrc.nist.gov/CSRC/media/Projects/Hash-Functions/documents/sha-3_selection_announcement.pdf
+Fetched: 2026-12-08
+[Note: Second source: https://www.nist.gov/news-events/news/2012/10/nist-selects-winner-secure-hash-algorithm-sha-3-competition (fetched 2026-12-08; the page says 'Released October 2, 2012, Updated February 3, 2025'). Non-ASCII letters in the PDF text may appear as replacement characters.]
+--- SHA-3 Selection Announcement (complete text) ---
+                                           SHA-3 Selection Announcement
+
+The National Institute of Standards and Technology (NIST) is pleased to announce the selection of
+KECCAK as the winner of the SHA-3 Cryptographic Hash Algorithm Competition and the new SHA-3
+hash algorithm. KECCAK was designed by a team of cryptographers from Belgium and Italy, they are:
+
+    � Guido Bertoni (Italy) of STMicroelectronics,
+    � Joan Daemen (Belgium) of STMicroelectronics,
+    � Micha�l Peeters (Belgium) of NXP Semiconductors, and
+    � Gilles Van Assche (Belgium) of STMicroelectronics.
+
+NIST formally announced the SHA-3 competition in 2007 with an open call for the submission of
+candidate hash algorithms, and received 64 submissions from cryptographers around the world. In an
+ongoing review process, including two open conferences, the cryptographic community provided an
+enormous amount of expert feedback, and NIST winnowed the original 64 candidates down to the five
+finalist candidates - BLAKE, Gr�stl, JH, KECCAK and Skein. These finalists were further reviewed in a
+third public conference in March 2012.
+
+NIST chose KECCAK over the four other excellent finalists for its elegant design, large security margin,
+good general performance, excellent efficiency in hardware implementations, and for its flexibility.
+KECCAK uses a new "sponge construction" chaining mode, based on a fixed permutation, that can readily
+be adjusted to trade generic security strength for throughput, and can generate larger or smaller hash
+outputs as required. The KECCAK designers have also defined a modified chaining mode for KECCAK
+that provides authenticated encryption.
+
+Additionally, KECCAK complements the existing SHA-2 family of hash algorithms well. NIST remains
+confident in the security of SHA-2 which is now widely implemented, and the SHA-2 hash algorithms
+will continue to be used for the foreseeable future, as indicated in the NIST hash policy statement. One
+benefit that KECCAK offers as the SHA-3 winner is its difference in design and implementation properties
+from that of SHA-2. It seems very unlikely that a single new cryptanalytic attack or approach could
+threaten both algorithms. Similarly, the very different implementation properties of the two algorithms
+will allow future application and protocol designers greater flexibility in finding one of the two hash
+algorithms that fits well with their requirements.
+
+NIST thanks the many people in companies, universities, laboratories and organizations around the world
+that participated in and contributed to the SHA-3 competition, especially the submitters of all the
+candidate algorithms, and the many others who contributed expert cryptanalysis, and performance
+studies. NIST could not have done the competition without them.
+
+A detailed report of the final round of the competition will be published in the near future. Information
+about the SHA-3 competition is available at: www.nist.gov/hash-competition.
+--- News release, 2 October 2012 ---
+
+October 2, 2012
+
+Share
+
+Facebook
+
+Linkedin
+
+X.com
+
+Email
+
+Credit:
+
+K. Talbott/NIST with Shutterstock images
+
+The National Institute of Standards and Technology (NIST) today announced the winner of its five-year competition to select a new cryptographic hash algorithm, one of the fundamental tools of modern information security.
+
+The winning algorithm, Keccak (pronounced "catch-ack"), was created by Guido Bertoni, Joan Daemen and Gilles Van Assche of STMicroelectronics and Michaël Peeters of NXP Semiconductors. The team's entry beat out 63 other submissions that NIST received after its open call for candidate algorithms in 2007, when it was thought that SHA-2, the standard secure hash algorithm, might be threatened. Keccak will now become NIST's SHA-3 hash algorithm.
+
+Hash algorithms are used widely for cryptographic applications that ensure the authenticity of digital documents, such as digital signatures and message authentication codes. These algorithms take an electronic file and generate a short "digest," a sort of digital fingerprint of the content. A good hash algorithm has a few vital characteristics. Any change in the original message, however small, must cause a change in the digest, and for any given file and digest, it must be infeasible for a forger to create a different file with the same digest.
+
+The NIST team praised the Keccak algorithm for its many admirable qualities, including its elegant design and its ability to run well on many different computing devices. The clarity of Keccak's construction lends itself to easy analysis (during the competition all submitted algorithms were made available for public examination and criticism), and Keccak has higher performance in hardware implementations than SHA-2 or any of the other finalists.
+
+"Keccak has the added advantage of not being vulnerable in the same ways SHA-2 might be," says NIST computer security expert Tim Polk. "An attack that could work on SHA-2 most likely would not work on Keccak because the two algorithms are designed so differently."
+
+Polk says that the two algorithms will offer security designers more flexibility. Despite the attacks that broke other somewhat similar but simpler hash algorithms in 2005 and 2006, SHA-2 has held up well and NIST considers SHA-2 to be secure and suitable for general use.
+
+What then will SHA-3 be good for? While Polk says it may take years to identify all the possibilities for Keccak, it immediately provides an essential insurance policy in case SHA-2 is ever broken. He also speculates that the relatively compact nature of Keccak may make it useful for so-called "embedded" or smart devices that connect to electronic networks but are not themselves full-fledged computers. Examples include sensors in a building-wide security system and home appliances that can be controlled remotely.

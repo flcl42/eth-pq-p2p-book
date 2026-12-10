@@ -1,0 +1,509 @@
+Source: FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions, NIST, August 2015
+URL: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf (Unicode symbols kept); the layout of tables was checked against pdftotext -layout. Section 7 (Conformance) is not excerpted.]
+--- Title page: date ---
+##### pdf page 1 #####
+FIPS PUB 202
+FEDERAL INFORMATION PROCESSING STANDARDS
+PUBLICATION
+SHA-3 Standard:  Permutation-Based Hash and
+Extendable-Output Functions
+CATEGORY:  COMPUTER SECURITY SUBCATEGORY:  CRYPTOGRAPHY
+Information Technology Laboratory
+National Institute of Standards and Technology
+Gaithersburg, MD  20899-8900
+This publication is available free of charge from:
+http://dx.doi.org/10.6028/NIST.FIPS.202
+August 2015
+U.S. Department of Commerce
+Penny Pritzker, Secretary
+National Institute of Standards and Technology
+Willie May, Under Secretary of Commerce for Standards and Technology and Director
+--- Sec. 3.1 State (Table 1) ---
+The state for the KECCAK-p[b, nr] permutation is comprised of b bits. The specifications in this
+Standard contain two other quantities related to b: b/25 and log2(b/25), denoted by w and l,
+respectively. The seven possible values for these variables that are defined for the KECCAK-p
+permutations are given in the columns of Table 1 below.
+b 25 50 100 200 400 800 1600
+w 1 2 4 8 16 32 64
+l 0 1 2 3 4 5 6
+Table 1:  KECCAK-p permutation widths and related quantities
+It is convenient to represent the input and output states of the permutation as b-bit strings, and to
+represent the input and output states of the step mappings as 5-by-5-by-w arrays of bits. If S
+denotes a string that represents the state, then its bits are indexed from 0 to b–1, so that
+S = S[0] || S[1] ||  … || S[b-2] || S[b-1].
+##### pdf page 16 #####
+ 8
+If A denotes a 5-by-5-by-w array of bits that represents the state, then its indices are the integer
+triples (x, y, z) for which 0 ≤ x < 5, 0 ≤ y < 5, and 0 ≤ z < w. The bit that corresponds to (x, y, z) is
+denoted by A[x, y, z]. A state array is a representation of the state by a three-dimensional array
+that is indexed in this manner.
+3.1.1 Parts of the State Array
+Figure 1:  Parts of the state array, organized by dimension [8]
+##### pdf page 17 #####
+ 9
+The state array for a KECCAK-p permutation, and its lower-dimensional sub-arrays, are illustrated
+in Figure 1 above for the case b = 200, so that w = 8. The two-dimensional sub-arrays are called
+sheets, planes, and slices, and the single-dimensional sub-arrays are called rows, columns, and
+lanes. The algebraic definitions of these sub-arrays are given in the Glossary, in Sec. 2.1.
+--- Sec. 3.1.2 Converting Strings to State Arrays (first part) ---
+3.1.2 Converting Strings to State Arrays
+Let S denote a string of b bits that represents the state for the KECCAK-p[b, nr] permutation. The
+corresponding state array, denoted by A, is defined as follows:
+For all triples (x, y, z) such that 0 ≤ x < 5, 0 ≤ y < 5, and 0 ≤ z < w,
+A[x, y, z] = S [w(5y + x) + z].
+For example, if b= 1600, so that w= 64, then
+A[0, 0, 0] = S [0] A[1, 0, 0] = S [64]    A[4, 0, 0] = S [256]
+A[0, 0, 1] = S [1] A[1, 0, 1] = S [65]   A[4, 0, 1] = S [257]
+A[0, 0, 2] = S [2] A[1, 0, 2] = S [66]   A[4, 0, 2] = S [258]
+⋮       ⋮        …       ⋮
+A[0, 0, 61] = S [61] A[1, 0, 61] = S [125]   A[4, 0, 61] = S [317]
+A[0, 0, 62] = S [62] A[1, 0, 62] = S [126]   A[4, 0, 62] = S [318]
+A[0, 0, 63] = S [63] A[1, 0, 63] = S [127]   A[4, 0, 63] = S [319]
+--- Secs. 3.2 - 3.4: step mappings theta, rho (Table 2 offsets), pi, chi, iota, Algorithms 1-7, Keccak-p, comparison with Keccak-f ---
+3.1.4 Labeling Convention for the State Array
+Figure 2:  The x, y, and z coordinates for the diagrams of the step mappings
+In the diagrams of the state that accompany the specifications of the step mappings, the lane that
+corresponds to the coordinates (x, y) = (0, 0) is depicted at the center of the slices. The complete
+labeling of the x, y, and z coordinates for those diagrams is shown in Figure 2 above.
+3.2 Step Mappings
+The five step mappings that comprise a round of KECCAK-p[b, nr] are denoted by θ, ρ, π, χ, and ι.
+Specifications for these functions are given in Secs. 3.2.1-3.2.5.
+The algorithm for each step mapping takes a state array, denoted by A, as an input and returns an
+updated state array, denoted by A′, as the output. The size of the state is a parameter that is
+omitted from the notation, because b is always specified when the step mappings are invoked.
+The ι mapping ir has a second input: an integer called the round index, denoted by ir, which is
+defined within Algorithm 7 for KECCAK-p[b, nr], in Sec. 3.3. The other step mappings do not
+depend on the round index.
+3.2.1 Specification of θ
+Algorithm 1: θ(A)
+Input:
+state array A.
+Output:
+state array A′.
+y
+3   4   0   1   2
+2
+1
+0
+4
+3
+x
+z
+0 1 2 3 … w−1
+##### pdf page 20 #####
+ 12
+Steps:
+1. For all pairs (x, z) such that 0 ≤ x < 5 and 0 ≤ z < w, let
+C[x, z] = A[x, 0, z] ⊕ A[x, 1, z] ⊕ A[x, 2, z] ⊕ A[x, 3, z] ⊕ A[x, 4, z].
+2. For all pairs (x, z) such that 0 ≤ x < 5 and 0 ≤ z < w let
+D[x, z] = C[(x1) mod 5, z] ⊕ C[(x+1) mod 5, (z – 1) mod w].
+3. For all triples (x, y, z) such that 0 ≤ x < 5, 0 ≤ y < 5, and 0 ≤ z < w, let
+A′[x, y, z] = A[x, y, z] ⊕ D[x, z].
+The effect of θ is to XOR each bit in the state with the parities of two columns in the array. In
+particular, for the bit A[x0, y0, z0], the x-coordinate of one of the columns is (x0  1) mod 5, with
+the same z-coordinate, z0, while the x-coordinate of the other column is (x0 + 1) mod 5, with z-
+coordinate (z0  1) mod w.
+In the illustration of the θ step mapping in Figure 3 below, the summation symbol, ∑, indicates
+the parity, i.e., the XOR sum of all the bits in the column.
+Figure 3:  Illustration of θ applied to a single bit [8]
+3.2.2 Specification of ρ
+Algorithm 2: ρ(A)
+Input:
+state array A.
+Output:
+state array A′.
+Steps:
+1. For all z such that 0 ≤ z < w, let A′ [0, 0, z]  = A[0, 0, z].
+2. Let (x, y) = (1, 0).
+##### pdf page 21 #####
+ 13
+3.  For t from 0 to 23:
+a. for all z such that 0 ≤ z < w, let A′[x, y, z]  =  A[x, y, (z – (t + 1)(t + 2)/2) mod w];
+b. let (x, y) = (y, (2x + 3y) mod 5).
+4. Return A′.
+The effect of ρ is to rotate the bits of each lane by a length, called the offset, which depends on
+the fixed x and y coordinates of the lane. Equivalently, for each bit in the lane, the z coordinate is
+modified by adding the offset, modulo the lane size.
+ x = 3 x = 4 x = 0 x = 1 x = 2
+y = 2 153 231 3 10 171
+y = 1 55 276 36 300 6
+y = 0 28 91 0 1 190
+y = 4 120 78 210 66 253
+y = 3 21 136 105 45 15
+Table 2:  Offsets of ρ [8]
+The offsets for each lane that result from the computation in Step 3a in Algorithm 2 are listed in
+Table 2 above.
+An illustration of ρ for the case w = 8 is given in Figure 4 below. The labeling convention for the
+x and y coordinates in Figure 4 is given explicitly in Figure 2, corresponding to the rows and
+columns in Table 2. For example, the lane A[0, 0] is depicted in the middle of the middle sheet,
+and the lane A[2, 3] is depicted at the bottom of the right-most sheet.
+Figure 4:  Illustration of ρ for b = 200 [8]
+For each lane in Figure 4, the black dot indicates the bit whose z coordinate is 0, and the shaded
+cube indicates the position of that bit after the execution of ρ. The other bits of the lane shift by
+the same offset, and the shift is circular. For example, the offset for the lane A[1, 0] is 1, so the
+last bit, whose z coordinate is 7 for this example, shifts to the front position, whose z coordinate
+##### pdf page 22 #####
+ 14
+is 0. Consequently, the offsets may be reduced modulo the lane size; e.g., the lane for A[3, 2], at
+the top of the left-most sheet, has an offset of 153 mod 8 for this example, i.e., the offset is 1 bit.
+3.2.3 Specification of π
+Algorithm 3: π(A)
+Input:
+state array A.
+Output:
+state array A′.
+Steps:
+1. For all triples (x, y, z) such that 0 ≤ x < 5, 0 ≤ y < 5, and 0 ≤ z < w, let
+ A′[x, y, z]= A[(x + 3y) mod 5, x, z].
+2. Return A′.
+The effect of π is to rearrange the positions of the lanes, as illustrated for any slice in Figure 5
+below. The convention for the labeling of the coordinates is depicted in Figure 2 above; for
+example, the bit with coordinates x = y = 0 is depicted at the center of the slice.
+Figure 5:  Illustration of π applied to a single slice [8]
+##### pdf page 23 #####
+ 15
+3.2.4 Specification of χ
+Algorithm 4: χ(A)
+Input:
+state array A.
+Output:
+state array A′.
+Steps:
+1. For all triples (x, y, z) such that 0 ≤ x < 5, 0 ≤ y < 5, and 0 ≤ z < w, let
+A′ [x, y, z] = A[x, y, z] ⊕ ((A[(x+1) mod 5, y, z] ⊕ 1) ⋅  A[(x+2) mod 5, y, z]).
+2. Return A′.
+The dot in the right side of the assignment for Step 1 indicates integer multiplication, which in
+this case is equivalent to the intended Boolean “AND” operation.
+The effect of χ is to XOR each bit with a non-linear function of two other bits in its row, as
+illustrated in Figure 6 below.
+Figure 6:  Illustration of χ applied to a single row [8]
+3.2.5 Specification of ι
+The ι mapping is parameterized by the round index, ir, whose values are specified in Step 2 of
+Algorithm 7 for computing KECCAK-p[b, nr], in Sec. 3.3. Within the specification of ι in
+Algorithm 6 below, this parameter determines l + 1 bits of a lane value called the round constant,
+denoted by RC. Each of these l + 1 bits is generated by a function that is based on a linear
+feedback shift register. This function, denoted by rc, is specified in Algorithm 5.
+##### pdf page 24 #####
+ 16
+Algorithm 5: rc(t)
+Input:
+integer t.
+Output:
+bit rc(t).
+Steps:
+1. If t mod 255 = 0, return 1.
+2. Let R = 10000000.
+3. For i from 1 to t mod 255, let:
+a. R = 0 || R;
+b. R[0] = R[0] ⊕ R[8];
+c. R[4] = R[4] ⊕ R[8];
+d. R[5] = R[5] ⊕ R[8];
+e. R[6] = R[6] ⊕ R[8];
+f. R =Trunc8[R].
+4. Return R[0].
+Algorithm 6: ι(A, ir)
+Input:
+state array A;
+round index ir.
+Output:
+state array A′.
+Steps:
+1. For all triples (x, y, z) such that 0 ≤ x < 5, 0 ≤ y < 5, and 0 ≤ z < w, let A′[x, y, z] = A[x, y, z].
+2. Let RC = 0w.
+3. For j from 0 to l, let RC[2j  – 1] = rc(j + 7ir).
+4. For all z such that 0 ≤ z < w, let A′ [0, 0, z] = A′ [0, 0, z] ⊕ RC[z].
+5. Return A′.
+The effect of ι is to modify some of the bits of Lane (0, 0) in a manner that depends on the round
+index ir. The other 24 lanes are not affected by ι.
+3.3 KECCAK-p[b, nr]
+Given a state array A and a round index ir, the round function Rnd is the transformation that
+results from applying the step mappings θ, ρ, π, χ, and ι, in that order, i.e.,:
+Rnd(A, ir) = ι(χ(π(ρ(θ(A)))), ir).
+##### pdf page 25 #####
+ 17
+The KECCAK-p[b, nr] permutation consists of nr iterations of Rnd, as specified in Algorithm 7.
+Algorithm 7: KECCAK-p[b, nr](S)
+Input:
+string S of length b;
+number of rounds nr.
+Output:
+string S′ of length b.
+Steps:
+1. Convert S into a state array, A, as described in Sec. 3.1.2.
+2. For ir from 12 + 2l – nr to 12 + 2l  – 1, let A = Rnd(A, ir).
+3. Convert A into a string S′ of length b, as described in Sec. 3.1.3.
+4. Return  S′.
+3.4 Comparison with KECCAK-f
+The KECCAK-f family of permutations, originally defined in [8], is the specialization of the
+KECCAK-p family to the case that nr = 12 + 2l :
+ KECCAK-f [b] = KECCAK-p[b, 12 + 2l].
+Consequently, the KECCAK-p[1600, 24] permutation, which underlies the six SHA-3 functions, is
+equivalent to KECCAK-f [1600].
+The rounds of KECCAK-f [b] are indexed from 0 to 11 + 2l . A result of the indexing within Step 2
+of Algorithm 7 is that the rounds of KECCAK-p[b, nr] match the last rounds of KECCAK-f [b], or
+vice versa. For example, KECCAK-p[1600, 19] is equivalent to the last nineteen rounds of
+KECCAK-f [1600]. Similarly, KECCAK-f [1600] is equivalent to the last twenty-four rounds of
+KECCAK-p[1600, 30]; in this case, the preceding rounds for KECCAK-p[1600, 30] are indexed by
+the integers from −6 to −1.
+--- Sec. 4 Sponge construction (Algorithm 8) ---
+4 SPONGE CONSTRUCTION
+The sponge construction [4] is a framework for specifying functions on binary data with arbitrary
+output length. The construction employs the following three components:
+ An underlying function on fixed-length strings, denoted by f,
+ A parameter called the rate, denoted by r, and
+ A padding rule, denoted by pad.
+The function that the construction produces from these components is called a sponge function,
+denoted by SPONGE[f, pad, r]. A sponge function takes two inputs: a bit string, denoted by N, and
+##### pdf page 26 #####
+ 18
+the bit length, denoted by d, of the output string, SPONGE[f, pad, r](N, d). The analogy to a sponge
+is that an arbitrary number of input bits are “absorbed” into the state of the function, after which
+an arbitrary number of output bits are “squeezed” out of its state.
+The sponge construction is illustrated in Figure 7 below, adapted from [4].
+Figure 7:  The sponge construction: Z = SPONGE[f, pad, r](N, d) [4]
+The function f maps strings of a single, fixed length, denoted by b, to strings of the same length.
+As in Sec. 3, b is called the width of f. The SHA-3 functions, specified in Sec. 6 are instances of
+the sponge construction in which the underlying function f is invertible, i.e., a permutation,
+although the sponge construction does not require f to be invertible.
+The rate r is a positive integer that is strictly less than the width b. The capacity, denoted by c, is
+the positive integer br. Thus, r + c = b.
+The padding rule, pad, is a function that produces padding, i.e., a string with an appropriate
+length to append to another string. In general, given a positive integer x and a non-negative
+integer m, the output pad(x, m) is a string with the property that m + len(pad(x, m)) is a positive
+multiple of x. Within the sponge construction, x = r and m = len(N), so that the padded input
+string can be partitioned into a sequence of r-bit strings. Algorithm 9 in Sec. 5.1 specifies the
+padding rule for the KECCAK functions and, hence, the SHA-3 functions.
+Given these three components, f, pad, and r, as described above, the SPONGE[f, pad, r] function
+on (N, d) is specified by Algorithm 8. The width b is determined by the choice of f.
+Algorithm 8: SPONGE[f, pad, r](N, d)
+Input:
+string N,
+nonnegative integer d.
+##### pdf page 27 #####
+ 19
+Output:
+string Z such that len(Z) = d.
+Steps:
+1. Let P = N || pad(r, len(N)).
+2. Let n = len(P)/r.
+3. Let c = b  r.
+4. Let P0, … , Pn-1 be the unique sequence of strings of length r such that P = P0 || … || Pn1.
+5. Let S = 0b.
+6. For i from 0 to n1, let S = f (S ⊕ (Pi || 0c)).
+7. Let Z be the empty string.
+8. Let Z = Z || Trunc r (S).
+9. If d ≤ |Z|, then return Trunc d (Z); else continue.
+10. Let S = f(S), and continue with Step 8.
+Note that the input d determines the number of bits that Algorithm 8 returns, but it does not
+affect their values. In principle, the output can be regarded as an infinite string, whose
+computation, in practice, is halted after the desired number of output bits is produced.
+5 KECCAK
+KECCAK is a family of sponge functions, originally defined in [8]. The padding rule for KECCAK,
+called multi-rate padding, is specified in Sec. 5.1. The parameters and the underlying
+permutations for KECCAK are described in Sec. 5.2, and a smaller family of KECCAK functions,
+KECCAK[c], is specified explicitly, which will suffice to define the SHA-3 functions in Sec. 6.
+--- Sec. 5.1 pad10*1, Sec. 5.2 Keccak[c], Sec. 6.1 SHA-3 hash functions, 6.2 SHAKE, 6.3 RawSHAKE and Sakura ---
+5.1 Specification of pad10*1
+Algorithm 9: pad10*1(x, m)
+Input:
+positive integer x;
+non-negative integer m.
+Output:
+string P such that m + len(P) is a positive multiple of x.
+Steps:
+1. Let j = (– m – 2) mod x.
+2. Return P = 1 || 0j || 1.
+Thus, the asterisk in “pad10*1” indicates that the “0” bit is either omitted or repeated as
+necessary in order to produce an output string of the desired length.
+##### pdf page 28 #####
+ 20
+5.2 Specification of KECCAK[c]
+KECCAK is the family of sponge functions with the KECCAK-p[b, 12 + 2l] permutation (defined in
+Sec 3.3) as the underlying function and with pad10*1 (defined in Sec. 5.1) as the padding rule.
+The family is parameterized by any choices of the rate r and the capacity c such that r + c is in
+{25, 50, 100, 200, 400, 800, 1600}, i.e., one of the seven values for b in Table 1.
+When restricted to the case b = 1600, the KECCAK family is denoted by KECCAK[c]; in this case r
+is determined by the choice of c. In particular,
+KECCAK[c] = SPONGE[KECCAK-p[1600, 24], pad10*1, 1600 – c].
+Thus, given an input bit string N and an output length d,
+KECCAK[c] (N, d) = SPONGE[KECCAK-p[1600, 24], pad10*1, 1600 – c] (N, d).
+6 SHA-3 FUNCTION SPECIFICATIONS
+In Sec. 6.1, the four SHA-3 hash functions are defined, and in Sec. 6.2, the two SHA-3 XOFs are
+defined. In Sec. 6.3, an alternate definition of each SHA-3 XOF is given in terms of an
+intermediate function.
+6.1 SHA-3 Hash Functions
+Given a message M, the four SHA-3 hash functions are defined from the KECCAK[c] function
+specified in Sec. 5.2 by appending a two-bit suffix to M and by specifying the length of the
+output, as follows:
+SHA3-224(M) = KECCAK[448] (M || 01, 224);
+SHA3-256(M) = KECCAK[512] (M || 01, 256);
+SHA3-384(M) = KECCAK[768] (M || 01, 384);
+  SHA3-512(M) = KECCAK[1024] (M || 01, 512).
+In each case, the capacity is double the digest length, i.e., c = 2d, and the resulting input N to
+KECCAK[c] is the message with the suffix appended, i.e, N = M || 01. The suffix supports domain
+separation; i.e., it distinguishes the inputs to KECCAK[c] arising from the SHA-3 hash functions
+from the inputs arising from the SHA-3 XOFs defined in Sec. 6.2, as well as other domains that
+may be defined in the future.
+6.2 SHA-3 Extendable-Output Functions
+Given a message M, the two SHA-3 XOFs, SHAKE128 and SHAKE256, are defined from the
+KECCAK[c] function specified in Sec. 5.2 by appending a four-bit suffix to M, for any output
+length d:
+##### pdf page 29 #####
+ 21
+SHAKE128(M, d) = KECCAK[256] (M || 1111, d),
+SHAKE256(M, d) = KECCAK[512] (M || 1111, d).
+The purposes of the additional bits, 1111, are discussed in Sec. 6.3.
+6.3 Alternate Definitions of SHA-3 Extendable-Output Functions
+Two additional sponge functions, called RawSHAKE128 and RawSHAKE256, are defined as
+the following instances of KECCAK[c], where the input string is denoted by J, and the output
+length denoted by d:
+RawSHAKE128(J, d) = KECCAK[256] (J || 11, d),
+RawSHAKE256(J, d) = KECCAK[512] (J || 11, d).
+These functions enable alternate definitions of SHAKE128 and SHAKE256 that are equivalent
+to the definitions in Sec. 6.2. In particular,
+SHAKE128(M, d) = RawSHAKE128 (M || 11, d),
+SHAKE256(M, d) = RawSHAKE256 (M || 11, d).
+The following input N to KECCAK[c] results from the padding of these inputs M and J:
+N = J || 11 = M || 11 || 11.
+The bolded suffix (i.e., 11) supports domain separation: it distinguishes the inputs to KECCAK[c]
+that arise from RawSHAKE128 and RawSHAKE256 from the inputs arising from the SHA-3
+hash functions defined in Sec. 6.1, as well as other domains that may be defined in the future.
+The italicized suffix (i.e., 11) provides compatibility for RawSHAKE128 and RawSHAKE256
+with the Sakura coding scheme [6]. This scheme will facilitate the future development of tree
+hashing [7] variants, in which parallel processing can be applied to compute and update digests
+of long messages more efficiently.
+Note that, within the execution of KECCAK[c], additional bits are appended to N as specified by
+the multi-rate padding rule.
+--- Appendix A.1 Summary (Table 4: security strengths) and following text ---
+A.1 Summary
+As of the publication of this Standard, the security strengths of the SHA-3 functions are
+summarized in Table 4. The SHA-1 and SHA-2 functions are included for comparison,
+duplicating some of the discussion in [11], which will be updated as necessary with the latest
+security information.
+Function Output Size Security Strengths in Bits Collision Preimage 2nd Preimage
+SHA-1 160 < 80 160 160 – L (M)
+SHA-224 224 112 224 min(224, 256 – L (M))
+SHA-512/224 224 112 224 224
+SHA-256  256 128 256 256 – L (M)
+SHA-512/256 256 128 256 256
+SHA-384 384 192 384 384
+SHA-512 512 256 512 512 – L (M)
+SHA3-224 224 112 224 224
+SHA3-256 256 128 256 256
+SHA3-384 384 192 384 384
+SHA3-512 512 256 512 512
+SHAKE128 d min(d/2, 128) ≥ min(d, 128) min(d, 128)
+SHAKE256 d min(d/2, 256) ≥ min(d, 256) min(d, 256)
+Table 4:  Security strengths of the SHA-1, SHA-2, and SHA-3 functions
+##### pdf page 32 #####
+ 24
+For the security strength against second preimage attacks on a message M, the function L(M) is
+defined as log2(len(M)/B), where B is the block length of the function in bits, i.e., B = 512 for
+SHA-1, SHA-224, and SHA-256, and B = 1024 for SHA-512.
+The four SHA-3 hash functions are alternatives to the SHA-2 functions, and they are designed to
+provide resistance against collision, preimage, and second preimage attacks that equals or
+exceeds the resistance that the corresponding SHA-2 functions provide. The SHA-3 functions are
+also designed to resist other attacks, such as length-extension attacks, that would be resisted by a
+random function of the same output length, in general providing the same security strength as a
+random function, up to the output length.
+The two SHA-3 XOFs are designed to resist collision, preimage, and second-preimage attacks,
+and other attacks that would be resisted by a random function of the requested output length, up
+to the security strength of 128 bits for SHAKE128, and 256 bits for SHAKE256. A random
+function whose output length is d bits cannot provide more than d/2 bits of security against
+collision attacks and d bits of security against preimage and second preimage attacks, so
+SHAKE128 and SHAKE256 will provide less than 128 and 256 bits of security, respectively,
+when d is sufficiently small, as described in Table 4. For example, if d = 224, then SHAKE128
+and SHAKE256 provide 112 bits of collision resistance; however, they provide different levels
+of preimage resistance: 128 bits for SHAKE128 and 224 bits for SHAKE256.
+If d > r + c/2, then SHAKE128 and SHAKE256 provide more than 128 and 256 bits of preimage
+resistance, respectively; moreover, if d > 1600, a preimage probably does not exist.
+--- Appendix A.2 (last paragraph, domain separation) ---
+related outputs.
+Where extended digests are problematic, a more general solution is domain separation, by which
+different instances of the XOFs could be created and tailored to different purposes, independent
+of the number of output bits. All of the SHA-3 functions are designed to allow variants for new,
+--- Appendix B (intro), B.1 end, bit ordering conventions and b2h ---
+separate domains that NIST may develop in the future.
+B Examples
+Examples of the five step mappings and of the six SHA-3 functions are available at the examples
+page at NIST’s Computer Security Resource Center web site: http://csrc.nist.gov/groups/ST
+/toolkit/examples.html.
+The bit strings for these examples are represented as hexadecimal strings, i.e., sequences of the
+sixteen hexadecimal digits: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, and F, where A is the digit
+for ten, B is the digit for eleven, etc.
+The convention for interpreting hexadecimal strings as bit strings for the inputs and outputs of
+the SHA-3 examples is different from the convention for other functions on the examples page.
+The conversion functions between hexadecimal strings and SHA-3 bit strings are specified in
+Sec. B.1. For byte-aligned messages, the hexadecimal forms of the padding for the SHA-3
+functions are described in Sec. B.2.
+##### pdf page 34 #####
+ 26
+Specific hexadecimal strings in these sections are written in the Courier New font, preceded
+by the marker 0x.
+--- Appendix B.1 Conversion functions (h2b) text ---
+B.1 Conversion Functions
+The conversion function from hexadecimal strings to the SHA-3 strings that they represent,
+denoted h2b, is specified in Algorithm 10. The function is defined on hexadecimal strings with
+an even number of digits.
+Algorithm 10: h2b(H, n).
+Input:
+hexadecimal string H consisting of 2m digits for some positive integer m;
+positive integer n such that n ≤ 8m.
+Output:
+bit string S, such that len(S) = n.
+Steps:
+1. For each integer i such that 0 ≤ i < 2m-1, let Hi be the ith hexadecimal digit in H:
+H = H0 H1 H2 H3 … H2m-2 H2m-1.
+2. For each integer i such that 0 ≤ i < m:
+a. Let hi = 16 ⋅  H2i +H2i+1.
+b. Let bi0 bi1 bi2 bi3 bi4 bi5 bi6 bi7 be the unique sequence of bits such that
+hi = bi7⋅ 27 + bi6⋅ 26 + bi5⋅ 25 + bi4⋅ 24 + bi3⋅ 23 + bi2⋅ 22 + bi1⋅ 21 + bi0⋅ 20.
+3. For each pair of integers (i, j) such that 0 ≤ i < m and 0 ≤ j < 8, let T [8i + j] = bij.
+4. Return S = Truncn(T).
+In Step 1, the indices are defined for the hexadecimal digits. In Step 2a, each pair of hexadecimal
+digits is converted to the (base 10) integer between 0 and 255 that the pair represents in base 16.
+In Step 2b, each integer from Step 2a is converted to its binary representation as a byte. In Step
+3, the bytes are combined into a single string, and the result is truncated to the desired number of
+bits in Step 4.
+For example, if H = 0x A3 2E and n = 14, then the intermediate values that are defined in Steps 1
+and 2 of Algorithm 10 are indicated in Table 5 below:
+H0 = A H1 = 3 H2 = 2 H3 = E
+h0 = 16 ⋅  10 + 3 = 163 =
+1⋅ 27+0⋅ 26+1⋅ 25+0⋅ 24+0⋅ 23+0⋅ 22+1⋅ 21+
+1⋅ 20
+h1 = 16 ⋅  2 + 14  = 46 =
+0⋅ 27+0⋅ 26+1⋅ 25+0⋅ 24+1⋅ 23+1⋅ 22+1⋅ 21+
+0⋅ 20
+1 0 1 0 0 0 1 1 0 0 1 0 1 1 1 0
+b07 b06 b05 b04 b03 b02 b01 b00 b17 b16 b15 b14 b13 b12 b11 b10
+##### pdf page 35 #####
+ 27
+Table 5:  Illustration of h2b
+Thus, T = b00 b01 b02 b03 b04 b05 b06 b07 b10 b11 b12 b13 b14 b15 b16 b17 = 1100 0101 0111 0100, and
+S = Trunc14(T ) = 1100 0101 0111 01, as described in Steps 3 and 4.
+--- Appendix B.2 Hexadecimal Form of Padding Bits (Table 6) ---
+B.2 Hexadecimal Form of Padding Bits
+For the SHA-3 functions, either a two- or four-bit suffix is appended to the message M to
+produce the input string N to KECCAK[c], and additional bits are appended as part of the multi-
+rate padding rule.
+For most applications, the message is byte-aligned, i.e., len(M) = 8m for a nonnegative integer m.
+In this case, the total number of bytes, denoted by q, that are appended to the message is
+determined as follows by m and the rate r:
+q = (r/8) – (m mod (r/8)).
+##### pdf page 36 #####
+ 28
+The value of q determines the hexadecimal form of these bytes in this case according to the
+conversion functions specified in Sec. B.1. The padded messages that result are summarized in
+Table 6:
+Type of SHA-3 Function Number of Padding Bytes Padded Message
+Hash q = 1 M || 0x86
+Hash q = 2 M || 0x0680
+Hash q > 2 M || 0x06 || 0x00 … || 0x80
+XOF q = 1 M || 0x9F
+XOF q = 2 M || 0x1F80
+XOF q > 2 M || 0x1F || 0x00 … || 0x80
+Table 6:  Hexadecimal form of SHA-3 padding for byte-aligned messages
+In Table 6, the notation “0x00 …” indicates the string that consists of q – 2 “zero” bytes.
+C Object Identifiers

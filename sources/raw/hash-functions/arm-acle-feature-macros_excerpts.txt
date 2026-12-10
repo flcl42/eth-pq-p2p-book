@@ -1,0 +1,54 @@
+Source: Arm C Language Extensions (ACLE), main specification: feature macros for SHA2, SHA512, SHA3 extensions (FEAT_SHA1, FEAT_SHA256, FEAT_SHA512, FEAT_SHA3)
+URL: https://arm-software.github.io/acle/main/acle.html
+Fetched: 2026-12-08
+[Note: The Arm Architecture Reference Manual instruction pages at developer.arm.com (e.g. https://developer.arm.com/documentation/ddi0602/latest/SIMD-FP-Instructions/EOR3--Three-way-Exclusive-OR-) are script-driven and returned no text; ACLE (Arm's own C-language specification, page version label 6060ef0 as fetched) was used instead. HTML converted to text.]
+--- Sections SHA2, SHA512, SHA3 extension (feature macros) ---
+__ARM_FEATURE_SHA2 is defined to 1 if the SHA1 & SHA2-256 Crypto
+instructions from Armv8-A are supported and intrinsics targeting them
+are available. These instructions are identified by FEAT_SHA1 and
+FEAT_SHA256 in [ARMARMv8], and they include SHA1{C, P,
+M}, SHA256H, SHA256H2… and others.
+
+SHA512 extension ^
+
+__ARM_FEATURE_SHA512 is defined to 1 if the SHA2-512 Crypto instructions
+from Armv8.2-A are supported and intrinsics targeting them are
+available. These instructions are identified by FEAT_SHA512 in
+[ARMARMv82], and they include SHA1{C, P, M}, SHA256H,
+SHA256H2, …, SHA512H, SHA512H2, SHA512SU0… and others. Note:
+FEAT_SHA512 requires both FEAT_SHA1 and FEAT_SHA256.
+
+SHA3 extension ^
+
+__ARM_FEATURE_SHA3 is defined to 1 if there is hardware support for
+the Advanced SIMD SHA1 & SHA2 Crypto instructions from Armv8-A and the
+SHA2 and SHA3 instructions from Armv8.2-A and newer and if the associated
+ACLE intrinsics are available. These instructions include AES{E, D}, SHA1{C,
+P, M}, RAX, and others.
+
+In addition, __ARM_FEATURE_SVE2_SHA3 is defined to 1 if there is hardware
+support for the SVE2 SHA3 (FEAT_SVE_SHA3) instructions and if the associated
+ACLE intrinsics are available. This implies that __ARM_FEATURE_SHA3 and
+__ARM_FEATURE_SVE2 are both nonzero.
+--- Feature macro table (architecture levels) ---
+| __ARM_FEATURE_SHA2
+| SHA2 Crypto extension (Arm v8-A)
+| 1
+
+| __ARM_FEATURE_SHA3
+| SHA3 Crypto extension (Arm v8.4-A)
+| 1
+
+| __ARM_FEATURE_SHA512
+| SHA2 Crypto ext. (Arm v8.4-A, optional Armv8.2-A, Armv8.3-A)
+| 1
+--- Feature name table: FEAT_SHA1/FEAT_SHA256, FEAT_SHA512/FEAT_SHA3 ---
+| ID_AA64ISAR0_EL1.CRC32 >= 0b0001
+
+| FEAT_SHA1, FEAT_SHA256
+| sha2
+| ID_AA64ISAR0_EL1.SHA2 >= 0b0001
+
+| FEAT_SHA512, FEAT_SHA3
+| sha3
+| ID_AA64ISAR0_EL1.SHA3 >= 0b0001

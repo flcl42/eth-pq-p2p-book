@@ -1,0 +1,62 @@
+Source: Cryptographic sponge functions, version 0.1, Bertoni, Daemen, Peeters, Van Assche, 14 January 2011
+URL: https://keccak.team/files/CSF-0.1.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf; the exponent 2^(c/2) is flattened to '2c/2'; KECCAK name normalised.]
+--- Cover ---
+##### pdf page 1 #####
+Cryptographic sponge functions
+Guido Bђџѡќћі1
+Joan Dюђњђћ1
+Michaël PђђѡђџѠ2
+Gilles Vюћ AѠѠѐѕђ1
+http://sponge.noekeon.org/
+Version 0.1
+January 14, 2011
+1STMicroelectronics
+--- Summary: generic attacks below 2^(c/2), the hermetic sponge strategy ---
+This is rather good news in itself: all the symmetric cryptographic primitives can be based
+on a fixed-length permutation. A permutation has a single input and therefore treats all the
+input bits on an equal footing. This is a welcome simplification compared to modes making
+use of a block cipher or a tweakable block cipher.
+Generic attacks are attacks that do not exploit the properties of the concrete primitive but
+only the properties of the construction. The indifferentiability framework provides us with
+a way to upper bound the success probability of generic attacks, and we used it to show that
+sponge functions are actually resistant to such attacks below a complexity of 2c/2. In fact,
+these results show that any attack against a sponge function implies that the permutation it
+uses can be distinguished from a typical randomly-chosen permutation. This naturally leads
+to the following design strategy, which we called the hermetic sponge strategy: adopting the
+sponge construction and building an underlying permutation f that should not have any
+structural distinguishers.
+In this approach, one designs a permutation f on b = r + c bits and uses it in the sponge
+construction to build the sponge function F. In addition, one makes a flat sponge claim on
+F with a claimed capacity equal to the capacity used in the sponge construction, namely
+cclaim = c. In other words, the claim states that the best attacks on F must be generic attacks.
+Hence, cclaim = c means that any attack on F with expected complexity below 2c/2 implies a
+structural distinguisher on f , and the design of the permutation must therefore avoid such
+distinguishers.
+In the hermetic sponge strategy, the capacity determines the claimed level of security,
+and one can trade claimed security for speed by increasing the capacity c and decreasing the
+bitrate r accordingly, or vice-versa.
+--- Section 7.2 The flat sponge claim (Definition 14) ---
+7.2 The flat sponge claim
+If we consider our bound on the RO differentiating advantage for the sponge construction,
+we see that it is mainly determined by the capacity c and that r only has a small impact.
+To further simplify the choice of parameters for the reference model, we propose to formu-
+late an even simpler claim making abstraction of whether f is a random transformation or
+permutation.
+For this purpose we define the flat sponge claim.
+Definition 14. Given a capacity cclaim, the success probablity of any attack should be not higher than
+the sum of that for a random oracle and 1 − exp
+(
+N22−(cclaim +1)
+)
+, with the workload of the attack
+--- Section 8.1.1 The hermetic sponge strategy ---
+are particularly relevant when being used in a sponge construction.
+8.1 The philosophy
+8.1.1 The hermetic sponge strategy
+In our design approach, we make a flat sponge claim with the same capacity as used in the
+sponge construction. This implies that for the claim to stand, the transformation or permu-
+tation f must be constructed such that it does not allow mounting attacks that have a higher
+success probability than generic attacks for the same workload. We call the design philoso-
+phy of adopting a sponge construction using a permutation that should not have exploitable

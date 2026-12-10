@@ -1,0 +1,8 @@
+Source: Solidity documentation, Solidity v0.5.0 Breaking Changes
+URL: https://docs.soliditylang.org/en/latest/050-breaking-changes.html
+Fetched: 2026-12-08
+--- Section Functions ---
+Function callcode is now disallowed (in favor of delegatecall). It
+is still possible to use it via inline assembly.
+suicide is now disallowed (in favor of selfdestruct).
+sha3 is now disallowed (in favor of keccak256).

@@ -1,0 +1,41 @@
+Source: Note on Keccak parameters and usage, Keccak team (published February 2010 per the Keccak team's 2013 post)
+URL: https://keccak.team/files/NoteOnKeccakParametersAndUsage.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf; KECCAK name normalised.]
+--- Introduction (first lines) ---
+Note on KECCAK parameters and usage
+The KECCAK sponge function family is characterized by three parameters: the bi-
+trate r, the capacity c (where r + c is the width of the underlying permutation) and
+the diversifier d. We propose in [5] four instances that can be taken as functions for
+the four (fixed) output lengths NIST requires for SHA-3 and a variable-output-length
+instance, denoted by KECCAK[], with default values for the parameters. Section 1 be-
+low recalls the KECCAK offering: its parameters, security claim and design strategy,
+and our proposal to NIST.
+Whilst we are happy with our choice, there are other valid parameter choices that
+NIST or others may prefer. In this note we discuss our choice of parameters and other
+possible ways of using the KECCAK family.
+--- Section 6.2 The safety margin with the nominal number of rounds (18 to 24 rounds, September 2009) ---
+6.2 The safety margin with the nominal number of rounds
+As reflected in our estimates for the safety margin of KECCAK against different types
+of attack in [6, Section 5.4], we think KECCAK- f has about twice as many rounds as
+strictly required for KECCAK to stand up to its security claim, for any choice of the
+capacity. The high number of rounds in KECCAK- f [1600] is due to our adoption of
+the hermetic sponge strategy [4] and our wish to keep a safety margin against all
+distinguishers, irrespective of their strength and applicability to KECCAK itself, e.g.,
+see [9].
+In September 2009 we have increased the number of rounds from 18 to 24 in
+KECCAK- f [1600]. We took this decision after the publication of a valid but non-threa-
+tening 16-round structural distinguisher in [1]. We refer to [9] for a treatment of this.
+6.3 Migration path in the presence of a deployed standard
+--- Section on user-chosen capacity: c = 256 and the 31% performance statement ---
+of) parameter values. Another option is to allow the user to freely choose them. We
+consider in particular the case where a user can freely¹ choose the capacity of KECCAK
+with r = 1600 − c so that the width of KECCAK- f is fixed. In this section, we describe
+the advantages and disadvantages of this option.
+As explained in [4], the hermetic sponge strategy allows the user to trade in speed
+for claimed security, or vice versa, by choosing the capacity. Relative performance
+estimates for various (r, c) pairs are listed in Table 1.
+If the user decides to lower the capacity to c = 256, providing a claimed security
+level equivalent to that of AES-128, the performance will be 31% greater than for the
+default value c = 576. If the user wants an output truncated to 512 bits to provide the
+traditionally expected (second) preimage resistance of 2512 by setting the capacity to

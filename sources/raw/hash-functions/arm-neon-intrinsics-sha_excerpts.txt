@@ -1,0 +1,171 @@
+Source: Arm Neon Intrinsics reference (ACLE): intrinsics and AArch64 instructions for SHA256H, SHA256H2, SHA256SU0, SHA256SU1, SHA512H, EOR3, RAX1, XAR, BCAX
+URL: https://arm-software.github.io/acle/neon_intrinsics/advsimd.html
+Fetched: 2026-12-08
+[Note: HTML converted to text; only the rows for the instructions named are kept. The page lists the intrinsic-to-instruction mapping and the supported architecture (A32/A64 or A64), without prose descriptions of the semantics.]
+--- SHA256 intrinsics (SHA256H, SHA256H2, SHA256SU0, SHA256SU1) ---
+| Argument preparation
+| AArch64 Instruction
+| Result
+| Supported architectures
+
+| uint32x4_t vsha256hq_u32(
+     uint32x4_t hash_abcd,
+     uint32x4_t hash_efgh,
+     uint32x4_t wk)
+| hash_abcd -> Qd
+hash_efgh -> Qn
+wk -> Vm.4S
+| SHA256H Qd,Qn,Vm.4S
+| Qd -> result
+| A32/A64
+
+| uint32x4_t vsha256h2q_u32(
+     uint32x4_t hash_efgh,
+     uint32x4_t hash_abcd,
+     uint32x4_t wk)
+| hash_efgh -> Qd
+hash_abcd -> Qn
+wk -> Vm.4S
+| SHA256H2 Qd,Qn,Vm.4S
+| Qd -> result
+| A32/A64
+
+| uint32x4_t vsha256su0q_u32(
+     uint32x4_t w0_3,
+     uint32x4_t w4_7)
+| w0_3 -> Vd.4S
+w4_7 -> Vn.4S
+| SHA256SU0 Vd.4S,Vn.4S
+| Vd.4S -> result
+| A32/A64
+
+| uint32x4_t vsha256su1q_u32(
+     uint32x4_t tw0_3,
+     uint32x4_t w8_11,
+     uint32x4_t w12_15)
+| tw0_3 -> Vd.4S
+w8_11 -> Vn.4S
+w12_15 -> Vm.4S
+| SHA256SU1 Vd.4S,Vn.4S,Vm.4S
+| Vd.4S -> result
+| A32/A64
+
+Vector arithmetic ^
+
+Polynomial ^
+
+Polynomial multiply ^
+--- SHA512 intrinsic (SHA512H, SHA512H2) ---
+
+| Intrinsic
+| Argument preparation
+| AArch64 Instruction
+| Result
+| Supported architectures
+
+| uint64x2_t vsha512hq_u64(
+     uint64x2_t hash_ed,
+     uint64x2_t hash_gf,
+     uint64x2_t kwh_kwh2)
+| hash_ed -> Qd
+hash_gf -> Qn
+kwh_kwh2 -> Vm.2D
+| SHA512H Qd, Qn, Vm.2D
+| Qd -> result
+| A64
+
+| uint64x2_t vsha512h2q_u64(
+     uint64x2_t sum_ab,
+     uint64x2_t hash_c_,
+     uint64x2_t hash_ab)
+| sum_ab -> Qd
+hash_c_ -> Qn
+hash_ab -> Vm.2D
+| SHA512H2 Qd, Qn, Vm.2D
+| Qd -> result
+| A64
+
+--- EOR3 (three-way exclusive OR) ---
+
+Exclusive OR ^
+
+| Intrinsic
+| Argument preparation
+| AArch64 Instruction
+| Result
+| Supported architectures
+
+| uint8x16_t veor3q_u8(
+     uint8x16_t a,
+     uint8x16_t b,
+     uint8x16_t c)
+| a -> Vn.16B
+b -> Vm.16B
+c -> Va.16B
+| EOR3 Vd.16B, Vn.16B, Vm.16B, Va.16B
+| Vd.16B -> result
+| A64
+
+| uint16x8_t veor3q_u16(
+--- RAX1 (rotate and exclusive OR), XAR (exclusive OR and rotate), BCAX (bit clear and exclusive OR) ---
+| A64
+
+Rotate and exclusive OR ^
+
+| Intrinsic
+| Argument preparation
+| AArch64 Instruction
+| Result
+| Supported architectures
+
+| uint64x2_t vrax1q_u64(
+     uint64x2_t a,
+     uint64x2_t b)
+| a -> Vn.2D
+b -> Vm.2D
+| RAX1 Vd.2D, Vn.2D, Vm.2D
+| Vd.2D -> result
+| A64
+
+Exclusive OR and rotate ^
+
+| Intrinsic
+| Argument preparation
+| AArch64 Instruction
+| Result
+| Supported architectures
+
+| uint64x2_t vxarq_u64(
+     uint64x2_t a,
+     uint64x2_t b,
+     __builtin_constant_p (imm6))
+| a -> Vn.2D
+b -> Vm.2D
+0 <= imm6 <= 63
+| XAR Vd.2D, Vn.2D, Vm.2D, imm6
+| Vd.2D -> result
+| A64
+
+Bit clear and exclusive OR ^
+
+| Intrinsic
+| Argument preparation
+| AArch64 Instruction
+| Result
+| Supported architectures
+
+| uint8x16_t vbcaxq_u8(
+     uint8x16_t a,
+     uint8x16_t b,
+     uint8x16_t c)
+| a -> Vn.16B
+b -> Vm.16B
+c -> Va.16B
+| BCAX Vd.16B, Vn.16B, Vm.16B, Va.16B
+| Vd.16B -> result
+| A64
+
+| uint16x8_t vbcaxq_u16(
+     uint16x8_t a,
+     uint16x8_t b,
+     uint16x8_t c)

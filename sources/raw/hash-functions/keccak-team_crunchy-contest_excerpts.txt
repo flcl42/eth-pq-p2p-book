@@ -1,0 +1,124 @@
+Source: The Keccak Crunchy Crypto Collision and Pre-image Contest, Keccak Team (page as fetched 2026-12-08)
+URL: https://keccak.team/crunchy_contest.html
+Fetched: 2026-12-08
+--- Summary of the results and rules ---
+
+This page specifies the challenges, defines the rules and reports on the status of the Keccak Crunchy Crypto Collision and Pre-image Contest.
+
+Summary of the results: The best preimage solution was on 5 rounds and was submitted by Xiaoen Lin, Hongbo Yu, Enming Dong, Wenhao Wu and Yantian Shen in October 2025. The best collision was on 6 rounds and was submitted by Ling Song, Guohong Liao and Jian Guo in February 2017. Remarkably, the smaller versions are harder to break. Although they have a smaller state, they offer much less degrees of freedom, especially relative to the capacity that is the same for all versions.
+
+Rules
+
+We present challenges for reduced-round Keccak instances, namely Keccak[c=160, r=b-c] with b ≥ 200:
+
+The capacity is fixed to 160 bits: this implies a security level of 2^80 against generic collision search.
+
+The width b of Keccak-f[b] is in {200, 400, 800, 1600}: the width values that support the chosen capacity.
+
+The number of rounds n_r ranges from 1 to 12.
+
+The submitter is free to choose the subsequence of consecutive rounds of Keccak-f[b], e.g., the n_r first rounds, the n_r last rounds or n_r rounds starting anywhere (clarification added: the rounds have to be within those of Keccak-f[b]). This impacts the values of the round constants in the reduced-round Keccak-f[b].
+
+For each of these Keccak instances there are two challenges:
+
+generating a collision in the output truncated to 160 bits;
+
+generating a pre-image of an output truncated to 80 bits.
+
+Solutions shall be sent to all -at- keccak.team with:
+
+subject "[CRUNCHY CONTEST] n_r rounds, width b, challenge type", with n_r and b having the corresponding values and challenge type either "collision" or "pre-image";
+
+in the body:
+
+names and affiliations of authors;
+
+round index of the first round of the reduced-round variant of Keccak-f[b];
+
+colliding messages or pre-image in hexadecimal notation;
+
+textual summary of how the result was obtained.
+--- Pre-image challenges, status for n_r = 4 to 6 rounds ---
+
+| Keccak[r = 240, c = 160, n_r = 3] | found by Yao Sun and Ting Li | 5c 9d 5e 4b 38 5e 9c 4f 8e 2e
+
+| Keccak[r = 640, c = 160, n_r = 3] | found by Jian Guo and Meicheng Liu | 00 7b b5 c5 99 80 66 0e 02 93
+
+| Keccak[r = 1440, c = 160, n_r = 3] | found by Jian Guo and Meicheng Liu | 06 25 a3 46 28 c0 cf e7 6c 75
+
+| Keccak[r = 40, c = 160, n_r = 4] | ? | 74 2c 7e 3c d9 46 1d 0d 03 4e
+
+| Keccak[r = 240, c = 160, n_r = 4] | found by Xiaoen Lin, Hongbo Yu, Chongxu Ren, Zhengrong Lu and Yantian Shen | 0d d2 5e 6d e2 9a 42 ad b3 58
+
+| Keccak[r = 640, c = 160, n_r = 4] | found by Xiaoen Lin, Hongbo Yu, Congming Wei, Le He and Chongxu Ren | 75 1a 16 e5 e4 95 e1 e2 ff 22
+
+| Keccak[r = 1440, c = 160, n_r = 4] | found by Meicheng Liu and Jian Guo | 7d aa d8 07 f8 50 6c 9c 02 76
+
+| Keccak[r = 40, c = 160, n_r = 5] | ? | e0 53 f9 64 4f aa b1 da 31 1b
+
+| Keccak[r = 240, c = 160, n_r = 5] | ? | 8d f4 44 09 b4 6f b8 c6 1b c4
+
+| Keccak[r = 640, c = 160, n_r = 5] | found by Xiaoen Lin, Hongbo Yu, Enming Dong, Wenhao Wu and Yantian Shen | 6e f2 61 6f eb b9 9b 1f 70 ed
+
+| Keccak[r = 1440, c = 160, n_r = 5] | found by Stefan Kölbl | 65 3b c0 f8 7d 26 4f 08 57 d0
+
+| Keccak[r = 40, c = 160, n_r = 6] | ? | e5 1c 00 c4 8e d5 db 07 02 b3
+
+| Keccak[r = 240, c = 160, n_r = 6] | ? | 57 16 e7 01 ef 67 cc 04 48 b0
+
+| Keccak[r = 640, c = 160, n_r = 6] | ? | 5f 9e 63 88 4f 2e 94 f1 a1 0e
+
+| Keccak[r = 1440, c = 160, n_r = 6] | ? | d6 05 33 5e dc e7 d2 ca f4 10
+
+--- Collision challenges, status ---
+Collision challenges
+
+| Function | Inputs
+
+| Keccak[r = 40, c = 160, n_r = 1] | found by Roman Walch and Maria Eichlseder
+
+| Keccak[r = 240, c = 160, n_r = 1] | found by Paweł Morawiecki
+
+| Keccak[r = 640, c = 160, n_r = 1] | found by Paweł Morawiecki
+
+| Keccak[r = 1440, c = 160, n_r = 1] | found by Paweł Morawiecki and by Alexandre Duc, Jian Guo, Thomas Peyrin and Lei Wei
+
+| Keccak[r = 40, c = 160, n_r = 2] | found by Andreas Westfeld
+
+| Keccak[r = 240, c = 160, n_r = 2] | found by Paweł Morawiecki
+
+| Keccak[r = 640, c = 160, n_r = 2] | found by Paweł Morawiecki
+
+| Keccak[r = 1440, c = 160, n_r = 2] | found by Paweł Morawiecki and by Alexandre Duc, Jian Guo, Thomas Peyrin and Lei Wei
+
+| Keccak[r = 40, c = 160, n_r = 3] | ?
+
+| Keccak[r = 240, c = 160, n_r = 3] | (closed)
+
+| Keccak[r = 640, c = 160, n_r = 3] | (closed)
+
+| Keccak[r = 1440, c = 160, n_r = 3] | found by Itai Dinur, Orr Dunkelman and Adi Shamir
+
+| Keccak[r = 40, c = 160, n_r = 4] | ?
+
+| Keccak[r = 240, c = 160, n_r = 4] | (closed) yet found by Stefan Kölbl, Florian Mendel, Martin Schläffer and Tomislav Nad
+
+| Keccak[r = 640, c = 160, n_r = 4] | (closed) yet found by Stefan Kölbl, Florian Mendel, Martin Schläffer and Tomislav Nad
+
+| Keccak[r = 1440, c = 160, n_r = 4] | found by Itai Dinur, Orr Dunkelman and Adi Shamir
+
+| Keccak[r = 40, c = 160, n_r = 5] | ?
+
+| Keccak[r = 240, c = 160, n_r = 5] | found by Stefan Kölbl
+
+| Keccak[r = 640, c = 160, n_r = 5] | found by Kexin Qiao, Ling Song, Meicheng Liu, and Jian Guo
+
+| Keccak[r = 1440, c = 160, n_r = 5] | found by Kexin Qiao, Ling Song, Meicheng Liu, and Jian Guo
+
+| Keccak[r = 40, c = 160, n_r = 6] | ?
+
+| Keccak[r = 240, c = 160, n_r = 6] | found by Stefan Kölbl
+
+| Keccak[r = 640, c = 160, n_r = 6] | found by G. Liu, X. Lin, Z. Lu, Z. Bao, T. Cong, K. Jia, L. Qin, H. Yu and Z. Zhang
+
+| Keccak[r = 1440, c = 160, n_r = 6] | found by Ling Song, Guohong Liao and Jian Guo

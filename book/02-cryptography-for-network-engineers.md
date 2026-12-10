@@ -106,7 +106,8 @@ Ethereum uses two 256-bit hash functions, one per layer, for historical reasons.
 > A library call named `sha3_256` usually computes the FIPS version and gives wrong Ethereum hashes.
 
 Both functions are fast in ordinary software: hashing a 100 KB block takes far less time than receiving it on a home
-line. Hashing is never the bottleneck of the networks in this book.
+line. Hashing is never the bottleneck of the networks in this book. Chapter 45 opens both functions step by step,
+including the padding byte that separates Keccak-256 from SHA3-256.
 
 ### 2.2.4 A preview: hashes that are cheap to prove
 

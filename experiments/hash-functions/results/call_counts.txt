@@ -1,0 +1,38 @@
+Calls per input size (formula; checked by running the code with a counter)
+
+      bytes  SHA-256  SHA-512  Keccak-256  SHA3-512  SHAKE128  input
+                               r=136       r=72      r=168
+          0        1        1           1         1         1 empty
+         32        1        1           1         1         1 one hash
+         55        1        1           1         1         1 SHA-256 max 1 b.
+         56        2        1           1         1         1 SHA-256 2 blocks
+         64        2        1           1         1         1 two hashes
+         80        2        1           1         2         1 leanXMSS digest
+        135        3        2           1         2         1 Keccak max 1 b.
+        136        3        2           2         2         1 one Keccak rate
+      1,056       17        9           8        15         7 leanXMSS leaf
+      1,556       25       13          12        22        10 leanXMSS sig.
+  1,048,576   16,385    8,193       7,711    14,564     6,242 1 MiB
+
+Long output from SHAKE128 (rate 168 bytes), input of 32 bytes
+  output bytes  permutations
+            32             1
+           168             1
+           169             2
+           336             2
+         1,000             6
+
+leanXMSS verification (Chapter 26.8.4), counted per hash input
+  part             input B  calls  Keccak-256  SHA-256 (if used instead)
+  message digest        80      1           1        2
+  chain steps           64     59          59      118
+  leaf               1,056      1           8       17
+  path nodes            64     32          32       64
+  total                                    100      201
+
+A binary Merkle tree over N leaves of 32 bytes: N - 1 node hashes of 64 B
+         N   SHA-256 compressions   Keccak-256 permutations
+         2                      2                         1
+        16                     30                        15
+     1,024                  2,046                     1,023
+  1,048,576              2,097,150                 1,048,575

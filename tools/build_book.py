@@ -30,6 +30,7 @@ PARTS = [
     ("Part IV - The consensus-layer network", range(17, 25)),
     ("Part V - The post-quantum era", range(25, 42)),
     ("Part VI - Synthesis", range(42, 45)),
+    ("Part VII - Deep dives", range(45, 46)),
 ]
 GENERATED = {"A-glossary.md", "42-decision-catalogue.md", "E-eip-index.md", "F-sources.md", "README.md", "BOOK.md"}
 

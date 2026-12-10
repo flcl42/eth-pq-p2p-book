@@ -1,0 +1,22 @@
+SHA-256 of the 56-byte message
+  'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'
+padded to 128 bytes = 2 blocks; the 0x80 byte is byte 56,
+so it no longer leaves room for the 8-byte length in block 0
+     0: 61 62 63 64 62 63 64 65 63 64 65 66 64 65 66 67
+    16: 65 66 67 68 66 67 68 69 67 68 69 6a 68 69 6a 6b
+    32: 69 6a 6b 6c 6a 6b 6c 6d 6b 6c 6d 6e 6c 6d 6e 6f
+    48: 6d 6e 6f 70 6e 6f 70 71 80 00 00 00 00 00 00 00
+    64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    96: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+   112: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 c0
+
+H0 (initial value):
+  6a09e667 bb67ae85 3c6ef372 a54ff53a 510e527f 9b05688c 1f83d9ab 5be0cd19
+H1 = compress(H0, block 0):
+  85e655d6 417a1795 3363376a 624cde5c 76e09589 cac5f811 cc4b32c1 f20e533a
+H2 = compress(H1, block 1):
+  248d6a61 d20638b8 e5c02693 0c3e6039 a33ce459 64ff2167 f6ecedd4 19db06c1
+
+digest = H2:
+  248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1

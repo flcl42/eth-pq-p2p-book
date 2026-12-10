@@ -621,7 +621,8 @@ flowchart TD
 ```
 
 The solid arrows are the life of one Keccak state, from the handshake down. Each dashed arrow is a MAC that the
-sender reads from the state at that point and puts on the wire.
+sender reads from the state at that point and puts on the wire. A digest read from a Keccak sponge shows only part of
+its state, which is why such digests cannot be extended the way SHA-256 digests can (Sections 45.7 and 45.12.3).
 
 ### 9.7.2 What the construction achieves
 

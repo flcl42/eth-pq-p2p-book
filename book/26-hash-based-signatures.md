@@ -1842,7 +1842,8 @@ Signing is deterministic: the same message at the same leaf gives the same signa
 idx and m.
 
 **Verifying, with the cost of each step.** One Keccak permutation absorbs 136 bytes, so "a k-byte input costs
-⌊k/136⌋ + 1 permutations". Bob has the root, P, the message and the signature:
+⌊k/136⌋ + 1 permutations" (Section 45.11.1 derives the formula from Keccak's padding rule; Section 45.14.1
+compares it with SHA-256). Bob has the root, P, the message and the signature:
 
 1. He rejects the signature unless it is 1,556 bytes, and reads idx, ρ, y and π from it.
 2. Message digest: P, A, the 32-byte message and the 16-byte randomiser make 80 bytes: 1 permutation. He computes

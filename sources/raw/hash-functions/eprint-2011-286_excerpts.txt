@@ -1,0 +1,14 @@
+Source: IACR Cryptology ePrint Archive 2011/286, Bicliques for Preimages: Attacks on Skein-512 and the SHA-2 family
+URL: https://eprint.iacr.org/2011/286
+Fetched: 2026-12-08
+[Note: abstract as shown on the ePrint landing page (HTML converted to text; TeX markup kept as is). Authors' affiliations omitted where very long.]
+--- ePrint 2011/286: abstract and metadata ---
+Paper 2011/286
+Bicliques for Preimages: Attacks on Skein-512 and the SHA-2 family
+Dmitry Khovratovich, Christian Rechberger, and Alexandra Savelieva
+Abstract
+We present the new concept of biclique as a tool for preimage attacks, which employs many powerful techniques from differential
+cryptanalysis of block ciphers and hash functions.
+The new tool has proved to be widely applicable by inspiring many authors to publish new results of the full versions of AES, KASUMI, IDEA, Square, and others. In this paper, we demonstrate how our concept results in the first cryptanalysis of the Skein hash function, and describe an attack on the SHA-2 hash function with more rounds than before.
+Publication info:
+History:

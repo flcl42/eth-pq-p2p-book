@@ -7,14 +7,14 @@ November 2026, checked again on 7 December 2026.
 
 ## Orientation
 
-- [Preface: how to use this book](00-preface.md) - 2,368 words
-- [Chapter 1. The map: two networks, one chain](01-the-map.md) - 7,155 words
+- [Preface: how to use this book](00-preface.md) - 2,425 words
+- [Chapter 1. The map: two networks, one chain](01-the-map.md) - 7,199 words
 
 ## Part I - Foundations
 
-- [Chapter 2. Cryptography for network engineers](02-cryptography-for-network-engineers.md) - 13,090 words
+- [Chapter 2. Cryptography for network engineers](02-cryptography-for-network-engineers.md) - 13,107 words
 - [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,726 words
-- [Chapter 4. Finding peers: overlays, Kademlia, Sybil and eclipse](04-finding-peers.md) - 15,154 words
+- [Chapter 4. Finding peers: overlays, Kademlia, Sybil and eclipse](04-finding-peers.md) - 15,175 words
 - [Chapter 5. Spreading messages: flooding, gossip, trees, coding](05-spreading-messages.md) - 14,102 words
 - [Chapter 6. Transports and secure channels](06-transports-and-secure-channels.md) - 14,040 words
 - [Chapter 7. Consensus basics for network engineers](07-consensus-basics.md) - 10,463 words
@@ -22,7 +22,7 @@ November 2026, checked again on 7 December 2026.
 ## Part II - The execution-layer network
 
 - [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 14,725 words
-- [Chapter 9. RLPx: the devp2p transport](09-rlpx.md) - 13,350 words
+- [Chapter 9. RLPx: the devp2p transport](09-rlpx.md) - 13,380 words
 - [Chapter 10. The `eth` protocol, version by version](10-eth-protocol.md) - 44,694 words
 - [Chapter 11. Transactions and blobs in the pool](11-transactions-and-blobs-in-the-pool.md) - 13,216 words
 - [Chapter 12. Synchronisation and history: full, fast, snap, expiry, Portal](12-sync-and-history.md) - 15,406 words
@@ -47,8 +47,8 @@ November 2026, checked again on 7 December 2026.
 
 ## Part V - The post-quantum era
 
-- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 19,712 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 55,500 words
+- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 19,732 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 55,515 words
 - [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 15,854 words
 - [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,119 words
 - [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 12,862 words
@@ -67,9 +67,13 @@ November 2026, checked again on 7 December 2026.
 
 ## Part VI - Synthesis
 
-- [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 56,140 words
+- [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 57,305 words
 - [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 19,243 words
 - [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 14,577 words
+
+## Part VII - Deep dives
+
+- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 32,453 words
 
 ## Appendices
 
@@ -81,5 +85,5 @@ November 2026, checked again on 7 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 45. Words in chapters: 841,235. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 46. Words in chapters: 875,057. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

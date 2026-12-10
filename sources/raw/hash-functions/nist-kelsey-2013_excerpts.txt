@@ -1,0 +1,236 @@
+Source: John Kelsey (NIST), 'SHA3: Past, Present, and Future', CHES 2013 (August 2013), selected slides; and Kelsey's e-mail 'Moving forward with SHA3' to HASH-FORUM, 1 November 2013
+URL: https://csrc.nist.gov/CSRC/media/Projects/Hash-Functions/documents/kelsey-email-moving-forward-110113.pdf
+Fetched: 2026-12-08
+[Note: Second source: https://csrc.nist.gov/CSRC/media/Projects/Hash-Functions/documents/kelsey_ches2013_presentation.pdf . The slide text is extracted with pdftotext; the PDF's ligatures are garbled in the extraction (the letters 'ti' appear as 'P', 'tt' as 'R', 'ff' as a question mark-like glyph, and a hyphen-like glyph appears after some letters): 'compePPon' = 'competition', 'capaciPes' = 'capacities', '2128' = 2^128.]
+--- E-mail Moving forward with SHA3, 1 November 2013 (complete) ---
+From:     hash-forum@nist.gov on behalf of Kelsey, John M. <john.kelsey@nist.gov>
+Sent:     Friday, November 01, 2013 12:49 PM
+To:       HASH-FORUM
+Subject:  Moving forward with SHA3
+
+Everyone,
+
+We've been discussing what should go in the draft SHA3 FIPS among ourselves since the shutdown ended.
+
+First, we are not going to try to move forward with the proposed version of SHA3 I presented at CHES. We were and are
+comfortable with that version on technical grounds, but the feedback we've gotten indicates that a lot of the crypto
+community is not comfortable with it.
+
+This leaves us with the decision of what to put into the draft FIPS. All the feedback we've gotten by email and blog posts
+and phone calls and such is useful, and we definitely listen and take it into account, but the comments we *have* to
+address will come from the public comment period on the draft FIPS. Our hope is to get the draft FIPS out reasonably
+soon, then get public comments, address them, and eventually send it up to the Secretary of Commerce to sign. In
+order for that to happen, we want to put out a draft FIPS that is broadly acceptable to the community of cryptographers
+and crypto engineers and users of cryptography that will ultimately be using SHA3.
+
+We considered two ways to move forward.
+
+a. The new Keccak team proposal:
+
+All fixed-length hashes have c=512, and thus a maximum of 256 bits of preimage resistance. Additionally, there are
+SHAKEs with c=256 and c=512.
+
+b. The original fixed-length capacities plus the SHAKEs:
+
+All n-bit fixed-length hashes have c = 2n, and thus offer 2^n preimage resistance. Additionally, there are SHAKEs with
+c=256 and c=512, allowing users of the variable-length hashes to choose a security level of either 128 or 256 bits.
+
+Both of these options are technically defensible. On the side of the Keccak team's new proposal, neither NIST nor the
+rest of the crypto world spends much time on security against attacks that demand more than 2^{256} work. (We've
+come to agree with those who pointed out, during the SHA3 competition, that designing an algorithm with security
+beyond 2^{256} is pretty pointless.) On the side of the original capacities, it seems safest to have drop-in replacements
+that give identical or superior security guarantees to the SHA2 hashes they're intended to be able to replace, and that
+don't change what most people expect from fixed-length hash functions. Also, in the past, far more problems have been
+caused by demanding too much performance from hash functions than have been caused by demanding too much
+overdesign.
+
+Our best understanding is that the performance difference between (a) and (b) will rarely matter--people looking for
+higher performance will generally use the 224- or 256-bit hashes (compatible with smaller and faster elliptic curve
+parameters).
+
+          1
+Further, the process issues that have been brought up recently (basically, the feeling that it is improper or questionable
+to make big changes to the submitted SHA3 hashes) make an argument for putting out a draft FIPS with the original
+fixed-length capacities.
+Finally, many people have objected to changing the security requirements for the SHA3 from those originally specified
+for SHA3 submissions.
+Based on this reasoning, we are planning to go forward with a draft SHA3 FIPS with all the n-bit fixed hashes having
+capacity = 2n, thus providing n-bit preimage resistance. (That is the same preimage resistance that was originally
+required for submissions to the SHA3 competition.) The variable-length SHAKE functions will be defined (following
+Richie Frame's suggestion) in terms of a security level--either the 128-bit security level (c=256) or the 256-bit security
+level (c=512).
+Fixed-length hashes:
+SHA3-224 with c=448
+SHA3-256 with c=512
+SHA3-384 with c=768
+SHA3-512 with c=1024
+Variable-length hashes:
+SHAKE128 with c=256
+SHAKE256 with c=512
+All these SHA3/SHAKE hashes will incorporate the Keccak team's Sakura padding.
+Our plan is to get a draft FIPS out based on this plan relatively soon, and then to go out for public comments.
+Comments?
+--John
+
+                                                                                                     2
+--- CHES 2013 slides: what SHA3 will standardize (SHA3-224..512 and SHAKE256/SHAKE512) ---
+        Images from Keccak submission
+Keccak as SHA3
+What Will SHA3 Standardize?
+
+� Hash funcPons (fixed output length)
+
+- SHA3-�-224  SHA3-�-256
+
+- SHA3-�-384  SHA3-�-512
+
+� Sponge funcPons (variable output length)
+
+   - SHAKE256
+   - SHAKE512
+SHA3 Fixed-�-Length Hash FuncPons
+
+--- CHES 2013 slides: Security levels, capacity and security, Keccak submission versus SHA3 ---
+   - We don't know output length Pll output's done
+From Keccak to SHA3:
+     Preliminaries
+Collision and Preimage Resistance
+
+� Collision:
+
+   - Find X, Y so that
+           hash(X) == hash(Y)
+
+   - n-�-bit output � collisions with 2n/2 work
+
+� Preimage:
+
+   - Given Y, find X so that
+           hash(X) == Y
+
+   - n-�-bit output � preimages with 2n work
+            Security Levels
+
+� Convenient to assign each algorithm a security
+  level
+
+� Algorithm with 128-�-bit security level promises
+  to resist aRacks up to about 2128
+  computaPons.
+
+� SHA256: 128-�-bit security level
+
+   - But claims no preimages up to 2256 work!
+   - Natural--that's the limit for n-�-bit hash funcPons
+         Capacity and Security
+
+ A sponge has collision and preimage resistance
+  of C/2 bits.
+
+ Finding a collision or preimage is equally hard
+ Bigger C = slower hashing
+
+                                                                    41
+   Sponges vs Merkle-�-Damgaard
+
+� Most MD hashes: n bit output means
+
+   - n bits preimage resistance
+   - n/2 bits collision resistance
+
+� Sponges: C bit capacity means
+
+   - C/2 bit security level
+   - Variable output size
+From Keccak to SHA3
+      Keccak SHA3 Submission
+
+� Had four versions, each with a different
+  capacity
+
+   - Keccak-�-224, -�-256, -�-384, -�-512
+   - Hard to see why we needed four
+
+� Guaranteed n-�-bit preimage resistance by
+  making capacity huge.
+
+� Suffered big performance hit to get this
+  preimage resistance.
+
+   - Hard to see why this made sense.
+One security level for each funcPon
+    Only two capaciPes in SHA3
+
+� SHA3-�-224*  } 128 bits of security
+� SHA3-�-256   } against everything
+� SHAKE256     } ( C = 256 )
+
+� SHA3-�-384*  } 256 bits of security
+� SHA3-�-512   } against everything
+� SHAKE512     } ( C = 512 )
+         Capacity and Security
+
+ A sponge has collision and preimage resistance
+  of C/2 bits.
+
+ Finding a collision or preimage is equally hard
+ Bigger C = slower hashing
+
+                                                                    46
+Security level determined by hash
+funcPon internals, not output size
+
+ 128-�-bit security level
+
+   SHA3-�-224
+   SHA3-�-256
+   SHAKE256
+
+ 256-�-bit security level
+
+   SHA3-�-384
+   SHA3-�-512
+   SHAKE512
+
+                                                                    47
+Summary of Keccak � SHA3 Changes
+
+� Changed padding scheme
+
+   - Sakura scheme from Keccak designers
+   - Supports fixed-�-length hashes and sponges
+   - Supports tree hashing
+
+� Only two capaciPes (256 and 512)
+� Preimage strength = collision strength
+
+   - Using tunable parameter to make performance/
+      security tradeoff
+
+   - But this is a preRy big change from the submission
+What next?
+         GeSng the FIPS Out
+
+� This should be FIPS 202
+--- CHES 2013 slides: summary of Keccak to SHA3 changes, getting the FIPS out ---
+� This should be FIPS 202
+� DraA for public comment around end of
+
+  October 2013.
+� The FIPS process can be slow
+
+   ...and a lot of it is outside our control
+   - The final FIPS document goes to the Secretary of
+
+      Commerce for approval
+      AuthenPcated EncrypPon
+
+� Keccak specified a duplex mode for
+  authenPcated encrypPon
+
+� We plan to standardize this in a special
+  publicaPon
+
+� Hope to have draA for public comment next
+  year
+                   PRF

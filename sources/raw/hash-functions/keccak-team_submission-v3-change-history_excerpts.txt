@@ -1,0 +1,61 @@
+Source: The Keccak SHA-3 submission, Version 3, 14 January 2011 (Bertoni, Daemen, Peeters, Van Assche), Section 7 Change history
+URL: https://keccak.team/files/Keccak-submission-3.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf; KECCAK name normalised. The September 2009 round-2 proposal (Keccak version 2) itself was not available at keccak.team/files; this change history and the Note of Feb 2010 describe its changes.]
+--- Cover ---
+##### pdf page 1 #####
+The KECCAK SHA-3 submission
+Guido Bђџѡќћі1
+Joan Dюђњђћ1
+Michaël PђђѡђџѠ2
+Gilles Vюћ AѠѠѐѕђ1
+http://keccak.noekeon.org/
+Version 3
+January 14, 2011
+1STMicroelectronics
+--- Section 7.1 - 7.4 Change history ---
+The rationale behind this convention can be found in [13].
+7 Change history
+In this section, we summarize the changes from the round 1 to the round 2 proposals, then
+from the round 2 to the round 3 proposals.
+7.1 From round 1 to round 2
+From round 1 to round 2, we made the following changes.
+• We changed the number of rounds of KECCAK- f from 12 + ℓ to 12 + 2ℓ.
+• We changed the capacity and bitrate of the four fixed-output-length candidates. For
+each of them we set the capacity to twice the output length.
+7.2 From round 2 to round 3
+For round 3, we made the following changes.
+• We shortened and simplified the padding rule. The new padding rule is the pad10∗1
+rule [6].
+• We removed the diversifier parameter d.
+• We removed the restriction on the supported values of r. Previously, the bitrate r could
+only take values that are multiple of 8 bits. Now all the values 0 < r ≤ b are supported.
+Note that we made no changes to KECCAK- f .
+10 / 14
+##### pdf page 11 #####
+The KECCAK SHA-3 submission
+7.3 Rationale for changing the padding rule
+As explained in [6], the sponge construction offers protection against generic attacks if the
+padding rule is sponge-compliant, i.e., it is injective and ensures that the last block is different
+from the all-zero block. The simplest padding rule that satisfies these requirements is the
+simple padding pad10∗.
+KECCAK uses the same permutation with different bitrates. In this case, sponge-compliance
+is not sufficient anymore to offer protection against generic attacks. To overcome this, the
+bitrate was explicitly encoded in the padding rule of the round 1 and round 2 proposals. This
+way, the security of a set of sponge functions using of the same permutation was formally
+proved to be equal to that of its member with the smallest capacity.
+In [6] we prove that the padding rule pad10∗1 also satisfies this property. It is simpler
+to describe and to implement than the rounds 1-2 padding rule. It is also more efficient, as
+it appends a minimum of 2 bits instead of 25. For long messages, the gain is negligible, but
+short messages can be 3 bytes longer for the same number of calls to KECCAK- f . This aspect
+is especially relevant when using the duplex construction.
+7.4 Rationale for removing the diversifier parameter
+In the round 1 proposal, some fixed-output-length candidates shared the same bitrate value.
+Hence, the diversifier was added to the padding rule to ensure diversification between the
+different fixed-output-length candidates. This addressed a requirement expressed by NIST
+on the hash forum mailing list [18, 23-Jun-2008], that a hash function with a given output
+length should not be the prefix of another one with larger output length.
+Starting from the round 2 proposal, all the fixed-output-length candidates have differ-
+ent bitrates, hence making the diversifier parameter useless for this requirement. Of course,
+diversification between functions using the same bitrate is still possible, as discussed in Sec-
+tion 2.1.2.

@@ -1,0 +1,503 @@
+Source: RFC 9861, KangarooTwelve and TurboSHAKE, Viguier, Wong (Ed.), Van Assche (Ed.), Dang (Ed.), Daemen (Ed.), October 2025 (Category: Informational, IRTF/CFRG)
+URL: https://www.rfc-editor.org/rfc/rfc9861.txt
+Fetched: 2026-12-08
+--- Header, abstract, status ---
+﻿
+
+Internet Research Task Force (IRTF)                           B. Viguier
+Request for Comments: 9861                                 ABN AMRO Bank
+Category: Informational                                     D. Wong, Ed.
+ISSN: 2070-1721                                               zkSecurity
+                                                      G. Van Assche, Ed.
+                                                      STMicroelectronics
+                                                            Q. Dang, Ed.
+                                                                    NIST
+                                                          J. Daemen, Ed.
+                                                      Radboud University
+                                                            October 2025
+
+                     KangarooTwelve and TurboSHAKE
+
+Abstract
+
+   This document defines four eXtendable-Output Functions (XOFs), hash
+   functions with output of arbitrary length, named TurboSHAKE128,
+   TurboSHAKE256, KT128, and KT256.
+
+   All four functions provide efficient and secure hashing primitives,
+   and the last two are able to exploit the parallelism of the
+   implementation in a scalable way.
+
+   This document is a product of the Crypto Forum Research Group.  It
+   builds up on the definitions of the permutations and of the sponge
+   construction in NIST FIPS 202 and is meant to serve as a stable
+   reference and an implementation guide.
+
+Status of This Memo
+--- Section 1 Introduction ---
+1.  Introduction
+
+   This document defines the TurboSHAKE128, TurboSHAKE256 [TURBOSHAKE],
+   KT128, and KT256 [KT] eXtendable-Output Functions (XOFs), i.e., hash
+   function generalizations that can return an output of arbitrary
+   length.  Both TurboSHAKE128 and TurboSHAKE256 are based on a Keccak-p
+   permutation specified in [FIPS202] and have a higher speed than the
+   SHA-3 and SHAKE functions.
+
+   TurboSHAKE is a sponge function family that makes use of Keccak-
+   p[n_r=12,b=1600], a round-reduced version of the permutation used in
+   SHA-3.  Similarly to the SHAKE's security, it proposes two security
+   strengths: 128 bits for TurboSHAKE128 and 256 bits for TurboSHAKE256.
+   Halving the number of rounds compared to the original SHAKE functions
+   makes TurboSHAKE roughly two times faster.
+
+   KangarooTwelve applies tree hashing on top of TurboSHAKE and
+   comprises two functions, KT128 and KT256.  Note that [KT] only
+   defined KT128 under the name KangarooTwelve.  KT256 is defined in
+   this document.
+
+   The SHA-3 and SHAKE functions process data in a serial manner and are
+   strongly limited in exploiting available parallelism in modern CPU
+   architectures.  Similar to ParallelHash [SP800-185], KangarooTwelve
+   splits the input message into fragments.  It then applies TurboSHAKE
+   on each of them separately before applying TurboSHAKE again on the
+   combination of the first fragment and the digests.  More precisely,
+   KT128 uses TurboSHAKE128 and KT256 uses TurboSHAKE256.  They make use
+   of Sakura coding for ensuring soundness of the tree hashing mode
+   [SAKURA].  The use of TurboSHAKE in KangarooTwelve makes it faster
+   than ParallelHash.
+
+   The security of TurboSHAKE128, TurboSHAKE256, KT128, and KT256 builds
+   on the public scrutiny that Keccak has received since its publication
+   [KECCAK_CRYPTANALYSIS] [TURBOSHAKE].
+
+   With respect to functions defined in [FIPS202] and [SP800-185],
+   TurboSHAKE128, TurboSHAKE256, KT128, and KT256 feature the following
+   advantages:
+
+   *  Unlike SHA3-224, SHA3-256, SHA3-384, and SHA3-512, the TurboSHAKE
+      and KangarooTwelve functions have an extendable output.
+
+   *  Unlike any functions in [FIPS202], and similar to functions in
+      [SP800-185], KT128 and KT256 allow the use of a customization
+      string.
+
+   *  Unlike any functions in [FIPS202] and [SP800-185] except for
+      ParallelHash, KT128 and KT256 exploit available parallelism.
+
+   *  Unlike ParallelHash, KT128 and KT256 do not have overhead when
+      processing short messages.
+
+   *  The permutation in the TurboSHAKE functions has half the number of
+      rounds compared to the one in the SHA-3 and SHAKE functions,
+      making them faster than any function defined in [FIPS202].  The
+      KangarooTwelve functions immediately benefit from the same
+      speedup, improving over [FIPS202] and [SP800-185].
+
+   With respect to SHA-256, SHA-512, and other functions defined in
+   [FIPS180], TurboSHAKE128, TurboSHAKE256, KT128, and KT256 feature the
+   following advantages:
+
+   *  Unlike any functions in [FIPS180], the TurboSHAKE and
+      KangarooTwelve functions have an extendable output.
+
+   *  The TurboSHAKE functions produce output at the same rate as they
+      process input, whereas SHA-256 and SHA-512, when used in a mask
+      generation function (MGF) construction, produce output half as
+      fast as they process input.
+
+   *  Unlike the SHA-256 and SHA-512 functions, TurboSHAKE128,
+      TurboSHAKE256, KT128, and KT256 do not suffer from the length
+      extension weakness.
+
+   *  Unlike any functions in [FIPS180], TurboSHAKE128, TurboSHAKE256,
+      KT128, and KT256 use a round function with algebraic degree 2,
+      which makes them more suitable to masking techniques for
+      protections against side-channel attacks.
+
+   This document represents the consensus of the Crypto Forum Research
+   Group (CFRG) in the IRTF.  It has been reviewed by two members of the
+   Crypto Review Panel, as well as by several members of the CFRG.  It
+   is not an IETF product and is not a standard.
+
+--- Section 2 TurboSHAKE (2.1 Interface, 2.2 Specifications) ---
+2.  TurboSHAKE
+
+2.1.  Interface
+
+   TurboSHAKE is a family of eXtendable-Output Functions (XOFs).
+   Internally, it makes use of the sponge construction, parameterized by
+   two integers, the rate and the capacity, that sum to the permutation
+   width (here, 1600 bits).  The rate gives the number of bits processed
+   or produced per call to the permutation, whereas the capacity
+   determines the security level; see [FIPS202] for more details.  This
+   document focuses on only two instances, namely TurboSHAKE128 and
+   TurboSHAKE256.  (Note that the original definition includes a wider
+   range of instances parameterized by their capacity [TURBOSHAKE].)
+
+   A TurboSHAKE instance takes a byte string M, an OPTIONAL byte D, and
+   a positive integer L as input parameters, where:
+
+   *  M byte string is the message,
+
+   *  D byte in the range [`01`, `02`, .. , `7F`] is an OPTIONAL domain
+      separation byte, and
+
+   *  L positive integer is the requested number of output bytes.
+
+   Conceptually, an XOF can be viewed as a hash function with an
+   infinitely long output truncated to L bytes.  This means that calling
+   an XOF with the same input parameters but two different lengths
+   yields outputs such that the shorter one is a prefix of the longer
+   one.  Specifically, if L1 < L2, then TurboSHAKE(M, D, L1) is the same
+   as the first L1 bytes of TurboSHAKE(M, D, L2).
+
+   By default, the domain separation byte is `1F`. For an API that does
+   not support a domain separation byte, D MUST be the `1F`.
+
+   The TurboSHAKE instance produces output that is a hash of the (M, D)
+   couple.  If D is fixed, this becomes a hash of the message M.
+   However, a protocol that requires a number of independent hash
+   functions can choose different values for D to implement these.
+   Specifically, for distinct values D1 and D2, TurboSHAKE(M, D1, L1)
+   and TurboSHAKE(M, D2, L2) yield independent hashes of M.
+
+   Note that an implementation MAY propose an incremental input
+   interface where the input string M is given in pieces.  If so, the
+   output MUST be the same as if the function was called with M equal to
+   the concatenation of the different pieces in the order they were
+   given.  Independently, an implementation MAY propose an incremental
+   output interface where the output string is requested in pieces of
+   given lengths.  When the output is formed by concatenating the pieces
+   in the requested order, it MUST be the same as if the function was
+   called with L equal to the sum of the given lengths.
+
+2.2.  Specifications
+
+   TurboSHAKE makes use of the permutation Keccak-p[1600,n_r=12], i.e.,
+   the permutation used in SHAKE and SHA-3 functions reduced to its last
+   n_r=12 rounds as specified in FIPS 202; see Sections 3.3 and 3.4 of
+   [FIPS202].  KP denotes this permutation.
+
+   Similarly to SHAKE128, TurboSHAKE128 is a sponge function calling
+   this permutation KP with a rate of 168 bytes or 1344 bits.  It
+   follows that TurboSHAKE128 has a capacity of 1600 - 1344 = 256 bits
+   or 32 bytes.  Respectively to SHAKE256, TurboSHAKE256 makes use of a
+   rate of 136 bytes or 1088 bits and has a capacity of 512 bits or 64
+   bytes.
+
+                 +---------------+===========+==========+
+                 |               | Rate      | Capacity |
+                 +===============+===========+==========+
+                 | TurboSHAKE128 | 168 Bytes | 32 Bytes |
+                 +===============+-----------+----------+
+                 | TurboSHAKE256 | 136 Bytes | 64 Bytes |
+                 +===============+-----------+----------+
+
+                                 Table 1
+
+   We now describe the operations inside TurboSHAKE128.
+
+   *  First, the input M' is formed by appending the domain separation
+      byte D to the message M.
+
+   *  If the length of M' is not a multiple of 168 bytes, then it is
+      padded with zeros at the end to make it a multiple of 168 bytes.
+      If M' is already a multiple of 168 bytes, then no padding is
+      added.  Then, a byte `80` is XORed to the last byte of the padded
+      input M' and the resulting string is split into a sequence of
+      168-byte blocks.
+
+   *  M' never has a length of 0 bytes due to the presence of the domain
+      separation byte.
+
+   *  As defined by the sponge construction, the process operates on a
+      state and consists of two phases: the absorbing phase, which
+      processes the padded input M', and the squeezing phase, which
+      produces the output.
+
+   *  In the absorbing phase, the state is initialized to all zero.  The
+      message blocks are XORed into the first 168 bytes of the state.
+      Each block absorbed is followed with an application of KP to the
+      state.
+
+   *  In the squeezing phase, the output is formed by taking the first
+      168 bytes of the state, applying KP to the state, and repeating as
+      many times as is necessary.
+
+   TurboSHAKE256 performs the same steps but makes use of 136-byte
+   blocks with respect to the padding, absorbing, and squeezing phases.
+
+   The definition of the TurboSHAKE functions equivalently implements
+   the pad10*1 rule; see Section 5.1 of [FIPS202] for a definition of
+   pad10*1.  While M can be empty, the D byte is always present and is
+   in the `01`-`7F` range.  This last byte serves as domain separation
+   and integrates the first bit of padding of the pad10*1 rule (hence,
+   it cannot be `00`).  Additionally, it must leave room for the second
+   bit of padding (hence, it cannot have the most significant bit (MSB)
+   set to 1), should it be the last byte of the block.  For more
+   details, refer to Section 6.1 of [KT] and Section 3 of [TURBOSHAKE].
+
+   The pseudocode versions of TurboSHAKE128 and TurboSHAKE256 are
+   provided in Appendices A.2 and A.3, respectively.
+
+--- Section 3 KangarooTwelve (3.1, 3.2 KT128, 3.3 length_encode, 3.4 KT256) ---
+3.  KangarooTwelve: Tree Hashing over TurboSHAKE
+
+3.1.  Interface
+
+   KangarooTwelve is a family of eXtendable-Output Functions (XOFs)
+   consisting of the KT128 and KT256 instances.  A KangarooTwelve
+   instance takes two byte strings (M, C) and a positive integer L as
+   input parameters, where:
+
+   *  M byte string is the message,
+
+   *  C byte string is an OPTIONAL customization string, and
+
+   *  L positive integer is the requested number of output bytes.
+
+   The customization string MAY serve as domain separation.  It is
+   typically a short string such as a name or an identifier (e.g., URI,
+   Object Identifier (OID), etc.).  It can serve the same purpose as
+   TurboSHAKE's D input parameter (see Section 2.1) but with a larger
+   range.
+
+   By default, the customization string is the empty string.  For an API
+   that does not support a customization string parameter, C MUST be the
+   empty string.
+
+   Note that an implementation MAY propose an interface with the input
+   and/or output provided incrementally, as specified in Section 2.1.
+
+3.2.  Specification of KT128
+
+   On top of the sponge function TurboSHAKE128, KT128 uses a Sakura-
+   compatible tree hash mode [SAKURA].  First, merge M and the OPTIONAL
+   C to a single input string S in a reversible way.
+   length_encode( |C| ) gives the length in bytes of C as a byte string.
+   See Section 3.3.
+
+       S = M || C || length_encode( |C| )
+
+   Then, split S into n chunks of 8192 bytes.
+
+       S = S_0 || .. || S_(n-1)
+       |S_0| = .. = |S_(n-2)| = 8192 bytes
+       |S_(n-1)| <= 8192 bytes
+
+   From S_1 .. S_(n-1), compute the 32-byte chaining values CV_1 ..
+   CV_(n-1).  In order to be optimally efficient, this computation MAY
+   exploit the parallelism available on the platform, such as single
+   instruction, multiple data (SIMD) instructions.
+
+       CV_i = TurboSHAKE128( S_i, `0B`, 32 )
+
+   Compute the final node: FinalNode.
+
+   *  If |S| <= 8192 bytes, FinalNode = S.
+
+   *  Otherwise, compute FinalNode as follows:
+
+       FinalNode = S_0 || `03 00 00 00 00 00 00 00`
+       FinalNode = FinalNode || CV_1
+                   ..
+       FinalNode = FinalNode || CV_(n-1)
+       FinalNode = FinalNode || length_encode(n-1)
+       FinalNode = FinalNode || `FF FF`
+
+   Finally, the KT128 output is retrieved:
+
+   *  If |S| <= 8192 bytes, from TurboSHAKE128( FinalNode, `07`, L )
+
+          KT128( M, C, L ) = TurboSHAKE128( FinalNode, `07`, L )
+
+   *  Otherwise, from TurboSHAKE128( FinalNode, `06`, L )
+
+          KT128( M, C, L ) = TurboSHAKE128( FinalNode, `06`, L )
+
+   The following figure illustrates the computation flow of KT128
+   for |S| <= 8192 bytes:
+
+       +--------------+  TurboSHAKE128(.., `07`, L)
+       |      S       |----------------------------->  output
+       +--------------+
+
+   The following figure illustrates the computation flow of KT128
+   for |S| > 8192 bytes and where TurboSHAKE128 and length_encode( x )
+   are abbreviated as TSHK128 and l_e( x ), respectively:
+
+                                   +--------------+
+                                   |     S_0      |
+                                   +--------------+
+                                         ||
+                                   +--------------+
+                                   | `03`||`00`^7 |
+                                   +--------------+
+                                         ||
+ +---------+  TSHK128(..,`0B`,32)  +--------------+
+ |   S_1   |---------------------->|     CV_1     |
+ +---------+                       +--------------+
+                                         ||
+ +---------+  TSHK128(..,`0B`,32)  +--------------+
+ |   S_2   |---------------------->|     CV_2     |
+ +---------+                       +--------------+
+                                         ||
+                ..                       ..
+                                         ||
+ +---------+  TSHK128(..,`0B`,32)  +--------------+
+ | S_(n-1) |----------------------->|   CV_(n-1)  |
+ +---------+                       +--------------+
+                                         ||
+                                   +--------------+
+                                   |  l_e( n-1 )  |
+                                   +--------------+
+                                         ||
+                                   +--------------+
+                                   |   `FF FF`    |
+                                   +--------------+
+                                          | TSHK128(.., `06`, L)
+                                          +-------------------->  output
+
+   A pseudocode version is provided in Appendix A.4.
+
+   The table below gathers the values of the domain separation bytes
+   used by the tree hash mode:
+
+                        +==================+======+
+                        | Type             | Byte |
+                        +==================+======+
+                        | SingleNode       | `07` |
+                        +------------------+------+
+                        | IntermediateNode | `0B` |
+                        +------------------+------+
+                        | FinalNode        | `06` |
+                        +------------------+------+
+
+                                  Table 2
+
+3.3.  length_encode( x )
+
+   The function length_encode takes as inputs a non-negative integer x <
+   256**255 and outputs a string of bytes x_(n-1) || .. || x_0 || n
+   where
+
+       x = sum of 256**i * x_i for i from 0 to n-1
+
+   and where n is the smallest non-negative integer such that x <
+   256**n.  n is also the length of x_(n-1) || .. || x_0.
+
+   For example, length_encode(0) = `00`, length_encode(12) = `0C 01`,
+   and length_encode(65538) = `01 00 02 03`.
+
+   A pseudocode version is as follows, where { b } denotes the byte of
+   numerical value b.
+
+     length_encode(x):
+       S = `00`^0
+
+       while x > 0
+           S = { x mod 256 } || S
+           x = x / 256
+
+       S = S || { |S| }
+
+       return S
+       end
+
+3.4.  Specification of KT256
+
+   KT256 is specified exactly like KT128, with two differences:
+
+   *  All the calls to TurboSHAKE128 in KT128 are replaced with calls to
+      TurboSHAKE256 in KT256.
+
+   *  The chaining values CV_1 to CV_(n-1) are 64 bytes long in KT256
+      and are computed as follows:
+
+          CV_i = TurboSHAKE256( S_i, `0B`, 64 )
+
+   A pseudocode version is provided in Appendix A.5.
+
+--- Section 7 Security Considerations ---
+7.  Security Considerations
+
+   This document is meant to serve as a stable reference and an
+   implementation guide for the KangarooTwelve and TurboSHAKE
+   eXtendable-Output Functions.  The security assurance of these
+   functions relies on the cryptanalysis of reduced-round versions of
+   Keccak, and they have the same claimed security strength as their
+   corresponding SHAKE functions.
+
+              +---------------+=============================+
+              |               | Security Claim              |
+              +===============+=============================+
+              | TurboSHAKE128 | 128 bits (same as SHAKE128) |
+              +===============+-----------------------------+
+              | KT128         | 128 bits (same as SHAKE128) |
+              +===============+-----------------------------+
+              | TurboSHAKE256 | 256 bits (same as SHAKE256) |
+              +===============+-----------------------------+
+              | KT256         | 256 bits (same as SHAKE256) |
+              +===============+-----------------------------+
+
+                                  Table 4
+
+   To be more precise, KT128 is made of two layers:
+
+   *  The inner function TurboSHAKE128.  The security assurance of this
+      layer relies on cryptanalysis.  The TurboSHAKE128 function is
+      exactly Keccak[r=1344, c=256] (as in SHAKE128) reduced to 12
+      rounds.  Any cryptanalysis of reduced-round Keccak is also
+      cryptanalysis of reduced-round TurboSHAKE128 (provided the number
+      of rounds attacked is not higher than 12).
+
+   *  The tree hashing over TurboSHAKE128.  This layer is a mode on top
+      of TurboSHAKE128 that does not introduce any vulnerability thanks
+      to the use of Sakura coding proven secure in [SAKURA].
+
+   This reasoning is detailed and formalized in [KT].
+
+   KT256 is structured as KT128, except that it uses TurboSHAKE256 as
+   the inner function.  The TurboSHAKE256 function is exactly
+   Keccak[r=1088, c=512] (as in SHAKE256) reduced to 12 rounds, and the
+   same reasoning on cryptanalysis applies.
+
+   TurboSHAKE128 and KT128 aim at 128-bit security.  To achieve 128-bit
+   security strength, L, the chosen output length, MUST be large enough
+   so that there are no generic attacks that violate 128-bit security.
+   So for 128-bit (second) preimage security, the output should be at
+   least 128 bits; for 128 bits of security against multi-target
+   preimage attacks with T targets, the output should be at least
+   128+log_2(T) bits; and for 128-bit collision security, the output
+   should be at least 256 bits.  Furthermore, when the output length is
+   at least 256 bits, TurboSHAKE128 and KT128 achieve NIST's post-
+   quantum security level 2 [NISTPQ].
+
+   Similarly, TurboSHAKE256 and KT256 aim at 256-bit security.  To
+   achieve 256-bit security strength, L, the chosen output length, MUST
+   be large enough so that there are no generic attacks that violate
+   256-bit security.  So for 256-bit (second) preimage security, the
+   output should be at least 256 bits; for 256 bits of security against
+   multi-target preimage attacks with T targets, the output should be at
+   least 256+log_2(T) bits; and for 256-bit collision security, the
+   output should be at least 512 bits.  Furthermore, when the output
+   length is at least 512 bits, TurboSHAKE256 and KT256 achieve NIST's
+   post-quantum security level 5 [NISTPQ].
+
+   Unlike the SHA-256 and SHA-512 functions, TurboSHAKE128,
+   TurboSHAKE256, KT128, and KT256 do not suffer from the length
+   extension weakness and therefore do not require the use of the HMAC
+   construction, for instance, when used for MAC computation [FIPS198].
+   Also, they can naturally be used as a key derivation function.  The
+   input must be an injective encoding of secret and diversification
+   material, and the output can be taken as the derived key(s).  The
+   input does not need to be uniformly distributed, e.g., it can be a
+   shared secret produced by the Diffie-Hellman or Elliptic Curve
+   Diffie-Hellman (ECDH) protocol, but it needs to have sufficient min-
+   entropy.
+
+   Lastly, as KT128 and KT256 use TurboSHAKE with three values for D,
+   namely 0x06, 0x07, and 0x0B, protocols that use both KT128 and
+   TurboSHAKE128 or both KT256 and TurboSHAKE256 SHOULD avoid using
+   these three values for D.

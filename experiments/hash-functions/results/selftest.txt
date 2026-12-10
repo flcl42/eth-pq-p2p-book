@@ -1,0 +1,10 @@
+constants derived from roots of primes, the LFSR and the rho walk: OK
+SHA-2 family = hashlib, lengths 0..300 + 40 random: 2046 comparisons OK
+SHA-3, SHAKE = hashlib, lengths 0..400 + random: 2466 comparisons OK
+Keccak-256 vectors ('' and 'abc') and the selector a9059cbb: OK
+lane-level Keccak-p equals the bit-level FIPS 202 formulas, all 7 widths: OK
+chi is a bijection on 5-bit rows; cSHAKE(N='', S='') = SHAKE: OK
+HMAC = Python's hmac (SHA-256/384/512, 8 key lengths); HKDF RFC 5869 TC1: OK
+length extension forges SHA-256(k||m) and SHA-512(k||m) without k: OK
+call-count formulas equal counted calls (0..299, 1,056 and 1,556 bytes): OK
+all selftests: OK

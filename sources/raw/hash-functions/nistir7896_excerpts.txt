@@ -1,0 +1,279 @@
+Source: NISTIR 7896, Third-Round Report of the SHA-3 Cryptographic Hash Algorithm Competition, Chang, Perlner, Burr, Turan, Kelsey, Paul, Bassham, NIST, November 2012
+URL: https://nvlpubs.nist.gov/nistpubs/ir/2012/NIST.IR.7896.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf; the numbers on the lines after '##### pdf page' markers are the report's own page numbers.]
+--- Title page: date ---
+##### pdf page 1 #####
+NISTIR 7896
+Third-Round Report of the SHA-3
+Cryptographic Hash Algorithm
+Competition
+Shu-jen Chang
+Ray Perlner
+William E. Burr
+Meltem Sönmez Turan
+John M. Kelsey
+Souradyuti Paul
+Lawrence E. Bassham
+http://dx.doi.org/10.6028/NIST.IR.7896
+##### pdf page 2 #####
+ ii
+NISTIR 7896
+Third-Round Report of the SHA-3
+Cryptographic Hash Algorithm
+Competition
+Shu-jen Chang
+Ray Perlner
+William E. Burr
+Meltem Sönmez Turan
+John M. Kelsey
+Souradyuti Paul
+Lawrence E. Bassham
+Computer Security Division
+Information Technology Laboratory
+http://dx.doi.org/10.6028/NIST.IR.7896
+November 2012
+--- Sections 1.1 - 1.2 Purpose and background (SHA-3 competition began 2 Nov 2007; 64 entries; 51; 14; 5 finalists) ---
+##### pdf page 8 #####
+1
+1. Introduction
+1.1 Purpose of this Document
+This report summarizes the third and final round of the SHA -3 (Secure Hash Algorithm -3)
+Cryptographic Hash Algorithm C ompetition. The third round began on January 31, 2011, when
+the National Institute of Standards and Technology (NIST) posted the finalists’ submissions for
+the third round , and ended on October 2 , 2012, when NIST announced the SHA-3 winner –
+Keccak. This report explains the evaluation and selection process.
+1.2 Background
+NIST opened a public competition on November 2, 2007, to develop a new cryptographic hash
+algorithm (referred to as SHA-3) to augment the hash algorithms specified in Federal Information
+Processing Standard (FIPS) 180-2, Secure Hash Standard 1 [1]. The competition was NIST’s
+response to advances in the cryptanalysis of hash algorithms in recent years. An attack by Wang
+et al. [ 4], and extended by many others, introduced serious concerns about  the security of the
+SHA-1 government standard hash algorithm when used for the generation of digital signatures
+and in other security applications that require collision resistance.
+NIST proposed a Draft Minimum Acceptability Requirements, Submission Requirement s, and
+Evaluation Criteria for Candidate (Hash) A lgorithms for public comment in a Federal Register
+Notice in January 2007 (FRN -Jan07) [ 5]. These requirements and evaluation criteria were
+updated, based on public feedback, and included in a later, second Federal Register Notice
+published on November 2, 2007 (FRN-Nov07) [6], which called for the submission of candidate
+algorithms and launched the “SHA-3” competition.
+The competition, modeled afte r the Advanced Encryption Standard (AES) Competition [7] in
+1997, generated great interest in the cryptographic community, and inspired numerous SHA -3
+entries from around the world. NIST received sixty- four entries by October 2008, and selected
+fifty-one first-round candidates in December 2008, fourteen second-round candidates in July
+2009, and five third-round candidates – BLAKE, Grøstl, JH, Keccak, and Skein, on Dec. 9, 2010,
+to advance to the final round of the competition. Table 1 lists these finalists and their submitters.
+Algorithm Designer
+BLAKE [8] Jean-Philippe Aumasson, Luca Henzen, Willi Meier, Raphael C.-W. Phan
+Grøstl [9] Praveen Gauravaram, Lars R. Knudsen, Krystian Matusiewicz, Florian Mendel, Christian Rechberger, Martin Schläffer, Søren S. Thomsen
+JH [10] Hongjun Wu
+Keccak [11] Guido Bertoni, Joan Daemen, Michaël Peeters, Gilles Van Assche
+Skein [12] Niels Ferguson, Stefan Lucks, Bruce Schneier, Doug Whiting, Mihir Bellare, Tadayoshi Kohno, Jon Callas, Jesse Walker
+Table 1. SHA-3 Finalists
+1 FIPS 180-2 [1], Secure Hash Standard, was the government hash standard when the SHA-3 competition began; it was
+superseded by FIPS 180-3[2], Secure Hash Standard, in October 2008, and again by FIPS 180- 4 [3], Secure Hash
+Standard, in March 2012.
+##### pdf page 9 #####
+2
+NIST has published a report for the first and second round of the competition. These reports [13,
+14], and all the relevant information about the SHA -3 competition, are available at NIST’s hash
+competition website: http://www.nist.gov/hash-competition.
+For the third round of the competition, NIST also allowed the s ubmitters of the remaining
+candidates to make minor modifications to their algorithms  by Jan. 16, 2011. Such modifications
+are often referred to as “tweaks” by the cryptographic community . NIST posted the final tweaked
+submissions on January 31, 2011, and started the third round of the competition.
+The review process of the finalists spanned nineteen months, and included a final SHA -3
+Candidate Conference [15] held in March 2012. Throughout the competition, the cryptographic
+community provided an enormous amount of feedback to NIST. Most of the comments were sent
+to NIST or to the Hash Forum [16], which is a public email list, hash -forum@nist.gov,
+established to facilitate dialogue about the hash workshops that NIST held prior to the
+competition, and the SHA -3 competition. In addition, some organizers held hash works hops [17,
+18, 19, 20, 21, 22, 23], or set up public websites to facilitate cryptanalysis or performance
+--- Table 2 SHA-3 Competition Timeline ---
+18, 19, 20, 21, 22, 23], or set up public websites to facilitate cryptanalysis or performance
+benchmarking of the candidates, such as the SHA-3 Zoo [24], the ECRYPT Benchmarking of All
+Submitted Hashes (eBASH) [25], and the eXternal Benchmarking eXtension (XBX) [26] sites.
+Many of the cryptanalysis and performance studies were published as papers in major
+cryptographic conferences or leading cryptographic journals. ECRYPT II has also published two
+reports [27, 28] on the SHA-3 candidates prior to the finalists’ third-round tweaks.
+Based on the public feedback and internal review of the finalists, NIST selected Keccak as the
+SHA-3 winner. NIST made the selection announcement on October 2, 2012 [29], and officially
+ended the SHA -3 competition. Table 2 shows the competition timeline, including major events
+leading to the start of the SHA-3 competition.
+Date Event
+10/31-11/1/2005 Cryptographic Hash Workshop [30], NIST, Gaithersburg, Maryland.
+8/24-8/25/2006 Second Cryptographic Hash Workshop [31], UCSB, California.
+1/23/2007
+Issued the Federal Register Notice Announcing the Development of New Hash
+Algorithm(s) for the Revision of Federal Information Processing Standard
+(FIPS) 180-2, Secure Hash Standard [5].
+11/2/2007
+Issued the Federal Register N otice Announcing a Request for Candidate
+Algorithm Nominations for a New Cryptographic Hash Algorithm (SHA -3)
+Family [6]. SHA-3 competition began.
+10/31/2008 SHA-3 Submission Deadline.
+12/10/2008 First-round candidates announced. The first round began.
+2/25-2/28/2009 First SHA-3 Candidate Conference [32], KU Leuven, Belgium.
+7/24/2009 Second-round candidates announced. The first round ended.
+9/28/2009 Second-round candidates posted for public review. The second round began.
+8/23-8/24/2010 Second SHA-3 Candidate Conference [33], UCSB, California.
+12/9/2010 SHA-3 finalists announced. The second round ended.
+1/31/2011 Third-round candidates posted for public review. The third round began.
+3/22-3/23/2012 Third SHA-3 Candidate Conference [15], Washington, D.C.
+10/2/2012 Keccak announced as the SHA-3 winner. SHA-3 competition ended.
+Table 2. SHA-3 Competition Timeline
+##### pdf page 10 #####
+--- Section 3 Selection process (3.1 Security, 3.2 Performance, 3.3, 3.4 Complementing SHA-2, 3.5) ---
+##### pdf page 12 #####
+5
+3. Selection Process
+The selection of Keccak as the SHA -3 algorithm was a very difficult decision – all five finalists
+would have made acceptable choices for SHA -3. NIST’s decision was based on a number of
+considerations, particularly security, performance, and the desire for SHA- 3 to complement the
+existing SHA -2 algorithms. In addition to rating highly with respect to these primary
+considerations, Keccak also benefited from a simple and elegant design, a great deal of flexibility
+in choosing parameters, and other features, such as a built-in authenticated-encryption mode.
+3.1 Security
+NIST compared the security properties of the finalists, based on the published design documents
+and cryptanalysis produced during the competition, and on the security proofs provided by both
+the designers and other researchers. This data was useful in making the decision, but it required
+some interpretation; each algorithm has its own mix of published attacks and design logic, and
+each has received a somewhat different depth of cryptanalysis. However , NIST was able to
+extract the following points from this information:
+a. No finalist has a published attack that, in any real sense, threatens its practical security,
+and each of the finalists has a security proof for its domain extender3 that shows that the
+security of the whole hash function is ultimately based on the security of its underlying
+components.
+b. NIST was able to estimate the security margins of the candidates, based on the largest
+number of rounds of the hash functions or underlying components that has been
+successfully attacked using collision -type attacks. By this metric,  which is discussed in
+more detail in Section 4.1.3, Grøstl and JH have the smallest security margins, Skein has
+a somewhat larger security margin than Grøstl and JH, and BLAKE and Keccak have
+very large security marg ins. None of the candidates has  an absolutely unacceptable
+security margin, but it would be  difficult for NIST to select Grøstl or JH without
+seriously considering adding more rounds.
+c. There are also a number of distinguishing attacks and differential properties published on
+the finalists and their underlying component functions. It was not enti rely clear how to
+interpret these results, but they largely left the same impression as the collision -type
+attacks: if distinguishers costing more than the claimed security strength of a 512-bit hash
+function are omitted, Grøstl and JH have differential pr operties that extend through most
+or all of the rounds, while the remaining three candidates only have distinguishers that
+extend through about half of their rounds.
+d. The cryptanalysis performed on BLAKE, Grøstl, and Skein appears to have a great deal
+of depth, while the cryptanalysis on Keccak has somewhat less depth, and that on JH has
+relatively little depth.
+e. While the tweaks on BLAKE, Keccak, and JH were sufficiently minor in that all the
+cryptanalysis performed throughout the competition applies to their final versions, Grøstl
+and Skein were tweaked more significantly to address attacks on their first - and second-
+round versions. That said, even in the cases of Grøstl and Skein, most of the earlier
+cryptanalysis carries over to the final version with only minor modifications; only the
+3 A definition for this term is provided in Section 4.1.2.
+##### pdf page 13 #####
+6
+attacks targeted by the third -round tweaks are significantly affected, and in both cases,
+the tweaks appear to be effective in eliminating the relevant vulnerabilities.
+f. NIST also considered the security of the finalists against side channel analysis, but there
+was little available  to distinguish between  the finalists. While a case can be made that
+ARX-based (Modular Addition, Rotation, and eXclusive OR-based) designs like BLAKE
+and Skein may be more expensive to secure against side channel  analysis than logic -
+based designs like Keccak and JH, any of the candidates can probably be made secure
+against side channel analysis with sufficient effort on the implementation end.
+Keccak received a significant amount of cryptanalysis , although not quite the depth of analysis
+applied to BLAKE, Grøstl, or Skein. This cryptanalysis left  Keccak with a huge security margin –
+only five out of its 24 rounds has been broken by a near-collision attack. Keccak’s large security
+margin, after significant cryptanalytic effort, suggests that Keccak will remain secure in the
+future.
+3.2 Performance
+NIST was fortunate to have a great depth of performance data on the five finalists that could also
+be compared with the performance data of the SHA- 2 algorithms. This data included software
+implementations on many different kinds of Central Processing Units (CPUs), and hardware
+implementations in both Field Programmable Gate Arrays (FPGAs) and Ap plication Specific
+Integrated Circuits (ASICs). A ll this data made simple comparisons very difficult; most
+algorithms excelled on some platforms and lag ged on others. However, a few patterns emerged
+from the performance data, which affected NIST’s decision:
+a. All five finalists perform well enough to be usable in most applications.
+b. None of the five finalists is the best for every application, and none offers really
+compelling improvements over the SHA-2 algorithms.
+c. The ARX-based algorithms, BLAKE and Skein, perform extremely well in software.
+d. Keccak has a clear advantage in throughput/area performance in hardware
+implementations.
+e. Grøstl and JH are considerably slower than the other three algorithms in most software
+implementations.
+Keccak provides an excellent set of performance trade-offs – it is broadly competitive with SHA-2
+in software, while providing much better throughput/area performance in hardware.
+3.3 Other Algorithm and Implementation Characteristics
+In addition to the bare  essentials of security and performance, NIST also considered other
+features, which was another evaluation criterion identified in FRN-Nov07.
+Keccak benefits from a very clean and elegant design, which is adaptable to a wide variety of
+circumstances. Its sp onge domain extender makes it easy to analyze the security implications of
+changing the message block size to improve performance, and provides a mechanism for
+extending the output size to fit applications like  RSA Full Domain Hash (RSA -FDH). Keccak
+##### pdf page 14 #####
+7
+also provides an 800- bit version of its internal permutation, which, if studied further from a
+security perspective, may be vetted and approved by NIST at some time in the future. If this
+possibility is realized, the 800-bit permutation will increase the flexibility of Keccak even further.
+While several of the candidates provide additional functionality above and beyond the simple
+drop-in replacement for existing hash functions, Keccak’s built -in authenticated-encryption mode
+is one of the better “extras” offered and is a very natural extension of the sponge construction.
+Overall, Keccak’s elegant design, flexibility, and “extras ,” like its authenticated -encryption
+mode, were points in its favor as the SHA-3 winner.
+3.4 Complementing SHA-2
+One additional consideration contributed to the selection of Keccak as the SHA-3 winner: SHA-3
+will be deployed into a world in which the use of SHA -2 is widespread, and will coexist with
+SHA-2 as an approved hash function. This makes a strong argument for a n SHA-3 design that
+complements that of SHA-2.
+a. SHA-2 is a software- oriented ARX design, as are BLAKE and Skein. In terms of
+performance and implementation properties, these two algorithms are rather similar to
+SHA-2.
+b. Because SHA -2 is an ARX -based design with a key sched ule, it has some important
+design elements in common with BLAKE and Skein, although neither is closely related
+to SHA- 2. However, cryptanalytic tools that apply to SHA -2 in the future seem more
+likely to apply to BLAKE or Skein than to the other three finalists.
+c. Keccak is a hardware- oriented design that is  based entirely on simple bit -oriented
+operations and moving bits around. Its performance and implementation properties are
+significantly different from those of SHA-2.
+Among all the finalists, NIST believes that Keccak provides the most advantages as an addition to
+NIST’s toolbox of cryptographic algorithms. Keccak's software performance is broadly
+comparable to that of the SHA -2 algorithms, but its hardware performance is much better, and
+Keccak does not  need the 32- or 64-bit integer additions or key schedule that are req uired by
+SHA-2.
+3.5 Selection Conclusion
+NIST’s decision rested almost entirely on the generous contributions of time and effort by the
+cryptographic community. Multiple implementations of the algorithms in hardware and software
+made meaningful performance co mparisons possible, and most of this work was done by
+volunteers. Analyzing the security of a new cryptographic hash function is extremely demanding,
+requiring hard work from people with rare expertise and talents. This analysis was provided by
+the members of the cryptographic community, including, but not limited to, the submitters of the
+SHA-3 candidates. Without this huge volume of published information, representing a great many
+years of skilled effort, NIST could never have run this competition.
+Based on the data available, all five finalists appear to be excellent hash algorithms, providing
+acceptable performance and security properties. Any of the five would have made an acceptable
+--- Section 7 Conclusion ---
+##### pdf page 66 #####
+59
+7. Conclusion
+After a very long and complex evaluation process, NIST has selected Keccak as the winner of the
+SHA-3 Competition. It was chosen from a field of five very strong candidates, each of which
+provides some outstanding performance characteristics and design fea tures. All five finalists
+appear to provide an adequate security margin, as well.
+Contrary to the fears leading up to the SHA-3 Competition, SHA-2 has held up well in the face of
+continued cryptanalysis. The new SHA-3 will need to compete with an existin g algorithm (SHA-
+2) that also offers very strong security and performance. Keccak was chosen, not just for its very
+strong overall security and performance, but because it offers exceptional performance in areas
+where SHA-2 does not, and because it relies on completely different architectural principles from
+those of SHA-2 for its security.
+Keccak has a large security margin, good general performance, excellent efficiency in hardware
+implementations, and a flexible design. Keccak uses a new “sponge constru ction” domain
+extender, which is based on a fixed permutation, that can be readily adjusted to trade generic
+security strength for throughput, and can generate larger or smaller hash outputs , as required. The
+Keccak designers have also defined a modified c haining mode for Keccak that provides
+authenticated encryption.
+NIST plans to augment the current hash standard, FIPS 180 -4, to include the new SHA- 3
+algorithm, and publish a draft FIPS 180- 5 for public review. After the close of the public
+comment period, NIST will revise the draft standard, as appropriate, in response to the public
+comments that NIST receives. A final review, approval, and promulgation process will then
+follow.  Additionally, NIST may consider standardizing additional constructions based on the
+Keccak permutation, such as an authenticat ed-encryption mode, in the future.   Any such future
+standardization efforts will be conducted in consultation with the public, the Keccak design team
+and the larger cryptographic research community.

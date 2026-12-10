@@ -1,0 +1,123 @@
+Source: Draft FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions, NIST, May 2014 (superseded; posting note dated 5 August 2015)
+URL: https://csrc.nist.gov/CSRC/media//Publications/fips/202/final/documents/fips_202_draft.pdf
+Fetched: 2026-12-08
+--- Posting note and title page (May 2014) ---
+The attached DRAFT FIPS 202 document (provided here for historical purposes) has been
+superseded by the following publication:
+
+Publication Number: FIPS 202
+
+Title:             SHA-3 Standard: Permutation-Based Hash and
+                   Extendable-Output Functions
+
+Publication Date:  08/2015
+
+� Final Publication of FIPS 202:
+   DOI: http://dx.doi.org/10.6028/NIST.FIPS.202
+   Direct link: http://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+
+� FIPS 202 on the CSRC FIPS publications page:
+   http://csrc.nist.gov/publications/PubsFIPS.html#202
+
+� For additional information on the SHA-3 Standardization effort:
+   http://csrc.nist.gov/groups/ST/hash/sha-3/sha-3_standardization.html
+
+� Information on other NIST Computer Security Division publications and
+   programs can be found at: http://csrc.nist.gov/
+The following information was posted with the attached DRAFT document:
+
+FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output
+Functions and Revision to the Applicability Clause of FIPS 180-4, Secure Hash
+Standard
+August 5, 2015
+
+NIST published a Federal Register Notice, on August 5, 2015 to announce the
+publication of Federal Information Processing Standard (FIPS) 202, SHA-3
+Standard: Permutation-Based Hash and Extendable-Output Functions, and a
+Revision of the Applicability Clause of Federal Information Processing Standard
+(FIPS) 180-4, Secure Hash Standard. FIPS 202 specifies the SHA-3 family of hash
+functions, as well as mechanisms for other cryptographic functions to be specified
+in the future. The revision to the Applicability Clause of FIPS 180-4 approves the
+use of hash functions specified in either FIPS 180-4 or FIPS 202 when a secure
+hash function is required for the protection of sensitive, unclassified information
+in Federal applications, including as a component within other cryptographic
+algorithms and protocols.
+
+More details are available at this page: SHA-3 standardization effort
+(http://csrc.nist.gov/groups/ST/hash/sha-3/sha-3_standardization.html).
+DRAFT FIPS PUB 202
+
+FEDERAL INFORMATION PROCESSING STANDARDS
+PUBLICATION
+
+SHA-3 Standard: Permutation-Based Hash and
+Extendable-Output Functions
+
+CATEGORY: COMPUTER SECURITY SUBCATEGORY: CRYPTOGRAPHY
+
+Information Technology Laboratory
+National Institute of Standards and Technology
+Gaithersburg, MD 20899-8900
+May 2014
+
+U.S. Department of Commerce
+Penny Pritzker, Secretary
+National Institute of Standards and Technology
+Patrick D. Gallagher, Under Secretary of Commerce for Standards and Technology and Director
+                                             FOREWORD
+The Federal Information Processing Standards (FIPS) Publication Series of the National
+Institute of Standards and Technology (NIST) is the official series of publications relating
+to standards and guidelines adopted and promulgated under the provisions of the Federal
+Information Security Management Act (FISMA) of 2002.
+Comments concerning FIPS publications are welcomed and should be addressed to the
+Director, Information Technology Laboratory, National Institute of Standards and
+Technology, 100 Bureau Drive, Stop 8900, Gaithersburg, MD 20899-8900.
+--- Draft Sec. 6.1 - 6.2 SHA-3 hash functions and XOFs (c = 2d; suffix 01; SHAKE definitions) ---
+6.1 SHA-3 Hash Functions
+
+The four SHA-3 hash functions are defined from the KECCAK[c] function specified in Sec. 5.2 by
+appending two bits to the message and by specifying the length of the output, as follows:
+
+         SHA3-224(M) = KECCAK[448] (M || 01, 224);
+         SHA3-256(M) = KECCAK[512] (M || 01, 256);
+
+         SHA3-384(M) = KECCAK[768] (M || 01, 384);
+         SHA3-512(M) = KECCAK[1024] (M || 01, 512).
+In each case, the capacity is double the digest length, i.e., c = 2d. The two bits that are appended
+to the message (i.e., 01) support domain separation; i.e., they distinguish the messages for the
+SHA-3 hash functions from messages for the SHA-3 XOFs discussed in Sec. 6.2, as well as other
+domains that may be defined in the future.
+
+6.2 SHA-3 Extendable-Output Functions
+
+The two SHA-3 XOFs, SHAKE128 and SHAKE256, are defined from two intermediate
+functions below, called RawSHAKE128 and RawSHAKE256, which are defined from the
+KECCAK[c] function specified in Sec. 5.2.
+
+In particular, if the message is denoted by M, and the output length is denoted by d, then
+
+         RawSHAKE128(M, d) = KECCAK[256] (M || 11, d),
+         RawSHAKE256(M, d) = KECCAK[512] (M || 11, d).
+
+The two bits that are appended to the message, i.e., 11 in this case, support domain separation.
+The two SHA-3 XOFs are
+
+         SHAKE128(M, d) = RawSHAKE128 (M || 11, d),
+
+                                                                20
+         SHAKE256(M, d) = RawSHAKE256 (M || 11, d).
+
+In this case, the bits 11 are appended to the message for compatibility with the Sakura coding
+scheme [6]. This scheme will facilitate the development of an extension of the functions, called
+tree hashing [7], in which parallel processing can be applied to compute, and update, digests of
+long messages more efficiently.
+
+The two SHA-3 XOFs can also be defined directly from KECCAK, as follows:
+
+         SHAKE128(M, d) = KECCAK[256] (M || 1111, d),
+
+         SHAKE256(M, d) = KECCAK[512] (M || 1111, d).
+
+7 Conformance
+
+Implementations of the KECCAK-p[1600, 24] permutation and the six SHA-3 modes of this

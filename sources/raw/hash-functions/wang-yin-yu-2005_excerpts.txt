@@ -1,0 +1,50 @@
+Source: Wang, Yin, Yu: Finding Collisions in the Full SHA-1, CRYPTO 2005, LNCS 3621, pp. 17-36 (Springer abstract page)
+URL: https://link.springer.com/chapter/10.1007/11535218_2
+Fetched: 2026-12-08
+[Note: Fetched via https://link.springer.com/chapter/10.1007/11535218_2 (same content at https://doi.org/10.1007/11535218_2). ^ marks exponents. Only the abstract is available without access.]
+--- Abstract ---
+
+Conference paper
+
+Finding Collisions in the Full SHA-1
+
+Conference paper
+
+pp 17–36
+
+Cite this conference paper
+
+Save conference paper
+
+View saved research
+
+Advances in Cryptology – CRYPTO 2005
+
+(CRYPTO 2005)
+
+Finding Collisions in the Full SHA-1
+
+Xiaoyun Wang^17,
+
+Yiqun Lisa Yin^18 &
+
+Hongbo Yu^19
+
+Part of the book series:
+Lecture Notes in Computer Science ((LNSC,volume 3621))
+
+Included in the following conference series:
+
+Annual International Cryptology Conference
+
+12k Accesses
+
+960 Citations
+
+69
+
+Altmetric
+
+Abstract
+
+In this paper, we present new collision search attacks on the hash function SHA-1. We show that collisions of SHA-1 can be found with complexity less than 2^69 hash operations. This is the first attack on the full 80-step SHA-1 with complexity less than the 2^80 theoretical bound.

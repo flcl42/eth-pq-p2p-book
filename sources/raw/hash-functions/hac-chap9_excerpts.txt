@@ -1,0 +1,79 @@
+Source: Handbook of Applied Cryptography, Chapter 9: Hash Functions and Data Integrity (Menezes, van Oorschot, Vanstone, CRC Press, 1996), short excerpts
+URL: https://cacr.uwaterloo.ca/hac/about/chap9.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf. The XOR sign is dropped by the extraction: in Algorithm 9.42 the formula reads 'Hi = Exi(Hi-1) XOR Hi-1' in the book (shown above without the XOR sign). Short excerpts for research use; the chapter's permission notice allows a single personal copy only.]
+--- Pages 333-334: Fact 9.24, Algorithm 9.25 (Merkle's meta-method), Algorithm 9.26 MD-strengthening ---
+Ht−1 for h. 
+Extending compression functions to hash functions
+Fact 9.24 states an important relationship between collision resistant compression functions
+and collision resistant hash functions. Not only can the former be extended to the latter, but
+this can be done efficiently using Merkle’s meta-method of Algorithm 9.25 (also called the
+Merkle-Damg˚ard construction). This reduces the problem of finding such a hash function
+to that of finding such a compression function.
+9.24 Fact (extending compression functions) Any compression function f which is collision
+resistant can be extended to a collision resistant hash function h (taking arbitrary length
+inputs).
+9.25 Algorithm Merkle’s meta-method for hashing
+INPUT: compression function f which is collision resistant.
+OUTPUT: unkeyed hash function h which is collision resistant.
+1. Suppose f maps (n + r)-bit inputs to n-bit outputs (for concreteness, consider n =
+128 and r = 512). Construct a hash function h from f , yielding n-bit hash-values,
+as follows.
+2. Break an input x of bitlength b into blocks x1x2 :::xt each of bitlength r, padding
+out the last block xt with 0-bits if necessary.
+3. Define an extra final block xt+1, the length-block, to hold the right-justified binary
+representation of b (presume that b<2r).
+4. Letting 0j represent the bitstring of j 0’s, define the n-bit hash-value of x to be
+h(x)=Ht+1 = f (Ht jj xt+1) computed from:
+H0 =0n; Hi = f (Hi−1 jj xi); 1  i  t +1:
+Handbook of Applied Cryptography by A. Menezes, P. van Oorschot and S. Vanstone.
+##### pdf page 15 #####
+334 Ch. 9 Hash Functions and Data Integrity
+The proof that the resulting function h is collision resistant follows by a simple argu-
+ment that a collision for h would imply a collision for f for some stage i. The inclusion of
+the length-block, which effectively encodes all messages such that no encoded input is the
+tail end of any other encoded input, is necessary for this reasoning. Adding such a length-
+block is sometimes called Merkle-Damg˚ard strengthening (MD-strengthening), which is
+now stated separately for future reference.
+9.26 Algorithm MD-strengthening
+Before hashing a message x = x1x2 :::xt (where xi is a block of bitlength r appropriate
+for the relevant compression function) of bitlength b, append a final length-block, xt+1,
+containing the (say) right-justified binary representation of b. (This presumes b<2r .)
+Cascading hash functions
+9.27 Fact (cascading hash functions)Ifeither h1 or h2 is a collision resistant hash function,
+then h(x)=h1(x) jj h2(x) is a collision resistant hash function.
+--- Algorithm 9.42 Davies-Meyer hash (and 9.43, 9.44) ---
+9.42 Algorithm Davies-Meyer hash
+INPUT: bitstring x.
+OUTPUT: n-bit hash-code of x.
+1. Input x is divided into k-bit blocks where k is the keysize, and padded, if necessary,
+to complete last block. Denote the padded message consisting of tk-bit blocks: x1x2
+::: xt. A constant n-bit initial value IV must be pre-specified.
+2. The output is Ht defined by: H0 = IV ; Hi = Exi (Hi−1)Hi−1; 1  i  t.
+9.43 Algorithm Miyaguchi-Preneel hash
+This scheme is identical to that of Algorithm 9.41, except the output Hi−1 from the previous
+stage is also XORed to that of the current stage. More precisely, Hi is redefined as: H0 =
+IV ; Hi = Eg(Hi−1 )(xi)xiHi−1; 1  i  t.
+9.44 Remark (dual schemes) The Davies-Meyer hash may be viewed as the ‘dual’ of the Mat-
+yas-Meyer-Oseas hash, in the sense that xi and Hi−1 play reversed roles. When DES is
+used as the block cipher in Davies-Meyer, the input is processed in 56-bit blocks (yield-
+ing rate 56=64 < 1), whereas Matyas-Meyer-Oseas and Miyaguchi-Preneel process 64-bit
+blocks.
+--- Fact 9.37 long-message attack (2nd preimage) and Note 9.38 ---
+Fact 9.37 reflects a related attack strategy of potential concern when using iterated hash
+functions on long messages.
+9.37 Fact (long-message attack for 2nd-preimage)Leth be an iterated n-bit hash function with
+compression function f (as in equation (9.1), without MD-strengthening). Let x be a mes-
+sage consisting of t blocks. Then a 2nd-preimage for h(x) can be found in time (2n=s)+s
+operations of f , and in space n(s +lg(s)) bits, for any s in the range 1  s  min(t; 2n=2).
+Justification. The idea is to use a birthday attack on the intermediate hash-results; a sketch
+for the choice s = t follows. Compute h(x),storing(Hi;i) for each of the t intermediate
+hash-results Hi corresponding to the t input blocks xi in a table such that they may be later
+indexed by value. Compute h(z) for random choices z, checking for a collision involving
+h(z) in the table, until one is found; approximately 2n=s values z will be required, by the
+birthday paradox. Identify the index j from the table responsible for the collision; the input
+zxj+1xj+2 :::xt then collides with x.
+9.38 Note (implication of long messages) Fact 9.37 implies that for “long” messages, a 2nd-
+preimage is generally easier to find than a preimage (the latter takes at most 2n operations),
+becoming moreso with the length of x.Fort  2n=2, computation is minimized by choos-
+ing s =2n=2 in which case a 2nd-preimage costs about 2n=2 executions of f (comparable

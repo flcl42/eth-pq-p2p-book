@@ -444,6 +444,10 @@ transactions and blob data.
 **Part VI, Synthesis (Chapters 42-44)**, collects every design decision of the book in one catalogue, lists the open
 problems, and guides you through the experiments in the `experiments/` folder.
 
+**Part VII, Deep dives (Chapter 45)**, opens a black box of the main text in full depth. Chapter 45 rebuilds the two
+hash functions of this map, Keccak-256 and SHA-256, from their definitions: every step, every constant, worked
+examples, the attacks and the costs.
+
 Each chapter states the problem first, shows the simplest solution and why it fails, and then explains the real
 design. Boxes titled "Design decision" record what was chosen, what the alternatives were, and what would have
 happened with a different choice. You have already read three of them.

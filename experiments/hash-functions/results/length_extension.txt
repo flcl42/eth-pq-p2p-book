@@ -1,0 +1,36 @@
+Length extension against tag = SHA-256(k || m)
+
+secret k (Alice and Bob only): 16 bytes
+m (sent by Alice, seen by Mallory): b'to=bob&amount=100', 17 bytes
+tag = SHA-256(k || m) (seen by Mallory):
+  3b2e3d5c26c5ce6cb5f0ec540913a96ae3720c67a02735e27b1554612e9eec22
+
+Step 1. Mallory guesses len(k) = 16 and computes the glue padding
+  for 16 + 17 = 33 bytes:
+  glue = 80, 22 zero bytes, then 33 * 8 = 264 bits = 0x108 in 8 bytes
+  glue (31 bytes):
+     0: 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    16: 00 00 00 00 00 00 00 00 00 00 00 00 00 01 08
+Step 2. She loads the 8 words of the tag as the chaining value:
+  3b2e3d5c 26c5ce6c b5f0ec54 0913a96a e3720c67 a02735e2 7b155461 2e9eec22
+Step 3. She compresses one more block holding extra = b'&amount=1000000'
+  and a length field that counts 64 + 15 = 79 bytes = 632 bits.
+  forged tag:
+  e131036eff7296aa2eb7db4b3635766f9105a8037a3d1e5f6ed3d930513a3554
+Step 4. She sends m' (63 bytes):
+     0: 74 6f 3d 62 6f 62 26 61 6d 6f 75 6e 74 3d 31 30
+    16: 30 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    32: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 08
+    48: 26 61 6d 6f 75 6e 74 3d 31 30 30 30 30 30 30
+Step 5. Bob computes SHA-256(k || m') with the key:
+  e131036eff7296aa2eb7db4b3635766f9105a8037a3d1e5f6ed3d930513a3554
+  equal to Mallory's tag: True  -> Bob accepts amount=1000000
+  (cross-check with hashlib: True)
+
+The same attempt against other constructions (Mallory has only m and the tag):
+  construction                accepted  why
+  SHA-512(k || m)             True      digest = whole state
+  HMAC-SHA256(k, m)           False     outer hash hides inner state
+  SHA-256(SHA-256(k || m))    False     outer input is a digest
+  SHA-512/256(k || m)         False     256 state bits are not output
+  Keccak-256(k || m)          False     512 capacity bits hidden

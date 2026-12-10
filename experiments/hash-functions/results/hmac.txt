@@ -1,0 +1,35 @@
+HMAC-SHA256(key=b'key',
+            message=b'The quick brown fox jumps over the lazy dog')
+  message length 43 bytes; block size B = 64 bytes
+
+K0 = key padded with zeros to 64 bytes:
+     0: 6b 65 79 00 00 00 00 00 00 00 00 00 00 00 00 00
+    16: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    32: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    48: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+K0 XOR ipad (0x36 in every byte):
+     0: 5d 53 4f 36 36 36 36 36 36 36 36 36 36 36 36 36
+    16: 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36
+    32: 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36
+    48: 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36 36
+K0 XOR opad (0x5c in every byte):
+     0: 37 39 25 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c
+    16: 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c
+    32: 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c
+    48: 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c 5c
+
+inner = SHA-256((K0 XOR ipad) || message), 107 bytes in, 2 compressions:
+  7ad04e5aa19eee72182c9a75ac71ba13833c53fc4dc8c815ceb7946d562e3631
+tag = SHA-256((K0 XOR opad) || inner), 96 bytes in, 2 compressions:
+  f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+compressions in total: 4 (2 depend only on the key and can be computed once)
+
+HKDF-SHA256, RFC 5869 Test Case 1
+  IKM  = 0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b
+  salt = 000102030405060708090a0b0c
+  info = f0f1f2f3f4f5f6f7f8f9
+  L    = 42
+  PRK  = 077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5
+  OKM  = 3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf
+         34007208d5b887185865
+  equal to the RFC: PRK True, OKM True

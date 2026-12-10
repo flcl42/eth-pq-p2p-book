@@ -1,0 +1,5 @@
+Source: NIST CSRC publication page, FIPS 180-2 (with Change Notice 1), Secure Hash Standard (withdrawn)
+URL: https://csrc.nist.gov/pubs/fips/180-2/upd1/final
+Fetched: 2026-12-08
+--- Page header (text) ---
+Withdrawn on October 31, 2008 . Superseded by FIPS 180-3 Secure Hash Standard (SHS) Share to Facebook Share to X Share to LinkedIn Share ia Email Documentation Topics Date Published: August 2002 (Change Notice 1, 2/25/2004) Supersedes: FIPS 180-2 (08/01/2002) Author(s) National Institute of Standards and Technology Abstract This standard specifies four secure hash algorithms, SHA-1, SHA-256, SHA-384, and SHA-512. All four of the algorithms are iterative, one-way hash functions that can process a message to produce a condensed representation called a message digest. These algorithms enable the determination of a message?s integrity: any change to the message will, with a very high probability, result in a different message digest. This property is useful in the generation and verification of digital signatures and message authentication codes, and in the generation of random numbers (bits

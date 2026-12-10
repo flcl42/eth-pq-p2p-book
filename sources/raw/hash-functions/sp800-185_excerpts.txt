@@ -1,0 +1,376 @@
+Source: NIST SP 800-185, SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash, December 2016
+URL: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf. In the PDF itself the strings are bit strings in this document's convention (low-order bit first). The document has no security strengths table; the claimed strengths are in Sec. 8.1 (see below).]
+--- Title page: date ---
+C  O  M  P  U  T  E  R      S  E  C  U  R  I  T  Y
+##### pdf page 2 #####
+NIST Special Publication 800-185
+SHA-3 Derived Functions:
+cSHAKE, KMAC, TupleHash and ParallelHash
+John Kelsey
+Shu-jen Chang
+Ray Perlner
+Computer Security Division
+Information Technology Laboratory
+This publication is available free of charge from:
+--- Sec. 2.3.1 - 2.3.3 left_encode, right_encode, encode_string, bytepad ---
+2.3.1 Integer to Byte String Encoding
+Two internal fun ctions, left_encode and right_encode, are defined to encode integers as byte
+strings. Both functions can encode integers up to an extremely large maximum, 22040−1.
+left_encode(x) encodes the integer x  as a byte string in a way that can be unambiguously pa rsed
+from the beginning of the string by inserting the length of the byte string before the byte string
+representation of x.
+right_encode(x) encodes the integer x as a byte string in a way that can be unambiguously parsed
+from the end of the string by inse rting the length of the byte string after the byte string
+representation of x.
+Using the function enc 8() to encode the individual bytes, these two functions are defined as
+follows:
+right_encode(x):
+Validity Conditions: 0 ≤ x < 22040
+1. Let n be the smallest positive integer for which 28n > x.
+2. Let x1, x2,…, xn be the base-256 encoding of x satisfying:
+x = ∑ 28(n-i)xi, for i = 1 to n.
+3. Let Oi = enc8(xi), for i = 1 to n.
+4. Let On+1 = enc8(n).
+5. Return O = O1 || O2 || … || On || On+1.
+left_encode(x):
+Validity Conditions: 0 ≤ x < 22040
+1. Let n be the smallest positive integer for which 28n > x.
+2. Let x1, x2, …, xn be the base-256 encoding of x satisfying:
+x = ∑ 28(n-i)xi, for i = 1 to n.
+3. Let Oi = enc8(xi), for i = 1 to n.
+4. Let O0 = enc8(n).
+5. Return O = O0 || O1 || … || On−1 || On.
+As an example, right_encode(0) will yield 00000000 10000000, and left_encode(0) will
+yield 10000000 00000000.
+2.3.2 String Encoding
+The encode_string function is used to encode bit strings in a way that may be parsed
+unambiguously from the beginning of the string, S. The function is defined as follows:
+encode_string(S):
+Validity Conditions: 0 ≤ len(S) < 22040
+1. Return left_encode(len(S)) || S.
+##### pdf page 12 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 6
+As an example, encode_string(S) where S is the empty string "" will yield 10000000
+00000000.
+Note that if the bit string S is not byte-oriented (i.e., len(S) is not a multiple of 8), the bit string
+returned from encode_string(S) is also not byte-oriented. However, if len(S) is a multiple of 8,
+then the length of the output of encode_string(S) will also be a multiple of 8.
+2.3.3 Padding
+The bytepad(X, w) function prepends an encoding of the integer w  to an input string X, then pads
+the result with zeros until it is a byte string whose length in bytes is a multiple of w . In general,
+bytepad is intended to be used on encoded strings —the byte string bytepad(encode_string(S), w)
+can be parsed unambiguously from its  beginning, whereas bytepad does not provide
+unambiguous padding for all input strings.
+The definition of bytepad() is as follows:
+bytepad(X, w):
+Validity Conditions: w > 0
+1. z = left_encode(w) || X.
+2. while len(z) mod 8 ≠ 0:
+z = z || 0
+3. while (len(z)/8) mod w ≠ 0:
+ z = z || 00000000
+4. return z.
+--- Sec. 3 cSHAKE: parameters, definition, N and S ---
+3.1 Overview
+The two variants of cSHAKE —cSHAKE128 and cSHAKE 256—are defined in terms of the
+SHAKE and KECCAK[c] functions specified in FIPS 202. cSHAKE128 provides a 128- bit
+security strength, while cSHAKE256 provides a 256-bit security strength.
+3.2 Parameters
+Both cSHAKE functions take four parameters:
+• X is the main input bit string. It may be of any length3, including zero.
+• L is an integer representing the requested output length4 in bits.
+• N is a function-name bit string, used by NIST to define functions based on cSHAKE.
+When no function other than cSHAKE is desired, N is set to the empty string.
+• S is a customization bit string. The user selects this string to define a variant  of the
+function. When no customization is desired, S is set to the empty string5.
+An implementation of cSHAKE may reasonably support only input strings and output lengths
+that are whole bytes ; if so, a fractional- byte input string or a request for a n output length that is
+not a multiple of 8 would result in an error.
+When N and S are both empty strings, cSHAKE(X, L, N, S) is equivalent to SHAKE as defined in
+FIPS 202. Thus,
+cSHAKE128(X, L, "", "") = SHAKE128(X, L) and
+cSHAKE256(X, L, "", "") = SHAKE256(X, L).
+cSHAKE is designed so that for any two instances:
+ cSHAKE(X1, L1, N1, S1) and
+ cSHAKE(X1, L1, N2, S2),
+3 When a string is specified to be “of any length ” in this document, a theoretical limit (e.g., 2 2040−1 bits) may apply.
+This limit is imposed by the integer encoding schemes left_encode and right_encode, defined in Sec. 2.3.1.
+Beyond th is limit , the string cannot be encoded.  In the remainder of this document, absurdly large limits like
+22040−1 bits will often be treated interchangeably with no limit at all.
+4 When the requested output length is zero, i.e., L =0, cSHAKE, KMAC, TupleHash, and ParallelHash return the
+empty string as the output.
+5  In computing languages that support default values for parameters, a natural way to implement this function would
+be to set the default values for N and S to empty strings.
+##### pdf page 14 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 8
+unless N1 = N2 and S1 = S2, the two instances produce unrelated outputs. Note that this includes
+the case where N1 and S1 are empty strings. That is, cSHAKE with any customization is domain-
+separated from the ordinary SHAKE function specified in FIPS 202.
+3.3 Definition
+cSHAKE is defined in terms of SHAKE or KECCAK[c], as follows: it either returns the result of a
+call to SHAKE (if N  and S are both empty strings), or returns the result of a call to K ECCAK(c)
+with a padded encoding of N and S concatenated to the input string X.
+cSHAKE128(X, L, N, S):
+Validity Conditions: len(N)< 22040 and len(S)< 22040
+1. If N = "" and S = "":
+ return SHAKE128(X, L);
+2. Else:
+ return KECCAK[256](bytepad(encode_string(N) || encode_string(S), 168) || X || 00, L).
+cSHAKE256(X, L, N, S):
+Validity Conditions: len(N)< 22040 and len(S)< 22040
+1. If N = "" and S = "":
+ return SHAKE256(X, L);
+2. Else:
+ return KECCAK[512](bytepad(encode_string(N) || encode_string(S), 136) || X || 00, L).
+Note that the numbers 168 and 136 are rate s (in bytes) of the K ECCAK[256] and KECCAK[512]
+sponge functions, respectively; the characters 00 in the Courier New font in the se definitions
+specify two zero bits.
+3.4 Using the Function-Name Input
+The cSHAKE function includes an input string that may be used to provide a function name ( N).
+This is intended for use by NIST in defining SHA -3-derived functions, and should only be set to
+values defined by NIST 6. This parameter provides a level  of domain separation by function
+name. Users of cSHAKE should not make up their own names—that kind of customization is the
+purpose of the customization string S, to be discussed in Sec. 3.5. Nonstandard values of N could
+cause interoperability problems with future NIST-defined functions.
+6 NIST will always make the function name N a byte-oriented value.
+##### pdf page 15 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 9
+3.5 Using the Customization String
+The cSHAKE function also includes an input string  (S) to allow users to customize their use of
+the function. For example, someone using cSHAKE128 to compute a key fingerprint (the hash
+value for a public key) might use:
+cSHAKE128(public_key, 256, "", "key fingerprint"),
+where "key fingerprint" is a customization string S.
+Later, the same user might decide to customize a different cSHAKE computation for signing an
+email:
+cSHAKE128(email_contents, 256, "", "email signature"),
+where "email signature" is the customization string S.
+The customization string is intended to avoid a collision between these two cSHAKE values—it
+will be very difficult for an attacker to somehow force  one computation (the email signature) to
+yield the same result as the other computation (the key fingerprint) if different values of S are
+used.
+The customization string  may be of any length less than  22040; however, implementations may
+restrict the length of S that they will accept.
+##### pdf page 16 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 10
+--- Sec. 4 KMAC ---
+4 KMAC
+4.1 Overview
+The KECCAK Message Authentication Code (KMAC)  algorithm is a PRF and keyed hash
+function based on KECCAK. It provides variable-length output, and unlike SHAKE and cSHAKE,
+altering the requested output length generates a new, unrel ated output. KMAC has two variants,
+KMAC128 and KMAC256, built from cSHAKE128 and cSHAKE256, respectively. The two
+variants differ somewhat in their technical security properties. Nonetheless, for most
+applications, both variants can support any security s trength up to 256 bits of security, provided
+that a long enough key is used, as discussed in Sec. 8.4.1.
+4.2 Parameters
+Both KMAC functions take the following parameters:
+• K is a key bit string of any length7, including zero.
+• X is the main input bit string. It may be of any length, including zero.
+• L is an integer representing the requested output length8 in bits.
+• S is an optional customization bit string of any length, including zero. If no customization
+is desired, S is set to the empty string.
+4.3 Definition
+KMAC concatenates a padded version of the key K  with the input X  and an encoding of the
+requested output length L. The result is then passed to cSHAKE, along with the requested output
+length L, the name N ="KMAC" = 11010010 10110010 10000010 110000109, and the
+optional customization string S.
+KMAC128(K, X, L, S):
+Validity Conditions: len(K) < 22040 and 0 ≤ L < 22040 and len(S) < 22040
+1. newX = bytepad(encode_string(K), 168) || X || right_encode(L).
+2. return cSHAKE128(newX, L, “KMAC”, S).
+7  Approved uses of KMAC require the length of K  to be at least the required security strength, as discussed in Sec.
+8.4.1.
+8  Note that there is a limit of 2 2040−1 bits of output from this function unless the function is used as a XOF, as
+discussed in Sec. 4.3.1.
+9 Note that i n binary representation, bytes are written with the low-order bit first in this document, as specified in
+Sec. 2.
+##### pdf page 17 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 11
+KMAC256(K, X, L, S):
+Validity Conditions: len(K) <22040 and 0 ≤ L < 22040 and len(S) < 22040
+1. newX = bytepad(encode_string(K), 136) || X || right_encode(L).
+2. return cSHAKE256(newX, L, “KMAC”, S).
+Note that the numbers 168 and 136 are rate s (in bytes) of the K ECCAK[256] and KECCAK[512]
+sponge functions, respectively.
+4.3.1 KMAC with Arbitrary-Length Output
+Some applications of KMAC may not know the number of output bits they will need until after
+the outputs begin to be produced. For these applications, KMAC can also be used as a XOF (i.e. ,
+the output can be extended to any desired length), which mimics the behavior of cSHAKE.
+When used as a XOF, KMAC is computed by setting the encoded output length to 0, as shown in
+right_encode(0) in Step 1 of the KMACXOF128( K, X, L, S) and KMACXOF256( K, X, L, S)
+pseudocodes below. Conceptually, KMAC in XOF mode produces an infinite -length output
+string, and the caller simply uses as many bits of the output string as are needed. T runcated
+outputs of KMAC in XOF mode can be computed by the function KMACXOF 128(K, X, L, S) or
+KMACXOF256(K, X, L, S) given by the following pseudocode:
+KMACXOF128(K, X, L, S):
+Validity Conditions: len(K) < 22040 and 0 ≤ L and len(S) < 22040
+1. newX = bytepad(encode_string(K), 168) || X || right_encode(0).
+2. return cSHAKE128(newX, L, “KMAC”, S).
+KMACXOF256(K, X, L, S):
+Validity Conditions: len(K) <22040 and 0 ≤ L and len(S) < 22040
+1. newX = bytepad(encode_string(K), 136) || X || right_encode(0).
+2. return cSHAKE256(newX, L, “KMAC”, S).
+##### pdf page 18 #####
+--- Sec. 5 TupleHash ---
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 12
+5 TupleHash
+5.1 Overview
+TupleHash is a SHA -3-derived hash function with variable -length output that is designed to
+simply hash a tuple of input strings, any or all of which may be empty strings , i n an
+unambiguous way. Such a tuple may consist of any number of strings, including zero, and is
+represented as a sequence of strings or variables in parentheses like ( “a”, “b”, “c”,...,“z”) in this
+document.
+TupleHash is designed to provide a generic , misu se-resistant way to combine a sequence of
+strings for hashing such that , for example, a TupleHash computed on the tuple  ("abc" ,"d") will
+produce a different hash value than a TupleHash computed on the tuple ("ab","cd"), even though
+all the remaining input parameters are kept the same, and the two resulting concatenated strings,
+without string encoding, are identical.
+TupleHash supports two security strengths : 128 bits and 256 bits. Changing any input to the
+function, including the requested output length, will almost certainly change the final output.
+5.2 Parameters
+TupleHash takes the following parameters:
+• X is a tuple of zero or more bit strings, any or all of which may be an empty string.
+• L is an integer representing the requested output length in bits.
+• S is an optional customization bit string of any length, including zero. If no customization
+is desired, S is set to the empty string.
+5.3 Definition
+TupleHash encodes the sequence of input strings in an unambiguous way, then encodes the
+requested output length at the end of the string, and passes the result into cSHAKE , along with
+the function name ( N) of “TupleHash” = 00101010 10101110 00001110 00110110
+10100110 00010010 10000110 11001110 00010110, and the optional
+customization string S.
+If X is a tuple of n bit strings, let X [i] be the i th bit string, numbering from 0. The TupleHash
+functions are defined in pseudocode as follows:
+TupleHash128(X, L, S):
+Validity Conditions: 0 ≤ L < 22040 and len(S) < 22040
+1. z = "".
+2. n = the number of input strings in the tuple X.
+3. for i = 1 to n:
+ z = z || encode_string(X[i]).
+4. newX = z || right_encode(L).
+##### pdf page 19 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 13
+5. return cSHAKE128(newX, L, “TupleHash”, S).
+TupleHash256(X, L, S):
+Validity Conditions: 0 ≤ L < 22040 and len(S) < 22040
+1. z = "".
+2. n = the number of input strings in the tuple X.
+3. for i = 1 to n:
+ z = z || encode_string(X[i]).
+4. newX = z || right_encode(L).
+5. return cSHAKE256(newX, L, “TupleHash”, S).
+5.3.1 TupleHash with Arbitrary-Length Output
+Some applications of TupleHash may not know the number of output bits they will need until
+after the outputs begin to be produced. For these applications, TupleHash  can also be used as a
+XOF (i.e., the output can be extended to any desired length) , which mimics the be havior of
+cSHAKE.
+When used as a XOF , TupleHash is computed by setting the encoded output length to 0, as
+shown in right_encode(0) in Step 1 of the TupleHashXOF128( X, L, S) and
+TupleHashXOF256(X, L, S) pseudocodes below. Conceptually, TupleHash in XOF mod e
+produces an infinite -length output string, and the caller simply uses as many bits of the output
+string as are needed.  Truncated outputs of TupleHash in XOF mode can be computed by the
+--- Sec. 6 ParallelHash (overview, parameters, definition, ParallelHash128/256) ---
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 14
+6 ParallelHash
+6.1 Overview
+The purpose of ParallelHash 10 is to support the efficient hashing of very long strings, by taking
+advantage of the parallelism available in modern processors . ParallelHash supports the 128- and
+256-bit security strengths , and also provides variable -length output. Changing any input
+parameter to ParallelHash, even the requested output length, will result in unrelated output. Like
+the other functions defined in this document, ParallelHash also supports user -selected
+customization strings.
+6.2 Parameters
+ParallelHash takes the following parameters:
+• X is the main input bit string. It may be of any length11, including zero.
+• B is the block size in bytes for parallel hashing. It may be any integer such that 0 < B  <
+22040.
+• L is an integer representing the requested output length in bits.
+• S is an optional customization bit string of any length, including zero. If no customization
+is desired, S is set to the empty string.
+6.3 Definition
+ParallelHash divides the input  bit string X into a sequen ce of contiguous, non-overlapping
+blocks, each of length B bytes, and then computes the hash value for each block separately.
+Finally, these hash  values are combined and passed to cSHAKE along with t he function name
+(N) of "ParallelHash" = 00001010 10000110 01001110 10000110 00110110
+00110110 10100110 00110110 00010010 10000110 11001110 00010110, the
+optional customization string S, and some encoded integer values ( as shown below in the
+pseudocode), to generate the final hash value of the function.
+The ParallelHash functions are defined in pseudocode as follows:
+ParallelHash128(X, B, L, S):
+Validity Conditions: 0 < B < 22040 and ⌈ len(X)/B ⌉ < 22040 and
+0 ≤ L < 22040 and len(S) < 22040
+1. n = ⌈ (len(X)/8) / B ⌉.
+10 A generic parallel hash mode for other NIST -approved hash functions may be developed in the future. The
+function here (i.e., ParallelHash) is specifically based on cSHAKE, and thus, on KECCAK.
+11  Where ⌈ len(X)/B ⌉ < 22040 and B is the block size in bytes as defined in Sec. 6.2. As specified in Footnote 2,
+NIST will treat such absurdly large limit as interchangeable with having no limit at all.
+##### pdf page 21 #####
+This publication is available free of charge from: https://doi.org/10.6028/NIST.SP.800-185
+NIST SP 800-185  SHA-3 DERIVED FUNCTIONS: CSHAKE,
+KMAC, TUPLEHASH, AND PARALLELHASH
+ 15
+2. z = left_encode(B).
+3. for i = 0 to n−1:
+z = z || cSHAKE128(substring(X, i*B*8, (i+1)*B*8), 256, "", "").
+4. z = z || right_encode(n) || right_encode(L).
+5. newX = z.
+6. return cSHAKE128(newX, L, “ParallelHash”, S).
+ParallelHash256(X, B, L, S):
+Validity Conditions: 0 < B < 22040 and ⌈ len(X)/B ⌉ < 22040 and
+0 ≤ L < 22040 and len(S) < 22040
+1. n = ⌈ (len(X)/8) / B ⌉.
+2. z = left_encode(B).
+3. for i = 0 to n−1:
+z = z || cSHAKE256(substring(X, i*B*8, (i+1)*B*8), 512, "", "").
+4. z = z || right_encode(n) || right_encode(L).
+5. newX = z.
+6. return cSHAKE256(newX, L, “ParallelHash”, S).
+6.3.1 ParallelHash with Arbitrary-Length Output
+Some applications of ParallelHash  may not know the number of output bits they will need until
+after the outputs begin to be produced. For these applications, ParallelHash  can also be used as a
+XOF (i.e., the output  can be extended to any desired length ), which mimics the behavior of
+cSHAKE.
+When used as a XOF, ParallelHash  is computed by setting the encoded output length to 0, as
+shown in right_encode(0) in Step 1 of the ParallelHashXOF128( X, B, L, S) and
+ParallelHashXOF256(X, B, L, S) pseudocodes below. Conceptually, ParallelHash in XOF mode
+produces an infinite -length output string, and the caller simply uses as many bits of the output
+string as are needed.  Truncated outputs of ParallelHash in XOF mode can be computed by the
+function ParallelHashXOF 128(X, B, L, S) or ParallelHashXOF256( X, B, L, S) given by the
+following pseudocode:
+ParallelHashXOF128(X, B, L, S):
+Validity Conditions: 0 < B < 22040 and ⌈ len(X)/B ⌉ < 22040 and
+0 ≤ L and len(S) < 22040
+--- Sec. 8.1 Claimed security strength ---
+8 Security Considerations
+8.1 Claimed Security Strength
+cSHAKE, KMAC, TupleHash, and ParallelHash are all defined for two claimed security
+strengths: 128 bits and 256 bits.
+cSHAKE128, KMAC128, TupleHash128, and ParallelHash128 each provide a security strength
+of 128 bits. This means that, for a given output length L , there is no generic attack on one of
+these functions requiring less than 2 128 work that does not also exist for any hash function with
+the same output length. Similarly, cSHAKE256, KMAC256, TupleHash256, and
+ParallelHash256 each provides a security strength of 256 bits against generic attacks.

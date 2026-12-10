@@ -1,0 +1,125 @@
+Source: ethereum/consensus-specs (formerly eth2.0-specs) issues and pull requests on the beacon chain's hash function, via the GitHub API
+URL: https://github.com/ethereum/consensus-specs/issues/612
+Fetched: 2026-12-08
+[Note: further URLs: https://github.com/ethereum/consensus-specs/pull/779 , https://github.com/ethereum/consensus-specs/pull/227 , https://github.com/ethereum/consensus-specs/issues/218 , https://github.com/ethereum/consensus-specs/issues/151 , https://github.com/ethereum/consensus-specs/pull/11 , https://github.com/ethereum/consensus-specs/pull/5555 . Header line of each item: number, title, author, created, closed, URL; then the body.]
+--- item 11 ---
+#11 Added hash function description | by hwwhww | created 2018-09-26T15:35:10Z | closed 2018-09-27T12:38:00Z | https://github.com/ethereum/consensus-specs/pull/11
+* Added a section for hash function description.
+* Not sure where is good to put it... so I add Appendix section currently, it can be changed.
+
+--- item 151 ---
+#151 sha3/blake mismatch in deposit merkle tree | by djrtwo | created 2018-11-20T02:18:19Z | closed 2018-12-04T18:00:52Z | https://github.com/ethereum/consensus-specs/issues/151
+# Issue
+We are building the `receipt_tree` in the pow deposit contract with `sha3`, but then are attempting to verify the merkle branch in the beacon chain with `hash` which is defined as `blake2b`. This won't work! :)
+
+# Proposed Solution
+Either:
+* require `sha3` (actually `keccak256`) in beacon chain implementations
+* deploy `blake2b` as a precompile on existing pow chain
+
+--- item 227 ---
+#227 Stick with Keccak-256/SHA3 for now | by JustinDrake | created 2018-12-04T15:50:59Z | closed 2018-12-04T16:45:21Z | https://github.com/ethereum/consensus-specs/pull/227
+See https://github.com/ethereum/eth2.0-specs/issues/218
+
+--- item 612 ---
+#612 (Heads up) Switch to SHA256 | by JustinDrake | created 2019-02-12T17:36:18Z | closed 2019-03-28T22:57:51Z | https://github.com/ethereum/consensus-specs/issues/612
+Hash function compatibility between Eth1 and Eth2 is important for several reasons:
+
+* Eth1 deposits into Eth2
+* Eth1 finalisation using Eth2 (unlocking two-way transfers of ETH)
+* Eth1 execution engines using Eth2 data availability
+
+In December 2018 we [ditched Blake2b on Eth2](https://github.com/ethereum/eth2.0-specs/pull/227) because of incompatibility with Eth1. In doing so we fell back to Eth1's native Keccak256. It turns out Eth1 has a SHA256 precompile. This opens up the possibility to use SHA256 on Eth2. Below is a breakdown of the pros and cons of SHA256 vs Keccak256.
+
+### Pros
+
+* **Interoperability**: SHA256 is the [de facto blockchain standard](https://twitter.com/drakefjustin/status/1095379392925220864). It is adopted by Bitcoin, Filecoin, Algorand, Chia, Dfinity, Cosmos, Bitcoin Cash, Litecoin, EOS, Tron, etc. (A notable exception is Polkadot which is [planning to use Blake2b and xxHash](https://github.com/w3f/Web3-wiki/wiki/Crypto-Primitives-in-Polkadot). This is somewhat ironic as a key selling point of Polkadot is interoperability.)
+* **Speed**: SHA256 is ~50% faster than Keccak256. As pointed out by @zmanian, hardware support for SHA256 is improving, with speeds approaching the performance of Blake2.
+
+### Cons
+
+* **Gas**: The SHA256 precompile is twice the gas cost of the Keccak256 opcode. (This is arguably a mispricing because SHA256 is faster than Keccak256.)
+* **Length extension**: Unlike Keccak256, SHA256 does not provide built-in protection against [length extension attacks](https://en.wikipedia.org/wiki/Length_extension_attack). Various protections are possible.
+* **Strength reduction**: As pointed out by @mratsim's SHA256 is classified as having a "minor weakness" (see [here](https://eprint.iacr.org/2004/207) and [here](https://eprint.iacr.org/2004/207)), unlike Keccak256.
+
+The goal of this issue is to provide a heads-up and encourage discussion. My personal gut feel is that interoperability alone outweighs the cons.
+
+--- item 779 ---
+#779 Move to SHA256 | by JustinDrake | created 2019-03-15T10:51:48Z | closed 2019-03-26T13:19:46Z | https://github.com/ethereum/consensus-specs/pull/779
+SHA256 is de facto blockchain standard. Standardisation of the hash function is a prerequisite for [full standardisation of BLS12-381 signatures](https://github.com/ethereum/eth2.0-specs/issues/605). Blockchain projects are likely to provide a cheap SHA256 opcode/precompile, and unlikely to provide a Keccak256 equivalent. (Even WASM-enabled blockchains are likely to provide a SHA256 opcode/precompile since WASM does *not* natively support optimised SHA256 CPU instructions.) With Ethereum 2.0 embracing SHA256 the wider industry is more likely to converge towards a unified cross-blockchain communication scheme via Merkle receipts.
+
+There are no security blockers with SHA256 (see comments by Dan Boneh [here](https://github.com/ethereum/eth2.0-specs/issues/612#issuecomment-470452562)).
+merged 2019-03-26T13:19:46Z by djrtwo
+
+--- item 5555 ---
+#5555 Define `sha256` & `blake3` spec functions | by jtraglia | created 2026-08-19T20:19:48Z | closed 2026-08-24T16:12:08Z | https://github.com/ethereum/consensus-specs/pull/5555
+Currently, the `hash` function in Python is overloaded to be the SHA256 hash. Now that there are two hash functions (BLAKE3 was introduced in EIP-8321), we should make this explicit. Also, I never liked that these were defined internally instead of in the markdown files.
+
+--- issue 218, item 6 (Justin Drake, 2018-12-03) ---
+#218 Miscellaneous beacon chain changes—take 2 | by JustinDrake | created 2018-12-03T16:42:04Z | https://github.com/ethereum/consensus-specs/issues/218
+- [x] 6. **Stick with SHA3**: The performance benefits of Blake cannot be relied upon because STARK/SNARK-friendly hashes will likely be no faster than SHA3. Also fixes https://github.com/ethereum/eth2.0-specs/issues/151 and makes it easier for Ethereum 1.0 to be a light client for Ethereum 2.0.
+--- issue 612, selected comments ---
+--- axic 2019-02-12T20:39:23Z
+As a side note I'd put that "ewasm on eth1.x" proposes to introduce blake2 support on Eth1, which may happen in time before the release of Eth2.  This might be a point to consider.
+--- mratsim 2019-02-12T23:02:05Z
+I don't have a strong preference but if I had to vote it would be against.
+
+1. When looking into those timelines, I feel like SHA2-256 will have critical issues soon.
+
+![screenshot_20190212_235920](https://user-images.githubusercontent.com/22738317/52673877-3a004300-2f22-11e9-9b64-2257f21b29b7.png)
+
+Source: http://valerieaurora.org/hash.html
+
+2. Keccak256 vs SHA3-256 is already confusing in Eth1 and now we're adding SHA2-256.
+--- mkalinin 2019-02-13T10:52:08Z
+>- **Speed**: SHA256 is ~50% faster than Keccak256.
+
+From https://github.com/ethereum/eth2.0-specs/issues/218:
+> The performance benefits of Blake cannot be relied upon because STARK/SNARK-friendly hashes will likely be no faster than SHA3.
+
+Is that assumption was changed anyhow?
+
+
+--- JustinDrake 2019-02-13T10:56:35Z
+> Is that assumption was changed anyhow?
+
+Speed of hash functions can be evaluated in different contexts. In the "plain-text model" (i.e. naive execution) SHA256 is faster than Keccak256. In the context of MPCs/SNARKs/STARKs all binary hash functions (SHA2, SHA3, Blake) are pretty terrible.
+--- JustinDrake 2019-02-13T12:07:30Z
+> When looking into those timelines, I feel like SHA2-256 will have critical issues
+
+I'd say that SHA2 only needs to survive another 5-10 years. The reason is that we intend to migrate to a STARK-friendly hash function when we make the cryptographic primitives quantum-secure with STARKs. Are there cryptoanalysts who believe SHA2-256 will be broken within 10 years?
+--- zmanian 2019-02-13T12:20:21Z
+I'd say most cryptographers think the SHA2 breaking is less likely than significant improvements in classical solutions to the discrete log problem or composite prime factoring.
+
+Here was our reasoning for choosing SHA256 in the Cosmos Merkle Tree.
+https://github.com/tendermint/iavl/issues/38
+
+I'd say the right mix of hash functions in any blockchain protocol is SHA256 and a generic function SPONGE function from KECCACK family for Merlin. https://docs.rs/merlin/1.0.2/merlin/
+--- JustinDrake 2019-02-13T12:38:46Z
+> a generic function SPONGE function from KECCACK family for Merlin
+
+Why not use SHA256 for Merlin?
+--- JustinDrake 2019-03-07T09:33:10Z
+I asked Dan Boneh
+
+> Do you think SHA256 will plausibly remain secure until 2030? What about 2040? SHA256 seems to be the "blockchain standard" we are inclined to favour, but concerns around its security have been raised. In particular, we are aware of the length extension attack on SHA256, and [this website](http://valerieaurora.org/hash.html) suggests "minor weaknesses".
+
+and he responded
+
+> I guess you are asking about the collision resistance of SHA-256.   There is nothing known about the full SHA-256 that is better than the birthday bound.   Assuming no algorithmic improvements, and assuming Moore's law continues (a big assumption) then one could expect a collision to be found in about 75 years, which seems fine for your applications.   Quantum attacks also do not affect collision resistance.
+> 
+> However, the fact that NIST put out SHA-3 may suggest that there are non-public attacks against SHA-256 that are better than the birthday attack.  This is just speculation.   We have no information about this.
+
+--- item 11, diff of the pull request (GitHub API, pulls/11/files, fetched 2026-12-08) ---
++# Appendix
++## Appendix A - Hash function
++The general hash function `hash(x)` in this specification is defined as:
++
++`hash(x) := BLAKE2b-512(x)[0:32]`, where `BLAKE2b-512` (`blake2b512`) algorithm is defined in [RFC 7693](https://tools.ietf.org/html/rfc7693) and input `x` is bytes type.
++
++* `BLAKE2b-512` is the *default* `BLAKE2b` algorithm with 64-byte digest size. To get a 32-byte result, the general hash function output is defined as the leftmost `32` bytes of `BLAKE2b-512` hash output.
++* The design rationale is keeping using the default algorithm and avoiding too much dependency on external hash function libraries.
+
+--- merge status (GitHub API, fetched 2026-12-08) ---
+PR 11: merged true, merged_at 2018-09-27T12:38:00Z
+PR 227: merged true, merged_at 2018-12-04T16:45:21Z

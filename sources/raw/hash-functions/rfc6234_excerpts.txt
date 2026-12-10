@@ -1,0 +1,136 @@
+Source: RFC 6234, US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF), D. Eastlake 3rd and T. Hansen, May 2011 (Informational; obsoletes RFC 4634)
+URL: https://www.rfc-editor.org/rfc/rfc6234.txt
+Fetched: 2026-12-08
+--- Header and abstract (date, title, category) ---
+
+Internet Engineering Task Force (IETF)                   D. Eastlake 3rd
+Request for Comments: 6234                                        Huawei
+Obsoletes: 4634                                                T. Hansen
+Updates: 3174                                                  AT&T Labs
+Category: Informational                                         May 2011
+ISSN: 2070-1721
+
+                       US Secure Hash Algorithms
+                   (SHA and SHA-based HMAC and HKDF)
+
+Abstract
+
+   The United States of America has adopted a suite of Secure Hash
+   Algorithms (SHAs), including four beyond SHA-1, as part of a Federal
+   Information Processing Standard (FIPS), namely SHA-224, SHA-256,
+   SHA-384, and SHA-512.  This document makes open source code
+   performing these SHA hash functions conveniently available to the
+--- Section 4 Message Padding and Parsing (4, 4.1) ---
+4.  Message Padding and Parsing
+
+   The hash functions specified herein are used to compute a message
+   digest for a message or data file that is provided as input.  The
+   message or data file should be considered to be a bit string.  The
+   length of the message is the number of bits in the message (the empty
+   message has length 0).  If the number of bits in a message is a
+   multiple of 8, for compactness we can represent the message in hex.
+   The purpose of message padding is to make the total length of a
+   padded message a multiple of 512 for SHA-224 and SHA-256 or a
+   multiple of 1024 for SHA-384 and SHA-512.
+
+   The following specifies how this padding shall be performed.  As a
+   summary, a "1" followed by m "0"s followed by a 64-bit or 128-bit
+   integer are appended to the end of the message to produce a padded
+   message of length 512*n or 1024*n.  The appended integer is the
+   length of the original message.  The padded message is then processed
+   by the hash function as n 512-bit or 1024-bit blocks.
+
+4.1.  SHA-224 and SHA-256
+
+   Suppose a message has length L < 2^64.  Before it is input to the
+   hash function, the message is padded on the right as follows:
+
+   a. "1" is appended.  Example: if the original message is "01010000",
+      this is padded to "010100001".
+
+   b. K "0"s are appended where K is the smallest, non-negative solution
+      to the equation
+
+         ( L + 1 + K ) mod 512 = 448
+
+   c. Then append the 64-bit block that is L in binary representation.
+      After appending this block, the length of the message will be a
+      multiple of 512 bits.
+
+      Example: Suppose the original message is the bit string
+
+         01100001 01100010 01100011 01100100 01100101
+
+      After step (a) this gives
+
+         01100001 01100010 01100011 01100100 01100101 1
+
+Eastlake & Hansen             Informational                     [Page 8]
+
+RFC 6234                SHAs, HMAC-SHAs, and HKDF               May 2011
+
+      Since L = 40, the number of bits in the above is 41 and K = 407
+      "0"s are appended, making the total now 448.  This gives the
+      following in hex:
+
+         61626364 65800000 00000000 00000000
+         00000000 00000000 00000000 00000000
+         00000000 00000000 00000000 00000000
+         00000000 00000000
+
+      The 64-bit representation of L = 40 is hex 00000000 00000028.
+      Hence the final padded message is the following hex
+
+         61626364 65800000 00000000 00000000
+         00000000 00000000 00000000 00000000
+         00000000 00000000 00000000 00000000
+         00000000 00000000 00000000 00000028
+--- Section 4.2 SHA-384 and SHA-512 padding (start) ---
+4.2.  SHA-384 and SHA-512
+
+   Suppose a message has length L < 2^128.  Before it is input to the
+   hash function, the message is padded on the right as follows:
+
+   a. "1" is appended.  Example: if the original message is "01010000",
+      this is padded to "010100001".
+
+   b. K "0"s are appended where K is the smallest, non-negative solution
+      to the equation
+
+         ( L + 1 + K ) mod 1024 = 896
+
+   c. Then append the 128-bit block that is L in binary representation.
+      After appending this block, the length of the message will be a
+      multiple of 1024 bits.
+
+      Example: Suppose the original message is the bit string
+--- Section 8.5 The Test Driver: heading and description (test vectors are in the C code of shatest.c) ---
+8.5.  The Test Driver
+
+   The following code is a main program test driver to exercise the code
+   in sha1.c, sha224-256.c, sha384-512.c, hmac.c, and hkdf.c.  The test
+   driver can also be used as a standalone program for generating the
+   hashes.  Note that the tests assume that character values are as in
+   [US-ASCII] and a run time check warns if the code appears to have
+   been compiled with some other character system.
+
+   See also [SHAVS].
+
+--- Section 8.5 shatest.c: test message definitions ---
+#define TEST1    "abc"
+#define TEST2_1  \
+        "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+#define TEST2_2a \
+        "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmn"
+#define TEST2_2b \
+        "hijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu"
+#define TEST2_2  TEST2_2a TEST2_2b
+--- Section 8.5 shatest.c: SHA-256 known-answer values for TEST1 (abc), TEST2_1, TEST3 ---
+  { "SHA256", SHA256, SHA256HashSize,
+  {
+      /* 1 */ { TEST1, length(TEST1), 1, 0, 0, "BA7816BF8F01CFEA4141"
+        "40DE5DAE2223B00361A396177A9CB410FF61F20015AD" },
+      /* 2 */ { TEST2_1, length(TEST2_1), 1, 0, 0, "248D6A61D20638B8"
+        "E5C026930C3E6039A33CE45964FF2167F6ECEDD419DB06C1" },
+      /* 3 */ { TEST3, length(TEST3), 1000000, 0, 0, "CDC76E5C9914FB92"
+        "81A1C7E284D73E67F1809A48A497200E046D39CCC7112CD0" },

@@ -1,0 +1,22 @@
+date 2026-12-10; Python 3.13.15; OpenSSL 3.0.21 9 Jun 2026
+machine: Windows-11-10.0.26300-SP0
+processor string: 'AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD'
+
+pure Python (this folder), 64 KiB input, best of 3 runs
+  function     calls   seconds   us per call   MB/s
+  SHA-256       1025     0.140         136.1   0.47
+  SHA-512        513     0.082         160.3   0.80
+  Keccak-256     482     0.146         302.7   0.45
+
+hashlib (OpenSSL, C), 16 MiB input, best of 3 runs
+  function     seconds   MB/s
+  sha256        0.0062    2703
+  sha512        0.0106    1579
+  sha3_256      0.0216     777
+  sha3_512      0.0403     417
+  blake2b       0.0136    1231
+
+short inputs through hashlib: 100,000 hashes of 64 bytes
+  function     us per hash
+  sha256           0.320
+  sha3_256         0.517

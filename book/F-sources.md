@@ -2454,3 +2454,103 @@ Real tools and measurements:
   <https://probelab.io/sonar/> - an on-demand probe of one node.
 - ProbeLab, "Gossipsub Network Diameter Estimate", <https://ethresear.ch/t/21561>, and "Number Duplicate Messages in
   Ethereum's Gossipsub Network", <https://ethresear.ch/t/19921> - the measured anchors of Table 44.2.
+
+## Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3
+
+Standards
+
+- FIPS 180-4, Secure Hash Standard (SHS), NIST, August 2015: SHA-1 and all SHA-2 functions, padding, constants,
+  initial values, the SHA-512/t generation. https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+- FIPS 180-2 publication page (withdrawn 31 October 2008): dates of SHA-2's first standard and Change Notice 1.
+  https://csrc.nist.gov/pubs/fips/180-2/upd1/final
+- FIPS 202, SHA-3 Standard, NIST, August 2015: Keccak-p, the sponge, pad10*1, the suffixes, Table 4 of security
+  strengths, Appendix B.2. https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+- Draft FIPS 202, May 2014. https://csrc.nist.gov/CSRC/media//Publications/fips/202/final/documents/fips_202_draft.pdf
+- NIST SP 800-185, SHA-3 Derived Functions, December 2016: cSHAKE, KMAC, TupleHash, ParallelHash.
+  https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf
+- RFC 2104 (HMAC, 1997) https://www.rfc-editor.org/rfc/rfc2104.txt; RFC 5869 (HKDF, 2010)
+  https://www.rfc-editor.org/rfc/rfc5869.txt; RFC 6234 (SHA-2 code and test vectors, 2011)
+  https://www.rfc-editor.org/rfc/rfc6234.txt; RFC 9861 (KangarooTwelve and TurboSHAKE, 2025)
+  https://www.rfc-editor.org/rfc/rfc9861.txt
+- RFC 6150 (MD4) https://www.rfc-editor.org/rfc/rfc6150.txt; RFC 6151 (MD5 and HMAC-MD5)
+  https://www.rfc-editor.org/rfc/rfc6151.txt; RFC 6194 (SHA-0 and SHA-1) https://www.rfc-editor.org/rfc/rfc6194.txt
+
+The SHA-3 competition and the Keccak design
+
+- NIST IR 7896, Third-Round Report of the SHA-3 Competition, November 2012: the reasons for Keccak.
+  https://nvlpubs.nist.gov/nistpubs/ir/2012/NIST.IR.7896.pdf
+- NIST, SHA-3 selection announcement, 2 October 2012.
+  https://csrc.nist.gov/CSRC/media/Projects/Hash-Functions/documents/sha-3_selection_announcement.pdf
+- NIST, SHA-3 Project pages: the competition's timeline. https://csrc.nist.gov/projects/hash-functions/sha-3-project
+- John Kelsey, e-mail "Moving forward with SHA3", 1 November 2013, and CHES 2013 slides.
+  https://csrc.nist.gov/CSRC/media/Projects/Hash-Functions/documents/kelsey-email-moving-forward-110113.pdf
+- NIST news, "NIST Retires SHA-1 Cryptographic Algorithm", 15 December 2022.
+  https://www.nist.gov/news-events/news/2022/12/nist-retires-sha-1-cryptographic-algorithm
+- The Keccak reference, version 3.0, January 2011: the purpose of each step, the ρ rule, the change from 12 + ℓ to
+  12 + 2ℓ rounds, zero-sum distinguishers. https://keccak.team/files/Keccak-reference-3.0.pdf
+- The Keccak SHA-3 submission, version 3, January 2011 (the version that the Yellow Paper names).
+  https://keccak.team/files/Keccak-submission-3.pdf
+- Note on Keccak parameters and usage, 2010: the change from 18 to 24 rounds.
+  https://keccak.team/files/NoteOnKeccakParametersAndUsage.pdf
+- Cryptographic sponge functions, version 0.1, 2011. https://keccak.team/files/CSF-0.1.pdf
+- Bertoni, Daemen, Peeters, Van Assche, On the Indifferentiability of the Sponge Construction, EUROCRYPT 2008.
+  https://keccak.team/files/SpongeIndifferentiability.pdf
+- Keccak team pages: specifications summary https://keccak.team/keccak_specs_summary.html; the 2013 posts on
+  capacity and suffixes https://keccak.team/2013/; third-party cryptanalysis https://keccak.team/third_party.html;
+  the Crunchy Contest https://keccak.team/crunchy_contest.html; software performance
+  https://keccak.team/sw_performance.html
+
+Cryptanalysis
+
+- Joux, Multicollisions in Iterated Hash Functions, CRYPTO 2004.
+  https://link.springer.com/chapter/10.1007/978-3-540-28628-8_19
+- Kelsey and Schneier, Second Preimages on n-bit Hash Functions for Much Less than 2^n Work, ePrint 2004/304.
+  https://eprint.iacr.org/2004/304
+- Wang, Yin, Yu, Finding Collisions in the Full SHA-1, CRYPTO 2005.
+  https://link.springer.com/chapter/10.1007/11535218_2
+- The first collision for full SHA-1 (SHAttered), ePrint 2017/190 https://eprint.iacr.org/2017/190; SHA-1 is a
+  Shambles, ePrint 2020/014 https://eprint.iacr.org/2020/014
+- SHA-2: ePrint 2011/286 (bicliques) https://eprint.iacr.org/2011/286; 2024/349 https://eprint.iacr.org/2024/349;
+  2026/232 https://eprint.iacr.org/2026/232; 2026/353 https://eprint.iacr.org/2026/353; 2026/1080
+  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the unreviewed preprints
+  2026/2867 https://eprint.iacr.org/2026/2867 and 2026/2913 https://eprint.iacr.org/2026/2913
+- SHA-3: ePrint 2019/147 https://eprint.iacr.org/2019/147; 2022/184 https://eprint.iacr.org/2022/184; 2024/1136
+  https://eprint.iacr.org/2024/1136; 2025/439 https://eprint.iacr.org/2025/439; 2026/2090
+  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107
+- Handbook of Applied Cryptography, Chapter 9, 1996: the classical treatment of iterated hashes and MACs.
+  https://cacr.uwaterloo.ca/hac/about/chap9.pdf
+
+Implementation and cost
+
+- Intel SHA Extensions white paper, July 2013.
+  https://www.intel.com/content/dam/develop/external/us/en/documents/intel-sha-extensions-white-paper-402097.pdf
+- Arm C Language Extensions: feature macros https://arm-software.github.io/acle/main/acle.html and Neon intrinsics
+  https://arm-software.github.io/acle/neon_intrinsics/advsimd.html
+- eBASH, cycles per byte, page version 3 December 2026. https://bench.cr.yp.to/results-hash.html
+
+Ethereum
+
+- Ethereum Yellow Paper, Shanghai version `efc5f9a` (2025-02-04): the definition of KEC.
+  https://ethereum.github.io/yellowpaper/paper.pdf
+- consensus-specs issues and pull requests on the beacon chain's hash: issue 612
+  https://github.com/ethereum/consensus-specs/issues/612, pull request 779
+  https://github.com/ethereum/consensus-specs/pull/779, pull request 227
+  https://github.com/ethereum/consensus-specs/pull/227, issue 218
+  https://github.com/ethereum/consensus-specs/issues/218, issue 151
+  https://github.com/ethereum/consensus-specs/issues/151, pull request 11
+  https://github.com/ethereum/consensus-specs/pull/11, pull request 5555
+  https://github.com/ethereum/consensus-specs/pull/5555
+- Specifications read in the snapshots of `sources/_clones/`: consensus-specs (`specs/phase0/beacon-chain.md`,
+  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), devp2p (`rlpx.md`, `discv4.md`,
+  `enr.md`, `discv5/discv5-theory.md`), libp2p specs (`noise/README.md`, `peer-ids/peer-ids.md`), go-ethereum
+  (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`, `params/protocol_params.go`, `accounts/abi`, `trie`,
+  `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321 and 8526.
+- Solidity v0.5.0 breaking changes. https://docs.soliditylang.org/en/latest/050-breaking-changes.html
+- The Noise Protocol Framework, revision 34, Section 4.3. https://noiseprotocol.org/noise.html
+
+Experiment
+
+- `experiments/hash-functions/`: SHA-2, Keccak, SHA-3, SHAKE, cSHAKE, HMAC and HKDF in standard Python, with derived
+  constants, traces, call counts and a self-test against `hashlib`. Its README lists the commands and their output.
+- Research notes for this chapter: `sources/notes/hash-functions.md`; source excerpts in
+  `sources/raw/hash-functions/`.

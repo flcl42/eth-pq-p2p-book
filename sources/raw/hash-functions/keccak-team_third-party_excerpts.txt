@@ -1,0 +1,58 @@
+Source: Keccak Team, Third-party cryptanalysis (page as fetched 2026-12-08; entries listed most recent first; ^ marks exponents, e.g. 2^100.5)
+URL: https://keccak.team/third_party.html
+Fetched: 2026-12-08
+[Note: No single rounds-versus-years table exists on this page: it is a dated list of papers. Selected entries below. The entry descriptions are the Keccak team's own summaries.]
+--- Introduction and categories ---
+Third-party cryptanalysis
+
+This page lists all the third-party cryptanalysis results that we know of on Keccak and Xoodoo, including FIPS 202, SP 800-185 and RFC 9861 instances (SHA-3, SHAKE, TurboSHAKE, KangarooTwelve), as well as Ketje, Keyak, Kravatte, Xoofff and Xoodyak. We may have forgotten some results, so if you think your result is relevant and should be on this page, please do not hesitate to contact us.
+
+The results are divided into the following categories:
+
+analysis of Keccak (covering also FIPS 202, SP 800-185 and RFC 9861 instances) and Xoodyak in the context of (unkeyed) hashing;
+
+analysis that is more specifically targetting keyed modes of use of Keccak and Xoodoo-based schemes, including KMAC, Ketje, Keyak, Kravatte, Xoofff and Xoodyak;
+
+analysis on the (reduced-round) Keccak-f and Xoodoo permutations that does not extend to any of the aforementioned cryptographic functions.
+
+In each category, the most recent results come first.
+
+Analysis of unkeyed modes
+
+First, the Crunchy Crypto Collision and Pre-image Contest contains third-party cryptanalysis results with practical complexities.
+
+--- Preimage: 5-round Keccak[r=640,c=160], 2026 ---
+X. Lin, Z. Lu, Y. Shen, C. Ren, H. Yu, E. Dong and W. Wu, Practical Preimage Attack on 5-Round Keccak[r=640, c=160], IACR Trans. Symmetric Cryptol., 2026
+
+In this paper, Xiaoen Lin, Zhengrong Lu, Yantian Shen, Chongxu Ren, Hongbo Yu, Enming Dong and Wenhao Wu achieve a significant cryptanalytic milestone by presenting the first fully practical preimage attack on a 5-round variant of Keccak with a 160-bit capacity. By combining advanced SAT-solver modeling with an optimized conditional bit-fixing strategy, they successfully identify and exploit deep algebraic vulnerabilities in the permutation's early round transitions. This technique was used to solve a concrete instance of the Crunchy Pre-image Contest on 5-round Keccak-[r=640, c=160] with a complexity of 2^59.7.
+--- Preimage up to 5 rounds of SHA-3, Eurocrypt 2025 ---
+Z. Zhang, C. Hou and M. Liu, Preimage Attacks on up to 5 Rounds of SHA-3 Using Internal Differentials, Eurocrypt, 2025
+
+In this paper, Zhongyi Zhang, Chengan Hou and Meicheng Liu present a breakthrough cryptanalytic technique that extends internal differential analysis from collision generation to full preimage retrieval on round-reduced SHA-3. By constructing a highly structured internal differential trail that spans multiple rounds, they successfully decouple large portions of the state to isolate localized target bits. This strategy allows them to significantly reduce the complexity of matching the hash output, yielding different preimage attacks with complexities ranging from 2^100.5 for 5-round SHAKE128 to 2^254.33 for 5-round SHAKE256.
+--- Collision up to 6 rounds, Crypto 2024 ---
+Z. Zhang, C. Hou and M. Liu, Probabilistic Linearization: Internal Differential Collisions in up to 6 Rounds of SHA-3, Crypto, 2024
+
+In this paper, Zhongyi Zhang, Chengan Hou and Meicheng Liu introduce a novel cryptanalytic framework called probabilistic linearization to significantly extend the reach of collision attacks on round-reduced SHA-3. By relaxing the strict condition constraints of traditional internal differential attacks, this technique treats certain non-linear state bit conditions probabilistically, allowing them to balance condition fulfillment against a massively expanded space of degrees of freedom. This optimization enables them to construct collision attacks on up to 6 rounds, with a complexity of 2^232.29 on 6-round SHAKE256.
+--- Collision 6-round SHA-3 (SHAKE128), Asiacrypt 2022 ---
+J. Guo, G. Liu, L. Song and Y. Tu, Exploring SAT for Cryptanalysis: (Quantum) Collision Attacks Against 6-Round SHA-3, Asiacrypt, 2022
+
+In this paper, Jian Guo, Guozhen Liu, Ling Song and Yi Tu show a collision attack on Keccak, and more precisely SHAKE128, reduced to 6 rounds. The collision takes time 2^123.5 and is the first one reaching 6 rounds with standard parameters. Next to this, the authors present quantum collision attacks with complexities 2^61.4, 2^96.15 and 2^102.65 for Keccak[r=1344, c=256] (SHAKE128), Keccak[r=1152, c=448] (SHA3-224) and Keccak[r=1088, c=512] (SHA3-256), respectively, again reduced to 6 rounds.
+--- Practical collision attacks against round-reduced SHA-3, J. Cryptol. 2020 ---
+J. Guo, G. Liao, G. Liu, M. Liu, K. Qiao and L. Song, Practical Collision Attacks against Round-Reduced SHA-3, J. Cryptol., 2020
+
+--- Zero-sum distinguishers on the full 24 rounds of Keccak-f ---
+H. Yan, X. Lai, L. Wang, Y. Yu and Y. Xing, New zero-sum distinguishers on full 24-round Keccak-f using the division property, IET Inf. Secur., 2019
+
+In this paper, Hailun Yan, Xuejia Lai, Lei Wang, Yu Yu and Yiran Xing propose a new zero-sum distinguisher of full 24-round Keccak-f by using the division property, a generalized integral property that was initially used in the integral cryptanalysis of symmetric-key algorithms. Extending on work done by Todo at CRYPTO 2015, they prove a propagation rule of the division property under the assumption that the S-box specification is known to attackers. They apply this to S-boxes in Keccak-f and Ascon. For full-round Keccak-f, this brings the best distinguisher to a complexity of 2^1573.
+--- Earlier zero-sum results (18 and 20 rounds, 2009-2010) ---
+C. Boura and A. Canteaut, Zero-Sum Distinguishers for Iterated Permutations and Application to Keccak-f and Hamsi-256, Selected Areas in Cryptography, 2010
+
+In this paper, Christina Boura and Anne Canteaut extend their zero-sum distinguishers to 20 rounds.
+
+C. Boura and A. Canteaut, A zero-sum property for the Keccak-f permutation with 18 rounds, ISIT, 2010
+
+In this paper, Christina Boura and Anne Canteaut extend the zero-sum distinguisher of Aumasson and Meier to 18 rounds by analyzing the Walsh spectrum of the non-linear part and bounding the degree of the rounds more tightly. The authors won the third prize for the best cryptanalysis.
+
+J. Aumasson and W. Meier, Zero-sum distinguishers for reduced Keccak-f and for the core functions of Luffa and Hamsi, rump session of CHES, 2009
+
+In this note, Jean-Philippe Aumasson and Willi Meier investigate a new kind of distinguishers called zero-sum distinguishers. In particular, they compute high-order derivatives of the rounds and the inverse rounds of Keccak-f. Starting from the middle, they obtain a set of values whose sum is zero and whose sum of images through reduced-round Keccak-f is also zero. This distinguisher is successful up to 16 rounds. The authors did not find a way to use this distinguisher against the Keccak sponge function, though. The authors won the second prize for the best cryptanalysis.

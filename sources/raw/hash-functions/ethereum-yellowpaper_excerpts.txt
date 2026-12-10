@@ -1,0 +1,44 @@
+Source: Ethereum Yellow Paper: Ethereum: A Secure Decentralised Generalised Transaction Ledger, Shanghai version efc5f9a, 2025-02-04, Dr. Gavin Wood
+URL: https://ethereum.github.io/yellowpaper/paper.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf. The title-page version line is 'SHANGHAI VERSION efc5f9a - 2025-02-04' (the paper at that URL as fetched 2026-12-08).]
+--- Title page: version and date ---
+##### pdf page 1 #####
+ETHEREUM: A SECURE DECENTRALISED GENERALISED TRANSACTION LEDGER
+SHANGHAI VERSION efc5f9a – 2025-02-04
+DR. GAVIN WOOD
+FOUNDER, ETHEREUM & PARITY
+--- Definition of KEC (Keccak-256) and KEC512 ---
+denoted with an upper-case Greek letter, e.g. Υ, the
+Ethereum state transition function.
+For most functions, an uppercase letter is used, e.g. C,
+the general cost function. These may be subscripted to
+denote specialised variants, e.g. CSSTORE, the cost func-
+tion for the SSTORE operation. For specialised and possibly
+externally defined functions, we may format as typewriter
+text, e.g. the Keccak-256 hash function (as per version
+3 of the winning entry to the SHA-3 contest by Bertoni
+et al. [2011], rather than the final SHA-3 specification), is
+denoted KEC (and generally referred to as plain Keccak).
+Also, KEC512 refers to the Keccak-512 hash function.
+Tuples are typically denoted with an upper-case letter,
+e.g. T , is used to denote an Ethereum transaction. This
+symbol may, if accordingly defined, be subscripted to refer
+--- Bibliography entry for the Keccak submission ---
+0xef byte, March 2021. URL https://eips.ethereum.
+org/EIPS/eip-3541.
+Guido Bertoni, Joan Daemen, Michal Peeters, and
+Gilles Van Assche. The KECCAK SHA-3 sub-
+mission, 2011. URL https://keccak.team/files/
+Keccak-submission-3.pdf.
+Roman Boutellier and Mareike Heinzen. Pirates, Pio-
+--- Remark on 256-bit words and Keccak ---
+a parameter, gas, which limits the total amount of compu-
+tation done.
+9.1. Basics. The EVM is a simple stack-based architec-
+ture. The word size of the machine (and thus size of stack
+items) is 256-bit. This was chosen to facilitate the Keccak-
+256 hash scheme and elliptic-curve computations. The
+memory model is a simple word-addressed byte array. The
+stack has a maximum size of 1024. The machine also has
+an independent storage model; this is similar in concept

@@ -1,0 +1,12 @@
+Source: IACR Cryptology ePrint Archive 2026/2913, A Collision for 38-Step SHA-256
+URL: https://eprint.iacr.org/2026/2913
+Fetched: 2026-12-08
+[Note: abstract as shown on the ePrint landing page (HTML converted to text; TeX markup kept as is). Authors' affiliations omitted where very long.]
+--- ePrint 2026/2913: abstract and metadata ---
+Paper 2026/2913
+A Collision for 38-Step SHA-256
+Omer Goldzweig
+Abstract
+We give a collision for 38-step SHA-256 from the standard initial value, to our knowledge the first. The attack is a two-block differential attack whose message differences are in the same words as in the 38-step semi-free-start collision of Mendel, Nad and Schläffer. Most state words of the second block are fixed in advance. For each first block, a table indexed by the first word of the chaining value supplies the first state words, and one lookup on a 32-bit key matches them with the last free state words so that the characteristic holds through step 17; the remaining steps hold by chance. The expected time is $2^{54.8}$ calls of the 38-step compression function, with $2^{57.5}$ table accesses that this count does not charge. The tables take 7.4 GB, and finding the fixed state words took 52,300 vCPU-hours. A search of 53 GPU-hours found the collision after about 10% of the expected work.
+Publication info:
+History:

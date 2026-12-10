@@ -68,6 +68,7 @@ the reader can judge the decisions now being made.
 | 42 | `42-decision-catalogue.md` | The decision catalogue | VI Synthesis |
 | 43 | `43-open-problems.md` | Open problems and how to follow the research | VI |
 | 44 | `44-laboratory.md` | Laboratory: experiments you can run | VI |
+| 45 | `45-hash-functions-in-full.md` | The hash functions in full: SHA-2, Keccak and SHA-3 | VII Deep dives |
 | A | `A-glossary.md` | Glossary | Appendices |
 | B | `B-timeline.md` | Fork and upgrade timeline | Appendices |
 | C | `C-message-catalogues.md` | Message catalogues (execution and consensus layer) | Appendices |
@@ -624,6 +625,18 @@ Material: all notes, `sources/links.md`.
 ### 44 Laboratory: experiments you can run
 Goal: a guided tour of `experiments/`: what each one shows, how to run it, exercises with expected results; plus
 pointers to real tools (devnets, simulators, crawlers) named in the notes.
+
+### 45 The hash functions in full: SHA-2, Keccak and SHA-3
+Goal: the reader can implement SHA-256, SHA-512 and Keccak-f[1600] with all its modes from the chapter alone,
+compute a small example by hand, and give the reason for every design choice. Content: vocabulary and family tree;
+SHA-256 bit by bit (padding edge cases, σ/Σ, Ch/Maj, constants and their derivation, Davies-Meyer, Merkle-Damgård,
+the "abc" example); SHA-224/384/512 and SHA-512/t; length extension, HMAC, HKDF; the sponge and Keccak-f[1600]
+step by step; pad10*1 and the suffixes 0x01/0x06/0x1F/0x04; the instances (SHA-3, SHAKE, SP 800-185, TurboSHAKE,
+KangarooTwelve); worked Keccak-256 of "" and "abc"; security (generic bounds, reduced-round attacks to December
+2026, multi-target, quantum); cost (calls, cycles, instructions, proof systems, gas); where Ethereum uses each
+function and why. Decisions: Merkle-Damgård for SHA-2; Keccak for SHA-3; 24 rounds; the domain suffix; the 2013
+capacity dispute; Keccak-256 for the execution layer; SHA-256 for the consensus layer.
+Material: `hash-functions.md`, `experiments/hash-functions/`.
 
 ### Appendices
 A Glossary (all "Terms introduced", merged and de-duplicated). B Timeline (forks, protocol versions, key research

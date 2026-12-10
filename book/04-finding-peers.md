@@ -1244,7 +1244,7 @@ Chapter 38 treats node identity and secure channels after elliptic curves.
 - **Address manager** - Bitcoin's local table of known addresses, with secret-keyed placement into buckets.
 - **Structured overlay** - an overlay in which a node's identifier determines which other nodes it must know.
 - **Distributed hash table (DHT)** - a structured overlay in which any key can be located in about log₂ n steps.
-- **Node ID** - a node's position in the key space; in Ethereum a 256-bit Keccak-256 hash of its public key.
+- **Node ID** - a node's position in the key space; in Ethereum a 256-bit Keccak-256 hash of its public key (the discv4 specification calls the 64-byte public key itself the node ID and hashes it only to measure distance: Table 45.15).
 - **XOR distance** - the distance between two IDs, their bitwise exclusive OR read as an integer.
 - **Log-distance** - the bit length of the XOR distance; it numbers the bucket a node belongs to.
 - **Depth** - 256 minus the log-distance, counting buckets from the far half of the key space.

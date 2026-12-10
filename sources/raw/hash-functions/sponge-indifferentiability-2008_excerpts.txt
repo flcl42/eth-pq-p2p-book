@@ -1,0 +1,89 @@
+Source: Bertoni, Daemen, Peeters, Van Assche: On the Indifferentiability of the Sponge Construction, EUROCRYPT 2008, LNCS 4965, pp. 181-197 (full text from the Keccak team)
+URL: https://keccak.team/files/SpongeIndifferentiability.pdf
+Fetched: 2026-12-08
+[Note: Text extracted with pypdf from the PDF at the URL above; the Springer abstract page (https://link.springer.com/chapter/10.1007/978-3-540-78967-3_11) carries the same abstract and the year 2008. Superscripts are flattened: N (N + 1)/2^(c+1) appears as 'N (N + 1)/2c+1'.]
+--- Abstract and start of introduction ---
+##### pdf page 1 #####
+On the Indifferentiability of the Sponge
+Construction
+Guido Bertoni1, Joan Daemen1, Micha¨el Peeters2, and Gilles Van Assche1
+sponge@noekeon.org
+1 STMicroelectronics
+2 NXP Semiconductors
+Abstract. In this paper we prove that the sponge construction intro-
+duced in [4] is indifferentiable from a random oracle when being used
+with a random transformation or a random permutation and discuss its
+implications. To our knowledge, this is the first time indifferentiability
+has been shown for a construction calling a random permutation (in-
+stead of an ideal compression function or ideal block cipher) and for a
+construction generating outputs of any length (instead of a fixed length).
+1 Introduction
+All cryptographic hash functions of any significance known today, i.e., MD4,
+MD5, the SHA and RIPEMD [15] families and several others, share the same
+design paradigm. They all consist of the iterated application of a compression
+--- Introduction: the N(N+1)/2^(c+1) bound ---
+construction [1, 2].
+Recently, we introduced a new iterative hash function construction, called
+a sponge [4]. It builds upon a fixed-length transformation (i.e., with codomain
+equal to domain) or permutation f instead of a compression function and can
+generate output strings of infinite length. In [4] we proved that when f is a
+random transformation or permutation, the resulting function is only distin-
+guishable from a random oracle with probability below N (N + 1)/2c+1, where
+N is the number of calls to f (and f −1) and c is a security parameter related to
+the size of the domain of f . At first sight, one may consider the indistinguisha-
+bility proof as an argument that it behaves as a random oracle with probability
+1 − N (N + 1)/2c+1. However, this is restricted to adversaries that can only query
+the sponge function and not f (and f −1). In a concrete hash function, f is pub-
+licly specified and this is of limited interest. We also included computations of
+the complexity of a number of so-called critical operations and discussed how this
+impacts the classical properties expected from hash functions such as collision-
+resistance and (2nd)-preimage resistance. However, this does not result in lower
+bounds for the security of these properties but rather upper bounds to the reach-
+able security level. In this paper we apply the approach of [7] to the sponge con-
+struction and demonstrate that the advantage of an adversary in differentiating
+the sponge construction from a random oracle is about N (N + 1)/2c+1 if the
+underlying f is a random transformation and an even smaller upper bound if it
+is a random permutation.
+As discussed above, this implies that the sponge construction when calling a
+random transformation or permutation has all properties of a random oracle as
+long as c is large enough. Hence we are now able to provide the security bounds
+for collision-resistance and (2nd)-preimage resistance that are lacking in [4].
+--- Introduction: flat sponge claim ---
+collision-resistance and (2nd)-preimage resistance can be realized by employing
+a function that is easy to invert.
+In [4] our main goal was to define a reference for security properties of hash
+designs. With our indifferentiability result, we prove that the resistance of the
+sponge construction calling a random transformation or permutation is as good
+as that of a random oracle, lower bounded by about N (N + 1)/2c+1. This coin-
+cides with what is presented in [4] as the flat sponge claim. Despite our original
+intention in [4], we argue that the sponge construction can lead to practical
+hash function designs. First of all, as mentioned in [4], the support for long
+--- Theorem 1 (random transformation) ---
+We have now all ingredients to prove the following theorem.
+Theorem 1. A padded sponge construction calling a random transformation,
+S ′[F], is (tD , tS , N, ϵ)-indistinguishable from a random oracle, for any tD , tS =
+O(N 2), N < 2c and any ϵ with ϵ > fT(N ).
+Proof. As discussed in Lemma 3 we can construct from a set of query sequences
+Q0, Q1 an equivalent sequence of queries Q1′ ◦ Q1 with no higher cost and giving
+at least the same information. So, without loss of generality, we only need to
+--- Theorem 2 (random permutation) ---
+These lemmas and proofs result in the following theorem, where the proof is
+similar to that of Theorem 1.
+Theorem 2. A padded sponge construction calling a random permutation, S ′[F],
+is (tD , tS , N, ϵ)-indistinguishable from a random oracle, for any tD , tS = O(N 2),
+N < 2c and and for any ϵ with ϵ > fP(N ).
+If N is significantly smaller than 2c, fP (N ) can be approximated closely by:
+fP (N ) ≈ 1 − e− (1−2−r )N 2 +(1+2−r )N 2c+1 < (1 − 2−r)N 2 + (1 + 2−r)N 2c+1 . (6)
+Note that using a random permutation results in a better bound than using a
+random transformation. By assigning distinct C-part values of rooted nodes, the
+--- Conclusion on generic attacks ---
+Note that the bounds we have provided only hold when the sponge construc-
+tion makes use of a random transformation or random permutation. When a
+concrete transformation or permutation is taken, no such bounds can be given.
+See for example [5] and also [14] for discussions on this subject. However, our
+bounds do say that using the sponge construction excludes generic attacks with
+a success probability higher than the maximum of our bound N (N +1) 2c+1 and the
+success probability the attack would have for a random oracle. By generic at-
+tacks we mean here attacks such as those described in [9–11], that do not exploit
+specific properties of the transformation or permutation used but only properties
+of the construction.

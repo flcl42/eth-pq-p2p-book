@@ -8,11 +8,16 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | EIP | Title | Status (2026-12-07) | Category | Chapters |
 |---|---|---|---|---|
 | 8 | devp2p Forward Compatibility Requirements for Homestead | Final | Networking | 2, 6, 8, 9, 38 |
+| 59 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 45 |
+| 152 | Add BLAKE2 compression function `F` precompile | Final | Core | 45 |
 | 706 | DEVp2p snappy compression | Final | Networking | 2, 3, 9, 10 |
 | 778 | Ethereum Node Records (ENR) | Final | Networking | 2, 4, 8, 17, 18, 30, 32, 38, 44 |
 | 868 | Node Discovery v4 ENR Extension | Final | Networking | 8 |
+| 1014 | Skinny CREATE2 | Final | Core | 45 |
+| 1052 | EXTCODEHASH opcode | Final | Core | 45 |
 | 1459 | Node Discovery via DNS | Stagnant | Networking | 4, 8, 18, 24, 38 |
 | 1559 | Fee market change for ETH 1.0 chain | Final | Core | 10 |
+| 1803 | Rename opcodes for clarity | Stagnant | Interface | 45 |
 | 2124 | Fork identifier for chain compatibility checks | Final | Networking | 3, 8, 10, 18, 44 |
 | 2364 | "eth/64: forkid-extended protocol handshake" | Final | Networking | 10 |
 | 2464 | "eth/65: transaction announcements and retrievals" | Final | Networking | 5, 10, 11 |
@@ -65,6 +70,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 7870 | Hardware and Bandwidth Recommendations | Living | Informational | 1, 13, 16, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37, 39, 43 |
 | 7885 | Precompile for NTT operations | Draft | Core | 39 |
 | 7892 | Blob Parameter Only Hardforks | Final | Informational | 18, 23, 44 |
+| 7904 | Compute Gas Cost Analysis | Last Call | Informational | 45 |
 | 7906 | Transaction Assertions via State Diff Opcode | Draft | Core | 39 |
 | 7916 | SSZ ProgressiveList | Last Call | Core | 3 |
 | 7917 | Deterministic proposer lookahead | Final | Core | 14, 24 |
@@ -110,7 +116,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 8292 | Post-Quantum Attestation Aggregators | Draft | Core | 21, 25, 26, 27, 28, 29, 30, 31, 36, 43, 44 |
 | 8298 | SETCODEFROM Code Reuse Instruction | Draft | Core | 25, 39, 41, 43 |
 | 8310 | Post-Quantum Keystore for Stateful Keys | Draft | Interface | 26 |
-| 8321 | Hash-Chain RANDAO | Draft | Core | 25, 41 |
+| 8321 | Hash-Chain RANDAO | Draft | Core | 25, 41, 45 |
 | 8334 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 20, 28, 32, 34, 36, 37, 43 |
 | 8355 | Precompiles for ML-DSA Verification | Draft | Core | 25, 38, 39, 43 |
 | 8365 | Disallow new 0x00 validators | Draft | Core | 1, 16, 25, 31, 41, 43 |
@@ -129,7 +135,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 8504 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 39, 43 |
 | 8512 | eth/74 - Dependency Proof Exchange | Draft | Networking | 10, 39, 40, 41, 43 |
 | 8518 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 10, 11, 40, 43 |
-| 8526 | SSZ Keccak Merkleization | Draft | Core | 3 |
+| 8526 | SSZ Keccak Merkleization | Draft | Core | 3, 45 |
 | 8529 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 33, 34, 36, 37, 43, 44 |
 | 8530 | Post-Quantum Consensus Signatures | Draft | Core | 25, 26, 27, 28, 31, 41, 43 |
 | 8531 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 41 |

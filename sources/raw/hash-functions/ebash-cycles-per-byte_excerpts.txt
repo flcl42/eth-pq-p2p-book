@@ -1,0 +1,57 @@
+Source: eBASH (ECRYPT Benchmarking of All Submitted Hashes), cycles per byte for long messages, three machines (SUPERCOP results, page version 20261203 21:34:31)
+URL: https://bench.cr.yp.to/results-hash.html (index; per-machine pages https://bench.cr.yp.to/results-hash/amd64-tripwire.html , https://bench.cr.yp.to/results-hash/aarch64-pi5.html , https://bench.cr.yp.to/results-hash/amd64-panther.html)
+Fetched: 2026-12-08
+[Note: HTML converted to text. Each row is: first quartile | median | third quartile of cycles per byte | primitive name. 'Long-message speed is computed as 1/16384 of the difference in cycle counts between hashing 18208-byte messages and hashing 1824-byte messages' (starting with supercop-20200409). sha3256 etc. are the FIPS 202 functions; T:keccak is the Keccak team's variable instance as listed by eBASH; 'T:' means constant time was not listed as a goal. The page does not say which instruction-set extensions each listed implementation uses (the table shows the fastest implementation measured on that machine).]
+--- eBASH introduction (from index page) ---
+Measurements of hash functions
+[Page version: 20261203 21:34:31]
+eBASH
+(ECRYPT Benchmarking
+Long-message speed is computed as 1/2048 of the difference in cycle counts
+between hashing 4096-byte messages and hashing 2048-byte messages,
+or (starting with supercop-20200409)
+1/16384 of the difference in cycle counts
+between hashing 18208-byte messages and hashing 1824-byte messages.
+Slightly different computations are used for some hash functions
+--- amd64-tripwire : amd64; Zen 5 (b00f21); 2024 AMD EPYC 9555; 64 x 3200MHz; tripwire, supercop-20261004 ---
+| Cycles/byte for long messages
+| 25% | 50% | 75% | hash
+| 0.48 | 0.48 | 0.49 | T:blake3
+| 1.92 | 1.93 | 1.93 | sha1
+| 2.03 | 2.03 | 2.03 | sha256
+| 3.49 | 3.49 | 3.50 | sha512
+| 3.49 | 3.49 | 3.50 | sha384
+| 4.52 | 4.52 | 4.52 | md5
+| 6.45 | 6.46 | 6.46 | sha3256
+| 6.50 | 6.51 | 6.52 | T:keccak
+| 8.22 | 8.42 | 8.47 | sha3224
+| 11.63 | 11.63 | 11.65 | sha3384
+| 16.68 | 16.72 | 16.74 | sha3512
+--- aarch64-pi5 : aarch64; Cortex-A76 (414fd0b1); 2023 Broadcom BCM2712; 4 x 1500MHz; pi5, supercop-20261018 ---
+| Cycles/byte for long messages
+| 25% | 50% | 75% | hash
+| 1.62 | 1.62 | 1.63 | sha1
+| 2.03 | 2.03 | 2.03 | sha256
+| 3.04 | 3.04 | 3.05 | T:blake3
+| 4.56 | 4.56 | 4.56 | md5
+| 6.01 | 6.01 | 6.03 | sha384
+| 6.24 | 6.24 | 6.25 | sha512
+| 7.20 | 7.21 | 7.22 | sha3224
+| 7.58 | 7.58 | 7.59 | sha3256
+| 7.99 | 7.99 | 8.00 | T:keccak
+| 10.04 | 10.04 | 10.05 | sha3384
+| 14.33 | 14.34 | 14.35 | sha3512
+--- amd64-panther : amd64; Tiger Lake (806c1); 2020 Intel Core i7-1165G7; 4 x 2800MHz; panther, supercop-20261018 ---
+| Cycles/byte for long messages
+| 25% | 50% | 75% | hash
+| 0.51 | 0.51 | 0.52 | T:blake3
+| 2.07 | 2.08 | 2.09 | sha1
+| 2.20 | 2.21 | 2.21 | sha256
+| 4.78 | 4.78 | 4.78 | md5
+| 5.44 | 5.45 | 5.46 | sha384
+| 5.50 | 5.50 | 5.51 | sha3256
+| 5.54 | 5.55 | 5.56 | sha512
+| 5.68 | 5.69 | 5.70 | sha3224
+| 7.81 | 7.85 | 8.08 | sha3384
+| 8.03 | 8.04 | 8.05 | T:keccak
+| 11.21 | 11.22 | 11.24 | sha3512

@@ -1,0 +1,50 @@
+Source: Antoine Joux: Multicollisions in Iterated Hash Functions. Application to Cascaded Constructions, CRYPTO 2004, LNCS 3152, pp. 306-316 (Springer abstract page)
+URL: https://link.springer.com/chapter/10.1007/978-3-540-28628-8_19
+Fetched: 2026-12-08
+[Note: Only the abstract is available without access.]
+--- Abstract ---
+
+Conference paper
+
+Multicollisions in Iterated Hash Functions. Application to Cascaded Constructions
+
+Conference paper
+
+pp 306–316
+
+Cite this conference paper
+
+Save conference paper
+
+View saved research
+
+Advances in Cryptology – CRYPTO 2004
+
+(CRYPTO 2004)
+
+Multicollisions in Iterated Hash Functions. Application to Cascaded Constructions
+
+Antoine Joux^17
+
+Part of the book series:
+Lecture Notes in Computer Science ((LNCS,volume 3152))
+
+Included in the following conference series:
+
+Annual International Cryptology Conference
+
+7148 Accesses
+
+254 Citations
+
+32
+
+Altmetric
+
+Abstract
+
+In this paper, we study the existence of multicollisions in iterated hash functions. We show that finding multicollisions, i.e. r-tuples of messages that all hash to the same value, is not much harder than finding ordinary collisions, i.e. pairs of messages, even for extremely large values of r. More precisely, the ratio of the complexities of the attacks is approximately equal to the logarithm of r. Then, using large multicollisions as a tool, we solve a long standing open problem and prove that concatenating the results of several iterated hash functions in order to build a larger one does not yield a secure construction. We also discuss the potential impact of our attack on several published schemes. Quite surprisingly, for subtle reasons, the schemes we study happen to be immune to our attack.
+
+Download to read the full chapter text
+
+Chapter PDF

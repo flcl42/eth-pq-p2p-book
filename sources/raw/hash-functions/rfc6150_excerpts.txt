@@ -1,0 +1,95 @@
+Source: RFC 6150, MD4 to Historic Status, Turner and Chen, March 2011 (Informational)
+URL: https://www.rfc-editor.org/rfc/rfc6150.txt
+Fetched: 2026-12-08
+--- Header and abstract ---
+
+Internet Engineering Task Force (IETF)                         S. Turner
+Request for Comments: 6150                                          IECA
+Obsoletes: 1320                                                  L. Chen
+Category: Informational                                             NIST
+ISSN: 2070-1721                                               March 2011
+
+                         MD4 to Historic Status
+
+Abstract
+
+   This document retires RFC 1320, which documents the MD4 algorithm,
+--- Section 2 Rationale ---
+2.  Rationale
+
+   MD4 was published in 1992 as an Informational RFC.  Since its
+   publication, MD4 has been under attack [denBORBOS1992] [DOBB1995]
+   [DOBB1996] [GLRW2010] [WLDCY2005] [LUER2008].  In fact, RSA, in 1996,
+   suggested that MD4 should not be used [RSA-AdviceOnMD4].  Microsoft
+   also made similar statements [MS-AdviceOnMD4].
+
+   In Section 6, this document discusses attacks against MD4 that
+   indicate use of MD4 is no longer appropriate when collision
+   resistance is required.  Section 6 also discusses attacks against
+   MD4's pre-image and second pre-image resistance.  Additionally,
+   attacks against MD4 used in message authentication with a shared
+   secret (i.e., HMAC-MD4) are discussed.
+
+3.  Documents that Reference RFC 1320
+
+--- Sections 6 - 7 (security considerations, recommendation) ---
+6.  Security Considerations
+
+   This section addresses attacks against MD4's collisions, pre-image,
+   and second pre-image resistance.  Additionally, attacks against HMAC-
+   MD4 are discussed.
+
+   Some may find the guidance for key lengths and algorithm strengths in
+   [SP800-57] and [SP800-131] useful.
+
+6.1.  Collision Resistance
+
+   A practical attack on MD4 was shown by Dobbertin in 1996 with
+   complexity 2^20 of MD4 hash computations [DOBB1996].  In 2004, a more
+   devastating result presented by Xiaoyun Wang showed that the
+   complexity can be reduced to 2^8 of MD4 hash operations.  At the Rump
+   Session of Crypto 2004, Wang said that as a matter of fact, finding a
+   collision of MD4 can be accomplished with a pen on a piece of paper.
+   The formal result was presented at EUROCRYPT 2005 in [WLDCY2005].
+
+6.2.  Pre-Image and Second Pre-Image Resistance
+
+   The first pre-image attack on full MD4 was accomplished in [LUER2008]
+   with complexity 2^100.  Some improvements are shown on pre-image
+   attacks and second pre-image attacks of MD4 with certain pre-
+   computations [GLRW2010], where complexity is reduced to 2^78.4 and
+   2^69.4 for pre-image and second pre-image, respectively.  The pre-
+   image attacks on MD4 are practical.  It cannot be used as a one-way
+   function.  For example, it must not be used to hash a cryptographic
+   key of 80 bits or longer.
+
+Turner & Chen                 Informational                     [Page 5]
+
+RFC 6150                 MD2 to Historic Status               March 2011
+
+6.3.  HMAC
+
+   The attacks on Hash-based Message Authentication Code (HMAC)
+   algorithms [RFC2104] presented so far can be classified in three
+   types: distinguishing attacks, existential forgery attacks, and key
+   recovery attacks.  Of course, among all these attacks, key recovery
+   attacks are the most severe attacks.
+
+   The best results on key recovery attacks on HMAC-MD4 were published
+   at EUROCRYPT 2008 with 2^72 queries and 2^77 MD4 computations
+   [WOK2008].
+
+7.  Recommendation
+
+   Despite MD4 seeing some deployment on the Internet, this
+   specification obsoletes [MD4] because MD4 is not a reasonable
+   candidate for further standardization and should be deprecated in
+   favor of one or more existing hash algorithms (e.g., SHA-256 [SHS]).
+
+   RSA Security considers it appropriate to move the MD4 algorithm to
+   Historic status.
+
+   It takes a number of years to deploy crypto and it also takes a
+   number of years to withdraw it.  Algorithms need to be withdrawn
+   before a catastrophic break is discovered.  MD4 is clearly showing
+   signs of weakness, and implementations should strongly consider

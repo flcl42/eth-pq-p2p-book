@@ -225,7 +225,8 @@ each kind of attack applies, including the one place where an on-setup attack ap
 
 Many security properties reduce to a search with no structure: find the AES key that turns this plaintext into this
 ciphertext; find an input whose Keccak-256 hash equals this value. There is no period to find and no algebra to
-exploit. A classical computer must try about N candidates for a search space of size N.
+exploit. A classical computer must try about N candidates for a search space of size N. Section 45.13 gives these
+classical bounds for SHA-256 and Keccak-256 and the best published attacks on reduced versions of them.
 
 **Grover's algorithm** solves such a search with about √N evaluations of the function instead of N; more precisely,
 about (π/4)·√N iterations. Each iteration evaluates the function on all candidates at once (as amplitudes), marks the

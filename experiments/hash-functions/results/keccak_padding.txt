@@ -1,0 +1,24 @@
+Sponge padding on bytes: domain bits + pad10*1 (rate r bytes)
+  instance     suffix  rate  len   padding bytes (first ... last)       blocks
+  Keccak-256   0x01    136    0   01 00 x 134 80                      1
+  Keccak-256   0x01    136  134   01 80                               1
+  Keccak-256   0x01    136  135   81                                  1
+  Keccak-256   0x01    136  136   01 00 x 134 80                      2
+  SHA3-256     0x06    136    0   06 00 x 134 80                      1
+  SHA3-256     0x06    136  134   06 80                               1
+  SHA3-256     0x06    136  135   86                                  1
+  SHA3-256     0x06    136  136   06 00 x 134 80                      2
+  SHAKE128     0x1f    168    0   1f 00 x 166 80                      1
+  SHAKE128     0x1f    168  166   1f 80                               1
+  SHAKE128     0x1f    168  167   9f                                  1
+  SHAKE128     0x1f    168  168   1f 00 x 166 80                      2
+  cSHAKE128    0x04    168    0   04 00 x 166 80                      1
+  cSHAKE128    0x04    168  166   04 80                               1
+  cSHAKE128    0x04    168  167   84                                  1
+  cSHAKE128    0x04    168  168   04 00 x 166 80                      2
+
+the bits of the suffix byte, least significant bit first (FIPS 202 bit order):
+  Keccak  0x01 = bits 10000000  (domain bits + first pad bit: 1)
+  SHA-3   0x06 = bits 01100000  (domain bits + first pad bit: 01 1)
+  SHAKE   0x1f = bits 11111000  (domain bits + first pad bit: 1111 1)
+  cSHAKE  0x04 = bits 00100000  (domain bits + first pad bit: 00 1)

@@ -2492,4 +2492,59 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Status.* (b) Proposed (pqai27; PQ-CL breakout, November 2026), and in December 2026 put into practice as a direction: Hegotá is being cut to a minimal post-quantum fork, with its final scope due on 17 December. EIP-8425 Specified (draft).
 
 
-The catalogue lists 325 decisions.
+## Part VII - Deep dives
+
+
+### Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3
+
+**326. SHA-2 keeps the Merkle-Damgård chain and the Davies-Meyer compression function** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* How should the successor of SHA-1, standardised in FIPS 180-2 (1 August 2002), process a long message?
+- *Choice.* Option (a), with a larger state, more rounds and a stronger message schedule than SHA-1. The designers at the National Security Agency (NSA) did not publish a design rationale; we found none in FIPS 180-2, FIPS 180-4 or RFC 6234.
+- *Otherwise.* With a wide pipe, length extension and the generic long-message attacks would not exist, at the cost of more state per call. With a new structure, SHA-2 would have lost what we read as its main advantage: the cryptanalysts' long experience with the MD4 line (our reading; no source states it).
+- *Status.* Mainnet: SHA-256 is the consensus layer's hash since the beacon chain's genesis (1 December 2020) and an execution-layer precompile at address 0x02 (Section 45.15).
+
+**327. A sponge, and Keccak, for SHA-3** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* NIST opened a public competition for a new hash function, SHA-3, in November 2007, and chose the winner in October 2012. What should the new standard be built on?
+- *Choice.* Keccak. NIST's third-round report (NIST IR 7896, November 2012) explains the choice: the decision "was based on a number of considerations, particularly security, performance, and the desire for SHA-3 to complement the existing SHA-2 algorithms".
+- *Otherwise.* With BLAKE or Skein, SHA-3 would have been an ARX design like SHA-2, faster in software on general processors, but exposed to the same families of attack if a breakthrough against ARX came. NIST's argument was diversity.
+- *Status.* Standardised in FIPS 202 (August 2015). Keccak-256 with the original padding has been on Ethereum's mainnet since the launch in July 2015 (Section 45.15.1).
+
+**328. 24 rounds for Keccak-f[1600]** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* How many rounds should Keccak-f[1600] have? Decided in the submission of 2008 and changed in 2009, during the competition.
+- *Choice.* 24, raised from 18 in September 2009. The Keccak team: "In September 2009 we have increased the number of rounds from 18 to 24 in KECCAK-f[1600].
+- *Otherwise.* With 18 rounds, each call would do 25 % less work (18 / 24 = 0.75; our arithmetic). The best published collision attacks of Section 45.13.3 reach 5 rounds in practice and 6 rounds in theory, so 18 rounds would still leave 12 rounds of margin, and the 16-round distinguisher that triggered the change does not threaten the hash.
+- *Status.* Standardised in FIPS 202 (2015). Keccak-256 on Ethereum uses the full 24 rounds.
+
+**329. A domain suffix in SHA-3, and none in Keccak-256** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* Should the standardised Keccak instances append instance-specific bits to the message? Decided between 2013 and the draft FIPS 202 of May 2014.
+- *Choice.* (b). FIPS 202 says: "The suffix supports domain separation; i.e., it distinguishes the inputs to KECCAK[c] arising from the SHA-3 hash functions from the inputs arising from the SHA-3 XOFs ... as well as other domains that may be defined in the future." The Keccak team gave two purposes: domain separation between instances "even if they share the same capacity", and "to accomodate tree hashing in the future".
+- *Otherwise.* Without suffixes, SHA3-256 and SHAKE256 would be the same function for the first 256 bits of output: both use c = 512 and the rate 136 bytes. SHAKE256(M, 256) would equal SHA3-256(M), and a protocol that used one as a hash and the other as a key stream could leak one through the other.
+- *Status.* Standardised in FIPS 202 (August 2015) and continued in SP 800-185 (`00` for cSHAKE) and RFC 9861 (a domain byte D for TurboSHAKE).
+
+**330. The capacity of SHA3-224 to SHA3-512** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* Which capacity c should each fixed-length SHA-3 function have? Debated between February and November 2013.
+- *Choice.* First (b): it was, in the Keccak team's words, "the result of discussions between the NIST hash team and us, when we visited them in February", and John Kelsey of NIST presented it at CT-RSA, Eurocrypt and CHES 2013. The Keccak team's argument for it: c = 2d had been set only to meet the competition's preimage requirement and "is also a waste of resources", and "claiming or relying on security strength levels above ...
+- *Otherwise.* With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136: about 24 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would have given it 136.
+- *Status.* FIPS 202 (August 2015): c = 2d for SHA3-224 to SHA3-512; c = 256 and 512 for SHAKE128 and SHAKE256.
+
+**331. Keccak-256, in the version submitted to the SHA-3 competition, as the execution layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* Which hash function should Ethereum use for addresses, tries, transactions and the EVM? Decided before the launch on 30 July 2015.
+- *Choice.* (b). The Yellow Paper states the choice: "the Keccak-256 hash function (as per version 3 of the winning entry to the SHA-3 contest by Bertoni et al. [2011], rather than the final SHA-3 specification), is denoted KEC". **The reason was not found** in the sources we read: neither why Keccak rather than SHA-256, nor why the submitted version rather than the draft standard.
+- *Otherwise.* With (c), Ethereum's hashes would agree with every standard SHA3-256 library, and the confusion of Section 45.12.4 would not exist. With (a), the execution and consensus layers would share one function since 2019, but naive secret-prefix MACs would be open to length extension, and a 64-byte Merkle node would cost two compressions instead of one permutation (Section 45.14.1).
+- *Status.* Mainnet since 30 July 2015, unchanged. In 2026 the post-quantum work moved towards Keccak, not away from it (Section 45.16).
+
+**332. SHA-256 as the consensus layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
+
+- *Question.* Which hash function should the beacon chain use for SSZ Merkle roots, shuffling and proofs? Decided between December 2018 and March 2019, before the beacon chain's genesis on 1 December 2020.
+- *Choice.* (c). Issue 612 gave two reasons for it. **Interoperability**: "SHA256 is the de facto blockchain standard", adopted by Bitcoin, Filecoin, Cosmos and others. **Speed**: "SHA256 is ~50% faster than Keccak256", with "hardware support for SHA256 ... improving".
+- *Otherwise.* With (b), Ethereum would have one hash function on both layers. Each SSZ Merkle node of 64 bytes would cost one Keccak permutation instead of two SHA-256 compressions, but on processors with SHA-256 instructions each of those compressions is cheaper (Table 45.14).
+- *Status.* Mainnet since the beacon chain's genesis on 1 December 2020; called `sha256` in the specification since August 2026. The planned migration to a "STARK-friendly hash" took another path: Section 45.16.
+
+
+The catalogue lists 332 decisions.
