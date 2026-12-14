@@ -1,0 +1,11 @@
+What an on-path observer who knows B's node ID (from B's public ENR) reads
+
+  PING           flag 0, src-id aaaa8419...56a69fbb
+  WHOAREYOU      flag 1, enr-seq 0
+  handshake+ENR  flag 2, src-id aaaa8419...56a69fbb, record (127 bytes:
+      id/ip/secp256k1)
+
+The message stays secret without the session key. An observer who does not
+know B's node ID gets random-looking bytes:
+  unmasking with a wrong ID fails: protocol-id mismatch: not a discv5 packet
+      for this node

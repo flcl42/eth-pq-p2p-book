@@ -1,0 +1,32 @@
+[aes]
+  S-box derived from GF(2^8) inverse + affine map: S(00)=63 S(53)=ed
+      S(ff)=16, a permutation
+  FIPS 197 C.1: AES-128(000102..0f, 0011..ff) =
+      69c4e0d86a7b0430d8cdb78070b4c55a
+  GCM test cases 3 and 4 (McGrew-Viega): tags 4d5c2af3... and 5bc94fbc... ok;
+      a flipped bit is rejected
+  CTR is its own inverse; the counter carries across all 128 bits
+[secp256k1]
+  G is on the curve, n*G = infinity, 2G.x = c6047f94...5c709ee5
+  compress/decompress round trip for 4 keys
+  ECDH is symmetric: ecdh(B_pub, a) = ecdh(A_pub, b)
+  ECDSA sign/verify; wrong key and wrong message rejected
+[packets]
+  node IDs: keccak256(pubkey(node-a-key)) = aaaa8419..., node-b-key ->
+      bbbb9d04...
+  4 packet vectors decoded, decrypted and re-encoded byte for byte (95, 63,
+      194, 321 bytes)
+  ECDH, key derivation, ID signature (reproduced exactly) and AES-GCM vectors
+      match
+  a flipped header bit fails GCM (the header is associated data); 62 bytes
+      refused; a flipped signature bit fails
+[topdisc]
+  waiting-time examples: merged 258.118 s, pr338 25.556 s at c=100, c(s)=10;
+      cap 24 h; 0 * inf = 0
+  IP trees: remove undoes insert; a repeated address scores above a fresh one
+  tickets: early -> same bytes back; forged or other node -> no credit; on
+      time -> admit
+  a credited ticket presented again within UsedTicketTTL credits nothing
+  PR #338 vectors: 8 messages decode and re-encode; the ENR re-signs to the
+      same bytes
+all selftests: OK

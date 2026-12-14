@@ -112,9 +112,11 @@ availability, and migration.
 **Part VI, Synthesis (Chapters 42-44).** Every design decision of the book in one catalogue, the open problems and
 how to follow the research, and a laboratory chapter for the experiments.
 
-**Part VII, Deep dives (Chapter 45).** Chapters that open a black box of the main text in full depth. The first opens
+**Part VII, Deep dives (Chapters 45-46).** Chapters that open a black box of the main text in full depth. The first opens
 the hash functions: SHA-256 and SHA-512 bit by bit, Keccak-f[1600] and its sponge, the padding that separates
 Keccak-256 from SHA3-256, length extension and HMAC, the best attacks, the costs, and where Ethereum uses each one.
+The second opens discovery: the discv5 packet, handshake, messages, table and lookup byte by byte, and then topic
+discovery (TopDisc) in full, with its waiting times, tickets, search and open pull requests.
 
 **Appendices.** A glossary, a timeline, message catalogues, parameters, an index of EIPs, the sources, and a guide to
 the Discord record.

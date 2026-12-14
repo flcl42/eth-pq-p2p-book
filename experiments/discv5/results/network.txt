@@ -1,0 +1,54 @@
+Registration and search over 5000 nodes: 500 advertisers, 20 services
+(Zipf). Registration runs for 1800 s; then 150 lookups, one every 5 s,
+while registration goes on. Seed 1. A model, not a measurement.
+Simplifications:
+  - Node tables are 'ideal': bucket d of node x holds up to 16 random nodes
+      at log distance d.
+  - No churn, no packet loss, no NAT; every node is a TopDisc registrar and
+      answers.
+  - Sessions already exist: handshakes (WHOAREYOU, 2 extra packets) are not
+      counted.
+  - One-way delay uniform 10-100 ms per message; processing time is zero.
+  - Each advertiser advertises one service; services have Zipf(1) popularity.
+  - Search, merged: buckets from farthest to closest, up to K_lookup = 5
+      queries per bucket, one query at a time, stop at F_lookup = 30 distinct
+      advertisers.
+  - Search, pr338: one query at a time, active bucket with the yield rule (F
+      = 8, F_return = 16, window 4, min samples 2, max jump 4), up to 5
+      passes of 32 queries, each later pass one bucket closer; no result
+      mixer, no /24 limits (all nodes have distinct /24s), the caller stops
+      at 30 advertisers.
+  - Auxiliary ENRs: up to 8 per reply, one per requested distance, from the
+      registrar's node table; ENRsPerPacket = 3 for both variants.
+
+[merged] K_register = 5, F_return = 10
+  registration, first 1800 s:
+    REGTOPIC 139111, REGCONFIRMATION 139111, NODES packets 243783
+    per advertiser: 278 REGTOPIC; registrars holding its ad: median 35
+    admissions 38768; first REGTOPIC to admission: median 115.04 s, p95
+        1149.6 s
+    REGTOPIC per admission: mean 3.11; attempts abandoned: 0
+    REGTOPIC received per registrar: mean 28.3, max 2137
+    ads held per registrar: mean 4.7, max 70
+  search, 150 lookups:
+    reached min(30, providers): 141; advertisers found: median 30
+    TOPICQUERY per lookup: median 46, p95 56
+    time per lookup: median 5.04 s, p95 6.36 s
+    packets: TOPICQUERY 6476, TOPICNODES 7518, NODES 12833
+    lookups for services with < 30 providers: 63; all found in 57
+
+[pr338] K_register = 10, F_return = 16
+  registration, first 1800 s:
+    REGTOPIC 283451, REGCONFIRMATION 283451, NODES packets 519075
+    per advertiser: 567 REGTOPIC; registrars holding its ad: median 96
+    admissions 97480; first REGTOPIC to admission: median 49.09 s, p95 221.2 s
+    REGTOPIC per admission: mean 2.90; attempts abandoned: 0
+    REGTOPIC received per registrar: mean 56.8, max 2694
+    ads held per registrar: mean 9.8, max 131
+  search, 150 lookups:
+    reached min(30, providers): 150; advertisers found: median 30
+    TOPICQUERY per lookup: median 11, p95 73
+    time per lookup: median 1.20 s, p95 17.97 s
+    packets: TOPICQUERY 4681, TOPICNODES 9152, NODES 3489
+    lookups for services with < 30 providers: 63; all found in 63
+

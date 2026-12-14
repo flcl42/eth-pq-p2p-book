@@ -69,6 +69,7 @@ the reader can judge the decisions now being made.
 | 43 | `43-open-problems.md` | Open problems and how to follow the research | VI |
 | 44 | `44-laboratory.md` | Laboratory: experiments you can run | VI |
 | 45 | `45-hash-functions-in-full.md` | The hash functions in full: SHA-2, Keccak and SHA-3 | VII Deep dives |
+| 46 | `46-discv5-and-topic-discovery.md` | discv5 in full, and topic discovery | VII Deep dives |
 | A | `A-glossary.md` | Glossary | Appendices |
 | B | `B-timeline.md` | Fork and upgrade timeline | Appendices |
 | C | `C-message-catalogues.md` | Message catalogues (execution and consensus layer) | Appendices |
@@ -637,6 +638,21 @@ KangarooTwelve); worked Keccak-256 of "" and "abc"; security (generic bounds, re
 function and why. Decisions: Merkle-Damgård for SHA-2; Keccak for SHA-3; 24 rounds; the domain suffix; the 2013
 capacity dispute; Keccak-256 for the execution layer; SHA-256 for the consensus layer.
 Material: `hash-functions.md`, `experiments/hash-functions/`.
+
+### 46 discv5 in full, and topic discovery
+Goal: the reader can implement discv5 (packets, handshake, sessions, messages, table, lookup) and TopDisc from the
+chapter alone, follow a real handshake byte by byte, compute a TopDisc waiting time by hand, and give the reasons
+and the open issues. Content: roles and state; the ENR fields the handshake needs; XOR and log distance, buckets,
+liveness, endpoint learning, IP limits; masking, the static header, the three packet kinds, AES-GCM and its
+associated data, nonces, sizes; the handshake with every KDF and signature input, worked byte by byte from the
+specification's test vectors; messages, request IDs, timeouts; the lookup and its cost; security; versions v5.0,
+v5.1 and the v5.2 draft. Then topic discovery: the problem and three designs; TopDisc in full (service tables,
+registration, tickets, the waiting-time function, the IP tree, lower bounds, search, auxiliary ENRs, wire
+messages, the ENR entry) as merged in June 2026 and as open PR #338 (December 2026) proposes to change it; the
+parameters; the security analysis and the admission study; costs; use in Ethereum; the open pull requests.
+Decisions: masking; WHOAREYOU challenge; FINDNODE by distance; not storing topics at the closest nodes; waiting
+times and tickets; IP similarity; ad lifetime and cache size; adaptive search.
+Material: `discv5-topic-discovery.md`, `experiments/discv5/`.
 
 ### Appendices
 A Glossary (all "Terms introduced", merged and de-duplicated). B Timeline (forks, protocol versions, key research

@@ -87,7 +87,7 @@ def main() -> None:
                 line_no = text[: text.find(match.group(0))].count("\n") + 1
                 notes.append(f"{match.group(0)}@{line_no}")
                 break
-            bad_refs = sorted({int(m) for m in re.findall(r"\bChapters? (\d{1,2})\b", text) if int(m) not in numbers and int(m) <= 45})
+            bad_refs = sorted({int(m) for m in re.findall(r"\bChapters? (\d{1,2})\b", text) if int(m) not in numbers and int(m) <= 46})
             if bad_refs:
                 notes.append("refs to missing chapters: " + ",".join(map(str, bad_refs)))
             if check_urls:

@@ -600,7 +600,8 @@ a fork. On mainnet, `syncnets` and `MetaData` v3 stay as described above.
 The phase0 text itself calls the `attnets` approach temporary: "we aim to use the more appropriate discv5 topics for
 this and other similar tasks in the future. ENRs should ultimately not be used for this purpose. They are best suited
 to store identity, location, and capability information, rather than more volatile advertisements." Six years later
-the stopgap is still the mechanism.
+the stopgap is still the mechanism. Chapter 46 (Sections 46.11 to 46.25) describes the topic discovery that was
+specified in 2026, the revision proposed in December 2026, and what it would cost compared with ENR bitfields.
 
 > **Design decision: advertise subnets in the ENR instead of using topic discovery**
 >

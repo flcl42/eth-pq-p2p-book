@@ -1,0 +1,31 @@
+IP similarity score: 350 honest ads from random IPv4 addresses plus 150 ads
+from one attacker /24 (45.67.89.0/24), 500 ads in all.
+merged tree: 32 levels, score = points / 32 (DISC-NG construction)
+pr338 tree: insertion depth and scored prefixes only where 2^k <= N
+
+  probe                                        merged          pr338
+  fresh random address                  0.094 ( 3/32)  0.375 ( 3/ 8)
+  an honest address already cached      0.875 (28/32)  0.500 ( 4/ 8)
+  new address in the attacker /24       1.000 (32/32)  1.000 ( 8/ 8)
+  45.67.0.1 (same /16 as attacker)      0.531 (17/32)  1.000 ( 8/ 8)
+  45.0.0.1 (same /8 as attacker)        0.281 ( 9/32)  1.000 ( 8/ 8)
+
+With N = 500 addresses PR #338 scores prefix lengths 1..8 only (2^k <= N),
+so every address whose first 8 bits match the attacker's gets its score.
+
+IP component of the waiting time with these 500 ads (factor 1/(1-0.5)^10 =
+    1024):
+  fresh random address              merged     86400 s pr338     34560 s
+  an honest address already cached  merged    806400 s pr338     46080 s
+  new address in the attacker /24   merged    921600 s pr338     92160 s
+
+Honest addresses only: mean score over 1,000 probes, cache of N random
+IPv4 addresses (no attacker). 'fresh' = a random address not in the cache,
+'cached' = an address of an ad already in the cache.
+      N  merged fresh  merged cached  pr338 fresh  pr338 cached
+    100         0.118          0.922        0.222         0.308
+    500         0.173          0.901        0.366         0.459
+   1000         0.181          0.881        0.340         0.425
+A prefix scores a point when its counter exceeds N / 2^k, the mean count of a
+random prefix, so a random address scores at a third to a half of the
+prefixes that PR #338 considers; the merged 32-level tree divides by 32.

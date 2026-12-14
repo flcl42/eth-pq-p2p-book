@@ -1,0 +1,369 @@
+Source: ethereum/network-specs pull requests and issues (metadata, bodies, comments)
+URL: https://github.com/ethereum/network-specs/pulls
+Fetched: 2026-12-14
+[Note: Read with the GitHub CLI (read-only). Bodies cut at 6,000 and comments at 4,000 characters. Open PRs are proposals. Issues #279 and #294 are issues, not PRs. PR #330 and #331 were closed without merging.]
+
+=== #227: discv5: protocol version v5.2 ===
+URL: https://github.com/ethereum/network-specs/pull/227
+author: fjl; state: OPEN; draft: True; reviewDecision: REVIEW_REQUIRED
+createdAt: 2023-03-31T09:21:06Z; updatedAt: 2025-07-29T04:37:18Z; mergedAt: None; closedAt: None
+additions: 169; deletions: 328
+--- body ---
+This is a PR with the discv5.2 branch. It's here to have a way of linking to the whole v5.1 -> v5.2 diff.
+--- review by 13579000000 at 2023-08-08T20:33:19Z, state APPROVED ---
+
+--- review by emhane at 2024-02-22T16:42:15Z, state COMMENTED ---
+
+
+=== #231: discv5: additional text around NAT hole punching ===
+URL: https://github.com/ethereum/network-specs/pull/231
+author: emhane; state: OPEN; draft: False; reviewDecision: 
+createdAt: 2023-04-14T11:26:14Z; updatedAt: 2025-07-29T04:38:25Z; mergedAt: None; closedAt: None
+additions: 142; deletions: 22
+--- body ---
+Theory around the actual hole punching: keeping a hole punched, how a node discovers if it is behind a NAT and some on how the handling of holes maintains properties held by the p2p network.
+--- comment by emhane at 2023-04-21T11:07:33Z ---
+Now, it is ready for review. If you may @fjl  .
+--- comment by fjl at 2023-04-25T11:47:25Z ---
+Right now, it isn't super clear from this text what the implementation requirements are. The text has both descriptions of implementation features and rationale-type content, where you explain 'common situations' and their outcomes.
+
+Please add a section that clearly states the logic that implementations should apply. Specifically, please describe separately the rules for NAT traversal initiator, relay, and recipient.
+--- comment by emhane at 2023-04-27T14:28:33Z ---
+> Right now, it isn't super clear from this text what the implementation requirements are. The text has both descriptions of implementation features and rationale-type content, where you explain 'common situations' and their outcomes.
+> 
+> Please add a section that clearly states the logic that implementations should apply. Specifically, please describe separately the rules for NAT traversal initiator, relay, and recipient.
+
+Ok, done, let me know what you think.
+
+=== #270: discv5: topic discovery spec ===
+URL: https://github.com/ethereum/network-specs/pull/270
+author: srene; state: MERGED; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-05-15T10:15:06Z; updatedAt: 2026-06-15T15:19:38Z; mergedAt: 2026-06-15T15:19:38Z; closedAt: None
+additions: 1342; deletions: 534
+--- body ---
+
+
+=== #272: discv5: add admission-control parameter rationale ===
+URL: https://github.com/ethereum/network-specs/pull/272
+author: oascigil; state: MERGED; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-07-06T14:11:47Z; updatedAt: 2026-08-19T15:52:48Z; mergedAt: 2026-08-19T15:52:48Z; closedAt: None
+additions: 357; deletions: 0
+--- body ---
+Adds the admission-control parameter rationale document and figures under `discv5/`.
+
+Files:
+
+- `discv5/admission_parameter_rationale.md`
+
+
+The first draft to rationalise the default admission-control parameters, including `Pocc`, `C`, etc in the waiting time function.
+--- review by harnen at 2026-07-21T09:44:56Z, state COMMENTED ---
+
+
+=== #279: discv5: topic index should check ENR endpoint is equal to source IP of reg traffic ===
+URL: https://github.com/ethereum/network-specs/issues/279
+author: fjl; state: OPEN; draft: None; reviewDecision: None
+createdAt: 2026-08-18T10:25:18Z; updatedAt: 2026-08-24T13:26:39Z; mergedAt: None; closedAt: None
+--- body ---
+In the base layer DHT, we allow nodes to add ENRs into the node table even when the IP on the ENR doesn't match the endpoint they are sending from. This is to make NAT discovery work through reflected packets.
+
+This policy is not appropriate for the topic index, however, since it would open an attack vector where nodes can try to submit multiple ENRs with different IPs to work around the address restrictions in the ad cache. So it is better to strictly enforce the IP and UDP source port being equal to the ENR information in order to place an ad.
+--- comment by jm-clius at 2026-08-24T08:40:06Z ---
+Why not simply make the admission control based on the endpoint IP rather than the encoded IP (of which there can be more than one, in any case)? This seems to me to have been the intention behind the IP tree. Doing this potentially does increase the possibility of attempted redirect-type attacks (encoding a target IP in a fake ENR and advertising that), but this is an attack vector in any case and mitigated by the signature, the fact that attackers would still be subject to admission control, and the low attack utility (you couldn't eclipse the target IP).
+--- comment by fjl at 2026-08-24T13:26:39Z ---
+We generally want to uphold the property in the topic index that nodes can only register themselves. The ad cache entry is an ENR, so we have to ensure what is being placed there is owned by the endpoint that is performing the registration.
+
+=== #285: discv5: pin dead discv4-dns-lists link ===
+URL: https://github.com/ethereum/network-specs/pull/285
+author: fselmo; state: OPEN; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-09-29T18:50:34Z; updatedAt: 2026-09-29T18:53:57Z; mergedAt: None; closedAt: None
+additions: 1; deletions: 1
+--- body ---
+`all.json` was removed from `ethereum/discv4-dns-lists`, so the link in the admission parameter rationale 404s and the `--frail` lint fails every PR.
+
+This PR pins the link to `8076756`, the last commit that has the file, which is also the dataset the rationale describes. Not sure if this is the "correct" approach here but this needs fixing.
+--- comment by fselmo at 2026-09-29T18:53:57Z ---
+Well it looks like this isn't required to merge PRs but I got an email about the failed build w/ the markdown lint as the failing job. So either way I think this would be useful to get in – in one form or another.
+
+=== #294: Post-quantum ENR/discv5 ===
+URL: https://github.com/ethereum/network-specs/issues/294
+author: fjl; state: OPEN; draft: None; reviewDecision: None
+createdAt: 2026-11-20T12:53:57Z; updatedAt: 2026-12-09T15:03:04Z; mergedAt: None; closedAt: None
+--- body ---
+In their current form, [Ethereum Node Records](https://github.com/ethereum/devp2p/blob/master/enr.md) and the discovery protocol lean heavily into the compactness of ECDSA signatures.
+
+ENRs are specified as self-signed documents, and thus always have to contain a (64-byte) signature over their content, which gives the property that an intermediary cannot modify the endpoint information and node metadata when passing the ENR onwards to another node. This is especially important in the process of propagating ENR updates through the network.
+
+The specification also defines a size limit of 300 bytes for ENRs. The size limit was chosen to allow placing ENRs into static node-lists without worrying too much about the entry size, and also to disincentivize putting too much metadata into the discovery protocol. The limit has proven to be good enough for all use cases so far, and we still have more than 100 bytes of space for additional fields even for records containing an IPv4 endpoint, IPv6 endpoint and metadata about the Ethereum protocols.
+
+Here is an example of a current ENR with the core attributes. This doesn't contain any metadata about support protocols, it is just the endpoint information and public key.
+
+```
+[ <64-bytes of signature>,
+  1,
+  "id",        "v4",
+  "secp256k1", <33-bytes of public key>,
+  "ip",        212.99.218.66,
+  "ip6",       2a00:1ca0:b00:d02::5e,
+  "udp",       20151,
+  "udp6",      20151 ]
+```
+
+The threat of quantum computers drawing closer also brings on the end of small signatures. With PQ signatures being multiple kilobytes in size, if we simply embedded them into records, ENRs would be way larger than any useful size limit. And on top of that, the verification of PQ signatures is more expensive. It also feels a bit ridiculous to place a 2KB signature on a 4-byte IP address.
+
+Another issue concerns the node's public key. For self-signing to work, the validating node has to know which key the signature was made from. In devp2p (and the CL's configuration of libp2p) we check against the ENR public key when a connection is established, and the 'node ID' is derived from the record's public key as well.
+
+### Removing the signature
+
+What I'm proposing is essentially removing the ENR signature entirely, and replacing the public key contained in the record by the hash of a PQ public key.
+
+If we do this, node metadata becomes malleable, and thus it is no longer safe to rely on intermediaries providing ENRs. This is especially true for large static lists, but also matters for discovery since multiple nodes are shared there.
+
+It becomes especially difficult to propagate updates. With self-signed records, if node `A` knows about node `C`s record at sequence 1 from node `B`, if it observes node `C`s record with sequence number 2 *from any source*, it can immediately update its table with the new record version, since only node `C` could have published the newer version. Without a signature, an attacker can publish an ENR for any other node with a higher sequence number, and record update propagation is effectively unsafe.
+
+Removing the public key also means the discv5 handshake needs to be replaced, since we can no longer perform ECDH against the node key as it is doing now. What I'm proposing is that we replace the discv5 transport layer with QUIC datagrams and a TLS handshake using ML-KEM-768. To bind the node identity to the record, I propose that we either announce TLS certificate hashes in the ENR or just directly verify the TLS certificate's public key hash against the key hash in the ENR.
+
+Here is an example of a record with this new scheme. Note the total size doesn't change significantly. The record's signature element is repurposed to hold the public-key hash. The `qh` attribute holds the current and next certificate hash.
+
+```
+[ <32-byte public-key hash>,
+  1,
+  "id",        "mlk7",
+  "qh",        <64-bytes of certificate hashes>,
+  "ip",        212.99.218.66,
+  "ip6",       2a00:1ca0:b00:d02::5e,
+  "udp",       20151,
+  "udp6",      20151 ]
+```
+
+### Liveness validation makes us visit the node anyway
+
+With records being malleable, we have to find other ways to ensure the information published in the DHT is authentic. An observation that can help here is that the discovery protocol already requires liveness validation of the ENR endpoint before it is passed on to others in a NODES response.
+
+Imagine a scenario with four nodes `A` `B` `C` `D`, where node `A` learns about `C` from `B`, and then passes it on to `D` (6). The liveness check interaction `A <-> C` (step 3/4) ensures that `A` will not replicate an invalid record.
+
+
+```
+(1) A -> B   FINDNODE [200]           ; A searches in B...
+(2) B -> A   NODES [C]                ; ...and receives C
+(3) A -> C   PING                     ; A contacts C to validate liveness
+(4) C -> A   PONG                     ; liveness confirmed
+(5) D -> A   FINDNODE [155]           ; D searches in A
+(6) A -> D   NODES [C]                ; A returns D
+```
+
+In the above example, the point where `C` becomes valid from `A`s perspective is step (4). It is unsafe to return `C` in a NODES response before step (4) because it could lead to traffic amplification against `C`. An attacker trying to DoS a web endpoint could insert themselves into the DHT and return records with the target IP/port for every request. By verifying liveness of the endpoint, nodes cooperate to ensure endpoints outside of the discovery protocol do not propagate.
+
+In practice, this means we always perform a round-trip to verify discovery results, and signed records do nothing to optimize this. The only optimization permitted by signed ENRs is that `A` could discard the record already at step (2) if it has incompatible metadata. However, such filtering is rare in practice, and actually discouraged in the basic discovery protocol.
+
+We do rely on pre-filtering for the deployment of service discovery. If a node announces support for service discovery in ENR, node `A` could ad
+--- comment by adust09 at 2026-12-03T08:45:22Z ---
+Hi @fjl , I’ve spent the past few months looking at Ethereum’s consensus-layer PQ migration, particularly how a beacon node can verify that the peer it connects to over libp2p is the same node it discovered via discv5. I’ve summarized the broader migration questions [here](https://ethresear.ch/t/inventory-of-pq-p2p-migrations-in-the-consensus-layer/26183).
+
+I agree with keeping PQ signatures out of the ENR and fetching record updates directly from the node. I have one question about the 32-byte public-key hash: **is it intended to identify the TLS key itself, or could it identify a long-lived P2P host key that authorizes rotating TLS keys?**
+
+The distinction matters when a peer misses a rotation. If I already know node C’s host key but didn’t receive its next certificate hash, I could still recognize C by verifying that its host key authorized the new TLS key. That follows the [libp2p TLS](https://github.com/libp2p/specs/blob/master/tls/tls.md) model: the Peer ID stays the same when the TLS key changes, and the ENR itself remains unsigned.
+
+Would that fit your intended design for discv5, or would you leave the binding to the libp2p Peer ID to the consensus layer?
+--- comment by fjl at 2026-12-03T10:04:08Z ---
+I would say that we should sign the TLS certificate with the nodekey directly. The cert hashes is mostly for WebTransport. @healthykim has determined experimentally that browsers do not yet support PQ certificate signatures on WebTransport, so we will use random key there. But for node-to-node connections, we can just sign the cert with ML-DSA and verify that against the pubkey hash from the ENR.
+--- comment by fjl at 2026-12-03T10:06:55Z ---
+@adust09 I checked your post a bit and it also talks about libp2p changes. It is a non-goal for me. We are in the process of defining a new QUIC-only transport without libp2p, and we can just make that one PQ using the techniques outlined above.
+
+For discv5, the plan is to move this onto QUIC datagrams, with a TLS handshake. It's not pretty but there is no good alternative, and I don't want to design a PQ-Noise handshake just for this protocol. It also has the advantage that TLS sessions can be shared with transport. Clients will just have to maintain a large cache of TLS sessions, to reduce handshake traffic.
+--- comment by flcl42 at 2026-12-03T17:17:44Z ---
+How would you migrate to it? Maybe instead of sharing port with discv4/discv5 we can dedicate a stream in ethp2p and also add an ENR replacement protocol, so after connecting using the address from discv5 it can get another ENR, PQ one
+--- comment by fjl at 2026-12-04T18:34:10Z ---
+The problem is that discv5 itself is not PQ-safe, and relies on the key material in the ENR to create its encrypted connection. I titled this issue PQ ENR/discv5 because they are linked in this way. If we remove the public key from the ENR, discv5 can no longer work against this node at all.
+--- comment by flcl42 at 2026-12-04T21:16:49Z ---
+I mean initially to allow migration from discv5 to the quic version of it and we drop old discv5 later
+--- comment by fjl at 2026-12-06T17:25:36Z ---
+For the transition, we could do it like this: keep using "v4" identity scheme for a while longer, but add a PQ pubkey hash to the ENR. Upon connecting with QUIC, verify the public key against the hash. This would be safe as long as the ENR signature is considered safe, since the pubkey hash would be signed over.
+--- comment by MysticRyuujin at 2026-12-07T21:16:25Z ---
+Some measurements for the size and cost questions.
+
+**1. ENR headroom for the transition step.** One mainnet crawl snapshot (2026-12-07), 27,084 nodes with an ENR, exact RLP sizes:
+
+| Added to the current `v4` record | CL over 300 B | EL over 300 B |
+|---|---|---|
+| hash entry: 2-byte key, 32-byte value (+36 B) | 605 of 13,342 (4.5%) | 0 of 13,742 |
+| hypothetical: hash + `qh` (+105 B) | 13,034 (97.7%) | 283 (2.1%) |
+
+EL records have at least 95 B of headroom (largest record 205 B). CL records are closer to the limit. Of the 605 CL records, 600 are Lighthouse (8.8% of Lighthouse records), 4 are Grandine and 1 is Silkworm. Most of them (575) are dual-stack records with all six port entries, `eth2`, `attnets`, `syncnets`, `cgc`, `nfd` and the EIP-7636 `client` entry. These nodes cannot add the hash entry unless they drop another entry or the limit goes up.
+
+The final `mlk7` layout is 6 B smaller than a current record: the hash replaces the signature, and `qh` replaces the `secp256k1` entry.
+
+**2. Handshake cost over QUIC.** quic-go v0.64.1 with Go 1.27 `crypto/tls`, ML-DSA-44 self-signed certificates (the issue names no parameter set), mutual authentication, loopback with a 50 ms RTT delay proxy. Bytes are UDP payloads, including QUIC padding. C->S is client to server.
+
+| Config | Client done | C->S | S->C until client done | S->C with session ticket |
+|---|---|---|---|---|
+| ECDSA P-256 + X25519 | 1 RTT | 2.6 KB | 1.3 KB | 1.8 KB |
+| ML-DSA-44 + X25519MLKEM768 | 2 RTT | 10.5 KB | 8.1 KB | 12.5-13.8 KB |
+| same, resumed | 1 RTT | 7.7 KB | 1.6 KB | 5.8 KB |
+
+For comparison, a discv5 handshake today is a few hundred bytes.
+
+- The server's first flight (8.1 KB) is larger than the anti-amplification limit of 3 x 2,560 B. In every run the server sent exactly 7,680 B, then waited one RTT for the client's ACKs. A NEW_TOKEN token from an earlier connection, or a padded third Initial datagram, would avoid the wait (not tested). A Retry costs the same round trip.
+- Go's stateless session tickets serialize the peer certificate chain. With mutual ML-DSA authentication, each ticket carries the client certificate (about 4 KB). A resumed client's first flight is still 6.4 KB (5 datagrams). A stateful session cache (`WrapSession`/`UnwrapSession` returning a short handle) would keep both small.
+- CPU (Go 1.27, Apple M5, one core): the server does one ML-DSA-44 sign (0.34 ms), one verify (0.09 ms), one ML-KEM-768 encapsulation (0.04 ms) and X25519 (0.08 ms), about 0.55 ms in total. A full handshake, both sides on one core, takes 1.3 ms, against 0.4 ms for ECDSA + X25519.
+
+Limits of the method: loopback without loss or reordering, 1,280-byte datagrams, few runs per configuration.
+
+**3. Load at a public mainnet bootnode.** One Nethermind execution-layer bootnode sends about 31 discv5 WHOAREYOU challenges per second (30-day mean). The p99 of the 5-minute rate is 65/s. Its discovery traffic is about 46 KB/s in and 97 KB/s out (discv4 + discv5). Challenges include retransmits and attempts that never complete, so 31/s is an upper bound on new inbound sessions today. At 30 new sessions/s, full PQ handshakes would add about 375-415 KB/s out with default Go tickets (240 KB/s without the ticket), about 315 KB/s in, and under 2% of one core.
+
+**4. Pre-filtering of relayed records.** The issue calls pre-filtering "rare in practice". A deployed bootnode does it, and its action is evict and ban, not only discard. In bootnodoor, with the default configuration, a discv5 NODES response can carry a newer record (higher `seq`) for a node already in the table ([lookup.go](https://github.com/ethpandaops/bootnodoor/blob/960b7f5e925d07ab12fb6f6b822b577de25b3310/services/lookup.go#L155-L198)). The fork filter classifies that record without fetching it from the node. If the `eth`/`eth2` entry does not match, the existing entry is evicted and marked bad ([service.go](https://github.com/ethpandaops/bootnodoor/blob/960b7f5e925d07ab12fb6f6b822b577de25b3310/bootnode/service.g
+--- comment by fjl at 2026-12-09T14:19:13Z ---
+For DNS lists, I'm still thinking about replacement of the design.
+--- comment by MysticRyuujin at 2026-12-09T15:03:04Z ---
+Follow-up with one day of production bootnode and crawler data, and QUIC tests.
+
+**1. A record over 300 B breaks more than its own node.** With the hash entry, 605 mainnet CL records go over 300 B (my last comment). Today's stacks handle such a record badly (geth 1.17.11, sigp discv5 0.12 / enr 0.13, Nethermind 2.3.0, ChainSafe discv5 12.0.2, bootnodoor 0.0.6):
+
+- geth, sigp, bootnodoor and ChainSafe drop the whole NODES response when one record in it is over 300 B, so one large record hides the others ([geth enr.go](https://github.com/ethereum/go-ethereum/blob/v1.17.11/p2p/enr/enr.go#L215-L223)). ChainSafe also rejects a record of exactly 300 B (`>= 300`).
+- geth, sigp and Nethermind fail the handshake when the remote node's own record is over 300 B.
+- Only Nethermind drops just the large record. It also signs a local record over 300 B without a check.
+
+A 336 B record still fits in a NODES packet, so the packet is not the limit. All stacks must accept larger records before any node publishes one, or the hash entry must replace an existing entry.
+
+**2. Bootnode handshake load, corrected.** My last comment used the WHOAREYOU rate, which is a poor proxy: at a bootnodoor mainnet bootnode it varied from 70/s to 390/s while completed handshakes stayed flat. With handshake counters ([ethpandaops/bootnodoor#91](https://github.com/ethpandaops/bootnodoor/pull/91)), the EL identity of that bootnode over 16 h had:
+
+- 64 completed inbound handshakes/s, of which 0.4/s came from nodes with no handshake in the previous 6 to 12 h;
+- about 25,000 distinct nodes per 6 h window;
+- a session cache full at its limit of 1,024 the whole time (geth also uses 1,024, [encoding.go](https://github.com/ethereum/go-ethereum/blob/v1.17.11/p2p/discover/v5wire/encoding.go#L170)).
+
+So 99% of handshakes rebuild a session with a known node. As full ML-DSA-44 + X25519MLKEM768 handshakes with Go's default tickets, that is about 0.8-0.9 MB/s out and 0.7 MB/s in, two to three times my earlier estimate.
+
+I then raised the bootnode's session cache from 1,024 to 32,768 for 24 h, on mainnet only. Inbound handshakes fell from 64.3/s to 5.4/s on the EL identity and from 18.7/s to 5.7/s on the CL identity. The cache filled to about 32,500 sessions per identity within the day. Process memory grew from 285 MB to about 750 MB. CPU did not fall (0.49 cores over 24 h, against 0.52): with classical crypto, handshakes are not where the CPU goes today.
+
+This supports a large TLS session cache, sized for the session lifetime: at a busy bootnode, 32,768 sessions per identity filled within a day. It helps only if the remote node keeps its session too.
+
+**3. Hybrid key exchange on CL QUIC today.** A go-libp2p peer that offers X25519MLKEM768 first recorded TLS groups for just under 24 h. Among identified connections:
+
+| Client | X25519MLKEM768 |
+|---|---|
+| Prysm | 100% |
+| Caplin | 99% |
+| Lodestar | 97% |
+| Lighthouse | 57% |
+| Teku | 0% |
+
+Overall, 96% of inbound and 76% of outbound QUIC connections used it. On real paths it added about 1 ms at the median. Lighthouse supports it from v8.3.0. Teku lacks it ([Consensys-Incorporated/teku#11932](https://github.com/Consensys-Incorporated/teku/issues/11932)). This is confidentiality only; authentication stays secp256k1.
+
+**4. DNS lists.** An EIP-1459 root signed with ML-DSA-44 is 3,311 TXT characters (secp256k1: 171). I served such roots from a local authoritative server, and every one resolved intact through Go's resolver and Unbound, over the TCP fallback. Cloudflare (4,096 B per record) and Route 53 (4,000 characters per TXT value) hold an ML-DSA-44 root, but not ML-DSA-65 (4,496 characters). geth, Erigon, Nethermind, Besu and reth all verify subtree hashes, so the leaves can stay unsigned under a signed root. A new format must define the root key.
+
+**5. Correction: CPU.** The CPU numbers in my last comment were about two times too high. The laptop most likely ran in its low-power mode on battery: a run in that mode reproduces them. On
+
+=== #297: discovery/discv5: allow distance 0 in FINDNODE ===
+URL: https://github.com/ethereum/network-specs/pull/297
+author: tcoratger; state: MERGED; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-11-20T18:05:22Z; updatedAt: 2026-12-11T15:01:07Z; mergedAt: 2026-12-11T15:01:07Z; closedAt: None
+additions: 1; deletions: 1
+--- body ---
+The FINDNODE grammar says each distance is a positive integer, but the next paragraph defines what distance `0` returns (the recipient's own record). This makes the grammar match the paragraph.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+--- review by kdeme at 2026-11-22T13:14:57Z, state APPROVED ---
+
+
+=== #312: discv5: define the log distance as the bit length of the distance ===
+URL: https://github.com/ethereum/network-specs/pull/312
+author: tcoratger; state: OPEN; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-11-22T16:09:24Z; updatedAt: 2026-12-08T21:35:04Z; mergedAt: None; closedAt: None
+additions: 3; deletions: 3
+--- body ---
+The theory text defines `logdistance = log2(distance)` and keeps buckets for `0 ≤ i < 256`, but the prose next to it calls it the length of the differing suffix in bits, and FINDNODE uses distance 0 for the node's own record. Those only fit the bit length of the distance, which is 0 for equal IDs and 256 for IDs that differ in the top bit. The formula now says so, and the buckets run over `1 ≤ i ≤ 256`.
+--- review by kdeme at 2026-11-22T19:59:03Z, state APPROVED ---
+
+
+=== #313: discv5: send the record when the challenge's enr-seq is zero ===
+URL: https://github.com/ethereum/network-specs/pull/313
+author: tcoratger; state: OPEN; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-11-22T16:23:49Z; updatedAt: 2026-12-11T14:49:08Z; mergedAt: None; closedAt: None
+additions: 1; deletions: 1
+--- body ---
+The wire spec says the handshake record must be sent when the WHOAREYOU `enr-seq` is zero, but the handshake steps in the theory text only send it when `enr-seq` is lower than the node's own sequence number. The two disagree for a node whose record has sequence number 0. The theory text now also sends the record for a zero `enr-seq`.
+
+=== #320: discv5: state that fixed-size integers are big-endian ===
+URL: https://github.com/ethereum/network-specs/pull/320
+author: tcoratger; state: MERGED; draft: False; reviewDecision: APPROVED
+createdAt: 2026-11-22T20:37:31Z; updatedAt: 2026-12-11T15:53:40Z; mergedAt: 2026-12-11T15:53:40Z; closedAt: None
+additions: 2; deletions: 0
+--- body ---
+The wire spec types header and authdata fields as `uint16`, `uint64` and so on (`authdata-size`, `enr-seq`, `version`) but never gives their byte order. The test vectors fix it as big-endian: the WHOAREYOU challenge data carries `authdata-size` 24 as `0018` and `enr-seq` 1 as `0000000000000001`. This adds `uintN` to the notation section.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+--- review by healthykim at 2026-12-11T15:53:31Z, state APPROVED ---
+
+
+=== #330: discv5: name id-signature-input in the identity-specific section ===
+URL: https://github.com/ethereum/network-specs/pull/330
+author: tcoratger; state: CLOSED; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-11-30T05:27:50Z; updatedAt: 2026-12-11T15:38:32Z; mergedAt: None; closedAt: None
+additions: 1; deletions: 1
+--- body ---
+The handshake steps define the signed bytes as `id-signature-input`; the identity-specific section calls them `id-sig-input`, a name defined nowhere.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+--- comment by healthykim at 2026-12-11T15:05:45Z ---
+I don't think this adds clarity to the spec
+--- comment by tcoratger at 2026-12-11T15:38:32Z ---
+Understood, thanks for taking a look.
+
+=== #331: discv5: say that the masking key is the first 16 bytes of dest-id ===
+URL: https://github.com/ethereum/network-specs/pull/331
+author: tcoratger; state: CLOSED; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-11-30T05:28:02Z; updatedAt: 2026-12-11T15:38:36Z; mergedAt: None; closedAt: None
+additions: 4; deletions: 4
+--- body ---
+The header definition sets `masking-key = dest-id[:16]` (AES-128), but the paragraph on unmasking says the recipient uses its node ID `dest-id` as the key, which read literally is a 32-byte (AES-256) key. The paragraph now names the 16-byte prefix.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+--- comment by healthykim at 2026-12-11T15:02:08Z ---
+I think this change is redundant since we already define `masking_key` above
+--- comment by tcoratger at 2026-12-11T15:38:33Z ---
+Agreed, `masking_key` is already defined above. Thanks.
+
+=== #335: discv5: require REGTOPIC ENR endpoint to match registration source ===
+URL: https://github.com/ethereum/network-specs/pull/335
+author: rorupuntou; state: OPEN; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-12-12T01:41:42Z; updatedAt: 2026-12-12T01:41:42Z; mergedAt: None; closedAt: None
+additions: 15; deletions: 0
+--- body ---
+## Summary
+
+Implements #279 (cc @fjl):
+
+- **`discovery/discv5/discv5-wire.md` (`REGTOPIC Request (0x07)`):** requires the registrar, before admitting an advertisement or issuing a ticket, to verify that `ENR` is valid, matches the authenticated session sender's node ID, and advertises an IP address and UDP port (`ip`/`udp` for IPv4, or `ip6`/`udp6` for IPv6) equal to the source IP and UDP port of the `REGTOPIC` packet; otherwise the request MUST be rejected.
+- **`discovery/discv5/discv5-theory.md` (`Admission Control`):** documents the self-registration invariant for the topic index and contrasts it with the base-layer DHT's NAT-discovery policy.
+
+Fixes #279
+
+=== #337: discovery: specify uint16 ENR port bounds and per-record NODES tolerance ===
+URL: https://github.com/ethereum/network-specs/pull/337
+author: rorupuntou; state: OPEN; draft: False; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-12-12T01:45:04Z; updatedAt: 2026-12-12T01:45:04Z; mergedAt: None; closedAt: None
+additions: 14; deletions: 7
+--- body ---
+## Summary
+
+Resolves #273 (cc @MysticRyuujin @fjl):
+
+- **`discovery/enr.md`:** clarifies that `tcp`, `udp`, `tcp6`, and `udp6` are 16-bit unsigned big-endian integers (`0`–`65535`), and that implementations SHOULD reject records with port values outside this range.
+- **`discovery/discv5/discv5-wire.md` (`NODES Response (0x04)`):** specifies that records in a `NODES` response should be validated individually, and that if a single record fails validation or uses an unsupported identity scheme, implementations SHOULD skip that record and process the remaining records instead of dropping the whole response.
+
+Fixes #273
+
+=== #338: discovery/discv5: update topic discovery ===
+URL: https://github.com/ethereum/network-specs/pull/338
+author: srene; state: OPEN; draft: True; reviewDecision: REVIEW_REQUIRED
+createdAt: 2026-12-13T09:59:05Z; updatedAt: 2026-12-13T10:03:44Z; mergedAt: None; closedAt: None
+additions: 1439; deletions: 694
+--- body ---
+This updates the topic discovery (TopDisc) spec from #270 and #272 to what the go-ethereum and Rust discv5 implementations run.
+
+- `discv5-theory.md`, `discv5-wire.md`: a new search algorithm (registrar selection, search passes, filtered and mixed results), per-bucket registration, auxiliary ENRs and message limits. The waiting-time function keeps its form, with a base factor and a cap made explicit.
+- `discv5-wire-test-vectors.md`: TopDisc message test vectors.
+- `enr-entries`: the `ng` entry is renamed to `td`.
+- `discv5-rationale.md`, `admission_parameter_rationale.md`: rationale and figures updated to match.
+
+Follows #270 and #272. Overlaps #335: here the registrar checks the REGTOPIC ENR's IP against the packet source; #335 also checks the UDP port.

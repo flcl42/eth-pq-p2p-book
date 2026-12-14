@@ -1,0 +1,34 @@
+Ordinary message packet (flag 0): PING from A to B
+(test vector of discv5-wire-test-vectors.md), 95 bytes:
+     0: 00000000000000000000000000000000
+    16: 088b3d4342774649325f313964a39e55
+    32: ea96c005ad52be8c7560413a7008f16c
+    48: 9e6d2f43bbea8814a546b7409ce783d3
+    64: 4c4f53245d08dab84102ed931f66d149
+    80: 2acb308fa1c6715b9d139b81acbdcc
+
+  masking-iv   bytes 0-15    00000000000000000000000000000000
+  masking-key  dest-id[:16]  bbbb9d047f0488c0b5a93c1c3f2d8baf
+  masked header, bytes 16-70 (55 bytes), unmasked with AES-CTR:
+  unmasked static header (23 bytes):
+   off len field
+    16   6 protocol-id    646973637635 = "discv5"
+    22   2 version        0001 = 1
+    24   1 flag           00 = 0 (ordinary message)
+    25  12 nonce          ffffffffffffffffffffffff
+    37   2 authdata-size  0020 = 32
+    39  32 authdata = src-id
+            aaaa8419e9f49d0083561b48287df592939a8d19947d8c0ef88f2a4856a69fbb
+  message, bytes 71-94 (24 bytes = 8 ciphertext + 16 tag):
+            b84102ed931f66d1492acb308fa1c6715b9d139b81acbdcc
+
+  GCM key = read-key 00000000000000000000000000000000 (the vector's stand-in
+  for a session key); nonce = the header nonce; associated data =
+  masking-iv || header (71 bytes)
+  plaintext 01 c6840000000102
+    message-type 0x01 = PING; rlp list c6 of 6 bytes:
+    req-id 8400000001 = 00000001, enr-seq 02 = 2
+
+  size: 16 (iv) + 23 (static header) + 32 (authdata) + 8 (plaintext)
+        + 16 (tag) = 95
+  re-encoding the decoded fields gives the vector byte for byte

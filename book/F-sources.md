@@ -2554,3 +2554,65 @@ Experiment
   constants, traces, call counts and a self-test against `hashlib`. Its README lists the commands and their output.
 - Research notes for this chapter: `sources/notes/hash-functions.md`; source excerpts in
   `sources/raw/hash-functions/`.
+
+## Chapter 46. discv5 in full, and topic discovery
+
+Specifications (ethereum/network-specs, formerly ethereum/devp2p)
+
+- The repository, read at commit `9a2eb4d` (11 December 2026) through `sources/_clones/devp2p`:
+  https://github.com/ethereum/network-specs
+- discv5 wire protocol, with the TopDisc messages:
+  https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-wire.md
+- discv5 theory, with TopDisc: https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-theory.md
+- discv5 rationale: https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-rationale.md
+- Wire test vectors: https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-wire-test-vectors.md
+- Admission-control parameter rationale (PR #272):
+  https://github.com/ethereum/network-specs/blob/master/discovery/discv5/admission_parameter_rationale.md
+- ENR specification: https://github.com/ethereum/network-specs/blob/master/discovery/enr.md
+- RFC 5869 (HKDF): https://www.rfc-editor.org/rfc/rfc5869
+
+Pull requests and issues (read-only)
+
+- PR #270, TopDisc spec (merged 2026-06-15): https://github.com/ethereum/network-specs/pull/270
+- PR #272, admission parameter rationale (merged 2026-08-19): https://github.com/ethereum/network-specs/pull/272
+- PR #271, HKDF-Extract argument order (merged 2026-06-08): https://github.com/ethereum/network-specs/pull/271
+- PR #278, re-send the existing WHOAREYOU (merged 2026-08-17): https://github.com/ethereum/network-specs/pull/278
+- PR #297, distance 0 in FINDNODE (merged 2026-12-11): https://github.com/ethereum/network-specs/pull/297
+- PR #320, big-endian integers (merged 2026-12-11): https://github.com/ethereum/network-specs/pull/320
+- PR #157, discv5 v5.1 (merged 2020-10-07): https://github.com/ethereum/network-specs/pull/157
+- Open: PR #227 (v5.2) https://github.com/ethereum/network-specs/pull/227; PR #231 (NAT text)
+  https://github.com/ethereum/network-specs/pull/231; PR #285 https://github.com/ethereum/network-specs/pull/285;
+  PR #312 https://github.com/ethereum/network-specs/pull/312; PR #313
+  https://github.com/ethereum/network-specs/pull/313; PR #335 https://github.com/ethereum/network-specs/pull/335;
+  PR #337 https://github.com/ethereum/network-specs/pull/337; PR #338
+  https://github.com/ethereum/network-specs/pull/338
+- Closed unmerged: PR #330 https://github.com/ethereum/network-specs/pull/330; PR #331
+  https://github.com/ethereum/network-specs/pull/331
+- Issues: #279 (registration source check) https://github.com/ethereum/network-specs/issues/279; #294
+  (post-quantum ENR and discv5, with crawl and handshake measurements in the comments)
+  https://github.com/ethereum/network-specs/issues/294
+
+Research
+
+- M. Król, O. Ascigil, S. Rene, A. Sonnino, M. Pigaglio, R. Sadre, F. Lange, E. Rivière, "DISC-NG: Robust Service
+  Discovery in the Ethereum Global Network", IEEE EuroS&P 2024, pp. 193-215.
+  https://doi.org/10.1109/EuroSP60621.2024.00019; accepted version https://eprints.lancs.ac.uk/218598/3/main.pdf
+  (landing page https://eprints.lancs.ac.uk/id/eprint/218598)
+- The simulations and testbed runs that PR #338's rationale cites: https://github.com/datahop/topdisc-sim and
+  https://github.com/datahop/topdisc-testbed (we read the figures as quoted in the PR, not the repositories in full)
+
+Implementations
+
+- go-ethereum, `p2p/discover` and `p2p/discover/v5wire`, read at commit `6fe8b63` (27 November 2026):
+  https://github.com/ethereum/go-ethereum
+- The TopDisc forks, branch `topdisc`: https://github.com/datahop/go-ethereum and https://github.com/datahop/discv5
+- sigp/discv5, the Rust library used by Lighthouse: https://github.com/sigp/discv5
+
+Experiment
+
+- `experiments/discv5/`: AES-128 with CTR and GCM, secp256k1 ECDH and RFC 6979 signing, the decoding and re-encoding
+  of all discv5 wire test vectors, the TopDisc waiting-time functions, an IP similarity tree in two forms, a
+  single-registrar model and a network model, and the decoding of PR #338's message vectors. Its README lists the
+  commands, the model's simplifications and the results.
+- Research notes for this chapter: `sources/notes/discv5-topic-discovery.md`; source excerpts in
+  `sources/raw/discv5-topic-discovery/`.

@@ -1,0 +1,139 @@
+Source: ethereum/network-specs commit history (clone)
+URL: https://github.com/ethereum/network-specs/commits/master
+Fetched: 2026-12-14
+[Note: From sources/_clones/devp2p; 7954ca9 = PR #271 (HKDF-Extract order), b4d1074 = PR #278.]
+
+commit 7954ca9
+Author: pavvan
+Date: 2026-06-08 17:55:02 +0530
+
+    discv5: fix HKDF-Extract argument order in key derivation (#271)
+
+
+ discv5/discv5-theory.md | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+commit b4d1074
+Author: Akihito Nakano
+Date: 2026-08-18 03:01:44 +0900
+
+    discv5: re-send existing WHOAREYOU challenge when handshake is in progress (#278)
+
+
+ discv5/discv5-theory.md | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+commit f64ab67
+Author: Felix Lange
+Date: 2026-12-04 19:45:18 +0100
+
+    all: move execution specs into place
+
+
+ .circleci/config.yml                               |   19 -
+ .lint/.gitignore                                   |    1 -
+ .lint/lint.sh                                      |    4 -
+ .lint/package-lock.json                            | 6466 --------------------
+ .lint/package.json                                 |   59 -
+ .lint/remark-lint-config.js                        |   24 -
+ README.md                                          |   92 -
+ caps/les.md                                        |  498 --
+ caps/pip.md                                        |  357 --
+ caps/wit.md                                        |  117 -
+ discv4.md => discovery/discv4/discv4.md            |    2 +-
+ .../discv5}/admission_parameter_rationale.md       |    0
+ {discv5 => discovery/discv5}/discv5-rationale.md   |    0
+ {discv5 => discovery/discv5}/discv5-theory.md      |    0
+ .../discv5}/discv5-wire-test-vectors.md            |    0
+ {discv5 => discovery/discv5}/discv5-wire.md        |    0
+ {discv5 => discovery/discv5}/discv5.md             |    0
+ .../figures/fig10_q4_popular_topic_share.png       |  Bin
+ .../figures/fig11_q5_cache_intensity_share.png     |  Bin
+ .../figures/fig12_q5_cache_intensity_cost.png      |  Bin
+ .../figures/fig13_q5_target_intensity_share.png    |  Bin
+ .../figures/fig14_q5_target_intensity_cost.png     |  Bin
+ .../figures/fig1_q1_cache_attacker_share.png       |  Bin
+ .../discv5}/figures/fig2_q1_cache_utilisation.png  |  Bin
+ .../figures/fig3_q1_target_attacker_share.png      |  Bin
+ .../figures/fig4_q1_target_honest_delay.png        |  Bin
+ .../figures/fig5_q2_cache_capacity_tradeoff.png    |  Bin
+ .../figures/fig6_q2_target_capacity_tradeoff.png   |  Bin
+ .../discv5}/figures/fig7_q3_ip_attacker_share.png  |  Bin
+ .../figures/fig8_q3_ip_attacker_attempts.png       |  Bin
+ .../figures/fig9_q4_popular_topic_delay.png        |  Bin
+ .../fig_q1_fifo_vs_admission_cache_utilisation.png |  Bin
+ ...ig_q1_fifo_vs_admission_target_honest_delay.png |  Bin
+ ...fig_q1_target_honest_delay_benign_vs_attack.png |  Bin
+ .../discv5}/img/handshake-packet-layout.png        |  Bin
+ .../discv5}/img/message-packet-layout.png          |  Bin
+ .../discv5}/img/ticket-validity.png                |  Bin
+ .../discv5}/img/topic-queue-diagram.png            |  Bin
+ .../discv5}/img/topic-radius-diagram.png           |  Bin
+ .../discv5}/img/whoareyou-packet-layout.png        |  Bin
+ dnsdisc.md => discovery/dnsdisc.md                 |    0
+ {enr-entries => discovery/enr-entries}/eth.md      |    2 +-
+ {enr-entries => discovery/enr-entries}/ng.md       |    0
+ enr.md => discovery/enr.md                         |    0
+ enr-entries/les.md                                 |   32 -
+ execution/archive/eth.63.md                        |  246 +
+ execution/archive/eth.64.md                        |  256 +
+ execution/archive/eth.65.md                        |  548 ++
+ execution/archive/eth.66.md                        |  565 ++
+ execution/archive/eth.67.md                        |  554 ++
+ execution/archive/eth.68.md                        |  594 ++
+ execution/archive/eth.69.md                        |  652 ++
+ execution/archive/eth.70.md                        |  674 ++
+ execution/archive/eth.71.md                        |  750 +++
+ execution/archive/snap.1.md                        |  419 ++
+ {caps => execution}/eth.md                         |    6 +-
+ {caps => execution}/snap.md                        |    7 +-
+ etherdog.png => img/etherdog.png                   |  Bin
+ rlpx.md => transport/rlpx.md                       |    0
+ 59 files changed, 5271 insertions(+), 7673 deletions(-)
+
+commit 66f772a
+Author: Thomas Coratger
+Date: 2026-12-11 16:08:31 +0100
+
+    discovery/discv5: restore the link definitions of the theory document (#329)
+
+
+ discovery/discv5/discv5-theory.md | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+commit 9a2eb4d
+Author: Thomas Coratger
+Date: 2026-12-11 17:47:36 +0100
+
+    discovery/discv4: name the header hash as the request-hash of ENRResponse (#316)
+
+
+ discovery/discv4/discv4.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/discv5/discv5-theory.md b/discv5/discv5-theory.md
+index 1b33fca..b0cf6b9 100644
+--- a/discv5/discv5-theory.md
++++ b/discv5/discv5-theory.md
+@@ -109,11 +109,15 @@ function.
+     dest-pubkey        = public key corresponding to node B's static private key
+     secret             = ecdh(dest-pubkey, ephemeral-key)
+     kdf-info           = "discovery v5 key agreement" || node-id-A || node-id-B
+-    prk                = HKDF-Extract(secret, challenge-data)
++    prk                = HKDF-Extract(challenge-data, secret)
+     key-data           = HKDF-Expand(prk, kdf-info)
+     initiator-key      = key-data[:16]
+     recipient-key      = key-data[16:]
+ 
++Here `HKDF-Extract(salt, IKM)` and `HKDF-Expand` are the functions defined in [RFC 5869]
++using HMAC-SHA-256. The salt is `challenge-data` and the input keying material is `secret`;
++`HKDF-Expand` is invoked with `kdf-info` and produces 32 bytes of output.
++
+ Node A creates the `id-signature`, which proves that it controls the private key which
+ signed its node record. The signature also prevents replay of the handshake.
+ 
+@@ -535,3 +539,4 @@ registration algorithm if the same topic is being registered and searched for.
+ [REGTOPIC]: ./discv5-wire.md#regtopic-request-0x07
+ [REGCONFIRMATION]: ./discv5-wire.md#regconfirmation-response-0x09
+ [TOPICQUERY]: ./discv5-wire.md#topicquery-request-0x0a
++[RFC 5869]: https://www.rfc-editor.org/rfc/rfc5869

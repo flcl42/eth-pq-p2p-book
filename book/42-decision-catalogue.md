@@ -431,7 +431,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should discv5 let nodes find peers by service, and how? Open since 2017; current answer merged on 2026-06-15.
 - *Choice.* For six years, in practice, (b): no topic design was good enough, and the consensus layer could live with ENR bitfields. In 2026, (e) was specified, because it keeps the security of a large shared network, spreads advertisements over registrars at all distances instead of at the few nodes nearest the topic, and bounds registrar storage.
 - *Otherwise.* With (a), a 100-node light-client network could be eclipsed by an attacker with modest resources. With (c), an attacker who mines 16 IDs next to a topic ID owns that topic; by the arithmetic of Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop.
-- *Status.* The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified (June 2026), not deployed in any client as of November 2026; Nethermind offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in the theory document but `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with the hole-punching messages of the unmerged discv5.2 draft.
+- *Status.* The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified (June 2026), not deployed in any client as of November 2026; on 14 December 2026 still in no released client, and draft PR #338 proposes a revision (Chapter 46). Nethermind offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in the theory document but `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with the hole-punching messages of the unmerged discv5.2 draft.
 
 **47. A new protocol beside discv4, and a long overlap** ([Chapter 8](08-el-discovery.md))
 
@@ -2547,4 +2547,70 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Status.* Mainnet since the beacon chain's genesis on 1 December 2020; called `sha256` in the specification since August 2026. The planned migration to a "STARK-friendly hash" took another path: Section 45.16.
 
 
-The catalogue lists 332 decisions.
+### Chapter 46. discv5 in full, and topic discovery
+
+**333. The masking key is the recipient's node ID** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* Under which key should the header be masked? The header must be readable by the recipient before it knows who sent the packet, because `src-id` is in the header. Settled with the v5.1 format (proposed May 2020, merged 2020-10-07); Chapter 8 treats the choice of a masked format as such.
+- *Choice.* (c). The key must be known to the recipient before any session exists, which rules out (d) for the first packet and for WHOAREYOU.
+- *Otherwise.* With (a), every packet carries `discv5 00 01` at byte 16, and a single pattern blocks discovery for every Ethereum node. With (b), the same pattern is one AES call away: a vendor adds the published key to its product once.
+- *Status.* Mainnet since v5.1 (2020). The v5.2 draft (Section 46.10) keeps the masking.
+
+**334. A challenge first, keys second** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* Should the first packet of a contact already carry the key agreement and the signature, or should the recipient first send a fresh challenge? Settled with the v5 handshake (2019-2020).
+- *Choice.* (c). The rationale lists the goals: no replay of the handshake (1.2.1), replay protection "independent of the clock" (1.1.7), and no amplification (1.2.7).
+- *Otherwise.* With (a), the first packet saves one round trip (about 100 ms on a typical path). But replay protection then needs timestamps, the same thing whose clock problems discv4 users complained about.
+- *Status.* Mainnet since 2020. The v5.2 draft keeps it and adds hole punching on top (Section 46.10).
+
+**335. FINDNODE by distance** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* Should a lookup request name a target ID or a set of distances? Chapter 8 (Section 8.9.2) gives the debate of March 2020 (devp2p issue #141) in full; here we add what the choice means for an implementer.
+- *Choice.* (c). The requester can check every returned record: its log distance from the responder must be one of the requested values. go-ethereum's `verifyResponseNode` drops records that fail this test.
+- *Otherwise.* With (a), a malicious responder can return invented IDs close to the target and end a lookup early with a chosen result; nothing in the answer can be checked against the request. With (b), a lookup near the target asks mostly empty buckets and needs more round trips.
+- *Status.* Mainnet since v5.1 (2020).
+
+**336. Why topics are not stored at the closest nodes** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* Where should the advertisements for a topic live? Open since the first designs; the answer of the merged text dates from June 2026.
+- *Choice.* (d). The rationale: (a) "concentrates load and trust near the topic identifier"; advertisers in (d) "maintain placements across buckets of a topic-centred table", and discoverers start far from the topic and move closer, which "keeps discovery distributed while still ensuring that advertiser and discoverer walks converge toward the topic identifier when more search effort is needed".
+- *Otherwise.* With (a), an attacker who generates 16 IDs closer to a topic ID than any honest node owns that topic. By the arithmetic of Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop.
+- *Status.* Specified (June 2026); not deployed.
+
+**337. Answer every registration request, with a late grace (PR #338)** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* What should a registrar do with a retry that arrives outside the ticket's window, or with a ticket it cannot use? Proposed on 13 December 2026 in draft PR #338.
+- *Choice.* (b). "An advertiser cannot tell a silent registrar from a dead one": a dropped request ends as a timeout, the registrar goes into the failed set for `E` and takes a liveness failure, "and the advertiser loses a working registrar" (PR #338 rationale).
+- *Otherwise.* With (a), a registrar that is merely strict about timing looks dead to the advertisers it serves, and ordinary delays of a few seconds destroy earned waiting time. The costs of (b): the registrar must remember credited tickets (up to 16,384 for 15 s) so that a late grace cannot be used twice, and an early ticket must be returned unchanged so that it does not become a second valid ticket.
+- *Status.* Proposed (draft PR #338).
+
+**338. Waiting time and tickets for admission** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* How should a registrar with a bounded cache decide which ads to admit, when an attacker can send unlimited registrations? Settled in DISC-NG (2024) and the merged text (June 2026).
+- *Choice.* (d). The rationale: "If registrars used only policies such as least-recently-used replacement, an attacker could repeatedly send new advertisements to evict honest ones.
+- *Otherwise.* With (a), arrival order decides, so the attacker's share of the cache follows its share of the requests. The merged parameter study's closest baseline, admission by occupancy alone, left an attacker with four times the honest request rate about 80 % of the cache.
+- *Status.* Specified (June 2026); PR #338 keeps the mechanism and changes the formula's constants (proposal).
+
+**339. IP similarity as a score, not a limit** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* How should a registrar stop one operator with many node IDs on a few addresses from filling its cache? Settled in DISC-NG; the merged text and PR #338 keep the idea.
+- *Choice.* (c). The rationale: "This approach is more flexible than a fixed rule such as 'only one node per prefix'.
+- *Otherwise.* With (a), the merged parameter study measured the effect: without the IP score an attacker from one /24 held 82 % of the cache, against 36 % with it (Section 46.22.2). With (b), honest advertisers who share a cloud provider's /24 compete for one slot, while an attacker with 100 /24 networks gets 100 slots.
+- *Status.* Specified (June 2026), with the exact score left open; PR #338 defines it (proposal).
+
+**340. A 15-minute lifetime and a 1,000-ad cache** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* How long should an ad live, and how many may a registrar hold? DISC-NG (2024) used `E` = 15 min and `C` = 1,000; the merged text (June 2026) and PR #338 keep both.
+- *Choice.* 15 minutes and 1,000. PR #338's rationale: a 5-minute lifetime "would save under 0.3 percentage points" of stale ad time and "about triple renewal traffic"; it also admits that "30 minutes also stays under 1 % across all nodes, at about half the renewal traffic", and calls 15 minutes "not an optimum".
+- *Otherwise.* With `E` = 60 minutes, renewal traffic falls to a quarter and stale ad time rises to about 1 %. With `E` = 5 minutes, renewal triples for almost no gain in freshness.
+- *Status.* Specified (June 2026); the same values in PR #338 (proposal).
+
+**341. An adaptive search instead of a fixed walk (PR #338)** ([Chapter 46](46-discv5-and-topic-discovery.md))
+
+- *Question.* How should a discoverer choose which distance from `s` to query next? Proposed on 13 December 2026 in draft PR #338; not reviewed.
+- *Choice.* (c), argued with simulations. In a 30,000-node simulation of one large service, floors of 2 and 4 "took 1,330 s and 1,297 s to find 90 % of the service's providers", floors of 8 and 12 took 377 s and 352 s, "against 401 s with no floor, with half of its queries"; with a floor of 8 "the busiest registrar received about 2,000 queries, against about 150,000 with no floor".
+- *Otherwise.* With (a), a popular service is found fast, but a rare service costs 5 queries in every bucket on the way in. With (b), the registrars near `s` carry all lookups and are the attacker's first target.
+- *Status.* Proposed (draft PR #338, 13 December 2026). The datahop go-ethereum and Rust forks implement it, according to the PR description.
+
+
+The catalogue lists 341 decisions.

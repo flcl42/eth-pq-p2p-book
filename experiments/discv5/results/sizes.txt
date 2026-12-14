@@ -1,0 +1,20 @@
+Packet sizes of one handshake (test vectors) and the 1280-byte limit
+
+  PING, ordinary (flag 0)               95 bytes
+  WHOAREYOU (flag 1)                    63 bytes
+  PING in handshake, no record         194 bytes
+  PING in handshake, with record       321 bytes
+  record inside the last packet        127 bytes
+
+Fixed overhead of an ordinary packet: 16 (iv) + 23 (static) + 32 (src-id)
+  + 16 (tag) = 87 bytes
+Handshake authdata with v4 keys: 34 + 64 + 33 = 131 bytes, plus the record
+
+Room for NODES message-data: 1280 - 87 - 1 (message-type) = 1192 bytes
+  1 records of 300 bytes: message-data   316 bytes -> fits
+  2 records of 300 bytes: message-data   616 bytes -> fits
+  3 records of 300 bytes: message-data   916 bytes -> fits
+  4 records of 300 bytes: message-data  1216 bytes -> too big
+  5 records of 300 bytes: message-data  1516 bytes -> too big
+At most 3 maximal records fit in one NODES packet, so 16 maximal records
+take 6 packets (16 / 3, rounded up).

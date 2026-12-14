@@ -1,0 +1,23 @@
+One registrar, C = 1000, E = 900 s. 800 honest advertisers over 60 topics
+(Zipf), each from its own random IPv4 address. Attacker: 800 identities
+advertising one spam topic, from one /24 (slash24) or from random addresses
+(spread). Every advertiser keeps trying to hold one ad here (closed loop;
+renewal after expiry). 6 simulated hours, measured after the first 30 min.
+Seed 1. A model of one registrar, not a measurement of any network.
+
+  variant attack   occup.  sybil    honest delay s req/adm   adm. aband.
+                     mean  share   median      p95  honest honest honest
+  merged  none        215   0.0%     2601     4443     4.4   4698      0
+  merged  slash24     243  16.3%     2562     5402     4.6   4447      0
+  merged  spread      238  23.7%     2702     5404     5.1   3900      0
+  pr338   none        244   0.0%     1064     1324     2.8   5355   3544
+  pr338   slash24     244   1.7%     1074     1326     2.8   5289   3589
+  pr338   spread      248  20.9%     1080     1329     2.7   4346   4922
+  pr338   slash24p    286  27.3%      918     1307     2.7   4487   6253
+
+occup. = mean ads in the cache; sybil share = attacker ads / all ads (mean);
+honest delay = first request of the successful attempt to admission (an
+abandoned attempt and the E spent outside the registrar are not counted);
+req/adm = REGTOPIC per admission; adm. = honest admissions after warm-up;
+aband. = honest attempts abandoned, a quote above 1.5 E (PR #338 only).
+slash24p = the /24 attacker ignores the budget and waits out every quote.

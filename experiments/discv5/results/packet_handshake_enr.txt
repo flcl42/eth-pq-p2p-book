@@ -1,0 +1,87 @@
+Handshake message packet (flag 2) with record: PING from A, test vector
+(test vector), 321 bytes:
+     0: 00000000000000000000000000000000
+    16: 088b3d4342774649305f313964a39e55
+    32: ea96c005ad539c8c7560413a7008f16c
+    48: 9e6d2f43bbea8814a546b7409ce783d3
+    64: 4c4f53245d08da4bb23698868350aaad
+    80: 22e3ab8dd034f548a1c43cd246be9856
+    96: 2fafa0a1fa86d8e7a3b95ae78cc2b988
+   112: ded6a5b59eb83ad58097252188b902b2
+   128: 1481e30e5e285f19735796706adff216
+   144: ab862a9186875f9494150c4ae06fa4d1
+   160: f0396c93f215fa4ef524e0ed04c3c21e
+   176: 39b1868e1ca8105e585ec17315e755e6
+   192: cfc4dd6cb7fd8e1a1f55e49b4b5eb024
+   208: 221482105346f3c82b15fdaae36a3bb1
+   224: 2a494683b4a3c7f2ae41306252fed847
+   240: 85e2bbff3b022812d0882f06978df84a
+   256: 80d443972213342d04b9048fc3b1d5fc
+   272: b1df0f822152eced6da4d3f6df27e70e
+   288: 4539717307a0208cd208d65093ccab5a
+   304: a596a34d7511401987662d8cf62b1394
+   320: 71
+
+  masking-iv   00000000000000000000000000000000
+  unmasked static header (23 bytes):
+   off len field
+    16   6 protocol-id    646973637635 = "discv5"
+    22   2 version        0001 = 1
+    24   1 flag           02 = 2 (handshake message)
+    25  12 nonce          ffffffffffffffffffffffff
+    37   2 authdata-size  0102 = 258
+  authdata, 258 bytes = 34 + 64 + 33 + 127 (record):
+    39  32 src-id
+            aaaa8419e9f49d0083561b48287df592939a8d19947d8c0ef88f2a4856a69fbb
+    71   1 sig-size       64
+    72   1 eph-key-size   33
+    73  64 id-signature (r || s)
+            a439e69918e3f53f555d8ca4838fbe8abeab56aa55b056a2ac4d49c157ee7192
+            40a93f56c9fccfe7742722a92b3f2dfa27a5452f5aca8adeeab8c4d5d87df555
+   137  33 eph-pubkey
+            039a003ba6517b473fa0cd74aefe99dadfdb34627f90fec6362df85803908f53
+            a5
+   170 127 record (ENR, RLP):
+         170: f87db84017e1b073918da32d640642c7
+         186: 62c0e2781698e4971f8ab39a77746ada
+         202: d83f01e76ffc874c5924808bbe7c5089
+         218: 0882c2b8a01287a0b08312d1d53a17d5
+         234: 17f5eb2701826964827634826970847f
+         250: 00000189736563703235366b31a10313
+         266: d14211e0287b2361a1615890a9b52120
+         282: 80546d0a257ae4cff96cf534992cb9
+  message, bytes 297-320 (24 bytes)
+
+Node B (recipient) processes the packet:
+  1. unmask with dest-id[:16] = bbbb9d047f0488c0b5a93c1c3f2d8baf; flag 2
+  2. take challenge-data from the WHOAREYOU that B sent (63 bytes),
+     ending in enr-seq 0000000000000000
+  3. secret = ecdh(eph-pubkey, node-b-key) =
+        03a3817f091ce7b59d9407fd83146054ce18c174318efebd1bb683ada2c2369c
+        18
+  4. prk = HKDF-Extract(salt = challenge-data, IKM = secret) =
+        d6b0dd60c0ea44b5318ffcc8f8acf14be566dd22904f6e070f4f96eb3342af3f
+     key-data = HKDF-Expand(prk, "discovery v5 key agreement"
+                || src-id || dest-id, 32) =
+        53b1c075f41876423154e157470c2f48a481e0236e0cc759796a55562a812182
+     initiator-key = 53b1c075f41876423154e157470c2f48  A writes, B reads
+     recipient-key = a481e0236e0cc759796a55562a812182  B writes, A reads
+     initiator-key = the vector's read-key 53b1c075f41876423154e157470c2f48
+  5. the record: seq 1, id=v4, ip=127.0.0.1
+     secp256k1 =
+        0313d14211e0287b2361a1615890a9b5212080546d0a257ae4cff96cf534992c
+        b9
+     record signature valid: True; keccak256(key) = aaaa8419...56a69fbb =
+         src-id
+  6. id-signature-input = "discovery v5 identity proof" || challenge-data
+     || eph-pubkey || node-id-B = 27 + 63 + 33 + 32 = 155 bytes
+     sha256 = 35414063f16026b83f60c863daf88600c1b9d15be8f5a4896fbf5edb0525f5de
+     the id-signature verifies with A's public key: True
+  7. AES-GCM with initiator-key opens the message: PING, req-id 00000001,
+     enr-seq 1
+
+Node A (initiator) computed the same values from its side:
+  eph-pubkey = ephemeral-key * G (matches the packet)
+  secret = ecdh(B's public key, ephemeral-key) = the same 33 bytes
+  id-signature with node-a-key (RFC 6979, low s) = the packet's: True
+  re-encoding from A's inputs gives the vector byte for byte: True

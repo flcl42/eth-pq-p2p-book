@@ -1,0 +1,164 @@
+Source: Król et al., DISC-NG: Robust Service Discovery in the Ethereum Global Network, IEEE EuroS&P 2024 (accepted version)
+URL: https://eprints.lancs.ac.uk/218598/3/main.pdf
+Fetched: 2026-12-14
+[Note: PDF converted to text; excerpts with one line of context. DOI https://doi.org/10.1109/EuroSP60621.2024.00019; landing page https://eprints.lancs.ac.uk/id/eprint/218598; IEEE page https://ieeexplore.ieee.org/document/10629017. '1025' in the text is 10^25 after PDF conversion.]
+
+--- line 5 ---
+
+Abstract--The Ethereum Global Network (EGN) hosts a complete ecosystem of decentralized services, including blockchains such as Ethereum mainnet but also exchange markets, content delivery networks, and many more. Service discovery is a fundamental mechanism in the EGN, allowing new nodes to look up and connect to other nodes already participating in one of these services. The current service discovery of the EGN, DISCv5, is not scalable and efficient enough to support the current and future needs of the ecosystem.
+We present DISC-NG, a novel service discovery protocol for the EGN that is scalable, efficient, and secure. DISC-NG leverages the EGN-wide DHT to allow service participation advertisements to meet service discovery requests. DISCNG compensates the unbalance in service popularity and minimizes the potential for abuse by malicious nodes. We implement DISC-NG in devp2p, the network stack used by the majority of clients connecting to the EGN, as well as in a large-scale simulator. DISC-NG can discover services in the EGN faster than DISCv5 while being more robust to malicious nodes. DISC-NG is now in a staging phase and scheduled for deployment as an improvement to DISCv5.
+1. Introduction
+--- line 49 ---
+
+multiple Sybil identities. Of particular importance is the protection against eclipse attacks [32], [44], [54] where an adversary would lure its victim(s) into a sub-network formed of only nodes under its control, and censorship attacks [8], [16], [55] preventing nodes from discovering peers from a specific service.
+With an average of 23,500 live nodes [19], the Ethereum Global Network (EGN) is one of the largest decentralized ecosystems currently in operation. While it is widely known for supporting the Ethereum blockchain (also known as the mainnet and supported by about 7,000 nodes), the platform hosts many additional decentralized services. This includes blockchains used for test purposes (Ropsten, Go�rli), divergent blockchains resulting from a past fork (Ethereum classic), alternative cryptocurrencies (Pirl, Musicoin), exchange markets (Binance), content delivery networks (Swarm), or messaging services (Whisper). The platform already features almost 500 such services, and their number grows every year [19].
+--- line 87 ---
+We formally analyze the security (validity and liveness) of DISC-NG and mathematically model its performance. We overcome multiple practical challenges and implement DISC-NG in the code base of devp2p [18], the peer-to-peer networking protocols stack used by a majority of the clients connecting to the EGN (including Geth [20], Hyperledger Besu [33], or Nethermind [25]).
+We evaluate DISC-NG in a 50-server cluster supporting up to 1,000 devp2p nodes and with the emulation of world-scale network conditions observed in large decentralized systems. In addition, we employ a simulator whose results are cross-validated with results obtained with the prototype. It allows us to study the behavior of DISC-NG and competing designs with up to 50,000 nodes. Compared to DISCv5, DISC-NG discovers ten times more peers per time slot while achieving a similar or lower probability of being eclipsed by a powerful attacker. Compared to the use of vanilla DHT lookup operations, our system eliminates vulnerability to attacks from resource-constrained attackers and reduces the load on the busiest nodes in the network by two orders of magnitude. DISC-NG is now in a staging phase and scheduled for deployment as an improvement to DISCv5.
+Impact. DISC-NG allows small networks to use the large EGN for bootstrapping instead of running their own infrastructure. In contrast to the current DISCv5, our protocol ensures fairness for unpopular services, higher security, fast bootstrap times, and better scalability. In the long run, DISC-NG will encourage the development and growth of new applications, promoting decentralization.
+--- line 136 ---
+First, we assume a partially synchronous network model [17], where messages are eventually delivered within a bounded time . We justify this assumption by noting that no existing EGN service operates under a weaker network assumption. Furthermore, the Ethereum mainnet blockchain, the most popular EGN service, requires a strictly stronger synchrony assumption [29].
+Second, we consider that the underlying DHT has mechanisms in place to prevent the success of DHT-level eclipse attacks, i.e. where one node in the DHT would end up being connected to only nodes under the control of an attacker. In other words, we assume that, at all times, all honest peers in the DHT overlay are connected through at least one other honest peer. This assumption is standard for most peer-to-peer systems [31], [36] as it is impossible to guarantee the liveness of DHT operations in the presence of fully eclipsed nodes. We assume that DHT eclipse prevention mechanisms [3], [31], [32], [36], [44] are in place and their operational assumptions satisfied. We do not impose further constraints such as a threshold on the ratio of malicious nodes, to guarantee protection against eclipse attacks at the peer discovery level.
+
+--- line 280 ---
+Making the advertisers A(s) and discoverers D(s) walk towards s's ID in a similar fashion guarantees that the two processes overlap and contact a similar set of registrars that relay the ads (Figure 5 exemplifies the process for two advertisers a1, a2  A(s) and one discoverer d  D(s)). At the same time, contacting random registrars in each encountered bucket makes it difficult for an attacker to strategically place malicious registrars in the network. The first bucket b0(s) covers the largest fraction of the key space as it corresponds to peers with no common prefix to s (i.e. 50% of all the registrars). Placing malicious registrars in this fraction of the key space to impact service discovery process would require considerable resources. Subsequent buckets cover smaller fractions of the key space, making it easier for the attacker to place Sybils but also increasing the chance of advertisers already gathering enough ads in previous buckets.
+A queried registrar returns at most Freturn advertiser
+
+--- line 404 ---
+
+for s the registrar has in its ad cache. A successful search stops when at least Flookup distinct advertisers have been collected (Line 16) or no unqueried registrars remain in any of the buckets (Line 7). Parameters Freturn and Flookup play an important role in setting a compromise between security and efficiency. A small value of Freturn << Flookup increases the diversity of the source of ads received by the discoverer but increases search time, and requires reaching buckets covering smaller key ranges where eclipse risks are higher. On the other hand, similar values for Flookup and Freturn reduce overheads but increase the danger of a discoverer receiving ads uniquely from malicious nodes. Finally, low values of Flookup stop the search operation early, before reaching registrars close to the service hash, contributing to a more balanced load distribution.
+Updating peer tables. The search and advertise tables B(s) are bootstrapped upon their creation using entries from the local node routing table. As the routing table of node n is centered on its ID B(n.id) and not on s, the density of peers around s might be low or even null, particularly when n.id and s are distant in the key space. The buckets are thus filled opportunistically while interacting with peers during the search or advertisement process. Registrars, apart from responding to queries, return a list of peers (Algorithm 4 Line 26 and Algorithm 5 Line 3) that are later used to populate B(s) (Algorithm 1 Line 21 and Algorithm 2 Line 15).
+--- line 613 ---
+Algorithm 5 Lookup response algorithm run by registrars.
+1: procedure LOOKUPRESPONSE(s) 2: response.peers  ad cache.getAdvertisers(s)[: Freturn] 3: response.neighbors  GETPEERS(s) 4: return response 5: end procedure
+
+--- line 639 ---
+Scaling. The waiting time is normalized by the amount of time each ad spent in the cache E (i.e. expiry time). It binds the absolute values of the returned waiting time to E and allows us to reason about the number of incoming requests regardless of the time each ad spends in the ad cache.
+Occupancy score. The occupancy score progressively increases the waiting time as the ad cache fills up and limits the memory used by a registrar. c is the number of ads already in the ad cache, C is the capacity of the ad cache, and Pocc is a protocol parameter. When the number of ads in the cache is low (c  C ), the occupancy score is close to 1. As the ad cache fills up, the score will be amplified by the divisor of the equation. The higher the value of Pocc, the faster the increase. With occupancy c close to the capacity C, the occupancy score goes to infinity thus limiting the number of admitted requests.
+Service Similarity. The service similarity determines how similar the incoming request is to the ads already in the ad cache in terms of service ID. c(ad.s) is the number of ads for service s already in the cache. Requests significantly different from the current content of the cache (c(s)  0) receive lower similarity scores resulting in lower overall waiting times. The similarity goes to 1 as the specified service dominates the cache c(s)  c. Such an approach promotes fairness across services, i.e. it is easier for less popular services to get into the cache.
+--- line 690 ---
+When the counter of a visited vertex is higher than it should be in a perfectly balanced tree (Line 12), a point is added to the score (Line 13). In the end, the similarity score for an IP is normalized by the length of the IP address, and thus the maximum score value (Line 16). The add procedure is used to calculate the IP score every time the waiting time is calculated. However, the vertex counters are increased in Line 6 only when an ad is admitted to the cache. When an ad expires, its IP is removed from the tree, and the counters are decreased. The IP similarity ranges from 0 to 1 and returns values closer to 1 for IPs sharing the same prefix and protects against filling the cache by advertisers with a small number of distinct IPs.
+Safety. A resourceful attacker could send ads for random services (Service Similarity  0) and from diverse IPs (IP similarity  0). To prevent the cache from overflowing in such cases, the safety parameter G ensures that the waiting time never reaches 0.
+Lower Bound. Every change in the ad cache may increase or decrease the waiting times of other pending requests. Therefore, an advertiser receiving waiting time w1 at time t1, may get a smaller waiting time w2 at time t2 (t1 < t2) in case the content of the ad cache is different (e.g. when an ad for the same service expires between t1 and t2). As
+--- line 793 ---
+Assumption 1 (Partial synchrony [17]). There exists a known  and a global stabilization time (GST) after which all messages sent among honest nodes are delivered within the network delay . All messages sent among honest nodes are eventually delivered.
+Assumption 2 (No eclipses). At all times, all honest nodes (advertisers, discoverers, and registrars) are connected through at least one other honest node.
+
+Assumption 3 (Maximum throughput). The maximum throughput that can be received by a single registrar is Tmax < E Xsize(C-1) (1 + (1/C)Pocc G ), where G and Pocc are system parameters (see Table 1), Xsize is the average request size, E is the ad expiration time, and C is the maximum capacity of the registrars' cache (see Section 5).
+Advertiser liveness. An honest advertiser can eventually register an ad with at least one honest registrar. Intuitively, honest advertisers receive tickets indicating a minimum waiting time before their ad can be registered. The cache of the registrars has a bounded capacity, but ads expire and are removed from the cache after a fixed amount of time. As a result, we argue that it is impractical for an adversary to overwhelm the cache of an honest registrar because doing so would necessitate meeting unmanageable bandwidth demands.
+--- line 872 ---
+Network emulation. DISC-NG is intended to operate with WAN latencies. The fast 25-Gbps interconnect linking our servers is not representative of such a setting. We rely, therefore, on network emulation using the Linux tool tc to reproduce the characteristics of a planetaryscale deployment. As there is no publicly available data of node-to-node latencies in the EGN, we use a similar dataset [39] collecting the all-pair latencies in IPFS, a large-scale storage network that has a similar scale and decentralization objective as the EGN. Roundtrip latencies range from 8 ms to 91 ms, with an average of 34 ms. We further limit the connection capacity of each node to 20 KBytes/s.
+Setup. We use 30 services whose popularities follow a Zipf distribution (with parameter  = 1), as perceived in Figure 1. Each node constantly registers for its assigned service and performs 5 lookup operations. We survey the number of peers Flookup required by various EGN services. The Ethereum geth client [20] and the beacon chain nodes [23] establish 25 connections, Swarm [28] peers establish 8 outbound and 17 inbound connections, and both Farcaster [21] and Waku [61] peers establish up to 12 connections [40]. We thus aim to discover Flookup = 30 peers as an upper bound of what is required by current EGN applications taking into account potential node failures and churn. We summarize and justify all the default system parameters in Table 1 in Appendix A.
+
+--- line 1096 ---
+impacting fairness. The DISCv5 protocol has a better load distribution between nodes since the destination of lookup messages is chosen randomly. However, its average message overhead is the highest among all protocols. DISC-NG introduces average overhead but provides more equal load distribution compared to DHT-based protocols.
+Finding Advertisers. Figure 19 presents the number of discovered advertisers during a single lookup operation. With a fixed number of services and increasing network size, each service-specific network grows and it is easier to find the required Flookup = 30 number of advertisers. However, DISCv5 again suffers from poor performance for all the investigated network sizes due to its random movement in the network. DHTTicket has worse performance than DHT because the high contention when registering in only 16 nodes for the same service, causes high waiting times and limits the number of nodes discovered. DISC-NG has a discovery performance close to DHT.
+Figure 20 presents the number of discovered advertisers but with an increasing number of services. The random walk of DISCv5 discovers a relatively low number of results per operation (< 5). The performance decreases with an increasing number of services in the network. DHTTicket has a performance between DHT and DISCv5. DISC-NG and DHT solutions discover the required number of 30 advertisers. The rare cases where those protocols do not discover the required amount of peers. are caused by services with  30 participants.
+--- line 1169 ---
+
+node is eclipsed when all advertisers obtained in a lookup
+
+--- line 1175 ---
+
+of eclipsed (honest) lookup operations. We assume that
+
+--- line 1183 ---
+
+and DHTTicket suffer from 100% eclipse rates when the
+
+--- line 1187 ---
+
+ID, compared to a 0% eclipse rate for DISCv5 and DISC-
+
+--- line 1197 ---
+
+Lookup eclipse resistance. Figure 21 illustrates the percentage of malicious nodes in the lookup results and the lookup eclipse rate. DISC-NG achieves  0% eclipse rate, even with a high number of malicious nodes and is the most resistant protocol. The admission control mech-
+
+--- line 1232 ---
+
+Figure 21: Lookup eclipse rate for a different number of Sybil nodes used in the attack.
+
+--- line 1268 ---
+
+Figure 22: Lookup eclipse rate for a different number of IP addresses used by Sybil nodes.
+
+anism combined with the ad placement strategy, forms an efficient protection even against an attacker controlling 50% of the nodes. Surprisingly, the random approach of DISCv5 performs worse than DISC-NG, reaching up to 17.8% eclipse rate. DISCv5 requires querying much more nodes to obtain the required number of advertisers and therefore has a higher chance of querying malicious nodes. DHT achieves the worst performance, reaching up to 59.7% eclipse rate. Thanks to our admission mechanism, DHTTicket outperforms both DISCv5 and DHT with a < 6.5% eclipse rate.
+In Figure 22, we vary the size of the IP address pool used by the adversary. More IPs used by the attacker makes DISC-NG more likely to get eclipsed as the attacker IP score in the waiting time function is similar to values received by honest nodes. However, even for this worst-case scenario, DISC-NG achieves the eclipse rate < 0.5%. DHT and DISCv5 suffer from significantly higher but remain unaffected by the increasing number of IPs used. Including the admission protocol, allows DHTTicket to outperform the other baseline protocol. However, the regular, DHT-based placement policy is more susceptible to eclipsing compared to DISC-NG.
+9. Related Work
+--- line 1279 ---
+Multiple works proposed DHT enhancements to make it more resistant to Sybil attacks. This can be achieved by exploiting social relations between participants operating the nodes [14], [15], introducing some kind of Proofof-Work [6] or sampling participant identifiers [11]. All these solutions are difficult to implement in current P2P networks and may have a negative impact on privacy. An extensive number of systems have been proposed for resilient peer sampling in P2P networks [9], [34], [47], [48]. While those systems are useful in some scenarios, they cannot be easily adapted to application-specific peer sampling required by the Ethereum ecosystem.
+Relevant to our work, the Ethereum DHT was recently enhanced [32], [44] to make it more resistant to lowresource eclipse attacks at the DHT level. Those solutions enable DISC-NG to operate, as it relies on honest participants not being fully eclipsed at the DHT level.
+The enforcement of a waiting time for incoming requests to improve fairness and implement rate control has been used for preventing DDoS attacks toward centralized services or domains. In this context, the key interest is to avoid maintaining a per-client state at a server while offering priority services to clients that have waited the longest and to adjust waiting times based on per-domain traffic and congestion. Implementations of this idea include NetFence [42], Lazy Suzan [12] and the work of Kung et al. [38]. In contrast with DISC-NG, however, these approaches do not focus on content (service ads) diversity but only use enforced waiting for rate control.
+10. Conclusions
+On the foundational level, DISC-NG is the first practical, secure, and efficient service discovery protocol that can be deployed in large, real-world P2P networks. It combines the efficiency of traditional DHT operations with security inherited from pseudo-random ad placement. Our novel admission protocol, while performing only simple mathematical calculations, protects against a wide range of malicious behaviors, ensures equal load distribution, and promotes diversity in the network. DISC-NG is scheduled for deployment in future versions of devp2p. An interesting future direction is to add Sybil identities detection mechanism [11] and automatically modify systems parameters to operate in a more secure, but more costly, mode (e.g. by decreasing the maximum number of ads retrieved from a single registrar).
+
+--- line 1352 ---
+
+[31] Ethan Heilman, Alison Kendler, Aviv Zohar, and Sharon Goldberg. Eclipse attacks on bitcoin's peer-to-peer network. In 24th USENIX Security Symposium, 2015.
+
+--- line 1384 ---
+
+[44] Yuval Marcus, Ethan Heilman, and Sharon Goldberg. Lowresource eclipse attacks on Ethereum's Peer-to-Peer network. IACR Cryptology ePrint Archive, 2018(236), 2018.
+
+--- line 1404 ---
+
+[54] A Singh, T-W Ngan, P Druschel, and DS Wallach. Eclipse attacks on overlay networks: Threats and defenses. In 25th IEEE International Conference on Computer Communications, INFOCOM, 2006.
+
+--- line 1432 ---
+Table 1 summarizes the notations and default values of the system parameters used by DISC-NG.
+In consultation with developers of devp2p, we assume a cache capacity of C = 1, 000 entries, the ad expiry time E = 15min and an average size of an advertisement equal to 1KB. The security G and the exponent Pocc determine the possibility of the ad cache going above the capacity C. G should be set to a small value to limit its influence on the waiting time (where IP and service similarity scores should play the dominant role). Pocc should be large enough to prevent overflowing of the cache and small enough to enable usage of large portions of the cache under normal traffic conditions. We empirically set G = 107 and Pocc = 10. These values provide good protection against ad cache overflowing and good usage of cache space under normal conditions. We choose Kregister and Klookup = 5 as a reasonable tradeoff between efficiency, load balance and security. We set Flookup = 30, as the most common value used by current EGN applications. We choose Freturn = 10 to ensure that the discoverers receive ads from at least 3 different registrars.
+B. Security Proofs
+--- line 1442 ---
+
+TABLE 1: Notation and default parameters
+
+--- line 1556 ---
+
+Freturn
+
+--- line 1679 ---
+
+This leads to TC-1 = Tmax , which contradicts Assumption 3; hence c = C - 1. We conclude the proof by noting that the size c of the registrar's cache increases monotonically through the serialized processing of each incoming request; as a result, the size of the cache cannot reach c = C without first reaching c = C - 1, which implies c < C - 1 < C.
+
+--- line 1702 ---
+i=0
+where pecc i is the probability to only receive malicious ads from a random queried registrar in bucket bi(s). Remember that discoverer d continuously (re-)runs Algorithm 2 over input s until it eventually connects with a registrar r  R (Section 5). As a result, we only need to show that there exists at least one run where pecc < 1. To find pecc i , we look at the random registrar in bucket bi(s). Let pm i be the probability that the registrar is malicious and 1 - pm i the probability that it is honest. For the latter case, let phm i be the probability that the honest registrar only returns malicious ads. The probability pecc i to be eclipsed in that bucket is therefore
+
+--- line 1758 ---
+
+Lemma 10. Ad cache never reaches its capacity C.
+
+--- line 1791 ---
+G |Xj | = (C - 1) 1 + (1 - C C-1 )Pocc . (13)
+Substituting the protocol parameters, we get |Xj|  1025. Every request has to be re-sent to the registrar at least
+every E (Algorithm 4, line 22) and the size of a request is Xsize = 1000 B. Therefore, the size of the income traffic requires bandwidth bandwidth = 1125 bps. This value is much larger than the currently achievable speed record of  1014 bps [50]. Therefore, in practice, it is impossible to reach c = C ads in the ad cache.
+--- line 1850 ---
+
+looking for s1 will go towards this node during their lookup operations, so the number of requests is expected to grow as |D(s1)| grows. At the same time, the more advertisers s1 has, the more ads will be placed in other buckets further away from s1 and therefore r1. Recall that discoverers stop their lookup operations after collecting Flookup peers. We set Flookup = 30, a value commonly used by applications in the Ethereum ecosystem. As the number of ads in the network grows, more discoverers are likely to stop before reaching r1. Figure 10 presents r1's load for increasing values of |D(s1)|, assuming |D(s1)| = |A(s1)| for simplicity. Depending on the Kregister and Klookup parameters, the maximum load is experienced when the number of s1-advertisers/discoverers is relatively small. It goes back to 0 when the service becomes popular in the network. We choose Kregister and Klookup = 5 as a reasonable tradeoff between efficiency, load balance and security.
+In the following, we describe how Figure 10 is obtained. As described in Section 4, a discoverer looking for service s1 will start at the furthest bucket and progress toward the closest registrar to that service's ID until it has received Flookup responses. Let bucket 0 be the furthest bucket containing |N |/2 registrars, bucket 1 the closer bucket containing |N |/4 registrars etc. In each bucket i, the discoverer will query max(Klookup, 2i+1 |N| ) registrars. We need to calculate the probability that a discoverer will reach the last bucket, i.e., the closest registrar to the service ID. In the following, we calculate the distribution p0..l(Resp = y) of the number of responses y that a discoverer will have received after traversing buckets 0 to l.
+--- line 1862 ---
+
+ rr has min(y, Freturn) ads)
+
+where Freturn is the maximum number of responses a registrar will return. The probability that the registrar received g registrations is the probability that g out of the |A(s1)| advertisers chose the registrar. For bucket i, it is given by the binomial distribution:
+
+--- line 1889 ---
+C.3.1. DISC-NG achieves high resistance against DoS attacks. DISC-NG implements an admission control mechanism protecting the ad cache from being overwhelmed by an attacker with a limited number of IP addresses. Including a non-deterministic component in the ad placement mechanism reduces the efficiency of DoS attacks targeting a specific service or a part of the key space. Preventing honest nodes from using the system requires involving resources significantly surpassing the combined resources (see above) of the honest participants and incurs a preventive resource/monetary cost. Importantly, all the malicious ads are removed after ad lifetime E. An attacker thus has to constantly use their resource to perform the attack and the system quickly recovers once the attack stops.
+C.3.2. DISC-NG achieves high resistance against eclipse attacks. We assume an attacker performing all the malicious activities listed in Section 3 using Sybil nodes. A lookup operation is considered eclipsed if all the peers received by the discoverer consist of malicious nodes. A discoverer can receive malicious peers from honest registrars (if malicious advertisers were able to place their ads) and malicious registrars (always returning the maximum amount of Freturn malicious peers). The probability of being eclipsed by a random node in a bucket thus depends on the probability of encountering a malicious registrar (determined uniquely by the number of Sybil identities) and the probability of an honest registrar returning uniquely malicious peers (determined also by the number of IP addresses under the attacker's control). Figure 23 illustrates the probability of a lookup operation being eclipsed as a function of the increasing ratio between malicious and honest nodes. For all tested setups, the eclipse probability is close to 0 when the attacker uses less than 4 times the amount of honest nodes participating in a service3. An attacker can eclipse 60% of the lookups only when using 10 nodes per 1 honest node and providing a distinct IP address for all of them. However, such an attack would introduce a significant resource/monetary cost to the attacker.
+In the following, we explain how the lookup eclipse probability shown in Figure 23 can be calculated. A honest discoverer looking for service s will visit buckets b0(s), b1(s), . . . and will query Klookup registrars per bucket until it has found Flookup peers. Let us assume that this is achieved after visiting l buckets. The discoverer can be unlucky and only contact malicious registrars (assuming that malicious registrars will only return malicious
+3. For comparison, a regular DHT lookup operation can be eclipsed by using a fixed amount of 20 Sybil nodes (Section 8)
+
+Lookup eclipse proability
+
+--- line 1923 ---
+
+Figure 23: Lookup eclipse probability.
+
+--- line 1941 ---
+the honest registrar will only return malicious ads. The
+probability pecc i to be eclipsed in that bucket is therefore
+
+--- line 2100 ---
+number of different IP addresses used by the advertisers. We show in Appendix C.3.3 how to calculate score(IP)h and score(IP)m.
+We solve Equations (21)-(23) numerically to obtain phm i and use Monte-Carlo simulation to calculate pm i . Figure 23 shows the resulting eclipse probability pecc
+for different scenarios and the default parameter values.

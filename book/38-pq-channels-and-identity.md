@@ -87,7 +87,8 @@ key-data = HKDF-Expand(prk,
 One Shor run on the ephemeral key, or one on B's static key, gives `secret`; everything else is in the recording.
 The discv5 rationale already says that "the handshake is not forward-secure": B's static key alone opens every past
 session with B. What Mallory learns is which node looked up which distances, which records were returned, and any
-`TALKREQ` content.
+`TALKREQ` content. Chapter 46 (Section 46.6) traces this key derivation byte by byte with the specification's test
+vectors.
 
 ### 38.1.4 Noise XX and TLS 1.3: the ephemeral key shares
 

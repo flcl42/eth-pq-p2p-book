@@ -1,0 +1,40 @@
+Cryptographic primitive vectors of discv5-wire-test-vectors.md
+
+ECDH
+  public-key   
+        039961e4c2356d61bedb83052c115d311acb3a96f5777296dcf2973511302662
+        31
+  secret-key   
+        fb757dc581730490a1d7a00deea65e9b1936924caaea8f44d476014856b68736
+  shared-secret
+        033b11a2a1f214567e1537ce5e509ffd9b21373247f2a3ff6841f4976f53165e
+        7e
+  matches the vector: True (compressed point: 03 = odd y, then x)
+
+Key derivation
+  secret = ecdh(dest-pubkey, ephemeral-key) =
+        022c82f214eb37159111712add00040fcdf73fd4d7d0b7c0f980da4d099aa59b
+        a4
+  prk          
+        c5c83915759039f7eb226abd3442e63867cb8b618f965ee0bed41f73307d0c64
+  info         "discovery v5 key agreement" || node-id-a || node-id-b, 90
+      bytes
+  initiator-key dccc82d81bd610f4f76d3ebe97a40571 matches: True
+  recipient-key ac74bb8773749920b0d3a8881c173ec5 matches: True
+
+ID nonce signing
+  computed
+        94852a1e2318c4e5e9d422c98eaf19d1d90d876b29cd06ca7cb7546d0fff7b48
+        4fe86c09a064fe72bdbef73ba8e9c34df0cd2b53e9d65528c2c7f336d5dfc6e6
+  equal to the vector: True; the vector verifies: True
+
+AES-GCM
+  key 9f2d77db7004bf8a1a85107ac686990b  nonce 27b5af763c446acd2749fe8e
+  pt  01c20101 = PING: type 01, rlp list [req-id 01, enr-seq 01]
+  H   = AES(key, 0^128)          700363692e2f082e96c696ee582a5517
+  J0  = nonce || 00000001        27b5af763c446acd2749fe8e00000001
+  ciphertext (4 bytes)           a5d12a2d
+  S   = GHASH_H(ad, ct, lengths) 159494a64631d3511dfed690d9a6ab4a
+  tag = AES(key, J0) xor S       94b8ccb3ba55558229867dc13bfa3648
+  ct || tag = a5d12a2d94b8ccb3ba55558229867dc13bfa3648
+  matches the vector: True

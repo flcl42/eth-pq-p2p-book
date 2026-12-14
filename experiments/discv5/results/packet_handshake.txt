@@ -1,0 +1,67 @@
+Handshake message packet (flag 2) without record: PING from A, test vector
+(test vector), 194 bytes:
+     0: 00000000000000000000000000000000
+    16: 088b3d4342774649305f313964a39e55
+    32: ea96c005ad521d8c7560413a7008f16c
+    48: 9e6d2f43bbea8814a546b7409ce783d3
+    64: 4c4f53245d08da4bb252012b2cba3f4f
+    80: 374a90a75cff91f142fa9be3e0a5f3ef
+    96: 268ccb9065aeecfd67a999e7fdc137e0
+   112: 62b2ec4a0eb92947f0d9a74bfbf44dfb
+   128: a776b21301f8b65efd5796706adff216
+   144: ab862a9186875f9494150c4ae06fa4d1
+   160: f0396c93f215fa4ef524f1eadf5f0f41
+   176: 26b79336671cbcf7a885b1f8bd2a5d83
+   192: 9cf8
+
+  masking-iv   00000000000000000000000000000000
+  unmasked static header (23 bytes):
+   off len field
+    16   6 protocol-id    646973637635 = "discv5"
+    22   2 version        0001 = 1
+    24   1 flag           02 = 2 (handshake message)
+    25  12 nonce          ffffffffffffffffffffffff
+    37   2 authdata-size  0083 = 131
+  authdata, 131 bytes = 34 + 64 + 33 + 0 (record):
+    39  32 src-id
+            aaaa8419e9f49d0083561b48287df592939a8d19947d8c0ef88f2a4856a69fbb
+    71   1 sig-size       64
+    72   1 eph-key-size   33
+    73  64 id-signature (r || s)
+            c0a04b36f276172afc66a62848eb0769800c670c4edbefab8f26785e7fda6b56
+            506a3f27ca72a75b106edd392a2cbf8a69272f5c1785c36d1de9d98a0894b2db
+   137  33 eph-pubkey
+            039a003ba6517b473fa0cd74aefe99dadfdb34627f90fec6362df85803908f53
+            a5
+   170   0 record: omitted, B's enr-seq was current
+  message, bytes 170-193 (24 bytes)
+
+Node B (recipient) processes the packet:
+  1. unmask with dest-id[:16] = bbbb9d047f0488c0b5a93c1c3f2d8baf; flag 2
+  2. take challenge-data from the WHOAREYOU that B sent (63 bytes),
+     ending in enr-seq 0000000000000001
+  3. secret = ecdh(eph-pubkey, node-b-key) =
+        03a3817f091ce7b59d9407fd83146054ce18c174318efebd1bb683ada2c2369c
+        18
+  4. prk = HKDF-Extract(salt = challenge-data, IKM = secret) =
+        56e3d58c9522e59164d2900523663e5c9fc66c72df5b31f828c43e1fd3fb6b61
+     key-data = HKDF-Expand(prk, "discovery v5 key agreement"
+                || src-id || dest-id, 32) =
+        4f9fac6de7567d1e3b1241dffe90f662c2a7ea4264554ea79eab74a0652ad940
+     initiator-key = 4f9fac6de7567d1e3b1241dffe90f662  A writes, B reads
+     recipient-key = c2a7ea4264554ea79eab74a0652ad940  B writes, A reads
+     initiator-key = the vector's read-key 4f9fac6de7567d1e3b1241dffe90f662
+  5. no record in the packet: B uses the record of A it already holds
+     (seq 1, which is why its WHOAREYOU carried enr-seq 1)
+  6. id-signature-input = "discovery v5 identity proof" || challenge-data
+     || eph-pubkey || node-id-B = 27 + 63 + 33 + 32 = 155 bytes
+     sha256 = 4911b8ae8af75ba0a76a79ba4a9fed82e33c88a1842d8d52ba1df69cca0be6a3
+     the id-signature verifies with A's public key: True
+  7. AES-GCM with initiator-key opens the message: PING, req-id 00000001,
+     enr-seq 1
+
+Node A (initiator) computed the same values from its side:
+  eph-pubkey = ephemeral-key * G (matches the packet)
+  secret = ecdh(B's public key, ephemeral-key) = the same 33 bytes
+  id-signature with node-a-key (RFC 6979, low s) = the packet's: True
+  re-encoding from A's inputs gives the vector byte for byte: True

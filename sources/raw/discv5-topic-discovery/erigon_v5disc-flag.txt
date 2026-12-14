@@ -1,0 +1,9 @@
+Source: Erigon documentation, configuring Erigon (v3.3), --v5disc flag
+URL: https://github.com/erigontech/erigon
+Fetched: 2026-12-14
+[Note: From sources/_clones/erigon, path docs/site/versioned_docs/version-v3.3/fundamentals/configuring-erigon/index.md.]
+
+--- line 148 ---
+  * Default: `false`
+* `--v5disc`: Enables the experimental RLPx V5 (Topic Discovery) mechanism.
+  * Default: `false`

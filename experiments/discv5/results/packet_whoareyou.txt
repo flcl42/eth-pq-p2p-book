@@ -1,0 +1,30 @@
+WHOAREYOU packet (flag 1): B challenges A
+(test vector), 63 bytes, which is also the minimum packet size:
+     0: 00000000000000000000000000000000
+    16: 088b3d434277464933a1ccc59f5967ad
+    32: 1d6035f15e528627dde75cd68292f9e6
+    48: c27d6b66c8100a873fcbaed4e16b8d
+
+  masking-iv   00000000000000000000000000000000
+  unmasked static header (23 bytes):
+   off len field
+    16   6 protocol-id    646973637635 = "discv5"
+    22   2 version        0001 = 1
+    24   1 flag           01 = 1 (WHOAREYOU)
+    25  12 nonce          0102030405060708090a0b0c
+    37   2 authdata-size  0018 = 24
+    39  16 id-nonce       0102030405060708090a0b0c0d0e0f10
+    55   8 enr-seq        0000000000000000 = 0
+  message: 0 bytes (WHOAREYOU carries none)
+
+  challenge-data = masking-iv || static-header || authdata, unmasked:
+       0: 00000000000000000000000000000000
+      16: 64697363763500010101020304050607
+      32: 08090a0b0c0018010203040506070809
+      48: 0a0b0c0d0e0f100000000000000000
+  = whoareyou.challenge-data of the vector
+  In a live exchange the nonce repeats the nonce of the packet that B could
+  not decrypt. The vectors are independent of each other, so this nonce
+  differs from the PING vector's. enr-seq 0 says that B holds no record of A,
+  so A must send its record.
+  re-encoding gives the vector byte for byte

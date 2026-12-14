@@ -1,0 +1,738 @@
+Source: datahop/go-ethereum (branch topdisc, package p2p/discover/topicindex) and datahop/discv5 (branch topdisc, src/topic/)
+URL: https://github.com/datahop/go-ethereum
+Fetched: 2026-12-14
+[Note: Research forks, not released clients. Both repositories last pushed 2026-12-01 (GitHub metadata). The Rust library is at https://github.com/datahop/discv5. Files saved as go_*.go and rs_*.rs; grep excerpts with one line of context. PR #338 cites simulations in https://github.com/datahop/topdisc-sim and https://github.com/datahop/topdisc-testbed.]
+
+===== go_common.go =====
+--- line 111 ---
+
+func (TopicDiscovery) ENRKey() string { return "td" }
+
+
+===== go_ticket.go =====
+--- line 20 ---
+	"bytes"
+	"crypto/hmac"
+	"crypto/rand"
+--- line 38 ---
+const (
+	ticketKeyLifetime    = 6 * time.Hour
+	ticketValidityWindow = 5 * time.Second
+--- line 104 ---
+	keyID     uint16
+	hmac      hash.Hash
+	macBuffer []byte
+--- line 152 ---
+		computed := key.computeMAC(enc)
+		if !hmac.Equal(mac, computed) {
+			return nil, errBadTicketMAC
+--- line 184 ---
+func (ts *TicketSealer) gcKeys() {
+	deadline := ts.clock.Now().Add(-ticketKeyLifetime)
+	cut := 0
+--- line 217 ---
+	}
+	mac := hmac.New(sha256.New, keybytes)
+	key := &ticketKey{
+		hmac:     mac,
+		keyID:    id,
+--- line 224 ---
+	}
+	if ticketMacSize != key.hmac.Size() {
+		panic("ticketMacSize is wrong: " + strconv.Itoa(key.hmac.Size()))
+	}
+--- line 234 ---
+func (key *ticketKey) computeMAC(data []byte) []byte {
+	key.hmac.Reset()
+	key.hmac.Write(data)
+	key.macBuffer = key.hmac.Sum(key.macBuffer[:0])
+	return key.macBuffer
+
+===== go_topictable.go =====
+--- line 33 ---
+const (
+	occupancyExp = 10
+
+--- line 39 ---
+	// G in the DISC-NG waiting time: keeps it rising with occupancy for any registrant
+	waitTimeSafety = 1e-7
+)
+--- line 45 ---
+
+// maxWaitTime caps quoted wait times. It is far above any attempt budget and
+// keeps the float-to-Duration conversion in range.
+const maxWaitTime = 24 * time.Hour
+
+--- line 269 ---
+
+	// baseTime is the required wait-time, purely based on occupancy. When occupancy is
+	// near 1.0 (i.e. the table is empty), baseTime is AdLifetime/10. As the table gets
+	// fuller, baseTime goes up and will eventually exceed AdLifetime.
+	baseTime := waitTimeBaseModifier * tab.config.AdLifetime.Seconds() / math.Pow(occupancy, occupancyExp)
+
+--- line 283 ---
+		topic:       t,
+		serviceSecs: scaleBase(baseTime, topicMod),
+		ipSecs:      scaleBase(baseTime, ipMod),
+		ipNodes:     ipNodes,
+--- line 289 ---
+	// Apply the per-component lower bounds (read-only).
+	chargedService := comps.serviceSecs
+	if rem := tab.wt.topicBounds[t].remaining(now).Seconds(); rem > chargedService {
+		chargedService = rem
+	}
+--- line 297 ---
+	// would skip previously recorded floors.
+	chargedIP := comps.ipSecs
+	if rem := ipFloor.Seconds(); rem > chargedIP {
+		chargedIP = rem
+	}
+--- line 303 ---
+	// The G term is a floor on the whole wait and is not lower-bounded.
+	neededTime := chargedService + chargedIP + baseTime*waitTimeSafety
+	return secondsToDuration(neededTime), comps
+}
+--- line 343 ---
+// Duration, rounding up so a stored floor is never below the value it represents.
+// The result is capped at maxWaitTime. NaN and non-positive values map to 0.
+func secondsToDuration(s float64) time.Duration {
+--- line 348 ---
+	}
+	if s >= maxWaitTime.Seconds() {
+		return maxWaitTime
+	}
+
+===== go_iptree.go =====
+--- line 23 ---
+
+func newIPTree(bits byte) *ipTree {
+	if bits != 32 && bits != 128 {
+--- line 30 ---
+
+func (it *ipTree) normIP(ip net.IP) net.IP {
+	switch it.bits {
+--- line 49 ---
+
+// insert adds an IP address to the tree. It returns the similarity score and
+// the number of levels below the root that were incremented, which must be
+// passed to remove.
+func (it *ipTree) insert(ip net.IP) (float64, byte) {
+	ip = it.normIP(ip)
+--- line 59 ---
+	effectiveDepth := byte(0)
+	for depth := byte(0); depth < it.bits; depth++ {
+		//beyond this point the tree has no statistical power to
+		// flag a bucket as overloaded
+		balanced := rootCounter / math.Pow(2, float64(depth+1))
+		if balanced < 1 {
+--- line 68 ---
+
+		if ipBit(ip, depth) {
+			node = &(*node).left
+--- line 85 ---
+
+// score computes the score that the addition of an IP would return.
+func (it *ipTree) score(ip net.IP) float64 {
+	sc, _ := it.scoreNode(ip)
+	return sc
+--- line 91 ---
+
+// computes the score that the addition of an IP would return, and also
+// returns the longest-prefix-match node: the deepest already-existing node on the
+// IP's path. The returned node is where the IP-component lower bound for ip is stored and read
+func (it *ipTree) scoreNode(ip net.IP) (float64, *ipTreeNode) {
+	ip = it.normIP(ip)
+--- line 102 ---
+	hitNil := false
+	for depth := byte(0); depth < it.bits; depth++ {
+		balanced := rootCounter / math.Pow(2, float64(depth+1))
+		if balanced < 1 {
+--- line 115 ---
+
+		if ipBit(ip, depth) {
+			node = &(*node).left
+--- line 122 ---
+			// insert() would create a node here and continue, so we do
+			// the same to make the score match.
+			hitNil = true
+--- line 140 ---
+// checking the longest-prefix-match node.
+func (it *ipTree) pathFloor(ip net.IP, now mclock.AbsTime) time.Duration {
+	ip = it.normIP(ip)
+--- line 144 ---
+	node := it.root
+	for depth := byte(0); depth < it.bits; depth++ {
+		if ipBit(ip, depth) {
+			node = node.left
+--- line 161 ---
+// remove removes an IP from the tree. levels is the value returned by the
+// matching insert: the effective depth changes with the tree size, so only
+// the levels that insert incremented may be decremented.
+func (it *ipTree) remove(ip net.IP, levels byte) {
+	ip = it.normIP(ip)
+--- line 167 ---
+	it.root.counter--
+	for depth := byte(0); depth < levels; depth++ {
+		if ipBit(ip, depth) {
+			node = &(*node).left
+--- line 188 ---
+// count returns the total number of IP addresses in tree.
+func (it *ipTree) count() int {
+	if it.root == nil {
+--- line 195 ---
+
+func (it *ipTree) computeScore(sum int, effectiveDepth byte) float64 {
+	c := it.count()
+--- line 207 ---
+
+func ipBit(ip net.IP, i byte) bool {
+	return ip[i/8]&(1<<(7-i%8)) != 0
+
+===== go_msg.go =====
+--- line 50 ---
+	TalkResponseMsg
+	RegtopicMsg
+	RegconfirmationMsg
+	TopicQueryMsg
+	TopicNodesMsg
+
+--- line 62 ---
+const (
+	// maxTopicDistances: one entry per log-distance;
+	maxTopicDistances = 256
+	// maxTopicNodeCount: the discv5 per-response NODES limit.
+	maxTopicNodeCount = 16
+)
+--- line 137 ---
+
+	// REGTOPIC registers the sender in a topic queue using a ticket.
+	Regtopic struct {
+		ReqID  []byte
+		Topic  [32]byte
+		Ticket []byte
+		ENR    *enr.Record
+--- line 152 ---
+
+	// REGCONFIRMATION is one of the responses to REGTOPIC.
+	Regconfirmation struct {
+--- line 156 ---
+		RespCount uint8  // total number of responses to the request
+		Ticket    []byte // registered successfully if length zero
+		WaitTime  uint   // how long to wait until sending next REGTOPIC (in ms)
+
+--- line 163 ---
+	// TOPICQUERY asks for nodes with the given topic.
+	TopicQuery struct {
+		ReqID []byte
+		Topic [32]byte
+
+--- line 176 ---
+	// TOPICNODES is one of the responses to TOPICQUERY.
+	TopicNodes struct {
+		ReqID     []byte
+--- line 199 ---
+		dec = new(TalkResponse)
+	case RegtopicMsg:
+		dec = new(Regtopic)
+	case RegconfirmationMsg:
+		dec = new(Regconfirmation)
+	case TopicQueryMsg:
+		dec = new(TopicQuery)
+	case TopicNodesMsg:
+		dec = new(TopicNodes)
+	default:
+--- line 217 ---
+	switch m := dec.(type) {
+	case *Regtopic:
+		if len(m.Buckets) > maxTopicDistances {
+			return nil, errors.New("too many buckets in REGTOPIC")
+		}
+	case *TopicQuery:
+		if len(m.Buckets) > maxTopicDistances {
+			return nil, errors.New("too many buckets in TOPICQUERY")
+		}
+	case *TopicNodes:
+		if len(m.Nodes) > maxTopicNodeCount {
+			return nil, errors.New("too many nodes in TOPICNODES")
+--- line 313 ---
+
+func (*Regtopic) Name() string             { return "REGTOPIC/v5" }
+func (*Regtopic) Kind() byte               { return RegtopicMsg }
+func (p *Regtopic) RequestID() []byte      { return p.ReqID }
+func (p *Regtopic) SetRequestID(id []byte) { p.ReqID = id }
+
+func (p *Regtopic) AppendLogInfo(ctx []interface{}) []interface{} {
+	ctx = append(ctx, "req", hexutil.Bytes(p.ReqID), "topic", (*enode.ID)(&p.Topic))
+	if p.OpID != 0 {
+--- line 332 ---
+func (p *Regconfirmation) AppendLogInfo(ctx []interface{}) []interface{} {
+	ok := len(p.Ticket) == 0
+	ctx = append(ctx, "req", hexutil.Bytes(p.ReqID), "ok", ok)
+--- line 345 ---
+
+func (*TopicQuery) Name() string             { return "TOPICQUERY/v5" }
+func (*TopicQuery) Kind() byte               { return TopicQueryMsg }
+func (p *TopicQuery) RequestID() []byte      { return p.ReqID }
+func (p *TopicQuery) SetRequestID(id []byte) { p.ReqID = id }
+
+func (p *TopicQuery) AppendLogInfo(ctx []interface{}) []interface{} {
+	ctx = append(ctx, "req", hexutil.Bytes(p.ReqID), "topic", (*enode.ID)(&p.Topic))
+	if p.OpID != 0 {
+--- line 358 ---
+
+func (*TopicNodes) Name() string             { return "TOPICNODES/v5" }
+func (*TopicNodes) Kind() byte               { return TopicNodesMsg }
+func (p *TopicNodes) RequestID() []byte      { return p.ReqID }
+func (p *TopicNodes) SetRequestID(id []byte) { p.ReqID = id }
+
+func (p *TopicNodes) AppendLogInfo(ctx []interface{}) []interface{} {
+	return append(ctx,
+
+===== rs_params.rs =====
+--- line 6 ---
+/// Advertisement lifetime. Theory: Parameters, Ad Cache.
+pub const E: Duration = Duration::from_secs(15 * 60);
+/// Registrar ad cache capacity, a hard limit. Theory: Parameters, Ad Cache.
+pub const C: usize = 1000;
+/// Registration window after a ticket's waiting time. Theory: Parameters, Tickets.
+pub const DELTA: Duration = Duration::from_secs(5);
+/// Late grace after the window in which a ticket is still credited. Theory: Parameters, Tickets.
+pub const EPSILON: Duration = Duration::from_secs(10);
+/// Admission slack and minimum quote. Theory: Parameters, Admission Control.
+pub const W_MIN: Duration = Duration::from_secs(1);
+/// Base waiting-time factor, `base(0) = W_BASE * E`. Theory: Parameters, Waiting-Time Function.
+pub const W_BASE: f64 = 0.1;
+/// Occupancy exponent of the waiting-time function. Theory: Parameters, Waiting-Time Function.
+pub const P_OCC: i32 = 10;
+/// Safety constant of the waiting-time function. Theory: Parameters, Waiting-Time Function.
+pub const G: f64 = 1e-7;
+/// Cap on a computed waiting time and on recorded lower bounds. Theory: Parameters, Waiting-Time Function.
+pub const MAX_WAIT_TIME: Duration = Duration::from_secs(24 * 3600);
+/// Maximum number of advertisements returned for one topic query. Theory: Parameters, Advertisement Yield.
+pub const F_RETURN: usize = 16;
+/// Target number of waiting or registered registrars per registration bucket. Theory: Parameters, Advertisement Placement.
+pub const K_REGISTER: usize = 10;
+/// Number of registration-table buckets. Theory: Parameters, Service Tables.
+pub const REG_TABLE_DEPTH: usize = 18;
+/// Standby candidates per registration bucket. Theory: Service Tables.
+pub const REG_STANDBY_LIMIT: usize = 20;
+/// Largest single or total quoted wait before an attempt is abandoned. Theory: Parameters, Registration Procedure.
+pub const REG_ATTEMPT_BUDGET: Duration = Duration::from_secs(E.as_secs() * 3 / 2);
+/// TTL of the advertiser's failed set. Theory: Registration Procedure.
+pub const ASKED_FAILED_TTL: Duration = E;
+/// TTL of the advertiser's overloaded set. Theory: Registration Procedure.
+pub const OVERLOADED_TTL: Duration = E;
+/// Number of search-table buckets. Theory: Parameters, Service Tables.
+pub const SEARCH_TABLE_DEPTH: usize = 18;
+/// Candidates per search bucket. Theory: Service Tables.
+pub const SEARCH_BUCKET_SIZE: usize = 8;
+/// Distinct registrars queried per `/24` in a lookup, each counted for `E`. Theory: Parameters, Registrar Selection.
+pub const SEARCH_SUBNET_LIMIT: usize = 10;
+/// Yield threshold for staying at the responding bucket. Theory: Parameters, Advertisement Yield.
+pub const SEARCH_YIELD_FLOOR: usize = 8;
+/// Samples retained per bucket during a pass. Theory: Advertisement Yield.
+pub const SEARCH_YIELD_WINDOW: usize = 4;
+/// Samples a bucket needs before a response moves the active bucket. Theory: Advertisement Yield.
+pub const SEARCH_MIN_SAMPLES: usize = 2;
+/// Largest move of the active bucket toward the topic. Theory: Advertisement Yield.
+pub const SEARCH_MAX_JUMP: usize = 4;
+/// Range around the active bucket for aux requests and fallback replies. Theory: Parameters, Advertisement Yield.
+pub const SEARCH_AUX_RADIUS: usize = 1;
+/// Completed queries after which a pass ends. Theory: Pass Transitions.
+pub const SEARCH_PASS_QUERIES: usize = 32;
+/// Least spacing between the starts of two passes. Theory: Pass Transitions.
+pub const SEARCH_PASS_GAP: Duration = Duration::from_secs(2);
+/// Cap on the spacing between passes after idle passes. Theory: Pass Transitions.
+pub const SEARCH_PASS_BACKOFF: Duration = Duration::from_secs(60);
+/// Release threshold: registrars that replied with results. Theory: Parameters, Result Delivery.
+pub const SEARCH_MIX_REGISTRARS: usize = 10;
+/// Release threshold: wait of the first queued result. Theory: Parameters, Result Delivery.
+pub const SEARCH_MIX_WAIT: Duration = Duration::from_secs(5);
+/// Capacity of a lookup's result filter, a bounded capacity in Result Delivery. geth's
+/// `searchFilterLimit`.
+pub const SEARCH_FILTER_LIMIT: usize = 50_000;
+/// Released results that may wait unread before a lookup stops querying, the local
+/// limit of Result Delivery. geth's `searchUnreadLimit`.
+pub const SEARCH_UNREAD_LIMIT: usize = 16;
+/// Topic-distances a registrar serves with auxiliary ENRs. Theory: Auxiliary ENR Selection.
+pub const AUX_ENR_LIMIT: usize = 8;
+/// How long a registrar remembers a credited ticket, `DELTA + EPSILON`. Theory: Tickets.
+pub const USED_TICKET_TTL: Duration = Duration::from_secs(DELTA.as_secs() + EPSILON.as_secs());
+/// Credited tickets a registrar remembers. Theory: Tickets.
+pub const USED_TICKET_LIMIT: usize = 16_384;
+/// Response packets an advertiser waits for per REGTOPIC. Theory: Response Splitting.
+pub const REG_RESP_LIMIT: usize = 8;
+/// Response packets a discoverer waits for per TOPICQUERY, `F_RETURN + AUX_ENR_LIMIT`: one
+--- line 80 ---
+/// datahop/devp2p#52 (pending).
+pub const QUERY_RESP_LIMIT: usize = F_RETURN + AUX_ENR_LIMIT;
+/// ENRs per NODES or TOPICNODES response. Theory: Response Splitting.
+pub const ENRS_PER_PACKET: usize = 3;
+/// ENRs above which a TOPICNODES is not decoded. Theory: Response Splitting.
+pub const MAX_TOPIC_NODES: usize = 16;
+/// Topic-distances above which a request is invalid. Theory: Response Splitting.
+pub const MAX_TOPIC_DISTANCES: usize = 256;
+/// Wait per response packet. Theory: Response Splitting.
+pub const RESP_TIMEOUT: Duration = Duration::from_millis(700);
+
+
+===== rs_iptree.rs =====
+--- line 22 ---
+    /// big-endian octets of that width.
+    pub(super) fn new(bits: u8) -> Self {
+        assert!(bits == 32 || bits == 128, "invalid ipTree bits {bits}");
+--- line 32 ---
+    /// the root that were incremented, which `remove` must be given.
+    pub(super) fn insert(&mut self, ip: &[u8]) -> (f64, u8) {
+        debug_assert_eq!(ip.len() * 8, self.bits as usize);
+--- line 38 ---
+        let mut sum = 0usize;
+        let mut effective_depth = 0u8;
+        for depth in 0..self.bits {
+            // Beyond this depth the tree has no statistical power to flag a prefix as
+            // overloaded.
+            let balanced = root_counter / 2f64.powi(depth as i32 + 1);
+            if balanced < 1.0 {
+--- line 46 ---
+            }
+            effective_depth += 1;
+            let child = if ip_bit(ip, depth) {
+                &mut node.left
+--- line 59 ---
+        }
+        (self.compute_score(sum, effective_depth), effective_depth)
+    }
+
+    /// Returns the score that inserting `ip` would produce, and the depth of the
+    /// longest-prefix-match node (0 is the root): the node the IP-component lower
+    /// bound for `ip` is recorded on.
+    pub(super) fn score_node(&self, ip: &[u8]) -> (f64, usize) {
+        debug_assert_eq!(ip.len() * 8, self.bits as usize);
+--- line 69 ---
+        let mut node = &self.root;
+        let mut lpm_depth = 0usize;
+        let mut sum = 0usize;
+        let mut effective_depth = 0u8;
+        let mut hit_missing = false;
+        for depth in 0..self.bits {
+            let balanced = root_counter / 2f64.powi(depth as i32 + 1);
+            if balanced < 1.0 {
+--- line 78 ---
+            }
+            // insert() would create nodes from here on and keep counting depth.
+            effective_depth += 1;
+            if hit_missing {
+--- line 83 ---
+            }
+            let child = if ip_bit(ip, depth) {
+                &node.left
+--- line 91 ---
+                Some(n) => {
+                    lpm_depth = depth as usize + 1;
+                    if n.counter as f64 > balanced {
+--- line 99 ---
+        }
+        (self.compute_score(sum, effective_depth), lpm_depth)
+    }
+--- line 106 ---
+    /// whole path is walked. The root is not consulted, as in the Go implementation.
+    pub(super) fn path_floor(&self, ip: &[u8], now: Instant) -> Duration {
+        debug_assert_eq!(ip.len() * 8, self.bits as usize);
+--- line 110 ---
+        let mut node = &self.root;
+        for depth in 0..self.bits {
+            let child = if ip_bit(ip, depth) {
+                &node.left
+--- line 127 ---
+
+    /// Raises the lower bound stored on the node at `depth` along the path of `ip`.
+    pub(super) fn bump_bound(&mut self, ip: &[u8], depth: usize, value: Duration, now: Instant) {
+        let mut node = &mut self.root;
+        for d in 0..depth {
+            let child = if ip_bit(ip, d as u8) {
+--- line 144 ---
+
+    /// Removes an address inserted with `levels` levels: the effective depth changes
+    /// with the tree size, so only the levels that insert incremented are decremented.
+--- line 148 ---
+    /// reaches zero.
+    pub(super) fn remove(&mut self, ip: &[u8], levels: u8) {
+        debug_assert_eq!(ip.len() * 8, self.bits as usize);
+--- line 152 ---
+        let mut node = &mut self.root;
+        for depth in 0..levels.min(self.bits) {
+            let child = if ip_bit(ip, depth) {
+                &mut node.left
+--- line 174 ---
+    #[cfg(test)]
+    pub(super) fn count(&self) -> usize {
+        self.root.counter
+--- line 179 ---
+    #[cfg(test)]
+    pub(super) fn is_empty_tree(&self) -> bool {
+        self.root.left.is_none() && self.root.right.is_none()
+--- line 184 ---
+    #[cfg(test)]
+    pub(super) fn bound_at(&self, ip: &[u8], depth: usize, now: Instant) -> Duration {
+        let mut node = &self.root;
+        for d in 0..depth {
+            let child = if ip_bit(ip, d as u8) {
+--- line 200 ---
+
+    fn compute_score(&self, sum: usize, effective_depth: u8) -> f64 {
+        if self.root.counter == 0 || effective_depth == 0 {
+            return 0.0;
+        }
+        sum as f64 / effective_depth as f64
+    }
+--- line 208 ---
+
+fn ip_bit(ip: &[u8], i: u8) -> bool {
+    ip[(i / 8) as usize] & (1 << (7 - i % 8)) != 0
+--- line 240 ---
+
+    fn v4(s: &str) -> [u8; 4] {
+        s.parse::<Ipv4Addr>().unwrap().octets()
+--- line 244 ---
+
+    fn v6(s: &str) -> [u8; 16] {
+        s.parse::<Ipv6Addr>().unwrap().octets()
+--- line 248 ---
+
+    fn almost_eq(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-8
+--- line 253 ---
+    #[test]
+    fn insert_ipv4() {
+        let mut tree = IpTree::new(32);
+--- line 263 ---
+    #[test]
+    fn insert_ipv6() {
+        let mut tree = IpTree::new(128);
+--- line 273 ---
+    #[test]
+    fn score_matches_insert() {
+        for bits in [32u8, 128] {
+--- line 287 ---
+    #[test]
+    fn remove_ipv4() {
+        let mut tree = IpTree::new(32);
+--- line 305 ---
+    /// reached its level, and no other vertex exists.
+    fn check_counts(tree: &IpTree, entries: &[(Vec<u8>, u8)]) {
+        let mut want: HashMap<Vec<bool>, usize> = HashMap::new();
+--- line 314 ---
+        let mut have = HashMap::new();
+        fn walk(n: &Node, prefix: &mut Vec<bool>, have: &mut HashMap<Vec<bool>, usize>) {
+            for (bit, child) in [(true, &n.left), (false, &n.right)] {
+--- line 330 ---
+    #[test]
+    fn iptree_remove_to_inserted_depth() {
+        // An address inserted while the tree was shallow leaves the deeper levels,
+--- line 361 ---
+                rng.fill_bytes(&mut ip);
+                // A few clustered prefixes, so insert depths vary within a branch.
+                ip[0] %= 4;
+--- line 392 ---
+    #[test]
+    fn iptree_score_over_d() {
+        // Eight inserts of one address reach levels 0,0,1,1,2,2,2,2: vertex /1 holds 6,
+--- line 446 ---
+    #[test]
+    fn bounds_on_path() {
+        let now = Instant::now();
+--- line 453 ---
+        let target = [203u8, 0, 113, 200];
+        let (score, depth) = tree.score_node(&target);
+        assert!(score > 0.0)
+
+===== rs_table.rs =====
+--- line 19 ---
+pub struct TopicTable {
+    /// All ads in expiry order; the lifetime is constant, so insertion order is expiry order.
+    all: VecDeque<AdKey>,
+--- line 59 ---
+impl TopicTable {
+    pub fn new(config: TopicConfig) -> Self {
+        TopicTable {
+--- line 72 ---
+
+    pub fn config(&self) -> &TopicConfig {
+        &self.config
+--- line 76 ---
+
+    pub fn ad_lifetime(&self) -> Duration {
+        self.config.ad_lifetime
+--- line 81 ---
+    /// All nodes registered for a topic whose ad has not expired at `now`.
+    pub fn nodes(&self, topic: &TopicId, now: Instant) -> Vec<Enr> {
+        self.topics
+--- line 95 ---
+    /// swept yet.
+    pub fn ads(&self, topic: &TopicId) -> Vec<Ad> {
+        self.topics
+--- line 104 ---
+    /// `check`.
+    pub fn random_nodes(
+        &self,
+--- line 126 ---
+    /// Whether `node_id` holds an ad for `topic` that is unexpired at `now`.
+    pub fn is_registered(&self, node_id: &NodeId, topic: &TopicId, now: Instant) -> bool {
+        self.topics
+--- line 133 ---
+
+    pub fn topic_size(&self, topic: &TopicId) -> usize {
+        self.topics.get(topic).map_or(0, HashMap::len)
+--- line 138 ---
+    /// Number of ads held and the cache capacity.
+    pub fn occupancy(&self) -> (usize, usize) {
+        (self.all.len(), self.config.ad_cache_size)
+--- line 143 ---
+    /// When the next ad expires, if any is held.
+    pub fn next_expiry(&self) -> Option<Instant> {
+        self.all.front().map(|ad| ad.expiry)
+--- line 148 ---
+    /// Removes the ads that have expired at `now`.
+    pub fn expire(&mut self, now: Instant) {
+        while let Some(front) = self.all.front() {
+--- line 160 ---
+    /// An ad already held is left unchanged. Fails when the cache is full.
+    pub fn add(&mut self, node: &Enr, topic: TopicId, now: Instant) -> bool {
+        self.expire(now);
+--- line 174 ---
+    /// Removes every ad advertised by a node, across all topics.
+    pub fn remove_node(&mut self, node_id: &NodeId) {
+        let keys: Vec<AdKey> = self
+--- line 192 ---
+    /// expired at `now` are removed first.
+    pub fn wait_time(&mut self, node: &Enr, topic: &TopicId, now: Instant) -> Duration {
+        self.expire(now);
+--- line 200 ---
+    /// expired at `now` are removed first.
+    pub fn register(
+        &mut self,
+--- line 235 ---
+
+    fn add_ad(&mut self, node: &Enr, topic: TopicId, now: Instant) {
+        let node_id = node.node_id();
+--- line 255 ---
+    /// Removes an ad already taken out of `all`.
+    fn remove_ad(&mut self, key: &AdKey) {
+        let Some(ads) = self.topics.get_mut(&key.topic) else {
+--- line 271 ---
+
+    fn wait_time_components(
+        &self,
+--- line 305 ---
+
+    fn record_wait_time(&mut self, c: &WaitTimeComponents, now: Instant) {
+        if c.service_secs > 0.0 {
+--- line 325 ---
+    /// and the floor already in force on its prefixes. LAN addresses score 0.
+    fn ip_score(&self, node: &Enr, now: Instant) -> (f64, [Option<(IpAddr, usize)>; 2], Duration) {
+        let mut score = 0.0f64;
+--- line 344 ---
+
+    fn add_reg(&mut self, node: &Enr) -> [Option<(IpAddr, u8)>; 2] {
+        ad_ips(node).map(|ip| {
+--- line 353 ---
+
+    fn remove_reg(&mut self, ips: &[Option<(IpAddr, u8)>; 2]) {
+        for &(ip, levels) in ips.iter().flatten() {
+--- line 359 ---
+
+    fn bump_bound(&mut self, ip: IpAddr, depth: usize, value: Duration, now: Instant) {
+        self.with_tree_mut(ip, |tree, octets| {
+--- line 365 ---
+
+    fn with_tree<R>(&self, ip: IpAddr, f: impl FnOnce(&IpTree, &[u8]) -> R) -> R {
+        match ip {
+--- line 372 ---
+
+    fn with_tree_mut<R>(&mut self, ip: IpAddr, f: impl FnOnce(&mut IpTree, &[u8]) -> R) -> R {
+        match ip {
+--- line 382 ---
+/// taken as the IPv4 address it contains (dropped when it equals `ip4`).
+fn ad_ips(node: &Enr) -> [Option<IpAddr>; 2] {
+    let ip4 = node.ip4().map(IpAddr::V4);
+--- line 393 ---
+/// not give NaN.
+fn scale_base(base: f64, factor: f64) -> f64 {
+    if factor > 0.0 { base * factor } else { 0.0 }
+--- line 400 ---
+/// non-positive values are 0.
+fn seconds_to_duration(secs: f64) -> Duration {
+    if secs.is_nan() || secs <= 0.0 {
+--- line 417 ---
+
+    const TOPIC1: TopicId = {
+        let mut t = [0u8; 32];
+--- line 423 ---
+    };
+    const TOPIC2: TopicId = [8u8; 32];
+
+    fn config() -> TopicConfig {
+        TopicConfig {
+--- line 432 ---
+
+    fn node() -> Enr {
+        let key = CombinedKey::generate_secp256k1();
+--- line 437 ---
+
+    fn node_with_ip(ip: Ipv4Addr) -> Enr {
+        let key = CombinedKey::generate_secp256k1();
+--- line 442 ---
+
+    fn node_with_ip6(ip: Ipv6Addr) -> Enr {
+        let key = CombinedKey::generate_secp256k1();
+--- line 447 ---
+
+    fn sized(ad_cache_size: usize) -> TopicTable {
+        TopicTable::new(TopicConfig {
+--- line 455 ---
+    /// Adds `n` ads for `TOPIC2` from nodes without an IP.
+    fn fill_other(tab: &mut TopicTable, n: usize, now: Instant) -> Vec<Enr> {
+        (0..n)
+--- line 466 ---
+    #[test]
+    fn wait_then_admit() {
+        let now = Instant::now();
+--- line 489 ---
+    #[test]
+    fn wait_time_formula() {
+        // 17 ads in a 200-slot cache, all on one topic, no public IPs:
+--- line 509 ---
+    #[test]
+    fn register_twice() {
+        let now = Instant::now();
+--- line 522 ---
+    #[test]
+    fn add_keeps_held_ad() {
+        let now = Instant::now();
+--- line 534 ---
+    #[test]
+    fn random_nodes() {
+        let now = Instant::now();
+        let mut tab = TopicTable::new(config());
+        const N: usize = 20;
+        for _ in 0..N {
+--- line 554 ---
+    #[test]
+    fn expiry_order() {
+        let t0 = Instant::now();
+--- line 584 ---
+    #[test]
+    fn full_cache_admits_after_expiry() {
+        let t0 = Instant::now();
+--- line 599 ---
+    #[test]
+    fn expired_ad_not_served_or_counted() {
+        // Ads past expiry are neither served nor reported registered before a sweep.
+--- line 655 ---
+    #[test]
+    fn wait_safety_term() {
+        let now = Instant::now();
+--- line 698 ---
+    #[test]
+    fn wait_capped_24h() {
+        let now =

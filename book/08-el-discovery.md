@@ -604,7 +604,8 @@ mangling or trivial sniffing".
 > default only in August 2024.
 
 Why the consensus layer took discv5 and not the libp2p Kademlia DHT is explained in Chapter 4 (Section 4.7, the
-decision box on a discovery-only DHT). Chapter 18 returns to this choice.
+decision box on a discovery-only DHT). Chapter 18 returns to this choice. Chapter 46 describes discv5 in full, field
+by field, and decodes the specification's test vectors.
 
 ## 8.7 The discv5 packet
 
@@ -935,6 +936,12 @@ well-known facts, because the record has 300 bytes.
    per pending request. Advertisements live `E = 15 min`. All times are local to the registrar, so no clock
    synchronisation is needed. One parameter, the ticket validity window `δ`, is still "TBD".
 
+**Update, 14 December 2026.** The values above are still those of the merged text. On 13 December 2026 Sergi Rene
+opened draft PR #338, which would rewrite TopDisc to match two research implementations, forks of go-ethereum and
+of the Rust discv5 library: the ENR key becomes `td`, `δ` becomes 5 s, `K_register` becomes 10, the base of the
+waiting time drops from `E` to `E/10`, and the lookup becomes an adaptive search. The PR has no review yet. No
+released client implements TopDisc. Chapter 46 explains the merged design and the proposal in full.
+
 The consensus layer never waited for topics. It put subnet membership into ENR bitfields (`attnets`, `syncnets`) and
 filters by fork digest; a researcher called this in 2020 "a workaround for phase0 until we have topic discovery"
 (Chapter 18). The execution layer filters by the `eth` fork ID.
@@ -958,7 +965,8 @@ filters by fork digest; a researcher called this in 2020 "a workaround for phase
 >   judged it did not work. Staying with (b) has its own cost: light clients still cannot find servers, and every new
 >   service must squeeze a bit into the 300-byte ENR.
 > - **Status.** The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified
->   (June 2026), not deployed in any client as of November 2026; Nethermind offered to test it with
+>   (June 2026), not deployed in any client as of November 2026; on 14 December 2026 still in no released client, and
+>   draft PR #338 proposes a revision (Chapter 46). Nethermind offered to test it with
 >   `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in the theory document but
 >   `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with the hole-punching
 >   messages of the unmerged discv5.2 draft.

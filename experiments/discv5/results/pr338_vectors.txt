@@ -1,0 +1,59 @@
+TopDisc message encodings from open PR #338 (draft, 13 December 2026):
+a proposal, not the specification. Plaintext = message-type ||
+    rlp(message-data).
+
+ENR (138 bytes): seq 1, id=v4, ip=127.0.0.1, td=1, udp=30303
+  signature valid: True; node ID aaaa8419... (= node A of the wire vectors:
+      True)
+  re-signing the same fields with node-a-key gives the same bytes: True
+topic = SHA-256("example-service") = acac0a3cfc659b93... matches: True
+
+REGTOPIC, first request (no ticket): 188 bytes, type 0x07 (REGTOPIC)
+  req-id          00000001
+  topic           acac0a3cfc659b93... (32 bytes)
+  ticket          (empty)
+  ENR             138-byte record
+  topic-distances [256, 255, 254]
+
+REGTOPIC, retry with a ticket: 204 bytes, type 0x07 (REGTOPIC)
+  req-id          00000002
+  topic           acac0a3cfc659b93... (32 bytes)
+  ticket          0102030405060708090a0b0c0d0e0f10
+  ENR             138-byte record
+  topic-distances [256, 255, 254]
+
+REGCONFIRMATION, admitted: 13 bytes, type 0x08 (REGCONFIRMATION)
+  req-id          00000001
+  total           1
+  ticket          (empty)
+  wait-time       900000 ms = 900 s
+
+REGCONFIRMATION, ticket issued: 28 bytes, type 0x08 (REGCONFIRMATION)
+  req-id          00000001
+  total           2
+  ticket          0102030405060708090a0b0c0d0e0f10
+  wait-time       12345 ms = 12.345 s
+
+REGCONFIRMATION, rejected: 10 bytes, type 0x08 (REGCONFIRMATION)
+  req-id          00000001
+  total           1
+  ticket          (empty)
+  wait-time       0 ms = 0 s
+
+TOPICQUERY: 46 bytes, type 0x09 (TOPICQUERY)
+  req-id          00000003
+  topic           acac0a3cfc659b93... (32 bytes)
+  topic-distances [256, 255]
+
+TOPICNODES, one advertisement: 149 bytes, type 0x0a (TOPICNODES)
+  req-id          00000003
+  total           1
+  ENRs            1 record(s)
+
+TOPICNODES, empty: 9 bytes, type 0x0a (TOPICNODES)
+  req-id          00000003
+  total           1
+  ENRs            0 record(s)
+
+Field order: PR #338 puts ticket before ENR in REGTOPIC; the merged text has
+[request-id, topic, ENR, ticket, [topic-distances]].

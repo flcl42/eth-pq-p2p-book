@@ -11,7 +11,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 59 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 45 |
 | 152 | Add BLAKE2 compression function `F` precompile | Final | Core | 45 |
 | 706 | DEVp2p snappy compression | Final | Networking | 2, 3, 9, 10 |
-| 778 | Ethereum Node Records (ENR) | Final | Networking | 2, 4, 8, 17, 18, 30, 32, 38, 44 |
+| 778 | Ethereum Node Records (ENR) | Final | Networking | 2, 4, 8, 17, 18, 30, 32, 38, 44, 46 |
 | 868 | Node Discovery v4 ENR Extension | Final | Networking | 8 |
 | 1014 | Skinny CREATE2 | Final | Core | 45 |
 | 1052 | EXTCODEHASH opcode | Final | Core | 45 |
