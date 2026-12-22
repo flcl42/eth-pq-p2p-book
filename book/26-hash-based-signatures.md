@@ -2178,6 +2178,13 @@ a reader can implement the scheme from it. Th and secrets are the functions of S
 word 2, word 3) is the 22-byte address with layer 0 and tree 0, the only values that leanXMSS uses there. BE32(x) is
 the number x on 4 bytes, big-endian. Every number in the scheme is big-endian.
 
+**The whole scheme in one picture.** The poster shows in eight panels what this section describes in words: the
+private key, the two hash tools, the public key, the tree with its path and a pruned key, the 80 chains of one leaf
+with the real digits of Section 26.8.7, signing, verifying, and the choice of the next leaf. Open it in full size to
+read it.
+
+[![Poster of leanXMSS: keys, tree, one-time key, signing and verifying](figures/leanxmss-keys.svg)](figures/leanxmss-keys.svg)
+
 **Names, and who holds what.**
 
 | Name | Size | What it is | Secret? | Where it lives |

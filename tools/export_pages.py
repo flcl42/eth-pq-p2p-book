@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import html
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -33,6 +34,8 @@ REPOSITORY = "https://github.com/flcl42/eth-pq-p2p-book"
 
 MERMAID = "11.17.2"  # keep in step with tools/check_diagrams.py, which renders the diagrams with the same version
 
+# A picture of the book. The site sets no width for pictures, so the export writes the tag with a limit itself.
+FIGURE = re.compile(r"!\[([^\]]*)\]\((figures/[\w.-]+)\)")
 MD_LINK = re.compile(r"\]\(([^)\s/:#]+)\.md\)")
 MERMAID_BLOCK = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 SECTION_NUMBER = re.compile(r"^([0-9]+|[A-G])\.([0-9]+)\b")
@@ -126,6 +129,8 @@ def title_of(path: Path) -> str:
 def for_site(text: str) -> str:
     """Point links at rendered pages, and the paths into the repository at the repository itself."""
     text = MD_LINK.sub(lambda m: f"]({page(m.group(1))}/)", text)
+    text = FIGURE.sub(lambda m: f'<img src="{m.group(2)}" alt="{html.escape(m.group(1))}" '
+                                'style="max-width:100%;height:auto">', text)
     return REPO_PATHS.sub(f"The experiments, the sources and the research notes are in the repository: <{REPOSITORY}>.",
                           text)
 
@@ -249,6 +254,9 @@ def main() -> None:
     write(target / "BOOK.md", f"{contents}\n\n" + book_with_sections(
         for_site((BOOK / "BOOK.md").read_text(encoding="utf-8"))))
     write(target / "index.html", INDEX.format(title=title_of(BOOK / "README.md")))
+    (target / "figures").mkdir(exist_ok=True)
+    for figure in sorted((BOOK / "figures").glob("*.svg")):
+        shutil.copyfile(figure, target / "figures" / figure.name)
     print(f"exported {len(pages) + 2} pages to {target}")
 
 

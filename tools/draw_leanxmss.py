@@ -3,28 +3,27 @@
 
     python tools/draw_leanxmss.py
 
-The picture is a poster of eight panels: the private key, the tweakable hash, the public key, the one tree of height
-32, one one-time key as 64 hash chains, signing, verifying, and the choice of the next leaf by the signer's counter.
-It shows the state of 7 December 2026. Every formula and number of the scheme comes from the leanXMSS specification
-draft of that day (copy in `sources/raw/update-2026-12/leanxmss/leanXMSS_spec_2026-12-07.tex`; the facts, old against
-new, are in `sources/notes/update-2026-12-leanxmss.md`). The leaf counter, the quoted rules and the history of panel 8
-come from the validator guide of the PQ-Gasper draft (`specs/_features/pq/validator.md` on branch `pq` of
-consensus-specs, tag `upd-new` in `sources/_clones/cs-pq`) and from its commits 9e6a7e4 and 60f3e77. Where the
-picture computes a number itself, it shows the arithmetic or says "our arithmetic".
+The picture is a poster of eight panels: the private key, the hash calls, the public key, the one tree of height 32,
+one one-time key as 80 hash chains, signing, verifying, and the choice of the next leaf by the signer's counter.
+It shows the state of 22 December 2026. Every formula and number of the scheme comes from the leanXMSS specification
+(`formal/Scheme/Spec.lean` of ethereum/lean-xmss, copy in `sources/_clones/lean-xmss`) as Sections 26.4.3, 26.5.4,
+26.6.4, 26.7.4, 26.8.4, 26.8.6 and 26.8.7 of `book/26-hash-based-signatures.md` describe it. The leaf counter, the
+quoted rules and the history of panel 8 come from the validator guide of the PQ-Gasper draft
+(`specs/_features/pq/validator.md` on branch `pq` of consensus-specs, tag `upd-1222` in `sources/_clones/cs-pq`) and
+from its commits 9e6a7e4 and 60f3e77. Where the picture computes a number itself, it shows the arithmetic or says
+"our arithmetic".
 
-Two things are illustrations and say so in the picture: the tree is drawn with its top three levels and one subtree
-of height 4 instead of all 32 levels, and the digits of the example codeword are made up (they only obey the rule:
-64 digits with sum 133).
+One thing is an illustration and says so in the picture: the tree is drawn with its top three levels and one subtree of
+height 4 instead of all 32 levels (and the pruned key in its corner is a tree of height 3). The digits of the example
+codeword are real: they are those of the official test vector of Section 26.8.7 (leaf 3 of a key pruned at b = 2).
 
-The poster of the November draft (two layers of trees of height 16, 58 chains, a leaf index derived from the slot)
-was drawn by an earlier version of this script.
+Earlier versions of this script drew earlier drafts of the scheme.
 
 SVG has no line wrapping, so the script estimates the width of a text from its length. Check the result in a browser
 after a change. In a text, `^{..}` is a superscript, `_{..}` a subscript and `[[red|..]]` a coloured part.
 """
 from __future__ import annotations
 
-import random
 import re
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -243,14 +242,14 @@ def header() -> None:
     text(60, 96, "leanXMSS: one seed, one tree, 2^{32} one-time keys", 56, "url(#title)", weight=800)
     text(62, 141, "Where the private key and the public key are, how one leaf is made, and how the next one-time key is "
                   "chosen.", 23, MUTED)
-    text(62, 172, "After the leanXMSS specification draft of 7 December 2026 (leanVM repository, doc/lean_xmss) and "
-                  "the PQ-Gasper draft (consensus-specs, branch pq, 7 December 2026).", 19, DIM)
+    text(62, 172, "After the leanXMSS specification of 22 December 2026 (ethereum/lean-xmss, formal/Scheme/Spec.lean) and "
+                  "the PQ-Gasper draft (consensus-specs, branch pq, 22 December 2026).", 19, DIM)
     x = 60
-    for label, colour in (("private key: 32 bytes", RED), ("public key: 32 bytes", GREEN),
-                          ("signature: 1,556 bytes", AMBER), ("verification: 100 Keccak permutations", BLUE),
-                          ("signing: about 2^{17.1} hash trials", BLUE),
-                          ("key generation: about 2^{39.9} permutations", BLUE),
-                          ("127-bit classical security, proved in Lean", MUTED)):
+    for label, colour in (("private key: a 32-byte seed", RED), ("public key: 40 bytes", GREEN),
+                          ("signature: 2,264 bytes", AMBER), ("verification: 126 Keccak permutations", BLUE),
+                          ("signing: about 84,352 tries", BLUE),
+                          ("key generation: about 2^{40.06} permutations", BLUE),
+                          ("159-bit classical security, proved in Lean", MUTED)):
         w = width(label, 16.5, weight=600) + 30
         rect(x, 196, w, 36, fill=colour, fo=0.12, stroke=colour, sw=1.4, rx=18)
         text(x + w / 2, 220, label, 16.5, colour, "middle", 600)
@@ -269,61 +268,71 @@ def header() -> None:
 def panel_private(x0: float, y0: float, w: float, h: float) -> None:
     panel(x0, y0, w, h, 1, "The private key: one 32-byte seed", RED)
     bx, tx = x0 + 40, x0 + 318
-    box(bx, y0 + 82, 250, 76, RED, "S_{0}", "32 random bytes", 30, glow=True)
-    text(tx, y0 + 112, "[[red|sk = S_{0}]]: the whole private key.", 17.5, weight=600)
+    box(bx, y0 + 82, 250, 76, RED, "S", "32 random bytes", 30, glow=True)
+    text(tx, y0 + 112, "[[red|S is the whole secret.]]", 17.5, weight=600)
     text(tx, y0 + 137, "The only secret to store and to back up.", 17, MUTED)
-    line(bx + 125, y0 + 160, bx + 125, y0 + 204, BLUE, 2, "blue")
-    text(bx + 142, y0 + 189, 'Keccak-256("leanXMSS" || S_{0})', 16, BLUE, mono=True)
-    box(bx, y0 + 208, 250, 76, RED, "S", "32 bytes, secret", 30)
-    text(tx, y0 + 232, "The working secret. Every one-time key", 17, MUTED)
-    text(tx, y0 + 256, "is recomputed from S when it is needed", 17, MUTED)
-    text(tx, y0 + 280, "(panel 5). None of them is stored.", 17, MUTED)
-    line(bx + 125, y0 + 286, bx + 125, y0 + 354, BLUE, 2, "blue")
-    text(bx + 142, y0 + 313, "Th(0^{128}, A_param, S || LE32(0) || LE32(2^{32} − 1))", 16, BLUE, mono=True)
-    text(bx + 142, y0 + 337, "the two 32-bit words: the first and the last leaf index of the key", 14.5, MUTED)
-    box(bx, y0 + 358, 250, 62, GREEN, "P", "16 bytes, public", 26)
-    text(tx, y0 + 384, "The public parameter: an input of every", 17, MUTED)
-    text(tx, y0 + 408, "hash call, and half of the public key.", 17, MUTED)
+    line(bx + 125, y0 + 160, bx + 125, y0 + 280, BLUE, 2, "blue")
+    text(bx + 142, y0 + 188, 'SHAKE256("leanXMSS" || 00 00 00 00 || BE32(0)', 16, BLUE, mono=True)
+    text(bx + 142, y0 + 212, '         || BE32(2^{b} − 1) || A(9, 0, 0, 0) || S)', 16, BLUE, mono=True)
+    text(bx + 142, y0 + 238, "74 bytes in, 52 bytes out, one permutation; 00 00 00 00 is 4 zero bytes", 14.5, MUTED)
+    text(bx + 142, y0 + 260, "the key holds the leaves 0 to 2^{b} − 1 (b = 0 … 32; 32: all)", 14.5, MUTED)
+    path(f"M{bx + 125:.0f},{y0 + 272:.0f} H{bx + 395:.0f}", stroke=BLUE, sw=2)
+    line(bx + 395, y0 + 272, bx + 395, y0 + 280, BLUE, 2, "blue")
+    box(bx, y0 + 284, 250, 66, GREEN, "P", "bytes 0–19: 20 bytes, public", 26)
+    box(bx + 270, y0 + 284, 250, 66, RED, "prf", "bytes 20–51: 32 bytes, secret", 26)
+    y = para(bx, y0 + 382, "[[green|P]], the public parameter, is an input of every Th call and the first half of the "
+                           "public key. [[red|prf]] starts the search for the randomiser (panel 6).", w - 80, 16.5,
+             fill=MUTED)
+    para(bx, y + 4, "S also gives the chain starts of every one-time key, again with SHAKE256 (panel 5). No one-time "
+                    "key is stored.", w - 80, 16.5, fill=MUTED)
 
 
 def panel_hash(x0: float, y0: float, w: float, h: float) -> None:
-    panel(x0, y0, w, h, 2, "The only tool: a tweakable hash", BLUE)
+    panel(x0, y0, w, h, 2, "Two tools: a tweakable hash and SHAKE256", BLUE)
     x = x0 + 30
-    rect(x, y0 + 80, 720, 56, fill=BLUE, fo=0.1, stroke=BLUE, sw=1.8, rx=12)
-    text(x + 360, y0 + 115, "Th(P, A, M) = first 16 bytes of Keccak-256(P || A || M)", 19.5, TEXT, "middle", 600, True)
-    y = para(x, y0 + 166, "Keccak-256 is Ethereum's hash. Every value of the scheme is 16 bytes: chain values, tree "
-                          "nodes, randomisers, the root and P.", 720, 16.5, fill=MUTED)
-    para(x, y + 6, "The address A (16 bytes) names the place of a call, so that no two calls of one key have the same "
-                   "input:", 720, 16.5, fill=MUTED)
-    by = y0 + 268
+    rect(x, y0 + 80, 720, 50, fill=BLUE, fo=0.1, stroke=BLUE, sw=1.8, rx=12)
+    text(x + 360, y0 + 112, "Th(P, A, x) = first 20 bytes of Keccak-256(P || A || x)", 19.5, TEXT, "middle", 600, True)
+    y = para(x, y0 + 156, "Every value is 20 bytes: chain values, tree nodes, the randomiser, the root and P. The "
+                          "address A (22 bytes, FIPS 205's ADRSc, big-endian) names the place of a call:", 720, 16,
+             fill=MUTED)
+    by = y + 2
     cx = x
-    for label, cw in (("lo: 4 bytes", 180), ("hi: 3 bytes", 135), ("t: 1 byte", 105), ("8 zero bytes", 300)):
-        rect(cx, by, cw, 42, fill=BLUE, fo=0.13, stroke=BLUE, sw=1.5, rx=6)
-        text(cx + cw / 2, by + 27, label, 16, TEXT, "middle", 600, True)
+    for label, offset, cw in (("layer 1 B", "0", 100), ("tree 8 B", "1–8", 190), ("type 1 B", "9", 100),
+                              ("key pair 4 B", "10–13", 130), ("word 2 4 B", "14–17", 100),
+                              ("word 3 4 B", "18–21", 100)):
+        rect(cx, by, cw, 38, fill=BLUE, fo=0.13, stroke=BLUE, sw=1.5, rx=6)
+        text(cx + cw / 2, by + 25, label, 14.5, TEXT, "middle", 600, True)
+        text(cx + cw / 2, by + 56, offset, 13.5, MUTED, "middle", mono=True)
         cx += cw
-    for n, (name, what) in enumerate((("lo", "the number of the key e, or the number j of a tree node"),
-                                      ("hi", "the pair j of a chain start, or the level λ of a tree node"),
-                                      ("t", "type + 32 · (chain step m)"))):
-        text(x + 2, by + 66 + 21 * n, name, 15, BLUE, weight=700, mono=True)
-        text(x + 36, by + 66 + 21 * n, what, 15, MUTED)
-    text(x, by + 138, "types: 0 prf · 1 chain · 2 leaf · 3 node · 5 param · 7 rnd · 12 msg", 15.5, BLUE, mono=True)
-    text(x, by + 160, "       6 surrogate node, only in pruned keys (panel 4)", 15.5, BLUE, mono=True)
+    ty = by + 82
+    text(x, ty, "A(type, key pair, word 2, word 3); layer and tree are 0 in leanXMSS. e: the leaf.", 15, MUTED)
+    for n, (left, right) in enumerate((("0 chain step (e, i, j)", "5 chain starts (e, 0, 0)"),
+                                       ("1 leaf (e, 0, 0)", "8 surrogate (0, z, 1)"),
+                                       ("2 tree node (0, z, j)", "9 P and prf (0, 0, 0)"))):
+        text(x + 2, ty + 24 + 21 * n, left, 15.5, BLUE, mono=True)
+        text(x + 362, ty + 24 + 21 * n, right, 15.5, BLUE, mono=True)
+    sy = ty + 102
+    text(x, sy, "secrets(count, A) = SHAKE256(P || A || S), read to count × 20 bytes", 16.5, RED, weight=600, mono=True)
+    para(x, sy + 26, "Secrets come from SHAKE256; all that the verifier computes is Keccak-256, Ethereum's hash. The "
+                     "two hashes of the message carry no address (panel 6).", 720, 15.5, 1.38, fill=MUTED)
 
 
 def panel_public(x0: float, y0: float, w: float, h: float) -> None:
-    panel(x0, y0, w, h, 3, "The public key: 32 bytes", GREEN)
+    panel(x0, y0, w, h, 3, "The public key: 40 bytes", GREEN)
     x = x0 + 40
-    box(x, y0 + 80, 330, 78, GREEN, "root", "16 bytes", 28, glow=True)
-    box(x + 330, y0 + 80, 330, 78, GREEN, "P", "16 bytes", 28)
-    text(x + 330, y0 + 190, "pk = root || P", 19, GREEN, "middle", 700, True)
-    y = para(x, y0 + 226, "This is all that a verifier needs. The root is the top of the one tree (panel 4), so key "
-                          "generation has to make all 2^{32} one-time keys and every node above them:", 660, 16.5,
-             fill=MUTED)
-    text(x, y + 12, "233 · 2^{32} + 1 ≈ 2^{39.9} Keccak permutations", 18, GREEN, weight=600, mono=True)
-    text(x, y + 40, "232 for each one-time key (panel 5), one for each inner node, 2 for S and P:", 15.5, MUTED)
-    text(x, y + 62, "232 · 2^{32} + (2^{32} − 1) + 2 = 1,000,727,379,969, about 10^{12}.", 15.5, MUTED)
-    text(x, y + 90, "The specification: 62 minutes at 2^{28} permutations per second.", 15.5, TEXT, opacity=0.9)
-    text(x, y + 112, "A key pays this cost once.", 15.5, MUTED)
+    box(x, y0 + 80, 330, 78, GREEN, "P", "bytes 0–19", 28)
+    box(x + 330, y0 + 80, 330, 78, GREEN, "root", "bytes 20–39", 28, glow=True)
+    text(x + 330, y0 + 190, "pk = P || root", 19, GREEN, "middle", 700, True)
+    y = para(x, y0 + 224, "This is all that a verifier needs. The root is the top of the one tree (panel 4), so key "
+                          "generation of a full key makes all 2^{32} one-time keys and every node above them:", 660,
+             16.5, fill=MUTED)
+    text(x, y + 10, "266 · 2^{32} ≈ 2^{40.06} Keccak permutations", 18, GREEN, weight=600, mono=True)
+    text(x, y + 36, "265 for each one-time key (panel 5), one for each inner node, 1 for P and prf:", 15.5, MUTED)
+    text(x, y + 58, "265 · 2^{32} + (2^{32} − 1) + 1 = 1,142,461,300,736. A key pays this once.", 15.5, MUTED)
+    text(x, y + 82, "At 2^{28} permutations per second (an assumed rate): about 71 minutes.", 15.5, TEXT, opacity=0.9)
+    text(x, y + 112, "A key pruned to the leaves below 2^{b} (panel 4):", 15.5, MUTED)
+    text(x, y + 138, "266 · 2^{b} + 2 · (32 − b) permutations", 17, GREEN, weight=600, mono=True)
+    text(x, y + 162, "b = 20: 278,921,240, about 1 s at the same rate.", 15.5, MUTED)
 
 
 def panel_tree(x0: float, y0: float, w: float, h: float) -> None:
@@ -340,17 +349,17 @@ def panel_tree(x0: float, y0: float, w: float, h: float) -> None:
     yc = y0 + 385
     path(f"M{cx},{top} L{cx - edge(yc):.1f},{yc} L{cx + edge(yc):.1f},{yc} Z", fill=TEAL, fo=0.1)
     line(90, yc, cx + edge(yc), yc, TEAL, 1.5, dash="7 6", opacity=0.9)
-    text(90, yc - 12, "levels c … 32: kept in the signer's cache", 15.5, TEAL, weight=600)
-    text(90, yc + 24, "levels 0 … c − 1: recomputed from S", 15.5, MUTED)
-    text(90, yc + 45, "(the example at the right: c = 16)", 14.5, DIM)
+    text(90, yc - 12, "levels 10 … 32: kept in the signer's cache", 15.5, TEAL, weight=600)
+    text(90, yc + 24, "levels 0 … 9: rebuilt from S", 15.5, MUTED)
+    text(90, yc + 45, "(a pruned key keeps min(10, b) up)", 14.5, DIM)
     # words about the tree
     text(90, y0 + 182, "ONE TREE", 24, GREEN, weight=800, spacing=3)
     text(90, y0 + 212, "height 32 · 2^{32} = 4,294,967,296 leaves", 16.5, MUTED)
-    text(90, y0 + 236, "leaf idx is the one-time public key idx", 16.5, MUTED)
-    text(90, y0 + 260, "idx = 0 … 2^{32} − 1", 16.5, MUTED)
+    text(90, y0 + 236, "leaf e is the one-time public key e", 16.5, MUTED)
+    text(90, y0 + 260, "e = 0 … 2^{32} − 1", 16.5, MUTED)
     text(90, y0 + 292, "Drawn: the top three levels and one", 15, DIM)
     text(90, y0 + 313, "subtree of height 4. A real path has", 15, DIM)
-    text(90, y0 + 334, "32 nodes, π_{0} … π_{31}: 512 bytes.", 15, DIM)
+    text(90, y0 + 334, "32 nodes, π_{0} … π_{31}: 640 bytes.", 15, DIM)
     # the top of the tree: levels 32, 31 and 30
     y31, y30 = y0 + 180, y0 + 248
     r31 = cx + (50 if bit31 else -50)
@@ -381,8 +390,8 @@ def panel_tree(x0: float, y0: float, w: float, h: float) -> None:
     text(bx - 44, by - 34, "π_{4} … π_{29}", 17, AMBER, "end", 700)
     text(bx - 44, by - 13, "26 path nodes, not drawn", 14.5, MUTED, "end")
     circle(cx, top, 13, fill=GREEN, glow=True)
-    text(cx - 26, top - 3, "root = X[32][0]", 21, GREEN, "end", 700)
-    text(cx - 26, top + 20, "the first half of the public key (panel 3)", 15.5, MUTED, "end")
+    text(cx - 26, top - 3, "root = N(32, 0)", 21, GREEN, "end", 700)
+    text(cx - 26, top + 20, "the second half of the public key (panel 3)", 15.5, MUTED, "end")
     circle(r31, y31, 9, fill=PANEL, stroke=GREEN, sw=3)
     circle(s31, y31, 9, fill=AMBER, glow=True)
     circle(r30, y30, 9, fill=PANEL, stroke=GREEN, sw=3)
@@ -431,13 +440,13 @@ def panel_tree(x0: float, y0: float, w: float, h: float) -> None:
     text(node_x(3, 1) + 56, level_y[3] + 5, "level 3", 14, DIM)
     text(node_x(2, 3) + 20, level_y[2] + 5, "level 2", 14, DIM)
     text(node_x(1, 7) + 20, level_y[1] + 5, "level 1", 14, DIM)
-    text(sx + 22, level_y[4] + 5, "level 4: X[4][idx div 16]", 14, DIM)
+    text(sx + 22, level_y[4] + 5, "level 4: N(4, e >> 4)", 14, DIM)
     by = yb + 26
-    for xa, xb, label in ((139, leaf_x(k_now - 1) + 11, "leaf indices 0 … idx − 1: used, never again"),
-                          (leaf_x(k_now + 1) - 11, 1391, "leaf indices idx + 1 … 2^{32} − 1: not used yet")):
+    for xa, xb, label in ((139, leaf_x(k_now - 1) + 11, "leaf indices 0 … e − 1: used, never again"),
+                          (leaf_x(k_now + 1) - 11, 1391, "leaf indices e + 1 … 2^{32} − 1: not used yet")):
         path(f"M{xa:.0f},{by - 6} V{by} H{xb:.0f} V{by - 6}", stroke=DIM, sw=1.3)
         text((xa + xb) / 2, by + 21, label, 15, MUTED, "middle")
-    text(leaf_x(k_now), by + 20, "idx", 19, VIOLET, "middle", 800, True)
+    text(leaf_x(k_now), by + 20, "e", 19, VIOLET, "middle", 800, True)
     text(leaf_x(k_now), by + 44, "signs now", 14.5, VIOLET, "middle")
     # the legend of the drawing
     lx0, ly = 100, y0 + h - 30
@@ -449,19 +458,36 @@ def panel_tree(x0: float, y0: float, w: float, h: float) -> None:
     text(lx0 + 632, ly, "nodes that the verifier recomputes", 15.5, MUTED)
     circle(lx0 + 926, ly - 5, 7, fill=PANEL, stroke=TEAL, sw=1.2)
     text(lx0 + 943, ly, "other nodes: only the signer computes them", 15.5, MUTED)
-    # pruned keys: a note in the free corner
-    px, py, pw, ph = 1004, y0 + 92, 456, 218
+    # pruned keys: a note and a small tree in the free corner
+    px, py, pw, ph = 1022, y0 + 84, 450, 292
     rect(px, py, pw, ph, fill=DIM, fo=0.1, stroke=MUTED, sw=1.2, rx=12, so=0.7, dash="6 5")
-    text(px + 18, py + 30, "Pruned keys: a key over a part of the leaves", 16, TEXT, weight=700)
-    para(px + 18, py + 56, "An implementation may build a key over a range [a, b] of leaf indices only: for testnets, "
-                           "and for distributed validators, who compute the key in MPC. Then P is made from LE32(a) || "
-                           "LE32(b). A leaf or a node above no key of the range is a surrogate node: Th(P, A, S) with "
-                           "an address of type 6. Verification is the same. A pruned key has another public key than "
-                           "the full key of the same seed.", pw - 36, 14.5, 1.38, fill=MUTED)
+    text(px + 16, py + 28, "Pruned keys: only the leaves 0 … 2^{b} − 1", 16.5, TEXT, weight=700)
+    para(px + 16, py + 52, "At each level z from b to 31, node 1 is not computed: it is a surrogate, "
+                           "s_{z} = secrets(1, A(8, 0, z, 1)), from S. b is bound into P. The format and the "
+                           "verification do not change. One seed makes one key.", pw - 32, 14.5, 1.36, fill=MUTED)
+    text(px + 16, py + 152, "Small example:", 14, DIM, weight=700)
+    text(px + 16, py + 171, "height 3, b = 1", 14, DIM)
+    rows = [py + 156, py + 190, py + 224, py + 258]
+    mx = px + 270
+    nodes = {"r": (mx, rows[0]), "n2": (mx - 56, rows[1]), "s2": (mx + 56, rows[1]), "n1": (mx - 98, rows[2]),
+             "s1": (mx - 14, rows[2]), "l0": (mx - 126, rows[3]), "l1": (mx - 70, rows[3])}
+    for a, b in (("r", "n2"), ("r", "s2"), ("n2", "n1"), ("n2", "s1"), ("n1", "l0"), ("n1", "l1")):
+        line(*nodes[a], *nodes[b], DIM, 1.4)
+    for key in ("r", "n2", "n1"):
+        circle(*nodes[key], 7, fill=PANEL, stroke=GREEN, sw=2.5)
+    for key, name in (("s2", "s_{2}"), ("s1", "s_{1}")):
+        nx, ny = nodes[key]
+        rect(nx - 8, ny - 8, 16, 16, fill=PANEL, stroke=TEXT, sw=1.8, rx=3, dash="3 3")
+        text(nx + 15, ny + 5, name + ": surrogate", 14, TEXT)
+    for key, name in (("l0", "leaf 0"), ("l1", "leaf 1")):
+        nx, ny = nodes[key]
+        rect(nx - 8, ny - 8, 16, 16, fill=GREEN, fo=0.6, stroke=GREEN, sw=1.2, rx=3)
+        text(nx, ny + 24, name, 13.5, MUTED, "middle")
+    text(mx + 14, rows[0] + 5, "root", 14, GREEN, weight=700)
     # the right column
     rx0, rw = 1516, 794
     line(rx0 - 28, y0 + 84, rx0 - 28, y0 + h - 30, BORDER, 1.5)
-    heading(rx0, y0 + 104, "The leaf index idx is a 32-bit number")
+    heading(rx0, y0 + 104, "The leaf index e is a 32-bit number")
     sy, cw, x = y0 + 122, 70, rx0
     cells = [(str(bit31), "bit 31"), (str(bit30), "bit 30"), ("26 bits that the drawing does not show", "bits 29 … 4")]
     cells += [(str(k_now >> b & 1), f"bit {b}") for b in (3, 2, 1, 0)]
@@ -475,111 +501,114 @@ def panel_tree(x0: float, y0: float, w: float, h: float) -> None:
             text(x + cwid / 2, sy + 34, value, 22, VIOLET, "middle", 700, True)
         text(x + cwid / 2, sy + 70, label, 13.5, MUTED, "middle", mono=True)
         x += cwid
-    y = sy + 104
-    text(rx0, y, "Bit λ of idx says where the path turns at level λ. The bits above are those of the drawing.", 15.5,
+    y = sy + 102
+    text(rx0, y, "Bit z of e says where the path turns at level z. The bits above are those of the drawing.", 15.5,
          MUTED)
-    for n, (bit, what) in enumerate((("0", "the node of idx is a left child, and π_{λ} is the right child of the same "
-                                           "parent"),
-                                     ("1", "the node of idx is a right child, and π_{λ} is the left child of the same "
-                                           "parent"))):
-        text(rx0 + 6, y + 27 + 23 * n, bit, 16, VIOLET, weight=700, mono=True)
-        text(rx0 + 30, y + 27 + 23 * n, what, 15.5, MUTED)
-    text(rx0, y + 84, "π_{λ} = X[λ][(idx div 2^{λ}) xor 1]      λ = 0 … 31", 16.5, BLUE, mono=True)
-    y += 142
+    for n, (bit, what) in enumerate((("0", "the node above e is a left child, and π_{z} is the right child of the "
+                                           "same parent"),
+                                     ("1", "the node above e is a right child, and π_{z} is the left child of the "
+                                           "same parent"))):
+        text(rx0 + 6, y + 26 + 22 * n, bit, 16, VIOLET, weight=700, mono=True)
+        text(rx0 + 30, y + 26 + 22 * n, what, 15.5, MUTED)
+    text(rx0, y + 80, "π_{z} = N(z, (e >> z) XOR 1)      z = 0 … 31", 16.5, BLUE, mono=True)
+    y += 126
     heading(rx0, y, "Inner nodes")
-    text(rx0, y + 30, "X[λ][j] = Th(P, A_node(λ, j), left || right)      λ = 1 … 32", 16.5, BLUE, mono=True)
-    y = para(rx0, y + 56, "left = X[λ−1][2j] and right = X[λ−1][2j+1]. X[0][e] is the leaf of one-time key e "
-                          "(panel 5), and X[32][0] is the root.", rw, 15.5, fill=MUTED)
-    y += 40
+    text(rx0, y + 28, "N(z, j) = Th(P, A(2, 0, z, j), N(z−1, 2j) || N(z−1, 2j+1))   z = 1 … 32", 16, BLUE, mono=True)
+    y = para(rx0, y + 54, "N(0, e) is the leaf of one-time key e (panel 5), and N(32, 0) is the root. In a pruned key, "
+                          "N(z,\u00a01) for z = b … 31 is the surrogate s_{z}.", rw, 15.5, fill=MUTED)
+    y += 30
     heading(rx0, y, "What the signer keeps besides the seed")
-    y = bullets(rx0, y + 34, [
-        "[[teal|a cache of the upper levels]]: public data that S_{0} can rebuild. The specification: a signer that "
-        "keeps the nodes from level c up recomputes the rest of a path from 2^{c} keys, in fewer than 233 · 2^{c} "
-        "permutations.",
-        "an example, c = 16 (our arithmetic): levels 16 … 32 have 2^{16} + 2^{15} + … + 1 = 2^{17} − 1 = 131,071 "
-        "nodes, and 131,071 × 16 bytes ≈ 2 MiB. A new stretch of 2^{16} = 65,536 leaves costs fewer than "
-        "233 · 2^{16} = 15,269,888 ≈ 15.3 million permutations.",
-        "[[violet|the record of the used leaves]] (panel 8). It is the only thing here that S_{0} cannot rebuild."],
-                rw, TEAL)
-    y += 34
+    y = bullets(rx0, y + 30, [
+        "[[teal|a cache of the levels from 10 up]], public data that S can rebuild. Full key: 2^{23} − 1 = 8,388,607 "
+        "nodes of 20 bytes, about 160 MiB. A key with b = 20: 41,420 bytes.",
+        "for each signature a full key rebuilds the 1,024 one-time keys under one node of level 10: 1,024 × 265 + "
+        "1,023 = 272,383 permutations. It takes 10 path nodes from there and 22 from the cache.",
+        "[[violet|the record of the used leaves]] (panel 8). S cannot rebuild it."],
+                rw, TEAL, gap=6)
+    y += 26
     heading(rx0, y, "What a signature contains")
-    bullets(rx0, y + 34, [
-        "[[amber|idx]], the randomiser [[amber|ρ]], and one value of each of the 64 chains of key idx (panel 5)",
-        "the 32 path nodes [[amber|π_{0} … π_{31}]] of leaf idx: 32 × 16 = 512 bytes",
-        "no part of S, and no tree node that is not on the path",
-        "in all: 4 + 16 + 1,024 + 512 = 1,556 bytes (panel 6)"], rw, AMBER)
+    bullets(rx0, y + 30, [
+        "[[amber|e]], the randomiser [[amber|R]], and one value of each of the 80 chains of key e (panel 5)",
+        "the 32 path nodes [[amber|π_{0} … π_{31}]] of leaf e: 32 × 20 = 640 bytes",
+        "not the seed S, and no tree node that is not on the path",
+        "in all: 4 + 20 + 1,600 + 640 = 2,264 bytes (panel 6)"], rw, AMBER, gap=6)
+
+
+def example_digits() -> list[int]:
+    """The codeword of the test vector of Section 26.8.7: the first 20 bytes of its digest, two bits each."""
+    d = bytes.fromhex("ffdbf69e7dbbe86f25fd82f5ae783e787b6de3bd")
+    digits = [d[i // 4] >> (6 - 2 * (i % 4)) & 3 for i in range(80)]
+    printed = ("3333 3123 3312 2132 1331 2323 3220 1233 0211 3331 "
+               "2002 3311 2232 1320 0332 1320 1323 1231 3203 2331").replace(" ", "")
+    assert "".join(map(str, digits)) == printed and sum(digits) == 160
+    return digits
 
 
 def panel_leaf(x0: float, y0: float, w: float, h: float) -> None:
-    panel(x0, y0, w, h, 5, "Inside one leaf: the one-time key e is 64 hash chains of 4 positions (WOTS+C)", RED)
-    text(90, y0 + 88, "e = number of the one-time key = its leaf index idx (there is no layer: a key is named by e "
-                      "alone)  ·  i = number of the chain, 0 … 63  ·  every cell is one 16-byte value", 16.5, MUTED)
-    rng = random.Random(2026)
-    while True:  # like a signer: take 128-bit digests until the 64 base-4 digits of one of them sum to 133
-        digest = rng.getrandbits(128)
-        if bin(digest & int("55" * 16, 16)).count("1") + 2 * bin(digest & int("aa" * 16, 16)).count("1") == 133:
-            break
-    digits = [digest >> 2 * i & 3 for i in range(64)]
-    cell, pitch, lab = 24, 32, 244
+    panel(x0, y0, w, h, 5, "Inside one leaf: the one-time key e is 80 hash chains of 4 positions (WOTS+C)", RED)
+    text(90, y0 + 88, "e = number of the one-time key = its leaf index (one tree, no layers: a key is named by e "
+                      "alone)  ·  i = number of the chain, 0 … 79  ·  every cell is one 20-byte value", 16.5, MUTED)
+    digits = example_digits()
+    cell, pitch, lab = 20, 25.6, 244
 
     def gx(i: int) -> float:
-        return 262 + pitch * i
+        return 264 + pitch * i
 
     rows = [y0 + 252 + 72 * p for p in range(4)]
     bus, prf = y0 + 182, y0 + 214
     text(lab, y0 + 136, "chain i", 14.5, MUTED, "end")
     text(lab, y0 + 162, "example digit x_{i}", 14.5, AMBER, "end", 600)
-    text(lab, bus + 5, "S, the working secret", 14.5, RED, "end", 600)
-    text(lab, prf + 5, "32 hash calls", 14.5, BLUE, "end", 600)
+    text(lab, bus + 5, "S, the secret seed", 14.5, RED, "end", 600)
+    text(lab, prf + 5, "1 SHAKE256 call", 14.5, BLUE, "end", 600)
     for p, (label, more) in enumerate((("position 0: the chain starts,", "the one-time private key"),
                                        ("position 1", None), ("position 2", None),
                                        ("position 3: the chain ends,", "hashed into the leaf"))):
-        text(lab, rows[p] + (9 if more else 17), label, 14.5, TEXT, "end", opacity=0.9)
+        text(lab, rows[p] + (7 if more else 15), label, 14.5, TEXT, "end", opacity=0.9)
         if more:
-            text(lab, rows[p] + 28, more, 14.5, RED if p == 0 else GREEN, "end", 600)
-    line(gx(0), bus, gx(63) + cell, bus, RED, 3)
-    for j in range(32):
-        px = gx(2 * j) + (pitch + cell) / 2
-        line(px, bus, px, prf - 7, RED, 1.6)
-        line(px, prf, gx(2 * j) + cell / 2, rows[0] - 2, BLUE, 1.4)
-        line(px, prf, gx(2 * j + 1) + cell / 2, rows[0] - 2, BLUE, 1.4)
-        circle(px, prf, 6.5, fill=BLUE)
-    for i in range(64):
+            text(lab, rows[p] + 26, more, 14.5, RED if p == 0 else GREEN, "end", 600)
+    mid = (gx(0) + gx(79) + cell) / 2
+    line(gx(0), bus, gx(79) + cell, bus, RED, 3)
+    line(mid, bus, mid, prf - 7, RED, 1.8)
+    line(gx(0) + cell / 2, prf, gx(79) + cell / 2, prf, BLUE, 2.5)
+    circle(mid, prf, 7.5, fill=BLUE)
+    for i in range(80):
+        line(gx(i) + cell / 2, prf, gx(i) + cell / 2, rows[0] - 3, BLUE, 1.3)
+    for i in range(80):
         x = gx(i)
         text(x + cell / 2, y0 + 136, str(i), 11.5, MUTED, "middle", mono=True)
-        text(x + cell / 2, y0 + 162, str(digits[i]), 16, AMBER, "middle", 700, True)
+        text(x + cell / 2, y0 + 162, str(digits[i]), 15.5, AMBER, "middle", 700, True)
         for p in range(4):
             if p < 3:
                 line(x + cell / 2, rows[p] + cell + 2, x + cell / 2, rows[p + 1] - 5, DIM, 1.3, "dim")
             if p < digits[i]:
-                rect(x, rows[p], cell, cell, fill=RED, fo=0.78, stroke=RED, sw=1, rx=5)
+                rect(x, rows[p], cell, cell, fill=RED, fo=0.78, stroke=RED, sw=1, rx=4)
             elif p == digits[i]:
-                rect(x, rows[p], cell, cell, fill=AMBER, stroke=TEXT, sw=1.2, rx=5, glow=True)
+                rect(x, rows[p], cell, cell, fill=AMBER, stroke=TEXT, sw=1.2, rx=4, glow=True)
             else:
-                rect(x, rows[p], cell, cell, fill=GREEN, fo=0.16, stroke=GREEN, sw=1.4, rx=5)
+                rect(x, rows[p], cell, cell, fill=GREEN, fo=0.16, stroke=GREEN, sw=1.4, rx=4)
     # the ends make the leaf
     by = rows[3] + 38
-    path(f"M{gx(0):.0f},{by - 7} V{by} H{gx(63) + cell:.0f} V{by - 7}", stroke=GREEN, sw=1.8)
-    bx = gx(63) + cell - 730
+    path(f"M{gx(0):.0f},{by - 7} V{by} H{gx(79) + cell:.0f} V{by - 7}", stroke=GREEN, sw=1.8)
+    bx = gx(79) + cell - 730
     line(bx + 365, by, bx + 365, by + 24, GREEN, 2, "green")
-    box(bx, by + 28, 730, 62, GREEN, "leaf e = X[0][e]: 16 bytes",
+    box(bx, by + 28, 730, 62, GREEN, "leaf e = N(0, e): 20 bytes",
         "the one-time public key: one square of the tree in panel 4", 21, 15, glow=True)
     fy = by + 46
     for label, colour, formula, cost, note in (
-            ("starts", BLUE, "C[2j][0], C[2j+1][0] = first, last 16 bytes of Keccak-256(P || A_prf(e, j) || S)"
-                             "   j = 0 … 31", "32", "hash calls of S, one permutation each"),
-            ("steps", BLUE, "C[i][m+1] = Th(P, A_chain(e, m), C[i][m] || LE128(i))   m = 0, 1, 2", "192",
-             "chain steps: 3 for each of the 64 chains"),
-            ("leaf", GREEN, "leaf(e) = Th(P, A_leaf(e), C[0][3] || C[1][3] || … || C[63][3])", "8",
-             "permutations: 1,056 bytes of input")):
+            ("starts", BLUE, "C[i][0] = bytes 20i … 20i+19 of SHAKE256(P || A(5, e, 0, 0) || S)   i = 0 … 79",
+             "12", "1,600 bytes of output"),
+            ("steps", BLUE, "C[i][j+1] = Th(P, A(0, e, i, j), C[i][j])   j = 0, 1, 2", "240",
+             "chain steps: 3 for each of the 80 chains"),
+            ("leaf", GREEN, "leaf(e) = Th(P, A(1, e, 0, 0), C[0][3] || C[1][3] || … || C[79][3])", "13",
+             "permutations: 1,642 bytes of input")):
         text(90, fy, label, 16, colour, weight=700)
         text(160, fy, formula, 16, TEXT, mono=True)
         pill(1152, fy, cost)
         text(1166, fy, note, 15, MUTED)
         fy += 34
-    text(90, fy + 6, "32 + 192 + 8 = 232 Keccak permutations make one one-time key and its leaf. The input of the leaf "
-                     "hash is P, the address and the 64 chain ends: 16 + 16 + 64 · 16 = 1,056 bytes, and "
-                     "1,056 div 136 + 1 = 8.", 16.5, MUTED)
+    text(90, fy + 6, "12 + 240 + 13 = 265 Keccak permutations make one one-time key and its leaf. The input of the leaf "
+                     "hash is P, the address and the 80 chain ends: 20 + 22 + 80 · 20 = 1,642 bytes, and "
+                     "⌊1,642 / 136⌋ + 1 = 13.", 16.5, MUTED)
     # what the colours of the cells mean
     ly = fy + 52
     line(90, ly - 22, x0 + w - 40, ly - 22, BORDER, 1.2)
@@ -594,8 +623,9 @@ def panel_leaf(x0: float, y0: float, w: float, h: float) -> None:
             rect(lx, ly + 28, 20, 20, fill=colour, fo=0.85, rx=4)
         text(lx + 30, ly + 44, label, 16, MUTED)
         lx += 30 + width(label, 16) + 34
-    text(90, ly + 76, "Before the signature every cell is secret. The digits are an example: 64 digits from 0 to 3 "
-                      "with the sum 133.", 15.5, DIM)
+    text(90, ly + 76, "Before the signature every cell is secret. The digits are real: the official test vector at "
+                      "leaf e = 3 of a key pruned", 15.5, DIM)
+    text(90, ly + 98, "at b = 2, 80 digits with the sum 160 (Section 26.8.7 of the book).", 15.5, DIM)
     tx = 1250
     text(tx, ly + 8, "Why one message for each leaf", 17, RED, weight=700)
     para(tx, ly + 34, "Another message has another codeword, and at least one of its digits is smaller. To sign it, "
@@ -605,64 +635,68 @@ def panel_leaf(x0: float, y0: float, w: float, h: float) -> None:
 
 
 def panel_sign(x0: float, y0: float, w: float, h: float) -> None:
-    panel(x0, y0, w, h, 6, "Signing the 32-byte message m at leaf idx", AMBER)
+    panel(x0, y0, w, h, 6, "Signing the 40-byte message m at leaf e", AMBER)
     steps(x0 + 40, y0 + 96, [
-        ("R_{0} = Th(P, A_rnd(idx), S || m)", True,
-         "a first randomiser from the secret and the message: no random source is needed, and signing is "
-         "deterministic", None),
-        ("ρ_{c} = R_{0} + c      for c = 0, 1, 2, …  (at most 2^{32} trials)", True,
-         "count upwards from it: a sum, not a hash", None),
-        ("D_{c} = Th(P, A_msg(idx), m || ρ_{c})", True,
-         "a 16-byte digest: 64 digits x_{0} … x_{63} in base 4, two bits each; one Keccak permutation for each trial",
+        ("R_{0} = first 20 bytes of Keccak-256(prf || P || FRAME || m || BE32(e))", True,
+         "a start value from the secret and the message: no random source is needed, and signing is deterministic",
          None),
-        ("Stop at the first c whose digest is a codeword: x_{0} + x_{1} + … + x_{63} = 133.", False,
-         "the chance is about 2^{−17.1} for each trial: about 140,000 trials of one Keccak permutation each", None),
-        ("Reveal y_{i} = C[i][x_{i}] for the 64 chains of one-time key idx, and add π, the 32 path nodes of leaf idx.",
-         False, "the amber cells of panel 5 and the amber nodes of panel 4", None),
-        ("The signature is (idx, ρ_{c}, y, π). There is no second layer.", False,
-         "one tree, one one-time key and one path: nothing else is signed", None)], AMBER, 60)
-    bx, by = x0 + 40, y0 + 480
-    segs = (("idx", "4 B", 92), ("ρ", "16 B", 110), ("y_{0} … y_{63}: 64 × 16 B", "1,024 B", 600),
-            ("π_{0} … π_{31}: 32 × 16 B", "512 B", 356))
+        ("R = (R_{0} + c) mod 2^{160}      for c = 0, 1, 2, …  (at most 2^{32} tries)", True,
+         "20 bytes, big-endian; count upwards: a sum, not a hash", None),
+        ("d = Keccak-256(R || P || root || FRAME || m || BE32(e))", True,
+         "its first 20 bytes give 80 digits x_{0} … x_{79}, two bits each, highest first; one permutation a try", None),
+        ("Stop at the first R whose digits make a codeword: x_{0} + x_{1} + … + x_{79} = 160.", False,
+         "the chance is about 2^{−16.36} a try: about 84,352 tries of one Keccak permutation each", None),
+        ("Reveal y_{i} = C[i][x_{i}] for the 80 chains of one-time key e, and add the 32 path nodes π of leaf e.",
+         False, "the amber cells of panel 5 (160 chain steps) and the amber nodes of panel 4", None),
+        ("The signature is (e, R, y, π). One tree, one one-time key, one path.", False,
+         "BE32(x) is x on 4 bytes, big-endian; every number in the scheme is big-endian", None)], AMBER, 60)
+    text(x0 + 40, y0 + 458, 'FRAME (20 bytes) = 00 12 || "leanXMSS:160-v1" || 00 00 00: it names the scheme and its '
+                            'version', 15.5, BLUE, mono=True)
+    bx, by = x0 + 40, y0 + 532
+    segs = (("e", "4 B", "0–3", 92), ("R", "20 B", "4–23", 110),
+            ("y_{0} … y_{79}: 80 × 20 B", "1,600 B", "24–1,623", 600),
+            ("π_{0} … π_{31}: 32 × 20 B", "640 B", "1,624–2,263", 356))
     xs, x = [], bx
-    for label, size, sw in segs:
+    for label, size, where, sw in segs:
         rect(x, by, sw, 44, fill=AMBER, fo=0.16, stroke=AMBER, sw=1.6, rx=7)
         text(x + sw / 2, by + 28, label, 15.5, AMBER, "middle", 700, True)
-        text(x + sw / 2, by + 64, size, 14.5, MUTED, "middle", mono=True)
+        text(x + sw / 2, by + 64, size, 14.5, TEXT, "middle", mono=True)
+        text(x + sw / 2, by + 84, "bytes " + where if sw > 200 else where, 13.5, MUTED, "middle", mono=True)
         xs.append(x)
         x += sw + 4
-    for a, b, label in ((1, 2, "made with the one-time key idx (panel 5)"), (3, 3, "the path in the tree (panel 4)")):
-        xa, xb = xs[a], xs[b] + segs[b][2]
+    for a, b, label in ((1, 2, "made with the one-time key e (panel 5)"), (3, 3, "the path in the tree (panel 4)")):
+        xa, xb = xs[a], xs[b] + segs[b][3]
         path(f"M{xa:.0f},{by - 8} V{by - 15} H{xb:.0f} V{by - 8}", stroke=MUTED, sw=1.3)
         text((xa + xb) / 2, by - 24, label, 15, MUTED, "middle")
-    text(x0 + w - 40, by + 98, "idx + ρ + y + π: 4 + 16 + 1,024 + 512 = 1,556 bytes", 17, AMBER, "end", 700, True)
+    text(x0 + w - 40, by + 116, "e + R + y + π: 4 + 20 + 1,600 + 640 = 2,264 bytes", 17, AMBER, "end", 700, True)
 
 
 def panel_verify(x0: float, y0: float, w: float, h: float) -> None:
-    panel(x0, y0, w, h, 7, "Verifying with the 32-byte public key", GREEN)
+    panel(x0, y0, w, h, 7, "Verifying with the 40-byte public key", GREEN)
     steps(x0 + 40, y0 + 96, [
-        ("Reject a signature that is not 1,556 bytes. Read idx, ρ, y and π from it.", False,
-         "the leaf index comes from the signature itself", None),
-        ("D = Th(P, A_msg(idx), m || ρ)", True,
-         "reject if D is not a codeword; its digits x_{i} say at which position each y_{i} stands", "1"),
+        ("Reject unless pk and m are 40 bytes and the signature is 2,264 bytes.", False,
+         "P = pk bytes 0–19, root = bytes 20–39; e = signature bytes 0–3, big-endian", None),
+        ("d = Keccak-256(R || P || root || FRAME || m || BE32(e))", True,
+         "reject unless its 80 digits sum to 160; x_{i} says at which position y_{i} stands", "1"),
         ("Walk every y_{i} from position x_{i} to position 3.", False,
-         "hash forward 3 − x_{i} times: 3 · 64 − 133 = 59 steps in all", "59"),
-        ("Hash the 64 chain ends into the leaf of key idx.", False, "1,056 bytes of input", "8"),
-        ("Fold the path π up to X, the top of the tree.", False,
-         "at each of the 32 levels, hash the node with its sibling from the path; bit λ of idx gives the order", "32"),
-        ("Accept if X = root, the first half of the public key.", False, None, None)], GREEN, 63, x0 + w - 40)
+         "hash forward 3 − x_{i} times: 3 · 80 − 160 = 80 steps in all", "80"),
+        ("Hash the 80 chain ends into the leaf of key e.", False, "1,642 bytes of input", "13"),
+        ("Climb the path π from the leaf to the top of the tree.", False,
+         "at each of the 32 levels, hash the node with π_{z}; bit z of e gives the order", "32"),
+        ("Accept if the top is root, the second half of the public key.", False, None, None)], GREEN, 63,
+          x0 + w - 40)
     y = y0 + 96 + 6 * 63 + 6
     line(x0 + 40, y - 26, x0 + w - 40, y - 26, BORDER, 1.2)
-    text(x0 + 40, y + 6, "1 + 59 + 8 + 32 = 100 Keccak permutations for one signature.", 18.5, GREEN, weight=700)
-    para(x0 + 40, y + 36, "The number at the right of a step is its cost in Keccak permutations. Since 4 December 2026 "
-                          "the verifier of the consensus draft accepts the leaf index that the signature carries. It "
-                          "no longer checks which leaf a message used (panel 8).", w - 80, 15.5, fill=MUTED)
+    text(x0 + 40, y + 6, "1 + 80 + 13 + 32 = 126 Keccak permutations for one signature.", 18.5, GREEN, weight=700)
+    para(x0 + 40, y + 36, "The number at the right of a step is its cost in Keccak permutations. The verifier does not "
+                          "know b. Since 4 December 2026 the consensus draft accepts the leaf index that the signature "
+                          "carries: it does not check which leaf a message used (panel 8).", w - 80, 15.5, fill=MUTED)
 
 
 def panel_next(x0: float, y0: float, w: float, h: float) -> None:
     panel(x0, y0, w, h, 8, "Which one-time key is next? The signer's own counter chooses the leaf index", VIOLET)
     y = para(90, y0 + 98, "There is no stored list of one-time private keys and no pointer to a next key. The key of "
-                          "leaf idx is recomputed from S and its address whenever it is needed (panel 5). Each key has "
+                          "leaf e is recomputed from S, P and its address whenever it is needed (panel 5). Each key has "
                           "its own address, so one key says nothing about another. Choosing the next one-time key "
                           "therefore means choosing the next leaf index. Since 5 December 2026 the PQ-Gasper draft "
                           "leaves this choice to the validator client, and its validator guide gives a counter as a "
@@ -671,15 +705,15 @@ def panel_next(x0: float, y0: float, w: float, h: float) -> None:
     flow = (
         (VIOLET, "the counter", "XMSSLeafCounter.next_leaf_index",
          "One number for each key, kept by the validator client: the next leaf index that is not used."),
-        (VIOLET, "the leaf index idx", "get_next_xmss_leaf_index(counter)",
-         "It returns idx = next_leaf_index and moves the counter forward by 1, past this leaf."),
-        (TEAL, "record first", "next_leaf_index = idx + 1  →  disk",
+        (VIOLET, "the leaf index e", "get_next_xmss_leaf_index(counter)",
+         "It returns e = next_leaf_index and moves the counter forward by 1, past this leaf."),
+        (TEAL, "record first", "next_leaf_index = e + 1  →  disk",
          "Store the new value before the signature leaves the machine. The record must survive restarts and move "
          "with the key."),
-        (RED, "the one-time private key idx", "C[i][0] from S and A_prf(idx, 0 … 31)",
-         "32 hash calls of S give the 64 chain starts (panel 5). That is the key. Nothing was stored for it."),
-        (AMBER, "sign and attach the path", "signature = (idx, ρ, y, π)",
-         "Find ρ and reveal 64 chain values (panel 6). Add the 32 path nodes from the cache (panel 4)."))
+        (RED, "the one-time private key e", "C[i][0] from S and A(5, e, 0, 0)",
+         "One SHAKE256 call gives the 80 chain starts (panel 5). That is the key. Nothing was stored for it."),
+        (AMBER, "sign and attach the path", "signature = (e, R, y, π)",
+         "Find R and reveal 80 chain values (panel 6). Add the 32 path nodes of leaf e (panel 4)."))
     fy, fw, fh, fgap = y + 28, 416, 152, 35
     for n, (colour, title, code, body) in enumerate(flow):
         fx = 90 + n * (fw + fgap)
@@ -715,7 +749,7 @@ def panel_next(x0: float, y0: float, w: float, h: float) -> None:
         hx += hw + hgap
     hw = 90 + w - 80 - hx
     rect(hx, hy, hw, hh, fill=VIOLET, fo=0.13, stroke=VIOLET, sw=2, rx=12)
-    text(hx + 20, hy + 30, "7 December 2026 · the words of the validator guide", 14.5, VIOLET, weight=700, mono=True)
+    text(hx + 20, hy + 30, "22 December 2026 · the words of the validator guide", 14.5, VIOLET, weight=700, mono=True)
     ty = para(hx + 20, hy + 58, "“An XMSS key [[text|MUST NOT]] sign two different messages at the same leaf, because "
                                 "that exposes the leaf and lets others forge signatures at it. A validator client "
                                 "[[text|SHOULD]] therefore sign each message at a new leaf … and record that the leaf "
@@ -738,14 +772,15 @@ def panel_next(x0: float, y0: float, w: float, h: float) -> None:
             "One signature in every 12-second slot: 2^{32} × 12 s ≈ 596,523 days, about 1,634 years of 365 days.",
             "A builder that signs 1,000 bids in every slot: 2^{32} / 1,000 ≈ 4,294,967 slots, and "
             "4,294,967 × 12 s ≈ 596.5 days.",
-            "When all leaves are used, the key cannot sign any more."]),
+            "A key pruned at b = 20 has 1,048,576 leaves: at 82,181 attestations a year, about 12.8 years.",
+            "When all its leaves are used, the key cannot sign any more."]),
         (TEAL, "What the signer must guard", [
-            "[[red|S_{0}]]: lose it and the key is lost; leak it and all 2^{32} one-time keys are known.",
+            "[[red|S]]: lose it and the key is lost; leak it and all its one-time keys are known. One seed makes one key.",
             "[[violet|The counter]]: after a restore from an old backup it repeats leaves, and a new message at an "
             "old leaf breaks the rule.",
             "The guide: a leaf is never used twice, “even across restarts, crashes, concurrent signing requests, and "
             "migrations between clients”.",
-            "The cache of tree nodes is only a cache: public data that S_{0} can rebuild."]))
+            "The cache of tree nodes is only a cache: public data that S can rebuild."]))
     for n, (colour, title, items) in enumerate(cards):
         cx = 90 + n * (cw + 30)
         rect(cx, cy, cw, ch, fill=colour, fo=0.07, stroke=colour, sw=1.5, rx=14, so=0.8)
@@ -755,7 +790,7 @@ def panel_next(x0: float, y0: float, w: float, h: float) -> None:
 
 def main() -> None:
     gap, top = 25, 290
-    r1, r2, r3, r4, r5 = 452, 944, 824, 600, 836
+    r1, r2, r3, r4, r5 = 500, 944, 846, 670, 874
     y1 = top
     y2 = y1 + r1 + gap
     y3 = y2 + r2 + gap
@@ -771,10 +806,10 @@ def main() -> None:
     panel_sign(50, y4, 1250, r4)
     panel_verify(1320, y4, 1030, r4)
     panel_next(50, y5, 2300, r5)
-    text(60, height - 58, "Illustrations, not data: panel 4 draws the top three levels of the tree and one subtree of "
-                          "height 4, where a real tree has 32 levels, and the digits of panel 5 are made up.", 15, DIM)
-    text(60, height - 36, "State of 7 December 2026. The specification is a draft, and the README of the leanVM "
-                          "repository says of these parameters: “This is not the definitive parameter set.”", 15, DIM)
+    text(60, height - 58, "Illustration, not data: panel 4 draws the top three levels of the tree and one subtree of "
+                          "height 4, where a full tree has 32 levels; its small pruned key has height 3. The digits of panel 5 are those of a real test "
+                          "vector.", 15, DIM)
+    text(60, height - 36, "State of 22 December 2026. The scheme is under audit and is not final.", 15, DIM)
     markers = "".join(
         f'<marker id="a-{name}" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" '
         f'markerWidth="{7 if name == "dim" else 13}" markerHeight="{7 if name == "dim" else 13}" orient="auto">'
