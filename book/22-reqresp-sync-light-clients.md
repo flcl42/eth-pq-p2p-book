@@ -1135,8 +1135,8 @@ PQ-DC (the branch `pq-dc` of 17 November 2026; since 29 November the `pq` branch
 sync committees, whose "hundreds of signatures per slot serve only light clients" (Chapter 31, Section 31.4).
 Without sync committees there is no `SyncAggregate`, no bootstrap and no update, so the four `light_client_*`
 protocols and the two gossip topics go too, and `syncnets` leaves the ENR and `MetaData` (Section 22.4.2). With
-hash-based signatures the 512 signatures would cost about 512 × 1,556 B ≈ 0.8 MB per slot (since 7
-December 2026; 512 × 2,404 B ≈ 1.2 MB in the November drafts) plus one more proof (Chapter 31). As of December 2026 no
+hash-based signatures the 512 signatures would cost about 512 × 2,264 B ≈ 1.2 MB per slot (leanXMSS, the size since
+15 December 2026, under audit) plus one more proof (Chapter 31). As of December 2026 no
 replacement is specified; until one exists, Dave has no trust-minimised consensus-layer light client.
 
 **`Status` changes.** The PQ-DC draft (`Status` v3 in EIP-8453) reports the finalised *slot* instead of the finalised
@@ -1150,8 +1150,8 @@ that "the CL block will take at least 300KB just for the attestation STARK" (Cha
 One request of 128 blocks grows from 128 × 80 KiB ≈ 10.5 MB to 128 × (80 KiB + 300 kB) ≈ 48.9 MB. A full backfill of
 today's block window would add 1,056,768 × 300 kB ≈ 317 GB, about four times the 80.6 GiB of Section 22.8.2. If the
 fork comes after Gloas, its shorter block window of about 14,299 epochs (457,568 slots) would reduce this to about
-137 GB of proofs. Backfill also verifies every proposer signature, which then is a hash-based signature of 1,556
-bytes since 7 December 2026 (leanXMSS in the drafts; 2,404 bytes in the November drafts) instead of 96 bytes of BLS.
+137 GB of proofs. Backfill also verifies every proposer signature, which then is a hash-based signature of 2,264
+bytes (leanXMSS) instead of 96 bytes of BLS.
 
 **Weak subjectivity matters more, and hash chains save the history.** This paragraph is our reasoning, not text from
 the drafts. A long-range attacker today must obtain old validator keys. An attacker with a quantum computer could
@@ -1293,7 +1293,7 @@ Primary sources (consensus-specs at commit `2ea9d96`, 17 November 2026, cloned i
 - `specs/fulu/p2p-interface.md`: `Status` v2, `MetaData` v3, `BeaconBlocksByHead`, blob deprecation; `specs/gloas/`
   and `specs/heze/p2p-interface.md`: payload envelopes, inclusion lists, the Gloas block window. Since 5 December 2026
   the inclusion-list parts are in `specs/_features/eip7805/`.
-- `specs/_features/pq/p2p-interface.md` on the branch `pq` (commit `67c1688`, 7 December 2026): `MetaData` without
+- `specs/_features/pq/p2p-interface.md` on the branch `pq` (commit `4aa9b2e`, 15 December 2026): `MetaData` without
   `syncnets` and `GetMetaData` v4. <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq>
 - `specs/phase0/weak-subjectivity.md`, `specs/electra/weak-subjectivity.md`, `specs/gloas/weak-subjectivity.md`: the
   period formulas and tables. Analyses cited there:

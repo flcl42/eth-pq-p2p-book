@@ -3,4 +3,12 @@ wots selftest: OK
 target_sum selftest: OK
 xmss selftest: OK
 sphincs selftest: OK
+  ok  keccak: sponge = hashlib (SHA3-256, SHAKE256) and OpenSSL ramps; batch = single; counts
+  ok  xmss b = 0, 1, 2: keys = official, sign = official, 266 x 2^b + 2 (32 - b), verify 126
+  ok  xmss vectors: 3 valid (126 perms each), sums 159/161, root bit, 8 part flips, keys, lengths
+  ok  xmss b = 10: key = official, sign leaf 235 = official (85 tries), 272,556 perms outside the search
+  ok  sphincs standard: key = official, sign = official (877 tries), 628,748 / 920, 18 flips, 376, root bit
+  ok  round trip: leanXMSS b = 3 (8 leaves x 2 messages), leanSPHINCS b = 5, determinism, wrong key
+  ok  formulas: 2,264 / 6,772 B, 126 / 920 perms, keygen counts, 1/p = 84,352 and 2,017
+lean160 selftest: OK  (7 groups, 36 s wall clock)
 all selftests: OK

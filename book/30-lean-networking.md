@@ -535,9 +535,10 @@ could become a bottleneck". Section 30.9 shows that the warning was right.
 >   ~1-1.2s aggregation interval". With (b), the cost moves to the global aggregation topic: every node receives
 >   every subnet's proof. With k subnets and about 230 KiB per proof, that is k × 230 KiB per slot. For 8 subnets:
 >   8 × 230 KiB = 1,840 KiB, and 1,840 × 1,024 × 8 bits / 4 s = about 3.8 Mbit/s for the first copies only. Gossipsub
->   duplicates multiply this, as section 30.9 measures. The beacon-chain post-quantum draft of November 2026 meets the
->   same problem at a larger scale: up to 64 proofs on one global topic, about 6.25 MiB per slot if each proof is 100 KiB,
->   called the "main open blocker" in the machine-generated summary of its first breakout call (Chapter 31).
+>   duplicates multiply this, as section 30.9 measures. The beacon-chain post-quantum draft meets the
+>   same problem at a larger scale: up to 64 proofs on one global topic. That is about 6.25 MiB per slot if each
+>   proof is 100 KiB, as its first breakout call assumed, and 15.75 MiB with the 252 KiB measured in December 2026.
+>   The machine-generated summary of that call names it the "main open blocker" (Chapter 31).
 > - **Status.** Devnet (pq-devnet-3 to pq-devnet-5, leanSpec `lstar`). Multi-subnet devnets never ran stably (section
 >   30.9).
 
@@ -690,7 +691,8 @@ Two numbers in the table do not agree with the devnets. On 22 September 2026 lea
 client on the shared devnet now runs leanVM's BLAKE2s XMSS, whose public key is the bare 32-byte root", so "the spec's
 generated fixtures cannot be consumed". The deployed devnet signature (about 1.2 KB, 32-byte key) differs from the
 frozen specification (2,536 bytes, 52-byte key). When you compute bandwidth for the lean devnets of summer 2026, use
-the smaller value and say so.
+the smaller value and say so. Neither size is that of the beacon-chain drafts. Their leanXMSS has a 2,264-byte
+signature and a 40-byte key since December 2026, because its hash values are wider (Sections 25.4.4 and 26.8.4).
 
 The specification treats every signature as an opaque byte string of fixed length. This was a networking decision
 as much as a cryptographic one.
@@ -983,9 +985,9 @@ measured: an aggregator role, proofs gossiped on a global topic, fewer subnets (
 of gossip messages that would carry large XMSS signatures, such as voluntary exits. They also inherit the lean
 problems in a larger form. The PQ-Gasper draft must carry up to 64 proofs on one global topic. Its first breakout
 (17 November 2026) assumed about 100 KiB per proof, about 6.25 MiB per slot, and its machine-generated summary calls
-this the "main open blocker"; the leanVM benchmarks of the same day give about 209 KiB per proof (204 KiB a week
-later), so the real load may be about 13 MiB per slot (Chapter 31). The same day the PQ-DC branch moved most votes
-off the critical path. Chapter 28 redoes the pipeline arithmetic for those numbers, and
+this the "main open blocker". The leanVM benchmarks of 22 December 2026 give about 252 KiB per proof (258,048 bytes), so
+the real load may be 64 × 258,048 = 16,515,072 bytes, about 16.5 MB per slot (Chapter 31). On 17 November the PQ-DC
+branch moved most votes off the critical path. Chapter 28 redoes the pipeline arithmetic for those numbers, and
 Chapter 33 asks whether coded broadcast can remove the duplicates that gossipsub could not.
 
 ## Summary

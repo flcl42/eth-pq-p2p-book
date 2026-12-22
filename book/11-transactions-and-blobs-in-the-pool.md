@@ -865,19 +865,23 @@ per-sender choice of push peers - starts with recovering the sender from an ECDS
 algorithm breaks that signature (Chapter 25). The replacement under discussion is account abstraction: frame
 transactions (EIP-8141, type 6, scheduled for Hegotá). Until 5 December 2026 they carried a list of signatures in
 several schemes. Since then the text of EIP-8141 has `PROOF` frames that protocol verifiers check. One verifier serves
-the hash-based scheme leanSPHINCS, at 13,200 gas. That signature is 7,740 bytes with a 32-byte public key (EIPs pull
-request #12616, 2026-11-04, targeted the removed list and is still open). Chapter 39 treats the choice. Here we only
-look at what the size does to the pool.
+the hash-based scheme leanSPHINCS, at 23,500 gas. That signature is 6,772 bytes with a 40-byte public key (state of 22
+December 2026; the scheme is under audit). Chapter 39 treats the choice. Here we only look at what the size does to
+the pool.
 
 - **Propagation.** A single-signature transaction becomes larger than 4,096 bytes, so under today's Geth policy every
   such transaction would be announced only, with the 500 ms wait and a round trip per hop (Section 11.4.4), and the
   announcement overhead would become small next to the body.
 - **Upload.** Without aggregation, a node uploads each transaction about once on average. At 15 transactions per
-  second: 15 × 7,740 bytes = 116,100 bytes/s ≈ 0.9 Mbit/s of signatures alone. A simulation published on 2026-11-18
-  (Kiraly, 1,000 nodes, 6 peers, 25 Mbit/s uplinks) found about 1 Mbit/s, which fits.
-- **Validation.** Hash-based signatures are cheap to verify but large; frame transactions bound the work a pool node
-  spends per transaction (`MAX_VERIFY_GAS`), and open pull requests raise that bound because post-quantum verifiers
-  in the EVM need 101,000-223,000 gas. Every increase is extra unpaid work for a pool node per invalid transaction.
+  second: 15 × 6,772 bytes = 101,580 bytes/s ≈ 0.8 Mbit/s of signatures alone. A simulation published on 2026-11-18
+  (Kiraly, 1,000 nodes, 6 peers, 25 Mbit/s uplinks) found about 1 Mbit/s with the 7,740-byte signatures of that time,
+  which fits the same formula (0.93 Mbit/s).
+- **Validation.** Hash-based signatures are cheap to verify but large; EIP-8141 bounds the work a pool node spends per
+  transaction (`MAX_VERIFY_GAS`, 100,000 gas; the price of the bytes does not count since 18 December 2026). Since 21
+  December the public pool relays only frame transactions whose sender pays for itself and whose proofs the protocol
+  verifies natively, at most one pending per sender (Section 39.3.3). An open pull request (#12644) would raise the
+  bound, because post-quantum verifiers in the EVM need 101,000-223,000 gas. Every increase is extra unpaid work for a
+  pool node per invalid transaction.
 - **Aggregation in the pool.** EIP-8288 (Draft) proposes that pool nodes aggregate signatures into a recursive STARK
   proof (224-262 KiB in the simulation) about once per second, and forward transactions without signatures plus the
   proof. The simulation found that pushing proofs costs 11-13 Mbit/s of upload per node at 6 peers "regardless of
@@ -933,8 +937,8 @@ look at what the size does to the pool.
 7. With p = 0.10 instead of 0.15 and 50 peers, what is the probability that a node has no provider among its peers?
    What is the average bandwidth relative to the full pool (ignore noise)?
 8. Why does private order flow make FOCIL weaker, and how does LUCID try to repair this?
-9. A leanSPHINCS transaction is 8 KB. Under today's Geth rules, how does its path through the network differ from a
-   200-byte ECDSA transfer?
+9. A leanSPHINCS transaction is about 7 KB. Under today's Geth rules, how does its path through the network differ
+   from a 200-byte ECDSA transfer?
 
 ### Answers
 
@@ -955,7 +959,7 @@ look at what the size does to the pool.
    MEV-sensitive one is unsafe to send publicly. LUCID lets such transactions travel publicly as sealed transactions,
    committed to before decryption, so includers can list them without reading them.
 9. It exceeds the 4,096-byte push threshold, so it is only announced; each hop adds the 500 ms wait (for nodes not
-   reached by a push, here all of them) and a request round trip, and a 128 KiB request holds about 16 such
+   reached by a push, here all of them) and a request round trip, and a 128 KiB request holds about 18 such
    transactions instead of hundreds of transfers.
 
 ## Terms introduced

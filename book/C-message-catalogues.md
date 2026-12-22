@@ -8,9 +8,14 @@ post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). 
 `cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`. Entries changed for the update of 8 December 2026 are
 read at `consensus-specs` 02c6914 (2026-12-05), `pq` 67c1688 (2026-12-07) and ethereum/EIPs PR #12792 at `d8b7046`
 (2026-12-04); each changed table says so. Status words follow the book's list: Mainnet, Scheduled, Specified, Devnet,
-Proposed, Idea, Abandoned. The state is November 2026, with the changes up to 7 December 2026 that the tables name.
+Proposed, Idea, Abandoned. The state is November 2026, with the later changes that the tables name.
 Appendix E indexes the EIPs named here. Appendix D holds the constants. The last column of each table gives the chapter
 that explains the entry.
+
+For the update of 22 December 2026, Tables C.15 and C.16 were read again at `pq` 4aa9b2e (2026-12-15), and the discovery
+tables at `ethereum/network-specs` 9a2eb4d (2026-12-11). `network-specs` is the renamed `ethereum/devp2p`; since 4
+December 2026 its discovery files are in `discovery/`, `caps/eth.md` and `caps/snap.md` in `execution/`, and `rlpx.md` in
+`transport/`. A path that starts with `devp2p/` is the old one, read at 88f1c80.
 
 ## C.1 The devp2p base protocol (`p2p`)
 
@@ -119,7 +124,7 @@ snap/2 replaces trie healing with the application of block access lists. The cur
 
 ## C.4 Discovery: discv4 and discv5
 
-Table C.6 - discv4 packets (`devp2p/discv4.md`). Packets are UDP datagrams of at most 1,280 bytes. Every packet is `hash || signature || packet-type || packet-data`; the signature is 65 bytes. The type is one byte.
+Table C.6 - discv4 packets (`network-specs/discovery/discv4/discv4.md`). Packets are UDP datagrams of at most 1,280 bytes. Every packet is `hash || signature || packet-type || packet-data`; the signature is 65 bytes. The type is one byte.
 
 | Type | Packet | `packet-data` | Pairing | Chapter |
 |---|---|---|---|---|
@@ -130,7 +135,7 @@ Table C.6 - discv4 packets (`devp2p/discv4.md`). Packets are UDP datagrams of at
 | `0x05` | ENRRequest | `[expiration]` (EIP-868) | answered by ENRResponse | 8 |
 | `0x06` | ENRResponse | `[request-hash, ENR]` (EIP-868) | reply to ENRRequest | 8 |
 
-Table C.7 - discv5 packet kinds (`devp2p/discv5/discv5-wire.md`). The header field `flag` selects the kind.
+Table C.7 - discv5 packet kinds (`network-specs/discovery/discv5/discv5-wire.md`). The header field `flag` selects the kind.
 
 | `flag` | Packet | `authdata` | Chapter |
 |---|---|---|---|
@@ -138,7 +143,7 @@ Table C.7 - discv5 packet kinds (`devp2p/discv5/discv5-wire.md`). The header fie
 | 1 | WHOAREYOU | `id-nonce` and `enr-seq`, no message | 8, 18 |
 | 2 | handshake message | `src-id`, signature, ephemeral key, optional ENR | 8, 18 |
 
-Table C.8 - discv5 messages (`devp2p/discv5/discv5-wire.md`). `message-type` is the first byte of the encrypted payload. Every `message-data` starts with `request-id`, an RLP byte array of at most 8 bytes.
+Table C.8 - discv5 messages (`network-specs/discovery/discv5/discv5-wire.md`). `message-type` is the first byte of the encrypted payload. Every `message-data` starts with `request-id`, an RLP byte array of at most 8 bytes.
 
 | Type | Message | `message-data` | Pairing | Status | Chapter |
 |---|---|---|---|---|---|
@@ -148,12 +153,14 @@ Table C.8 - discv5 messages (`devp2p/discv5/discv5-wire.md`). `message-type` is 
 | `0x04` | NODES | `[request-id, total, [ENR, ...]]` | reply to FINDNODE, REGTOPIC or TOPICQUERY; may be split into `total` messages | Mainnet | 8, 18 |
 | `0x05` | TALKREQ | `[request-id, protocol, request]` | answered by TALKRESP | Mainnet | 8 |
 | `0x06` | TALKRESP | `[request-id, response]` | reply to TALKREQ; empty if the protocol is unknown | Mainnet | 8 |
-| `0x07` | REGTOPIC | `[request-id, topic, ENR, ticket, [topic-distance, ...]]` | answered by REGCONFIRMATION, and optionally NODES | Specified | 8, 18 |
-| `0x08` | REGCONFIRMATION | `[request-id, total, ticket, wait-time]` | reply to REGTOPIC | Specified | 8, 18 |
-| `0x09` | TOPICQUERY | `[request-id, topic, [topic-distance, ...]]` | answered by TOPICNODES, and optionally NODES | Specified | 8, 18 |
-| `0x0a` | TOPICNODES | `[request-id, total, [ENR, ...]]` | reply to TOPICQUERY | Specified | 8, 18 |
+| `0x07` | REGTOPIC | `[request-id, topic, ENR, ticket, [topic-distance, ...]]` | answered by REGCONFIRMATION, and optionally NODES | Specified | 8, 18, 46 |
+| `0x08` | REGCONFIRMATION | `[request-id, total, ticket, wait-time]` | reply to REGTOPIC | Specified | 8, 18, 46 |
+| `0x09` | TOPICQUERY | `[request-id, topic, [topic-distance, ...]]` | answered by TOPICNODES, and optionally NODES | Specified | 8, 18, 46 |
+| `0x0a` | TOPICNODES | `[request-id, total, [ENR, ...]]` | reply to TOPICQUERY | Specified | 8, 18, 46 |
 
-The messages `0x07` to `0x0a` belong to topic discovery (TopDisc). They are in the specification; Chapter 8 records that no client deploys them.
+The messages `0x07` to `0x0a` belong to topic discovery (TopDisc). They are in the specification; Chapter 8 records
+that no client deploys them. Chapter 46 explains each message field by field, and the changes that open pull request
+#338 proposes.
 
 ## C.5 Consensus-layer gossip topics
 
@@ -285,8 +292,9 @@ The `pq` branch of `consensus-specs` (called PQ-Gasper in Chapter 28) and the `p
 Chapter 31) are Specified drafts. Neither is merged or scheduled; `PQ_FORK_EPOCH` is `18446744073709551615` **TBD** in
 both. The text of both says: "This document is a work-in-progress for researchers and implementers." The files of 17
 November 2026 (`pq` ee867e9, `pq-dc` bde2349) are in `sources/raw/consensus-evolution/spec-pq-gasper/` and
-`spec-pq-dc/`. Since 7 December 2026 this section reads the `pq` branch at 67c1688 (2026-12-07). Its fork markers now
-name EIP-8530, "Post-Quantum Consensus Signatures" (Draft since 3 December 2026), and since commit 241e84f (2026-11-29)
+`spec-pq-dc/`. This section reads the `pq` branch at 4aa9b2e (2026-12-15). Its fork markers name EIP-8530,
+"Post-Quantum Consensus Signatures" (Draft since 3 December 2026), EIP-8390 for the removal of sync committees and
+EIP-8531 for voluntary exits as execution-layer requests. Since commit 241e84f (2026-11-29)
 the branch also carries EIP-8453, the successor of `pq-dc`, in `specs/_features/eip8453/`. The `pq-dc` branch keeps its
 version of 17 November.
 
@@ -295,7 +303,8 @@ Both drafts remove sync committees, and with them the light-client topics and pr
 signatures by XMSS signatures in every signed topic type, and both set `ATTESTATION_SUBNET_COUNT_PQ` = 16.
 
 Table C.15 - gossip topics and protocols in the `pq` branch (Specified draft; `specs/_features/pq/p2p-interface.md` at
-67c1688, 2026-12-07). The topic list is the same as at ee867e9. The branch adds no new topic. Since commit 36dccb5
+4aa9b2e, 2026-12-15). An XMSS signature is a leanXMSS signature of 2,264 bytes (Appendix D, Table D.21). The branch adds
+no new topic. Since commit 36dccb5
 (2026-12-03) it adds one request/response protocol, `metadata/4`; before that it added none.
 
 | Name | Change | Message type | Subnets | Chapter |
@@ -304,6 +313,7 @@ Table C.15 - gossip topics and protocols in the `pq` branch (Specified draft; `s
 | `beacon_aggregate_and_proof` | modified | `SignedAggregateAndProof` with a STARK proof | 1 | 27, 28 |
 | `beacon_attestation_{subnet_id}` | modified | `SingleAttestation` with XMSS signature | 16 (was 64) | 28 |
 | `proposer_slashing` | modified | `ProposerSlashing` | 1 | 28 |
+| `attester_slashing` | modified | `AttesterSlashing`; each of its two attestations carries a proof, which the node checks | 1 | 28 |
 | `payload_attestation_message` | modified | `PayloadAttestationMessage` | 1 | 28 |
 | `execution_payload_bid` | modified | `SignedExecutionPayloadBid` | 1 | 28 |
 | `proposer_preferences` | modified | `SignedProposerPreferences` | 1 | 28 |
@@ -316,10 +326,10 @@ Table C.15 - gossip topics and protocols in the `pq` branch (Specified draft; `s
 With `metadata/4` the `MetaData` stored by clients loses its `syncnets` field, and after `PQ_FORK_EPOCH` nodes no longer
 put `syncnets` in their ENR (since 3 December 2026).
 
-The branch also raises the size bounds `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` (1,054,383),
-`MAX_ATTESTER_SLASHING_SIZE_PQ` (2,621,720) and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` (198,392), all in bytes.
-Since 67c1688 (2026-12-07), with 1,556-byte signatures, the first and last are smaller; until then they were 1,055,231
-and 199,240. The `attester_slashing` topic is not listed as modified in the `pq` file, although its size bound changes.
+Until 8 December 2026 the branch also named the largest size of three message types, for example
+`MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ`. Commit 2465d6c (consensus-specs pull request #5642) removed these constants;
+the limits are now in the SSZ list types (Appendix D, Table D.6). A proof has at most `MAX_STARK_PROOF_SIZE` = 1,048,576
+bytes, so with the 2,264-byte signature the largest `SignedAggregateAndProof` is 1,055,091 bytes (our arithmetic).
 For aggregates, the rule of ee867e9 that ignored, during the slot, an aggregate without more attesting balance than the
 best one seen was removed on 2026-11-18 (commit 98814e4), and the superset rule applies again at all times (Chapter 28,
 Section 28.8.1). Two other changes reached the `pq` networking file by b73c695 (2026-11-26): the signature checks call
@@ -328,18 +338,18 @@ an IGNORE rule for a bid received before the payload attestation deadline of the
 2026-11-26, commit 1c624b3; master PR #5803).
 
 Table C.16 - gossip topics and protocols of EIP-8453 in the `pq` branch (Specified draft;
-`specs/_features/eip8453/p2p-interface.md` at 67c1688, 2026-12-07). Its networking file lists them in its table of
+`specs/_features/eip8453/p2p-interface.md` at 4aa9b2e, 2026-12-15). Its networking file lists them in its table of
 contents. Until 29 November 2026 this design lived only in the `pq-dc` branch, whose file of 17 November lists the same
 names.
 
 | Name | Kind | Change | Message type | Subnets | Chapter |
 |---|---|---|---|---|---|
 | `beacon_block` | topic | modified | `SignedBeaconBlock` (`eip8453`) | 1 | 31 |
-| `attester_slashing` | topic | modified | `AttesterSlashing` with proofs of the attesters' signatures; bound `MAX_ATTESTER_SLASHING_SIZE_EIP8453` = 4,194,506 bytes | 1 | 31 |
+| `attester_slashing` | topic | modified | `AttesterSlashing` with proofs of the attesters' signatures | 1 | 31 |
 | `beacon_aggregate_and_proof` | topic | deprecated | - | 0 | 31 |
 | `beacon_attestation_{subnet_id}` | topic | deprecated | - | 0 (was 64) | 31 |
 | `attestation_{subnet_id}` | topic | new | `SingleAttestation` (finality-gadget attestation, one per round) | 16 | 31 |
-| `head_vote` | topic | new | `HeadVoteMessage`: `validator_index`, `data`, `signature` (`XMSSSignature`) and `proof` (`VRFProof`, the opening that sets the vote's ticket weight) | 1 (global) | 31 |
+| `head_vote` | topic | new | `HeadVoteMessage`: `validator_index`, `data`, `signature` (`XMSSSignature`) and `proof` (`VRFProof`, 1,320 bytes, the opening that sets the vote's ticket weight); 3,633 bytes in all (our arithmetic) | 1 (global) | 31 |
 | `head_vote_aggregate` | topic | new, not yet specified (TODO in the text) | aggregated head votes with a STARK proof | 1 | 31 |
 | `attestation_aggregate` | topic | new, not yet specified (TODO in the text) | aggregated finality attestations with a STARK proof | 1 | 31 |
 | `proposer_slashing`, `payload_attestation_message`, `execution_payload_bid`, `proposer_preferences` | topics | modified | as in Table C.15 | 1 each | 31 |
@@ -436,7 +446,7 @@ notes.ethereum.org (fetched 2026-12-02). Proposed.
 | `piecesMetadata` | `ProofChunkMetadata` | `have: Bitvector[64]`, `request: Bitvector[64]`; SSZ, 16 bytes | no slot field; a node that holds no chunk sends it only to request | 34 |
 | `pieces` | `AggregatePiece` | `signed_header: List[SignedAggregateHeader, 1]`, `chunk: ProofChunk`; SSZ, compressed with Snappy block compression | one chunk per message; the header is included for a peer not known to hold it, and SHOULD NOT be otherwise | 34 |
 | inside `AggregatePiece` | `ProofChunk` | `index: ChunkIndex` (`uint8`), `chunk: ByteList[MAX_PROOF_CHUNK_SIZE]`, `chunk_inclusion_proof: Vector[Bytes32, 6]` | verified against `proof_chunks_root` in the header; 197 bytes plus the chunk | 34 |
-| inside `AggregatePiece` | `SignedAggregateHeader` | `message: AggregateHeader` (`aggregator_index`, `aggregate: Attestation`, `proof_chunks_root: Root`), `signature: XMSSSignature` | replaces `SignedAggregateAndProof`; signed with `DOMAIN_AGGREGATE_AND_PROOF` at the aggregator's leaf for the slot, `compute_xmss_leaf_index(slot, LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the EIP still names although the `pq` branch removed the slot leaves on 4-5 December 2026; 2,843 bytes for a committee of 2,048 with the EIP's 2,404-byte signature, 2,779 for 1,537 (Chapter 34's arithmetic); with the 1,556-byte signature of the `pq` branch since 7 December 2026, 1,995 and 1,931 bytes (our arithmetic: 848 bytes less) | 34 |
+| inside `AggregatePiece` | `SignedAggregateHeader` | `message: AggregateHeader` (`aggregator_index`, `aggregate: Attestation`, `proof_chunks_root: Root`), `signature: XMSSSignature` | replaces `SignedAggregateAndProof`; signed with `DOMAIN_AGGREGATE_AND_PROOF` at the aggregator's leaf for the slot, `compute_xmss_leaf_index(slot, LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the EIP still names although the `pq` branch removed the slot leaves on 4-5 December 2026; 2,843 bytes for a committee of 2,048 with the EIP's 2,404-byte signature; with the 2,264-byte signature of the `pq` branch, 2,703 bytes for 2,048 and 2,639 for 1,537 (Chapter 34's arithmetic) | 34 |
 | req/resp | none | "There is no request/response method for aggregates." (EIP-8529 at `d8b7046`, as in the draft of 2 December) | a node can fetch an aggregate over Waggle until its tracking window ends | 34 |
 
 ## C.12 SEACAST

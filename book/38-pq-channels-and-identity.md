@@ -316,15 +316,18 @@ Table 38.3 - Signature sizes against today's secp256k1 (bytes)
 | ML-DSA-44 | 1,312 | 2,420 | 3,732 | libp2p/specs PR #710, EIP-8355 |
 | ML-DSA-65 | 1,952 | 3,309 | 5,261 | same |
 | ML-DSA-87 | 2,592 | 4,627 | 7,219 | same |
-| leanXMSS (consensus drafts, Chapter 26) | 32 | 1,556 | 1,588 | consensus-specs `pq` branch since 7 December 2026 (2,404 in the November drafts) |
-| leanSPHINCS (EIP-8141, Chapter 39) | 32 | 7,740 | 7,772 | EIP-8141 Draft, `LEANSPHINCS_VERIFIER` (since 5 December 2026; before in EIPs PR #12616) |
+| leanXMSS (consensus drafts, Chapter 26) | 40 | 2,264 | 2,304 | `ethereum/lean-xmss`, state of 22 December 2026 (a 1,556-byte signature until 9 December, 2,404 bytes in the November drafts) |
+| leanSPHINCS (EIP-8141, Chapter 39) | 40 | 6,772 | 6,812 | EIP-8141 Draft, `LEANSPHINCS_VERIFIER`, state of 22 December 2026 (a 7,740-byte signature until 9 December) |
 
 Two facts stand out. First, the smallest post-quantum key plus signature, Falcon-512 at 1,563 bytes, is 16 times
-today's 98 bytes. Second, the hash-based schemes that Ethereum prefers for validators and accounts have tiny keys but
-the largest signatures. A stateful scheme like leanXMSS also has a limited number of one-time leaves, and a node signs
-a handshake for every connection; that would turn connection churn into key exhaustion. A survey of consensus-layer
-networking by the Nyx Foundation (ethresear.ch, October 2026) observes the result: "the size limits of the P2P layer
-make lattice-based schemes the de facto standard candidates for networking", while hash-based schemes are promoted for
+today's 98 bytes. Second, the hash-based schemes that Ethereum prefers for validators and accounts are poor candidates
+for a handshake, although their keys have only 40 bytes. leanSPHINCS has the largest signature of the table. leanXMSS
+is smaller than ML-DSA-44, but it is stateful and has a limited number of one-time leaves, and a node signs a
+handshake for every connection; that would turn connection churn into key exhaustion. A leanSPHINCS key is limited
+too: 130,687 signing requests in its standard profile (Section 39.8), which a node with 1,000 new connections a day
+would use up in about 131 days (our arithmetic). Both schemes are under audit. A survey of consensus-layer networking
+by the Nyx Foundation (ethresear.ch, October 2026) observes the result: "the size limits of the P2P layer make
+lattice-based schemes the de facto standard candidates for networking", while hash-based schemes are promoted for
 consensus signatures.
 
 > **Design decision: KEM-based authentication or large signatures**
@@ -657,9 +660,9 @@ Table 38.5 - An execution-layer ENR with a post-quantum identity (bytes)
 |---|---|---|---|---|
 | secp256k1 key + ECDSA (today) | 97 | 140 | yes | yes |
 | Falcon-512 key + signature | 1,563 | ~1,606 | no | no |
-| leanXMSS key + signature (since 7 Dec 2026) | 1,588 | ~1,631 | no | no |
+| leanXMSS key + signature (22 Dec 2026) | 2,304 | ~2,347 | no | no |
 | ML-DSA-44 key + signature | 3,732 | ~3,775 | no | no |
-| leanSPHINCS key + signature | 7,772 | ~7,815 | no | no |
+| leanSPHINCS key + signature (22 Dec 2026) | 6,812 | ~6,855 | no | no |
 | X-Wing KEM key, no signature | 1,216 | ~1,259 | no | barely, with nothing else |
 | hash of a KEM key, no signature | 32 | ~75 | yes | yes, but the record is not authenticated |
 

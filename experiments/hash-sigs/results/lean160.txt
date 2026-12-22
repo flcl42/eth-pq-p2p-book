@@ -1,0 +1,140 @@
+lean160.py --trace: leanXMSS and leanSPHINCS at 160 bits, 22 December 2026
+Specifications (formal/Scheme/Spec.lean): lean-xmss d0c79c5,
+lean-sphincs c0a5af0.
+All values are hexadecimal unless said otherwise. Th = first 20 bytes
+of Keccak-256, secrets = SHAKE256. A 'perm' is one Keccak-f[1600] call.
+
+==============================================================================
+PART 1. leanXMSS, key pruned to b = 2 (the leaves 0 to 3), official vector
+==============================================================================
+seed S (32 bytes, 80 81 ... 9f)
+    808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f
+keygen b = 2: SHAKE256('leanXMSS' | 4 zero bytes | BE32(0) | BE32(3) |
+              A(KEYS) | S), 52 bytes read: P (20) then prf (32)
+P    4c1a7c5edb74460dfbabe25dc4b0c846959f05a0
+prf  b77b39fdea87cfd919e285a66df2560a097ca878f49caa9b4a5c13e8595acb3f
+leaves 0 to 3 (265 perms each), 3 nodes of the small tree, then 30
+levels with one surrogate each (2 perms per level):
+    leaf 0  df7c3c70d9af340c84dfd0d2ca2d296cfa771aa8
+    leaf 1  1da47aa62836ad8a41deb19593d5a268a62ec171
+    leaf 2  a3df755d87994ed215370b4453bed435da724704
+    leaf 3  6bbd38980ff28b3b14cf75d4854edf6b70fdd9bd
+    surrogate level 2 3475558745e966bde45748c3845476492901073a
+root bc30d92237a971a89e6baeaa0cb07caaa0e1d23d
+perms for keygen: 1,124 = 266 x 2^2 + 2 x (32 - 2) = 1,124
+public key = P | root, equal to the official vector: yes
+
+message (40 bytes)
+    2122232425262728292a2b2c2d2e2f3031323334
+    35363738393a3b3c3d3e3f40414243440002c260
+Signing at leaf e = 3. Search for the randomizer R:
+R0 = first 20 bytes of Keccak-256(prf | P | FRAME | m | BE32(e)):
+    37d708c02927e6f2b8f0ccaee527486de5ccb67b
+For c = 0, 1, ... take R = R0 + c, digest d = Keccak-256(R | P | root |
+FRAME | m | BE32(e)), the 80 digits = 2-bit pieces of its first 20 bytes;
+accept when the digit sum is 160 (the mean is 120, the chance 2^-16.4).
+    c = 0  R = 37d708c02927e6f2b8f0ccaee527486de5ccb67b  digit sum 128
+    c = 1  R = 37d708c02927e6f2b8f0ccaee527486de5ccb67c  digit sum 121
+    c = 2  R = 37d708c02927e6f2b8f0ccaee527486de5ccb67d  digit sum 160
+tries: 3 (the digit sum of the last is 160); on average 84,352 tries
+signature made by our signer = the official signature, byte for byte: yes
+perms to sign: 1,239 = 1 + 3 (search) + 12 (secrets) + 160 (chains)
+    + (4 x 265 + 3) (leaves 0 to 3 rebuilt) = 1,239
+
+The 80 digits x_0 .. x_79 of the accepted R (positions walked on
+each chain; the signature reveals chain i after x_i steps):
+    3333312333 1221321331 2323322012 3302113331
+    2002331122 3213200332 1320132312 3132032331
+    sum = 160, count of 0/1/2/3: 8/17/22/33
+
+Signature: 2,264 bytes. Offsets, with the first bytes of each part:
+        0-3     leaf index e (BE32)          4 B  0000000337d708c0
+        4-23    randomizer R                20 B  37d708c02927e6f2
+       24-1623  chain values y_0..y_79    1600 B  705cd9c7fba6c6e8
+     1624-2263  path pi_0..pi_31           640 B  a3df755d87994ed2
+    chain value y_i is 20 bytes (offset 24 + 20 i); path node pi_z is 20
+    bytes (offset 1,624 + 20 z); pi_0 is the sibling of the leaf, pi_31 is
+    the surrogate of level 31.
+
+Verification (public key and message only):
+    digest       +  1 perms   running count   1
+    chain steps  + 80 perms   running count  81
+    leaf         + 13 perms   running count  94
+    path         + 32 perms   running count 126
+    digits sum to 160 (= 160); chain steps = 3 x 80 - 160 = 80
+    leaf = Th(P, A(WOTS_PK, 3), 80 chain ends): 1,642 bytes in, 13 perms
+    root reached equals the key's root: yes
+    total 126 perms = 126 (proved number); Keccak-256 calls: 114
+
+==============================================================================
+PART 2. leanSPHINCS, standard profile, official vector
+==============================================================================
+seed S: the same 32 bytes 80 81 ... 9f. Profile standard: b = 10, the
+first 2^10 of the 2^20 leaves of the top tree exist.
+keygen: SHAKE256('leanSPHINCS' | 8 zero bytes | b | A(KEYS) | S) -> P, prf
+P    4b63438300850703518aa350eae47e8f786ec3f6
+prf  88f06ece5d103c156af8b2c5ad6c676de958f253ac020d1a4927b9d1ee5a51d8
+top tree over 1,024 one-time keys, root of the kept part (height 10):
+    aea3fe3d3aececff65f87a86da1a609501d5e5f7
+ten surrogates, secrets(10, A(2,0,SURROGATE)), each closes one level above:
+    surrogate 0  35801e2c887e3facd276911c51500793bc9d72be
+    surrogate 1  5873cb7bdadbe2c9b29c7828c8e6efc90c0ed071
+    surrogate 9  efee214ca03d88594f2f9ca3c54a411f958fada7
+root 759fa3bee2fadfab29a18c6a067d5ec9a48c4e48
+perms for keygen: 628,748 = 1 + 1,024 x 613 + 1,023 + 2 + 10
+public key = P | root, equal to the official vector: yes
+
+message (40 bytes a0 a1 ... c7)
+    a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3
+    b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7
+Search for R: R0 = first 20 bytes of Keccak-256(prf | P | FRAME | m).
+Each R = R0 + c gives a 30-bit index; its top 20 bits (the top-tree leaf)
+must be below 1,024 (chance 1 in 1,024).
+R0   c469a3c866d8b9174ff3d1bebc9a4e63aaff435d
+    c = 0  top leaf 294,747  not kept
+    c = 1  top leaf 370,788  not kept
+    c = 2  top leaf 183,324  not kept
+    c = 3  top leaf 559,240  not kept
+    c = 4  top leaf 496,294  not kept
+    ... 877 tries in all: R = R0 + 876
+R    c469a3c866d8b9174ff3d1bebc9a4e63aaff46c9
+signature made by our signer = the official signature, byte for byte: yes
+
+The digest d = Keccak-256(R | P | root | FRAME | m) is split:
+    bytes 0-21 (176 bits): 17 FORS indices of 10 bits, the first 170 bits
+    FORS indices: 635 855 79 711 855 697 149 396 598
+                  881 121 226 325 450 743 319 592
+    bytes 22-26: index = BE32(d[22..25]) mod 2^25 x 2^5 + d[26] mod 2^5
+    index = 658,224 = 0xa0b30  (30 bits, bottom layer lowest)
+    bottom layer  tree 20,569  leaf      16  (of 2^5)
+    middle layer  tree    642  leaf      25  (of 2^5)
+    top layer     tree      0  leaf     642  (of 2^20)
+
+Each of the three layers signs with WOTS+C: counter c = 0, 1, ... until
+the 40 hex digits of Keccak-256(P | A(ENCODING) | M | BE32(c)) sum to 375
+(chance 1 in about 2,000).
+    layer 0: counter  1,762  (1,763 tries)
+    layer 1: counter     59  (60 tries)
+    layer 2: counter    204  (205 tries)
+
+Signature: 6,772 bytes. Offsets, with the first bytes of each part:
+        0-19    randomizer R                       20 B c469a3c8
+       20-3759  FORS: 17 x (secret + 10 nodes)   3740 B 26b09383
+     3760-4663  bottom layer: counter+40+5        904 B 000006e2
+     4664-5567  middle layer: counter+40+5        904 B 0000003b
+     5568-6771  top layer: counter+40+20         1204 B 000000cc
+    the top layer ends with the 10 surrogates (35801e2c887e3fac...)
+
+Verification:
+    digest   +  1 perms   running count   1
+    FORS     +190 perms   running count 191
+    layer 0  +238 perms   running count 429
+    layer 1  +238 perms   running count 667
+    layer 2  +253 perms   running count 920
+    a layer = 1 (digits) + 225 chain steps (40 x 15 - 375) + 7 (leaf of
+    842 bytes) + its path (5, 5, 20 nodes) = 238, 238, 253
+    root reached equals the key's root: yes
+    total 920 perms = 920 (proved number); Keccak-256 calls: 900
+    signing took 80,712 perms: 877 (search) + 37,369 (FORS)
+    + 2 x 19,647 (two trees of 32 keys) + 2,028 (counters)
+    + 3 x (6 + 375) (secrets, chains) + 1 = 80,712

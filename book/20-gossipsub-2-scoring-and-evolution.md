@@ -910,7 +910,7 @@ Gossipsub is **store-and-forward**: a relay must receive and validate the whole 
 ```text
 150 KiB block:    153,600 × 8 / 20,000,000   = 0.061 s per copy   (unmeasured average, Section 20.6.1)
 80 KiB payload:    81,920 × 8 / 20,000,000   = 0.033 s per copy   (measured compressed execution payload)
-209 KiB proof:    214,016 × 8 / 20,000,000   = 0.086 s per copy
+252 KiB proof:    258,048 × 8 / 20,000,000   = 0.103 s per copy
 2 MB payload:   2,000,000 × 8 / 20,000,000   = 0.8 s per copy
 ```
 
@@ -925,34 +925,34 @@ side, with smaller messages and a cheap per-chunk check, and needs no change to 
 
 ### 20.9.2 A million small messages
 
-The post-quantum drafts of Chapter 31 create the opposite regime. In the November drafts a vote with a 2,404-byte
-leanXMSS signature was about 2.5 kB; since 7 December 2026 the signature is 1,556 bytes (the parameters are not final),
-so a vote is 240 - 96 + 1,556 = 1,700 bytes. PQ-Gasper puts about 1,540 of them on each of 16 subnets per slot:
-1,540 × 1,700 B = 2.6 MB per subnet before a 3-second deadline, and 24,600 × 1,700 B = 41.8 MB in the whole network.
-(With 2,404-byte signatures it was 3.9 MB and 62.7 MB.) The PQ-DC draft of 17 November put 1,024 head votes of 2,453
-bytes, 2.5 MB, on one global topic; with 1,556-byte signatures a head vote is 1,605 bytes and the topic carries 1.6 MB.
-On the `pq` branch, EIP-8453 now expects about 512 head-vote tickets per slot instead (Chapter 31).
-With four uploaded copies, Bob needs about 2.6 MB × 4 × 8 / 2 s = 42 Mbit/s of upload to forward one subnet's share in
-the two seconds when it arrives, and about 84 Mbit/s for the two subnets a beacon node relays (our estimate; Chapter 31
-gave 63 and 125 Mbit/s for 2,404-byte signatures). Four copies is the low end of Table 19.3; with 7-8 copies these
-figures almost double. Now add what
-gossipsub spends per message, beside the payload, for a node with about 100 peers:
+The post-quantum drafts of Chapter 31 create the opposite regime. On the `pq` branch a leanXMSS signature is 2,264
+bytes since 15 December 2026 (the scheme is under audit, so the size is not final), and a vote is
+240 - 96 + 2,264 = 2,408 bytes. PQ-Gasper puts about 1,540 of them on each of 16 subnets per slot:
+1,540 × 2,408 B = 3.7 MB per subnet before a 3-second deadline, and 24,600 × 2,408 B = 59.2 MB in the whole network.
+PQ-DC (EIP-8453, Chapter 31) expects about 512 head votes per slot on one global topic. Each carries, besides the
+signature, a 1,320-byte proof that its sender was drawn for the slot, so it is 8 + 41 + 2,264 + 1,320 = 3,633 bytes,
+and the topic carries 512 × 3,633 B = 1.86 MB.
+
+With four uploaded copies, Bob needs about 3.7 MB × 4 × 8 / 2 s = 59 Mbit/s of upload to forward one subnet's share in
+the two seconds when it arrives, and about 119 Mbit/s for the two subnets a beacon node relays (our estimate). His
+home line has 20 Mbit/s. Four copies is the low end of Table 19.3; with 7-8 copies these figures almost double. Now
+add what gossipsub spends per message, beside the payload, for a node with about 100 peers:
 
 ```text
 IHAVE:  ~22 targets × 3 heartbeats = 66 announcements × 20 B = 1,320 B
         per message
         (the same count as for the block in Section 19.11.2)
         PQ-Gasper subnet: 1,540 × 1,320 B ≈ 2.0 MB of IDs sent per slot
-        PQ-DC head votes (draft of 17 November): 1,024 × 1,320 B ≈ 1.35 MB of IDs sent per slot
+        PQ-DC head votes: 512 × 1,320 B ≈ 0.68 MB of IDs sent per slot
 topic:  a topic string of about 47 B in every copy (today's attestation topic)
 ```
 
-So the lazy path alone would add a large part of the payload again, as IDs that are almost never claimed: 1,320 B
-against a 1,700-byte vote is 78 % (it was about half with 2,500-byte votes). The ethp2p
-authors report the same for today's attestations: "In some measurements the receive bandwidth for IHAVE and IWANT is
-almost as much as the bandwidth used to transmit the actual messages themselves." And IDONTWANT barely helps: a
-1.7 kB vote crosses go-libp2p's 1 KB threshold, but its transfer takes about 0.7 ms (1,700 × 8 / 20,000,000), so the
-window 2d + T of Section 20.6.3 is almost all delay. Only copies that wait in a queue can be saved.
+So the lazy path alone would add about half of the payload again, as IDs that are almost never claimed: 1,320 B
+against a 2,408-byte vote is 55 %. The ethp2p authors report the same for today's attestations: "In some measurements
+the receive bandwidth for IHAVE and IWANT is almost as much as the bandwidth used to transmit the actual messages
+themselves." And IDONTWANT barely helps: a 2.4 kB vote crosses go-libp2p's 1 KB threshold, but its transfer takes about
+1 ms (2,408 × 8 / 20,000,000), so the window 2d + T of Section 20.6.3 is almost all delay. Only copies that wait in a
+queue can be saved.
 
 The drafts already adapt gossipsub at the application level. For about a day (17-18 November 2026) PQ-Gasper had a
 rule for aggregates: during the slot of the attestation, a node forwarded an aggregate only if it contained more
@@ -1011,7 +1011,7 @@ evidence is simulation; and everything that gossipsub v1.1 learned about Sybils 
 **For replacing it.** The two regimes of Section 20.9 are not tuning problems. Store-and-forward makes latency grow
 with size times hops, and an extension cannot change that without per-part verification and forwarding, which is
 already half a new protocol (PR #737, Waggle). Cancellation "would be a breaking change". One mesh rule cannot serve a
-144-byte sync message, a 1.7 kB post-quantum vote, a 300 KiB proof and a 2 MB payload; Chapter 19 showed that even
+144-byte sync message, a 2.4 kB post-quantum vote, a 300 KiB proof and a 2 MB payload; Chapter 19 showed that even
 the degree `D` is a compromise between small and large messages. The client team that wrote much of gossipsub's
 evolution said in November 2025 that "we may be moving more towards custom implementations for our needs and shifting
 from gossipsub" (a Lighthouse developer, closing PR #664). The post-quantum loads arrive in the same years that a new
@@ -1035,7 +1035,7 @@ stack would need to mature.
 >   the security record of v1.1 for a design measured only in simulation. If it stays with (a) too long, the
 >   post-quantum votes and proofs meet a protocol that pays duplicates, announcements and full store-and-forward per
 >   hop: in our simulator the all-home 2 MB case takes 17.0 s with the mesh and 2.3-3.1 s with coded broadcast, and the
->   IHAVE arithmetic above adds about three quarters of the vote payload again. Option (b) splits the difference but
+>   IHAVE arithmetic above adds about half of the vote payload again. Option (b) splits the difference but
 >   doubles the attack surface and needs a deduplication rule between the two paths; the lean clients that run both
 >   today deduplicate at the consensus layer.
 > - **Status.** Under debate as of November 2026. Consensus specifications mandate `/meshsub/1.1.0`; leanSpec (last
@@ -1061,8 +1061,8 @@ are syncing, listening or simply running another client.
 We also asked what the duplicates cost and how to reduce them. IDONTWANT halves them in a model and removed about a
 third of them on mainnet, because it races transfers that cannot be cancelled. Partial messages, batch publishing and
 chunked payloads went further for data columns and payloads, each by changing the application's messages rather than the
-mesh. The new problem is the post-quantum workload: a few megabytes of 1.7 kB votes (since 7 December 2026; 2.5 kB in
-the November drafts) before a 3-second deadline, and proofs of hundreds of kilobytes. Chapter 21 first gives the full
+mesh. The new problem is the post-quantum workload: 3.7 MB of 2.4 kB votes per subnet before a 3-second deadline, and
+proofs of hundreds of kilobytes. Chapter 21 first gives the full
 arithmetic of today's attestations, Chapter 28 redoes it for post-quantum objects, and Chapters 32 and 33 examine the
 stack that proposes to replace the mesh.
 
@@ -1107,7 +1107,7 @@ alternatives to the mesh; Chapter 36 what a simulation found when post-quantum v
 - After v1.2, the extension mechanism of v1.3 and partial messages shipped; choke, the lazy mesh of v2.0, preamble,
   topic streams and Waggle are open drafts, each moving gossipsub toward fewer duplicates at some cost in latency.
 - Gossipsub works for today's load, but store-and-forward and per-message overhead make large payloads and the
-  post-quantum flood of 1.7 kB votes (2.5 kB in the November drafts) expensive; whether to extend gossipsub or replace
+  post-quantum flood of 2.4 kB votes expensive; whether to extend gossipsub or replace
   it with coded broadcast (ethp2p) is undecided as of November 2026.
 
 ## Check yourself
@@ -1123,8 +1123,8 @@ alternatives to the mesh; Chapter 36 what a simulation found when post-quantum v
    block? What changes if Dave is a home node with Bob at the end of a queue of 9 copies?
 7. Why did IDONTWANT not change the median delivery time in the simulator, but shorten the tail?
 8. Why is lazy push (`IANNOUNCE`/`INEED`) attractive for data columns and unattractive for blocks?
-9. Compute the IHAVE bytes a node with about 100 peers sends per slot for 1,024 post-quantum head votes. Compare
-   with the payload.
+9. Compute the IHAVE bytes a node with about 100 peers sends per slot for 512 post-quantum head votes of 3,633 bytes.
+   Compare with the payload.
 10. Give one argument for extending gossipsub and one for replacing it that the other side cannot easily answer.
 
 ### Answers
@@ -1147,9 +1147,8 @@ alternatives to the mesh; Chapter 36 what a simulation found when post-quantum v
 8. Columns are large and many, so duplicates cost upload seconds and a round trip is cheap in comparison; a block must
    arrive as fast as possible before the attestation deadline, and when the network is not congested an extra round
    trip per hop is pure loss.
-9. 1,024 × 66 × 20 B ≈ 1.35 MB of IDs. Head votes of 1,605 B (1,556 B signature, since 7 December 2026) make
-   1,024 × 1,605 B ≈ 1.64 MB: the IDs are about 82 % of the payload again. With the 2,453-byte head votes of the
-   November draft the payload was 2.5 MB and the IDs about half of it.
+9. 512 × 66 × 20 B = 675,840 B ≈ 0.68 MB of IDs. The payload is 512 × 3,633 B ≈ 1.86 MB, so the IDs add about 36 %
+   again. The announcement costs the same for every message, so the smaller 2,408-byte PQ-Gasper vote does worse: 55 %.
 10. Extend: the replacement has no scoring, no discovery, one implementation and only simulation evidence, while
     gossipsub has years of mainnet under attack. Replace: store-and-forward and uncancellable transfers are built into
     gossipsub, so latency for large objects grows with size times hops whatever extension is added.

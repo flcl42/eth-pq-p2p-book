@@ -20,9 +20,10 @@ engineer meets sooner or later:
 
 1. **Why do two libraries disagree?** A developer calls `sha3_256` from a standard library and gets a different
    digest from the one that Ethereum expects. The reason is one byte of padding (Section 45.11).
-2. **What does a hash call cost?** Chapter 26 counts "100 Keccak permutations" to verify one leanXMSS signature. Why
-   permutations, and why does a 1,056-byte input cost 8 of them, while a 64-byte input costs 1? With SHA-256 the
-   same 64-byte input would cost 2 calls (Section 45.14).
+2. **What does a hash call cost?** Chapter 26 counts 126 Keccak permutations to verify one leanXMSS signature and 920
+   for one leanSPHINCS signature (specified, under audit, 22 December 2026). Why permutations, and why does a
+   1,642-byte input cost 13 of them, while a 64-byte input costs 1? With SHA-256 the same 64-byte input would cost 2
+   calls (Section 45.14).
 3. **Why is `SHA-256(secret || message)` a bad message authentication code** when `Keccak-256(secret || message)` is
    not? (Section 45.7.)
 4. **How much safety is left?** How many of the 64 rounds of SHA-256, or of the 24 rounds of Keccak, has the best
@@ -2454,7 +2455,12 @@ falls to about 2^d / T. With 2^30 targets and d = 256, that is 2^226. For a 128-
 which matters. Hash-based signatures publish millions of hash values, and this is the reason for the **tweaks** of
 Chapter 26: Section 26.5.4 shows how a different tweak in every call turns T targets back into one. The Keccak team
 argued in 2013, about a sponge with c = 256, that "the 128 bits of security do not degrade for multi-target
-pre-image attacks"; the output length d still limits a preimage search as above (our remark).
+pre-image attacks"; the output length d still limits a preimage search as above (our remark). The
+two Ethereum schemes of December 2026
+(Chapter 26) keep only 20 bytes, 160 bits, of each Keccak-256 output. A 20-byte value has a generic collision
+resistance of 2^80 by the birthday bound (our arithmetic). The signature hash of EIP-8141, in contrast, is read to
+40 bytes of SHAKE256 "for 160 bits of collision resistance" (Section 45.15); a hash of 32 bytes would give 128.
+Both schemes are specified and under audit, and their parameters may change.
 
 ### 45.13.5 Quantum computers
 
@@ -2503,12 +2509,14 @@ Calls per input size (formula; checked by running the code with a counter)
          32        1        1           1         1         1 one hash
          55        1        1           1         1         1 SHA-256 max 1 b.
          56        2        1           1         1         1 SHA-256 2 blocks
+         62        2        1           1         1         1 lean* chain step
          64        2        1           1         1         1 two hashes
-         80        2        1           1         2         1 leanXMSS digest
+        124        3        2           1         2         1 leanXMSS digest
         135        3        2           1         2         1 Keccak max 1 b.
         136        3        2           2         2         1 one Keccak rate
-      1,056       17        9           8        15         7 leanXMSS leaf
-      1,556       25       13          12        22        10 leanXMSS sig.
+        842       14        7           7        12         6 leanSPHINCS leaf
+      1,642       26       13          13        23        10 leanXMSS leaf
+      2,264       36       18          17        32        14 leanXMSS sig.
   1,048,576   16,385    8,193       7,711    14,564     6,242 1 MiB
 ```
 
@@ -2531,21 +2539,59 @@ implementation can precompute its message schedule; the compression must still r
 is therefore not the cost: a SHA-256 compression and a Keccak permutation take different times. Section 45.14.2
 compares them.
 
-For the leanXMSS signature of Chapter 26, the experiment counts every hash input of a verification:
+The two Ethereum signature schemes of December 2026 (Chapter 26; both specified, under audit, not final) hash 20-byte
+values with Keccak-256 and read secrets with SHAKE256. The experiment counts every hash input of a verification of
+each, from the formulas of their specifications (lean-xmss `d0c79c5` and lean-sphincs `c0a5af0`; Chapter 26 explains
+the parts), and checks the totals against our own implementation of both schemes
+(`experiments/hash-sigs/lean160.py`, which verifies the official test vectors at exactly these counts):
 
 ```text
-leanXMSS verification (Chapter 26.8.4), counted per hash input
+leanXMSS verification (Chapter 26.8.4, lean-xmss d0c79c5), counted per hash input
   part             input B  calls  Keccak-256  SHA-256 (if used instead)
-  message digest        80      1           1        2
-  chain steps           64     59          59      118
-  leaf               1,056      1           8       17
-  path nodes            64     32          32       64
-  total                                    100      201
+  message digest       124      1           1        3
+  chain steps           62     80          80      160
+  leaf               1,642      1          13       26
+  path nodes            82     32          32       64
+  total                       114         126      253
+
+leanSPHINCS verification (Chapter 26.11.2, lean-sphincs c0a5af0): 3 layers, 17 FORS trees
+  part             input B  calls  Keccak-256  SHA-256 (if used instead)
+  message digest       120      1           1        3
+  FORS leaves           62     17          17       34
+  FORS nodes            82    170         170      340
+  FORS roots           382      1           3        7
+  WOTS+C digits         66      3           3        6
+  chain steps           62    675         675     1350
+  WOTS+C leaves        842      3          21       42
+  path nodes            82     30          30       60
+  total                       900         920     1842
+  (a chain step of leanXMSS is 3 x 80 - 160 = 80; of leanSPHINCS 3 x (40 x 15 - 375) = 675)
 ```
 
-The total of 100 permutations is the number that Chapter 26 quotes. The same verification with SHA-256 would need
-201 compressions (our count, for the same input sizes). In a proof system, where each call has its own cost
-(Section 45.14.4), that factor of two in calls is part of the price of the hash.
+The totals are the numbers that Chapter 26 quotes: 126 permutations for leanXMSS (114 calls, because the leaf hash of
+1,642 bytes needs 13 permutations) and 920 for leanSPHINCS (900 calls; its leaf of 842 bytes needs 7). The same
+verifications with SHA-256 would need 253 and 1,842 compressions (our count, for the same input sizes). In a proof
+system, where each call has its own cost (Section 45.14.4), that factor of two in calls is part of the price of the
+hash.
+
+Key generation and signing also read SHAKE256, and the table shows the counts. A SHAKE256 call with an input of at
+most 135 bytes costs one permutation for the first 136 bytes of output; each further 136 bytes of output cost one more.
+The 40-byte signature hash of EIP-8141 (the message that its `LEANSPHINCS_VERIFIER` takes, 40 bytes; Section 45.15)
+is SHAKE256 read to 40 bytes, and it costs one permutation for inputs up to 135 bytes. The 100-byte input of the last
+row below is only an example; a real transaction is longer and costs one permutation more for each further 136 bytes:
+
+```text
+SHAKE256 (rate 136 bytes) in leanXMSS and leanSPHINCS at 160 bits: secrets and keys
+  what is read                          input B  output B  permutations
+  key: P and prf (52 B)                     74        52             1
+  one-time key, leanXMSS: 80 secrets        74     1,600            12
+  one-time key, leanSPHINCS: 40 secrets      74       800             6
+  surrogates of the standard profile: 10      74       200             2
+  one FORS tree: 1,024 secrets              74    20,480           151
+  signing hash of EIP-8141 (40 B)          100        40             1
+  (the input 74 B = P 20, or a 20 B label for keys, + address 22 + seed 32; the 100 B is an example:
+   one permutation absorbs up to 135 bytes, and 40 bytes of output need no further one)
+```
 
 > **Try it.** How many Keccak-256 permutations does a 2,048-byte input need? ⌊2,048 / 136⌋ + 1 = 15 + 1 = 16. And
 > SHA-256? ⌈2,057 / 64⌉ = 33 compressions. Check with `keccak.permutations_needed(2048, 136, 32)` and
@@ -2632,7 +2678,7 @@ extra constraints. Keccak has no additions, only XOR, AND, NOT and rotations; NI
 hardware in 2012: "Keccak does not need the 32- or 64-bit integer additions or key schedule that are required by
 SHA-2". Section 26.9 describes how Ethereum's
 post-quantum work moved from a field-friendly hash (Poseidon) to Keccak proved over binary fields, where XOR is
-addition, and why the 100 permutations per signature set the price of aggregation.
+addition, and why the 126 permutations per leanXMSS signature set the price of aggregation.
 
 ### 45.14.5 Gas
 
@@ -2691,7 +2737,9 @@ Table 45.15 - Hash functions in Ethereum's protocols, December 2026
 | libp2p Noise handshake | `Noise_XX_25519_ChaChaPoly_SHA256`: SHA-256, HMAC and HKDF | libp2p-specs `noise/README.md` |
 | libp2p peer ID | identity multihash of the key (no hash) for keys of at most 42 bytes, which includes secp256k1 | libp2p-specs `peer-ids/peer-ids.md` |
 | SSZ with Keccak-256 (proposal) | a `hash` keyword that lets a type choose Keccak-256 | EIP-8526 (Draft, 30 November 2026) |
-| leanXMSS signatures (proposal) | Keccak-f[1600] permutations, 100 per verification | Chapter 26, Section 26.8.4 |
+| leanXMSS signatures (specified, under audit) | Keccak-256 truncated to 20 bytes for every node and chain step; SHAKE256 for the secrets and the keys; 126 permutations per verification | `ethereum/lean-xmss` `formal/Scheme/Spec.lean` (commit `d0c79c5`); Chapter 26, Section 26.8.4 |
+| leanSPHINCS signatures (specified, under audit) | the same two functions; 920 permutations per verification | `ethereum/lean-sphincs` `formal/Scheme/Spec.lean` (commit `c0a5af0`); Chapter 26, Section 26.11.2 |
+| Signature hash of a frame transaction (EIP-8141) | SHAKE256(`FRAME_TX_TYPE` ‖ rlp(transaction with its proofs elided)) read to 40 bytes; its first 32 bytes are the transaction hash | EIP-8141 (Draft), "Canonical signature hash", at the `upd-1222` copy of the EIPs repository |
 
 Three rows deserve a remark. The libp2p **peer ID** of an Ethereum consensus node is not a SHA-256 digest: the
 specification says that "Keys that serialize to more than 42 bytes must be hashed", and a secp256k1 key serialises to
@@ -2785,9 +2833,9 @@ Hash functions are the part of Ethereum's cryptography that survives a quantum c
 changes is their role and their volume.
 
 - **Hashes carry the signatures.** Post-quantum signatures for validators are hash-based (Chapter 26). A leanXMSS
-  verification costs 100 Keccak-f[1600] permutations, where the cost of a BLS verification lies in its pairings, not
-  in hashing. Every attestation therefore turns into about a hundred permutations to verify, and an aggregator must
-  prove all of them (Chapter 27).
+  verification costs 126 Keccak-f[1600] permutations and a leanSPHINCS verification 920, where the cost of a BLS
+  verification lies in its pairings, not in hashing. Every attestation therefore turns into 126 permutations to verify,
+  and an aggregator must prove all of them (Chapter 27). Both schemes are specified and under audit (22 December 2026).
 - **The function moves with the proof system.** In 2025 the designs used Poseidon over the KoalaBear field, because
   field-friendly hashes are cheap to prove. In 2026 binary-field proof systems made bit-oriented hashes cheap enough,
   and the designs moved to Keccak (Section 26.9). The decision of Section 45.15.1 thereby gained an argument that
@@ -2799,8 +2847,8 @@ changes is their role and their volume.
   quantum preimage resistance, which NIST counts as enough (Section 25.4.2). Collision resistance is not weakened in
   a way that matters, so 256-bit digests remain the right size. Multi-target attacks matter more, because hash-based
   signatures publish many hash values; tweaks (Section 26.5.4) handle them.
-- **Cost becomes a network question.** To hash a 1,556-byte leanXMSS signature once, for example as part of a
-  message ID, takes 12 Keccak permutations or 25 SHA-256 compressions; a 96-byte BLS signature takes one permutation
+- **Cost becomes a network question.** To hash a 2,264-byte leanXMSS signature once, for example as part of a
+  message ID, takes 17 Keccak permutations or 36 SHA-256 compressions; a 96-byte BLS signature takes one permutation
   or two compressions (Section 45.14.1; our count for 96 bytes). Signature sizes and the hashing they cause shape the
   network designs of Parts V and VI.
 
@@ -2834,7 +2882,7 @@ changes is their role and their volume.
   with dedicated instructions is 2.5 to 3.7 times faster than SHA3-256 on the machines measured by eBASH. Proof
   systems and gas prices see different costs again.
 - The consensus layer moved from BLAKE2b to Keccak-256 to SHA-256 between 2018 and 2019, for interoperability and
-  speed. Ethereum's post-quantum designs of 2026 bring Keccak back, as the hash of leanXMSS and as an option for SSZ.
+  speed. Ethereum's post-quantum designs of 2026 bring Keccak back, as the hash of leanXMSS and leanSPHINCS and as an option for SSZ.
 
 ## Check yourself
 
@@ -2853,7 +2901,7 @@ changes is their role and their volume.
 10. Apply χ to the 5-bit row a = (a0, ..., a4) = (1, 0, 0, 0, 0).
 11. What is the last byte of the padded block of a 135-byte message for Keccak-256, for SHA3-256, and for a
     167-byte message for SHAKE128?
-12. How many permutations does SHA3-512 need for a 1,556-byte input, and Keccak-256? Why the difference?
+12. How many permutations does SHA3-512 need for a 2,264-byte input, and Keccak-256? Why the difference?
 13. How many permutations does SHAKE128 need to produce 1,000 bytes from a 32-byte input?
 14. SHA3-256("") and Keccak-256("") share no byte. Explain in two sentences why, and name one consequence for an
     Ethereum developer.
@@ -2894,7 +2942,7 @@ changes is their role and their volume.
     b4 = 0 ⊕ (¬a0 ∧ a1) = 0. Result (1, 0, 0, 1, 0).
 11. One free byte remains in each case, so suffix and final bit share it: `0x81` for Keccak-256, `0x86` for SHA3-256,
     `0x9F` for SHAKE128 (Section 45.11.1).
-12. SHA3-512: ⌊1,556 / 72⌋ + 1 = 21 + 1 = 22. Keccak-256: ⌊1,556 / 136⌋ + 1 = 11 + 1 = 12. SHA3-512 has a capacity
+12. SHA3-512: ⌊2,264 / 72⌋ + 1 = 31 + 1 = 32. Keccak-256: ⌊2,264 / 136⌋ + 1 = 16 + 1 = 17. SHA3-512 has a capacity
     of 1,024 bits, so its rate is only 72 bytes.
 13. Absorbing: ⌊32 / 168⌋ + 1 = 1. Squeezing 1,000 bytes needs ⌈1,000 / 168⌉ = 6 blocks of output, the first from the
     absorbing permutation: 5 more. Total 6, as in the experiment's table.

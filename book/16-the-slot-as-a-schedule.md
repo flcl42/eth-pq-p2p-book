@@ -153,7 +153,7 @@ Table 16.2 - Messages of one mainnet slot (Fulu)
 | on receipt | each node, consensus to execution client | `engine_getBlobsV2`, `engine_newPayloadV4` (timeout 8 s), then `engine_forkchoiceUpdatedV3` | Engine API (local) | up to about 5.8 MB of blobs as JSON; the payload |
 | by 4 s | 1/32 of all validators | `SingleAttestation` | `beacon_attestation_{0..63}` | about 240 B |
 | by 4 s | 512 sync committee members | `SyncCommitteeMessage` | `sync_committee_{0..3}` | small |
-| by 8 s | aggregators, about 16 per committee | `SignedAggregateAndProof` | `beacon_aggregate_and_proof` | at most 16,829 B (the explicit Gloas bound) |
+| by 8 s | aggregators, about 16 per committee | `SignedAggregateAndProof` | `beacon_aggregate_and_proof` | at most 16,829 B (from the SSZ types) |
 | by 8 s | sync aggregators | `SignedContributionAndProof` | `sync_committee_contribution_and_proof` | small |
 | 8-12 s | next proposer's execution client, or builders | payload keeps improving until `engine_getPayloadV5` at t = 0 of the next slot | Engine API, relays | - |
 
@@ -485,7 +485,7 @@ Table 16.3 - Messages of one Gloas slot (specified; on Sepolia, not on mainnet)
 | When | Who | What | Topic | Size |
 |---|---|---|---|---|
 | ahead of the slot | proposer | `SignedProposerPreferences` | `proposer_preferences` | about 172 B |
-| slots N-1 and N | builders | `SignedExecutionPayloadBid` | `execution_payload_bid` | about 330 B + 48 B per blob commitment; bound 196,932 B |
+| slots N-1 and N | builders | `SignedExecutionPayloadBid` | `execution_payload_bid` | about 330 B + 48 B per blob commitment; at most 196,932 B |
 | t = 0 s | proposer | `SignedBeaconBlock` with the bid, up to 4 payload attestations for slot N-1, and `parent_execution_requests` | `beacon_block` | small: no transactions |
 | by 3 s | attesters | `Attestation`; `data.index` signals payload status of an older block (1 = FULL, 0 = EMPTY) | `beacon_attestation_{subnet_id}` | about 240 B |
 | after its bid is in the block, by 6 s | builder | `SignedExecutionPayloadEnvelope` (payload with block access list) | `execution_payload` | mean 79 KiB block + 92.1 KiB access list, compressed, at 60M gas (October 2026) |
@@ -494,6 +494,14 @@ Table 16.3 - Messages of one Gloas slot (specified; on Sepolia, not on mainnet)
 | by 9 s | 512 PTC members | `PayloadAttestationMessage` | `payload_attestation_message` | about 146 B each, about 75 KB per slot |
 | on envelope arrival; result needed by 12 s (next proposer) or 3 s of slot N+1 (others) | all nodes | `engine_newPayloadV5` (timeout 6 s; see Section 13.5.1) | Engine API (local) | the payload |
 | repair | any node | `ExecutionPayloadEnvelopesByRange/ByRoot` v1, at most 128 per request | request/response | - |
+
+The "at most" sizes in Tables 16.2 and 16.3 follow from the SSZ types. In Gloas the lists have an open-ended form
+("progressive"), and each list type states the largest number of elements it accepts as its `LIMIT`.
+`AggregationBits` accepts
+2,048 × 64 = 131,072 bits, and `BlobKZGCommitments` accepts 4,096 commitments. A node checks the limit while it decodes
+the message, before it reserves memory for the list. Until 8 December 2026 the networking specification listed separate
+size constants for these messages; commit `2465d6c` deleted them and moved the limits into the types. The sizes did not
+change.
 
 > **Example.** How much does the PTC cost the network? 512 messages × about 146 bytes = 74,752 bytes, about 73 KiB
 > per slot, on one global topic that every node receives. Compare with the attestations of the same slot: about
@@ -1014,11 +1022,10 @@ possible with Gasper. We are already not sure if we can actually make Gasper wit
 
 The short version of the post-quantum argument is this. Today's attestations are signed with BLS, whose 96-byte
 signatures can be added together cheaply, and aggregation fits in the 3-4 s between the attestation and aggregate
-deadlines. Post-quantum signatures are much larger and cannot be added. A leanXMSS signature was 2,404 bytes when
-the decision was made. Since 7 December 2026 the `pq` branch uses a one-tree version of 1,556 bytes, whose
-parameters are "not the definitive parameter set" (Chapter 26, Section 26.8). The signatures are combined by a proof.
-With the November scheme it took about 0.9 s for 1,400 signatures on a fast laptop. With the one-tree scheme, the
-leanVM README of 7 December reports 0.38 s for 1,300 signatures on the same machine.
+deadlines. Post-quantum signatures are much larger and cannot be added. A leanXMSS signature is 2,264 bytes in the `pq`
+branch (15 December 2026; the scheme is under audit; Chapter 26, Section 26.8.4). The signatures are combined by a
+proof. For 1,300 signatures, a little less than one committee, the leanVM README of 22 December reports 0.75 s on a fast
+laptop (Apple M4 Max). An eight-core desktop needs about 1.0 s (Chapter 27).
 In the first PQ-Gasper draft, which kept the Gloas schedule, this proving had to fit into the 3 s between 3 s and
 6 s; at 10 s it would have had 2.5 s. Since 19 November 2026 the draft staggers its four aggregators per committee
 and gives each a fixed 20 % of the slot to prove: 2.4 s at 12 s, 2.0 s at 10 s. Chapter 31 develops the whole
@@ -1068,22 +1075,22 @@ well (Chapter 40).
 
 Replacing them changes the sizes in the schedule, not only the cryptography:
 
-- **Attestations.** A BLS signature is 96 bytes; a leanXMSS signature is 1,556 bytes in the `pq` branch since
-  7 December 2026 (2,404 bytes in the November drafts). Suppose every one of about 24,600 attestations per slot
+- **Attestations.** A BLS signature is 96 bytes; a leanXMSS signature is 2,264 bytes. Suppose every one of about 24,600
+  attestations per slot
   carried one. The attestation traffic of the network would grow from about 24,600 × 240 B ≈ 5.9 MB to
-  24,600 × (240 - 96 + 1,556) B = 24,600 × 1,700 B ≈ 41.8 MB per slot (about 62.7 MB with 2,404 bytes). This is
+  24,600 × (240 - 96 + 2,264) B = 24,600 × 2,408 B ≈ 59.2 MB per slot, ten times as much. This is
   why both post-quantum designs reduce the number of signatures on the critical path (Chapter 31).
-- **Aggregation.** The window between the attestation and aggregate deadlines (3 s in Gloas) must hold the proving
-  of an aggregate proof of a few hundred KiB (204.4 KiB for 1,300 one-tree signatures in December 2026, 209.4 KiB
-  for 1,400 signatures in November) and its propagation. The PQ-Gasper draft has since moved its aggregates after
+- **Aggregation.** The window between the attestation and aggregate deadlines (3 s in Gloas) would have to hold the
+  proving of an aggregate proof and its propagation. The proof has 252 KiB for 1,300 signatures (December 2026), where
+  a BLS aggregate has 493 bytes. The PQ-Gasper draft has since moved its aggregates after
   the Gloas deadline, to 7.2-9.0 s, with 2.4 s of proving each. Chapters 27 and 28 explain why proofs replace
   addition.
 - **The PTC.** Since 5 December 2026 the post-quantum draft shrinks the committee to `PTC_SIZE_PQ` = 128 members
-  (`pq` branch, `specs/_features/pq/beacon-chain.md`). With 1,556-byte signatures its votes take
-  128 × (146 - 96 + 1,556) = 128 × 1,606 = 205,568 bytes, about 0.21 MB per slot. They travel on one global topic
-  that every node receives, so the fixed load is about 2.75 times today's 74,752 bytes. With Gloas's 512 members the
-  same votes would take 512 × 1,606 = 822,272 bytes. The November 2026 projection, 512 × 2,454 = 1,256,448 bytes
-  (about 1.26 MB), was seventeen times today's load. No analysis of the security margin of 128 members was
+  (`pq` branch, `specs/_features/pq/beacon-chain.md`). With 2,264-byte signatures its votes take
+  128 × (146 - 96 + 2,264) = 128 × 2,314 = 296,192 bytes, about 0.30 MB per slot. They travel on one global topic
+  that every node receives, so the fixed load is about four times today's 74,752 bytes. With Gloas's 512 members the
+  same votes would take 512 × 2,314 = 1,184,768 bytes, almost sixteen times today's load.
+  No analysis of the security margin of 128 members was
   published with the change.
 - **Per-hop validation.** A node verifies before forwarding. A larger and slower check per message, multiplied by
   seven hops, comes straight out of each window.
@@ -1129,7 +1136,7 @@ Chapter 33 asks whether erasure-coded broadcast can give some of the seconds bac
    builder it has already heard from?
 8. A colleague says: "10-second slots give us 20 % more throughput." Correct the statement.
 9. Why do `MAXIMUM_GOSSIP_CLOCK_DISPARITY` and `RESP_TIMEOUT` stay unchanged in EIP-8198, while the deadlines scale?
-10. Compute the bytes of PTC votes per slot in the post-quantum draft of December 2026 (128 members, 1,556-byte
+10. Compute the bytes of PTC votes per slot in the post-quantum draft of December 2026 (128 members, 2,264-byte
     signatures) and compare them with Gloas. What would they be if the committee had kept 512 members?
 
 ### Answers
@@ -1154,8 +1161,8 @@ Chapter 33 asks whether erasure-coded broadcast can give some of the seconds bac
    EIP-8198 coordinates that reduction. Shorter slots give faster confirmation, not more capacity.
 9. They describe the network (clock error, round-trip times of requests), which does not change with the slot
    length; deadlines describe phases of the slot.
-10. One vote is 146 - 96 + 1,556 = 1,606 bytes, so 128 × 1,606 = 205,568 bytes, about 2.75 times Gloas's
-    512 × 146 = 74,752 bytes. With 512 members it would be 512 × 1,606 = 822,272 bytes, about 11 times Gloas.
+10. One vote is 146 - 96 + 2,264 = 2,314 bytes, so 128 × 2,314 = 296,192 bytes, about four times Gloas's
+    512 × 146 = 74,752 bytes. With 512 members it would be 512 × 2,314 = 1,184,768 bytes, about 16 times Gloas.
 
 ## Terms introduced
 
@@ -1199,8 +1206,9 @@ Primary sources:
   constants), `specs/phase0/fork-choice.md` and `validator.md` (timeliness, proposer boost, attesting rule),
   `specs/gloas/` (ePBS containers, topics, fork choice), `specs/_features/eip7805/` (FOCIL, "built upon Heze",
   moved out of `specs/heze/` on 5 December 2026 by commit `3389435`; master at `02c6914` on 7 December),
-  `specs/_features/eip8198/`; branch `pq` at commit `67c1688`, `specs/_features/pq/beacon-chain.md`
-  (`PTC_SIZE_PQ`, `XMSS_SIGNATURE_SIZE`).
+  `specs/_features/eip8198/`; commit `2465d6c` (8 December 2026) for the limits in the list types; branch `pq`,
+  `specs/_features/pq/beacon-chain.md`, at commit `67c1688` (`PTC_SIZE_PQ`) and at commit `4aa9b2e` of 15 December
+  (`XMSS_SIGNATURE_SIZE`).
 - Engine API, https://github.com/ethereum/execution-apis - `src/engine/` for method versions and timeouts per fork.
 - EIP-7732, ePBS, https://eips.ethereum.org/EIPS/eip-7732 - Motivation and Rationale ("Delayed validation").
 - EIP-7928, block-level access lists, https://eips.ethereum.org/EIPS/eip-7928 - with the size analysis at 60M gas.

@@ -57,8 +57,7 @@ of Part V describes work that is unfinished, so some of it will be out of date w
 The first week of December 2026 moved several foundations of Part V, so the whole book was checked again on
 7 December 2026. Four things changed:
 
-- The validators' signature scheme, leanXMSS, became one Merkle tree. Its signature is 1,556 bytes instead of 2,404
-  (Chapter 26).
+- The validators' signature scheme, leanXMSS, became one Merkle tree (Chapter 26).
 - The post-quantum consensus draft stopped deriving the one-time key from the slot. The validator now counts its own
   signatures (Chapters 26 and 31).
 - On 2 and 5 December 2026 the government of the United States and two AI companies said that weaknesses were found
@@ -71,6 +70,15 @@ The first week of December 2026 moved several foundations of Part V, so the whol
 
 Where a fact changed in that week, the text gives the date, for example "since 7 December 2026". The earlier design
 stays in the book as the alternative that was not chosen, because the reasons for a change are part of the story.
+
+The signatures were checked once more on 22 December 2026, because both of Ethereum's hash-based signatures grew to a
+higher security level on 14 December. The hash values inside them now have 20 bytes instead of 16. A validator's
+signature (leanXMSS) is 2,264 bytes, an account's signature (leanSPHINCS) is 6,772 bytes, and the public keys of both
+schemes are 40 bytes. All calculations in the book use these sizes. Both schemes are under audit, so the sizes can
+still change (Chapter 26).
+
+Only the signatures and the numbers that follow from them have this later date. The consensus protocol and the plan of
+the forks (above all Chapters 28, 31, 36 and 41) are still described as of 7 December 2026.
 
 To help you, every mechanism carries one of these status labels, with a fork or a date:
 

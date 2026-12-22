@@ -1,0 +1,74 @@
+lean160.py --sizes: sizes and costs of leanXMSS and leanSPHINCS at 160 bits
+Every number is computed from the parameters here; 'proved' numbers are
+the theorems of formal/Statements/Costs.lean, quoted, and compared.
+
+1. leanXMSS: v = 80 chains of w = 4 positions, digit sum T = 160, h = 32
+------------------------------------------------------------------------------
+signature = 4 (leaf) + 20 (R) + 80 x 20 (chains) + 32 x 20 (path) = 2,264 B
+    offsets: 0-3, 4-23, 24-1,623, 1,624-2,263; public key 40 B
+    verify digest (124 B)          1
+    verify chain steps            80
+    verify leaf (1,642 B)         13
+    verify path (32 x 82 B)       32
+    verify total 126 perms; Keccak-256 calls 114
+one one-time key = 12 (SHAKE256, 1,600 B) + 240 (chains) + 13 = 265
+key generation, pruned to 2^b leaves: 266 x 2^b + 2 x (32 - b)
+    b = 32: 1,142,461,300,736  = 2^40.06; at 2^28 /s 71 min, at 2^29 /s 35 min
+    b = 20:       278,921,240  at 2^28 /s 1.0 s
+    b = 10:           272,428
+signing: outside the search 1 + 12 + 160 + 2^10 x 265 + 1,023 = 272,556
+    codeword probability (exact count) 1.185503e-05 = 2^-16.36; tries 1/p = 84,352
+    signing, average 356,908 perms; proved ceiling 9,627,535 (failure prob. (q+1)/2^160)
+    lower levels rebuilt for each signature: 2^10 x 265 + 1,023 = 272,383
+    cache for b = 32: (2^23 - 1) nodes x 20 B = 167,772,140 B = 160 MiB
+    EVM verifier: 780 B of code, about 19,800 gas, calldata 2,596 B (quoted;
+    the signature is 2,264 of them)
+
+2. leanSPHINCS: FORS 17 x 2^10, hypertree 5 + 5 + 20 (h = 30), WOTS+C 40 x 16, T = 375
+------------------------------------------------------------------------------
+signature = R 20 + FORS 17 x (20 + 10 x 20) = 3,740
+    bottom  layer 4 + 40 x 20 +  5 x 20 =   904
+    middle  layer 4 + 40 x 20 +  5 x 20 =   904
+    top     layer 4 + 40 x 20 + 20 x 20 =  1204
+    total 6,772 B; offsets 0-19, 20-3,759, 3,760-4,663, 4,664-5,567, 5,568-6,771
+    public key 40 B; 6,772 / 65 (ECDSA) = 104 times
+    verify digest (120 B)                                    1
+    verify FORS 17 x (1 leaf + 10 nodes) + roots (382 B)   190
+    verify WOTS+C, 3 layers x (1 + 225 + 7)                699
+    verify paths 5 + 5 + 20                                 30
+    verify total 920 perms; Keccak-256 calls 900
+one one-time key = 6 (SHAKE256, 800 B) + 600 + 7 = 613
+key generation, profile with 2^b top leaves:
+    standard  b = 10:      628,748 perms; limit 130,687 signing requests per key
+    automated b = 20:  643,825,664 perms; limit 33,981,680 signing requests per key
+    cache of kept levels: standard (2^11 - 1) x 20 = 40,940 B (note: 41,140 B = + 10 surrogates);
+        automated (2^21 - 1) x 20 = 41,943,020 B = 40.0 MiB
+    WOTS+C: probability 4.956672e-04 = 1 / 2,017.5 per counter (exact count)
+    signing, standard: 1 + 1,024 + 37,369 (FORS) + 39,294 (2 trees of 32 keys rebuilt)
+        + 3 x (2,017.5 tries + 6 + 375) = 84,883.4 on average (note: 84,884, rounded up)
+    signing, automated: 83,860.4 on average (note: 83,861); proved ceilings 355,857 / 365,904
+    hardware wallets (rates quoted from sphincs.art data.json, not measured here):
+        Ledger Nano S+   5,800/s: key generation 108 s, signature 14.6 s
+        Trezor Safe 3   14,400/s: key generation 44 s, signature 5.9 s
+    130,687 signatures = 100 a day for 3.6 years
+
+3. Section 9 of the note: one set of recomputed numbers for the book
+------------------------------------------------------------------------------
+    against BLS (96 B)                                   23.6 times
+    key + signature                                      2,304 B
+    SingleAttestation, 144 + signature                   2,408 B
+    24,600 signatures a slot                             55,694,400 B
+    24,587 signatures a slot                             55,664,968 B
+    24,600 whole votes a slot (+144)                     59,236,800 B
+    786,795 signatures (an epoch)                        1,781,303,880 B
+    PTC vote, 50 + signature                             2,314 B
+      32 / 128 / 512 members                             74,048 / 296,192 / 1,184,768
+    256 / 1,024 / 1,300 / 1,600 / 2,048 signatures
+        579,584 / 2,318,336 / 2,943,200 / 3,622,400 / 4,636,672
+    proof equals raw signatures at 252.2 KiB             114
+    proof equals raw signatures at 358 KiB               162
+    bundle of 20 votes: 144 + 20 x (8 + sig)             45,584 against 48,160 B, 5.3 % saved
+    signature on a 2 KiB / 16 KiB chunk                  110.5 % / 13.8 %
+    packets for a vote of 2,408 B at 1,280 to 1,500 B    2 (both limits)
+    verification                                         126 permutations
+    leanSPHINCS: gas in EIP-8141 920 x 25.5 = 23,460, quoted 23,500 (rounded up)

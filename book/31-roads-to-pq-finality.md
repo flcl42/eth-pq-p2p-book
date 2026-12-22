@@ -1,7 +1,7 @@
 # Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives
 
-> **In one paragraph.** Chapters 26 to 28 showed the new building blocks. Signatures of about 1.6 kB (leanXMSS, 1,556
-> bytes since 7 December 2026, 2,404 in November) cannot be added together, and proofs of a few hundred kilobytes take
+> **In one paragraph.** Chapters 26 to 28 showed the new building blocks. Signatures of about 2.3 kB (leanXMSS, 2,264
+> bytes) cannot be added together, and proofs of a few hundred kilobytes take
 > about a second to compute. This chapter asks which consensus protocol can live with them. Two specification drafts
 > compete, since late November as two forks in one branch. PQ-Gasper (EIP-8530) keeps today's protocol and replaces only
 > the cryptography. PQ-DC (EIP-8453) changes the protocol itself: it separates the votes that choose the head of the
@@ -33,11 +33,10 @@ With BLS the answers are: 92 kB per subnet; a few milliseconds; about 1,000 aggr
 which the block keeps a handful. The design has a lot of spare room. This spare room is why a slot can also carry
 blocks, blob columns and sync-committee messages.
 
-Now replace the signature. In the consensus-specification drafts a validator signature is 1,556 bytes
-(`XMSS_SIGNATURE_SIZE`, since 7 December 2026; Chapter 26 explains where the bytes come from). The November drafts,
-which this chapter was first written from, had 2,404 bytes; a measurement or a simulation made with that size keeps
-its numbers below, and we say so. Nor is 1,556 final: the leanVM README calls the parameters "not the definitive
-parameter set", and the breakout call of 4 December asked for final parameters within about a week.
+Now replace the signature. In the consensus-specification drafts a validator signature is 2,264 bytes
+(`XMSS_SIGNATURE_SIZE`, since 15 December 2026; Chapter 26, Section 26.8.4, explains where the bytes come from). That
+is 23.6 times a BLS signature. The size is not final, because the scheme is still under audit. A measurement or a
+simulation that was made with another size keeps its numbers below, and we name the size.
 
 Signatures can no longer be added. They are compressed by a prover, which produces a proof that it has seen valid
 signatures from a list of validators (Chapter 27). Producing a proof for a committee takes from a fraction of a second
@@ -105,7 +104,8 @@ post-quantum signatures: "if a quantum-resistant signature takes up 3 KB and the
 
 That sentence contains the whole idea of PQ-DC. To understand the draft, we first describe decoupled consensus itself.
 We give the values of its current text: EIP-8453 as written in the `pq` branch of the consensus specifications
-(commit `67c1688`, 7 December 2026). Where the first texts used other values, we say so. These are the BLS branch
+(rules at commit `67c1688`, 7 December 2026; sizes at commit `4aa9b2e`, 15 December). Where the first texts used other
+values, we say so. These are the BLS branch
 `decoupled-consensus` and the first post-quantum port, the branch `pq-dc` of 17 November 2026.
 
 ## 31.3 Decoupled consensus (EIP-8453)
@@ -162,7 +162,7 @@ newer snapshot.
 A voter publishes a `HeadVoteMessage` on one global gossip topic, `head_vote`. The message contains the validator's
 index, the vote data and a signature. The vote data are the slot, the root of the block voted for, and the status
 of that block's payload. New in the `pq` branch is a fourth field, `proof`: the opening of the validator's secret
-for the slot, a `VRFProof` of 1,024 bytes. With it every node can check that the voter really won tickets.
+for the slot, a `VRFProof` of 1,320 bytes. With it every node can check that the voter really won tickets.
 
 The fork choice uses two of the tools from Section 31.2. Votes expire: only the head votes of the previous slot
 count. Views are merged: a block declares the votes of the previous slot that its proposer holds, one 41-byte
@@ -213,10 +213,10 @@ is at 50 %, and views freeze at 75 %.
 >   votes in a slot
 >   before the votes appear, so an attacker cannot aim a denial of service at the voters.
 > - **If we had chosen differently.** With (a) the voters can be computed from the state before the slot, and an
->   attacker who silences enough of them blocks fast locks. But (a) needs no proof in each vote. With 1,556-byte
->   signatures a vote would be 8 + 41 + 1,556 = 1,605 bytes. So 1,024 votes would be about 1.64 MB per slot, and
->   512 public seats about 0.82 MB. In (b) the proof is 1,024 of the 2,629 bytes of a vote (39 %), and a block
->   carries a 1,032-byte credential for each voter it pays (Section 31.5.2). The number of tickets is random, so
+>   attacker who silences enough of them blocks fast locks. But (a) needs no proof in each vote. With 2,264-byte
+>   signatures a vote would be 8 + 41 + 2,264 = 2,313 bytes. So 1,024 votes would be about 2.37 MB per slot, and
+>   512 public seats about 1.18 MB. In (b) the proof is 1,320 of the 3,633 bytes of a vote (36 %), and a block
+>   carries a 1,328-byte credential for each voter it pays (Section 31.5.2). The number of tickets is random, so
 >   the thresholds are absolute numbers with a margin, and two thirds of stake reach the fast-lock threshold in only
 >   about 79 % of slots (the specification's estimate under a Poisson model). Option (c) would put Gasper's
 >   24,600 votes per slot back on the critical path.
@@ -334,9 +334,10 @@ EIP-8453 on top of the post-quantum fork (Section 31.5).
 repository, in the folder `specs/_features/pq/`. Justin Traglia started it on 10 November 2026. This chapter was
 written from its state at commit `b73c695` of 26 November 2026 and updated to commit `67c1688` of 7 December 2026.
 The branch changed fast in its second week: three commits of 18 and 19 November rewrote how aggregates are
-forwarded, timed and included, and Section 31.4.4 marks them. In early December it changed again: the signature
-became smaller, the protocol stopped fixing which leaf signs which message (Section 31.4.2), and the payload
-timeliness committee shrank. Since 4 and 5 December 2026 it is built on top of the Heze fork. Heze contains EIP-8483,
+forwarded, timed and included, and Section 31.4.4 marks them. In early December it changed again: the protocol stopped
+fixing which leaf signs which message (Section 31.4.2), and the payload timeliness committee shrank. On 15 December
+(commit `4aa9b2e`) keys, signatures and VRF proofs took the sizes that this chapter uses.
+Since 4 and 5 December 2026 it is built on top of the Heze fork. Heze contains EIP-8483,
 in which validators register a post-quantum public key while BLS is still trusted (Chapter 41), together with
 EIP-8015 and EIP-8365. Until then the branch was built on Gloas plus a separate EIP-8483 step.
 
@@ -345,7 +346,7 @@ Justin Traglia, Mikhail Kalinin, Kevaundray Wedderburn and Potuz). Each change i
 EIP. `PQ:EIP8530` marks the signatures, committees and aggregation, and `PQ:EIP8205` the preregistrations.
 `PQ:EIPXXXX` marks voluntary exits as execution-layer requests, which "will get their own EIP". The EIP is prose
 only; it gives no container or signature sizes, leaf ranges or timings. Its text of 3 December already disagrees
-with the branch of 7 December in several places:
+with the branch of December in several places:
 
 - **Leaves.** The EIP still says that "Most messages use a leaf derived from their slot and type" and that
   "verifiers reject any signature at a leaf that the message may not use". The branch dropped both on 4 and
@@ -355,13 +356,16 @@ with the branch of 7 December in several places:
 - **Registrations in execution requests.** The EIP says "Execution requests no longer carry EIP-8483
   registrations"; the branch keeps the two lists, unprocessed, so that the first post-quantum block can build on a
   full parent from before the fork.
-- **Sizes.** The EIP's "about 1.2 MB" for sync committees is 512 × 2,404 bytes, the November signature.
+- **Sizes.** The EIP stores "16 zero bytes followed by the 32-byte key" in the old 48-byte key field. The branch stores
+  8 zero bytes followed by a 40-byte key. (The EIP's "about 1.2 MB" for sync committees fits the current signature:
+  512 × 2,264 = 1,159,168 bytes.)
 - **Voluntary exits** as execution-layer requests are not covered by the EIP. It names voluntary exits only as
   messages that sign at a leaf from a reserved range.
 
-The introduction of the draft states its purpose in one sentence: the upgrade "replaces the BLS signatures used by
-validators and builders with leanXMSS" and is "meant as an emergency fork for when elliptic curve cryptography can
-no longer be trusted, so it keeps only what consensus needs". Read it as a contingency plan that has been written
+Until 8 December 2026 the introduction of the draft stated its purpose in one sentence: the upgrade "replaces the BLS
+signatures used by validators and builders with leanXMSS" and is "meant as an emergency fork for when elliptic curve
+cryptography can no longer be trusted, so it keeps only what consensus needs". The current introduction only lists the
+EIPs. Read the draft as a contingency plan that has been written
 down in full, so that it can be measured. EIP-8530 gives the reason for keeping Gasper in its section "Why keep the
 existing consensus mechanism?": "This keeps its scope narrow and allows the migration to be specified, implemented,
 and tested on its own. If the existing mechanism proves unable to support post-quantum signatures, this EIP can
@@ -377,15 +381,16 @@ state transition code. This is the main argument for PQ-Gasper.
 
 ### 31.4.2 Signatures with a state
 
-The new signature type is `XMSSSignature`, 1,556 bytes since 7 December 2026 (2,404 in the November draft), with a
-32-byte public key. It is a **stateful** signature (Chapter 26): a key is a Merkle tree of one-time keys, each leaf
+The new signature type is `XMSSSignature`, 2,264 bytes, with a 40-byte public key. The message is 40 bytes too: the
+32-byte signing root, padded with 8 zero bytes. leanXMSS
+is a **stateful** signature (Chapter 26): a key is a Merkle tree of one-time keys, each leaf
 may sign only once, and a signer that uses a leaf twice gives an attacker what is needed to forge. With BLS a
 validator could sign anything at any time. Now some piece of software must make sure that no leaf is used twice,
 even after a restart or on two machines. Should that be the protocol, or the signer?
 
-Since 4 and 5 December 2026 the draft answers: the signer. Each signature carries its leaf index, and in the words
-of the draft, "verification accepts a signature at any leaf. An honest signer picks its leaves so that it never
-reuses one." Each signing function takes the leaf as a parameter, `leaf_index`. The validator guide states the
+Since 4 and 5 December 2026 the draft answers: the signer. Each signature carries its leaf index, and a verifier accepts
+a signature at any leaf. Each signing function takes the leaf as a parameter, `leaf_index`, "which the validator chooses
+so that it never signs at the same leaf twice". The validator guide states the
 rule: "An XMSS key MUST NOT sign two different messages at the same leaf, because that exposes the leaf and lets
 others forge signatures at it." It recommends a **leaf counter** (`XMSSLeafCounter`, `get_next_xmss_leaf_index`):
 take the next unused leaf, and record that it is used before the signature is released. The guide calls this "a
@@ -435,14 +440,14 @@ A second consequence concerns randomness. Today the RANDAO, the beacon chain's s
 signature from each proposer. This works because a BLS signature on a given message is unique: the proposer has no
 choice. A hash-based signature is not unique, so a proposer could try many valid signatures and pick the one that
 gives the randomness it likes. The draft therefore replaces the signature by a commitment made in advance. Each
-validator registers the root of a Merkle tree over one secret per slot (`VRF_TREE_DEPTH = 31`, so 2³¹ slots). To
-reveal, the proposer publishes the secret for the slot and its Merkle branch of 31 hashes, a `VRFProof`: 32 values
-of 32 bytes, 1,024 bytes per block.
+validator registers the root of a Merkle tree over one secret per slot (`VRF_TREE_DEPTH = 32`, so 2³² slots). To
+reveal, the proposer publishes the secret for the slot and its Merkle branch of 32 hashes, a `VRFProof`: 33 values
+of 40 bytes, 1,320 bytes per block. The tree is hashed with SHAKE256, cut to 40 bytes.
 
 ### 31.4.3 Aggregation and the block
 
 An `Attestation` inside a block no longer has a signature field. Instead, a block carries one field `proof` for all
-of its attestations. Its maximum size is 2²⁰ bytes, 1 MiB, and the draft calls this value "a placeholder". The
+of its attestations. Its maximum size is 2²⁰ bytes, 1 MiB (`MAX_STARK_PROOF_SIZE`). The
 specification treats the proof system as three functions: one that proves a set of signatures, one that merges
 proofs into one, and one that verifies. What is proven is a list of statements, one per committee: these public
 keys, this message. Until 4 December 2026 a statement also named one leaf index, which all its signers had to share;
@@ -495,12 +500,12 @@ two slots before it (`MIN_ATTESTATION_INCLUSION_DELAY_PQ = 2`). The votes of slo
 in block N+2, whose proposer has until 24 s to receive the aggregates and merge their proofs. The timely-head reward
 now requires an inclusion delay of exactly two slots.
 
-**Removed.** Sync committees and the light-client protocol are removed. The draft's reason: their "hundreds of
-signatures per slot serve only light clients". Payload timeliness votes are still gossiped and used in the fork
+**Removed.** Sync committees and the light-client protocol are removed. EIP-8530 gives the reason: their signatures
+would serve "solely" light clients (see the box below). Payload timeliness votes are still gossiped and used in the fork
 choice, but they are no longer included in blocks. Since 5 December 2026 the payload timeliness committee has 128
 members instead of Gloas's 512 (`PTC_SIZE_PQ`); a payload counts as timely with more than 64 of 128 votes. A vote
-is 146 - 96 + 1,556 = 1,606 bytes. So the committee sends 128 × 1,606 = 205,568 bytes per slot on one global topic,
-against 822,272 bytes for 512 members (our arithmetic; the commit gives no cost argument). Voluntary exits no
+is 146 - 96 + 2,264 = 2,314 bytes. So the committee sends 128 × 2,314 = 296,192 bytes per slot on one global topic,
+against 1,184,768 bytes for 512 members (our arithmetic; the commit gives no cost argument). Voluntary exits no
 longer travel on consensus-layer gossip; they
 become requests from the execution layer. Validators that did not register a post-quantum key before the fork are
 exited.
@@ -547,9 +552,9 @@ exited.
 >   about 1.2 MB to each block, or require a second STARK proof competing with attestations for prover capacity,
 >   solely to serve light clients. Light clients can instead rely on an alternative such as EIP-8025 optional
 >   proofs."
-> - **If we had chosen differently.** Keeping it would add 512 × 1,556 = 796,672 bytes, about 0.8 MB, of
->   signatures per slot, and one more proof to produce and carry. (The EIP's 1.2 MB is 512 × 2,404 bytes, the
->   November size.) Removing it has a real price: until a replacement exists, there is no
+> - **If we had chosen differently.** Keeping it would add 512 × 2,264 = 1,159,168 bytes, about 1.2 MB, of
+>   signatures per slot, or one more proof to produce and carry. Removing it has a real price: until a replacement
+>   exists, there is no
 >   trust-minimised light client for the consensus layer, and bridges and wallets that rely on sync committees stop
 >   working.
 > - **Status.** Removed in the `pq` branch (EIP-8530) and in the `pq-dc` branch. Since 3 December 2026 the `pq`
@@ -561,74 +566,69 @@ exited.
 We now compute the three numbers of Section 31.1 for PQ-Gasper. The inputs are the constants of the draft and
 today's validator count. The arithmetic is ours; the draft does not state it.
 
-**Step 1: the burst.** One unaggregated attestation is 16 bytes of indices, 128 bytes of vote data and a 1,556-byte
-signature: 1,700 bytes (2,548 bytes with the November signature). There are about 24,600 per slot.
+**Step 1: the burst.** One unaggregated attestation is 16 bytes of indices, 128 bytes of vote data and a 2,264-byte
+signature: 2,408 bytes, ten times the 240 bytes of today. There are about 24,600 per slot.
 
 ```text
-network:     24,600 × 1,700 B  ≈ 41.8 MB per slot     (today with BLS: 5.9 MB)
+network:     24,600 × 2,408 B  ≈ 59.2 MB per slot     (today with BLS: 5.9 MB)
 per subnet:  24,600 / 16       ≈ 1,540 attestations
-             1,540 × 1,700 B   ≈ 2.6 MB per slot      (today: 92 kB)
+             1,540 × 2,408 B   ≈ 3.7 MB per slot      (today: 92 kB)
 deadline:    3 s into the slot
 ```
 
-With the November size the same lines gave 62.7 MB and 3.9 MB. With one million validators, the number that many
-design documents assume, a committee has about 1,950 members and a subnet carries about 3.3 MB per slot.
+With one million validators, the number that many design documents assume, a committee has about 1,950 members and a
+subnet carries about 4.7 MB per slot.
 
-What does 2.6 MB mean for the home node? In a gossip mesh a node receives each message from one peer and passes it
+What does 3.7 MB mean for the home node? In a gossip mesh a node receives each message from one peer and passes it
 on to several others; Chapter 19 showed that a node typically uploads a few copies of every message. Assume four,
 the low end of Table 19.3 for small messages. The corrected model gives up to 7-8, and simulations of 2.4 kB votes
 measured 4.2-5.5 copies per message (Chapter 36), so these figures are lower bounds.
-Then Bob's node uploads about 10.5 MB in every slot for each subnet that it relays. Averaged over the slot this is
-7.0 Mbit/s per subnet, a third of his line. A beacon node today subscribes to two long-lived subnets
-(`SUBNETS_PER_NODE = 2`, Chapter 21). If the draft keeps this rule, Bob relays two of the 16 subnets: about 21 MB
-per slot, 14 Mbit/s on average, 70 % of his whole upload. And the messages do not arrive evenly.
-Validators attest when they have seen the block, so most of the 2.6 MB of a subnet appears within a second or two
-before the deadline. To forward 10.5 MB in two seconds Bob would need about 42 Mbit/s of upload for one subnet, and
-about 84 Mbit/s for two. He has 20. A simulation of one such subnet on gossipsub agrees (Chapter 36); it was run
-with 2,404-byte signatures. In the worst slot only 23 % of the home nodes on 50/15 Mbit/s lines and 53 % of those
-on 50/25 lines held every signature in time. To pass, a home node needed about 100 Mbit/s down and 75-100 Mbit/s up
-on an almost loss-free line. Smaller signatures reduce these bytes by a third; they do not change the verdict of
-the arithmetic above.
+Then Bob's node uploads about 14.8 MB in every slot for each subnet that it relays. Averaged over the slot this is
+9.9 Mbit/s per subnet, half of his line. A beacon node today subscribes to two long-lived subnets
+(`SUBNETS_PER_NODE = 2`, Chapter 21). If the draft keeps this rule, Bob relays two of the 16 subnets: about 29.6 MB
+per slot, 19.7 Mbit/s on average, 99 % of his whole upload, before any aggregate or block. And the messages do not
+arrive evenly.
+Validators attest when they have seen the block, so most of the 3.7 MB of a subnet appears within a second or two
+before the deadline. To forward 14.8 MB in two seconds Bob would need about 59 Mbit/s of upload for one subnet, and
+about 118 Mbit/s for two. He has 20. A simulation of one such subnet on gossipsub agrees (Chapter 36); it was run
+with 2,404-byte signatures, 6 % larger than today's, so its result applies almost directly. In the worst slot only
+23 % of the home nodes on 50/15 Mbit/s lines and 53 % of those on 50/25 lines held every signature in time. To pass, a
+home node needed about 100 Mbit/s down and 75-100 Mbit/s up on an almost loss-free line.
 
 **Step 2: the compression time.** There are 16 committees with 4 aggregators each, so up to 64 proofs are produced
 per slot. An aggregator collects the signatures of its committee, about 1,540, until its cut-off (4.8 to 6.6 s). It
 then has exactly 2.4 seconds to prove them before its broadcast time. In the first version of the draft all four
 aggregators had to collect, prove and publish between the 3-second and the 6-second mark. Two published
-measurements bracket the proving time. EIP-8292 (June 2026) reports 2.6 seconds on 16 cores, 3.7 seconds on 8 cores
-and 11.0 seconds on 2 cores to prove 1,000 signatures. The benchmark tables of the proving software (leanVM) from
-17 November 2026, after it changed its internals, report 0.24 to about 1.1 seconds for 1,400 signatures with all
-cores of the machine in use, and up to about 2 seconds when it is limited to 4 threads (Chapter 27 discusses both
-sets and why they differ). One week later, at commit `be190e90a` (24 November 2026), the tables give 0.70 to 1.27 s
-on the four machines then listed; the 32-core server of the earlier table is no longer among them. Scaled to a
-committee of about 1,540, the June numbers give about 4 seconds even on 16 cores, so in June this step did not fit.
-The November numbers give about 0.8 to 1.4 s, which fits the 2.4-second window on all four benchmark machines.
-All of these were measured with the two-layer signature of November. The one-tree leanXMSS of 5 December needs 100
-hash permutations per verification instead of 186. leanVM's benchmark page of 5 December gives 0.48 to 0.79 s for
-1,300 signatures with 8 threads on four machines (Chapter 27). Scaled by 1,540 / 1,300, that is about 0.57 to
-0.94 s for one committee (our estimate).
+measurements show how the proving time fell. EIP-8292 (June 2026) reports 2.6 seconds on 16 cores, 3.7 seconds on 8
+cores and 11.0 seconds on 2 cores to prove 1,000 signatures of the generation-1 scheme. Scaled to a committee of
+about 1,540, that is about 4 seconds even on 16 cores, so in June this step did not fit. The benchmark page of the
+proving software (leanVM, commit `f8e8dad18`, 15 December 2026) measures the current 2,264-byte signature on four
+machines. With 8 threads they prove 1,300 signatures in 0.94 to 1.59 s, and with 4 threads in 1.51 to 2.47 s (Chapter 27
+gives the tables). Scaled by 1,540 / 1,300, one committee takes about 1.1 to 1.9 s with 8 threads, which fits the
+2.4-second window on all four machines. With 4 threads it takes about 1.8 to 2.9 s, and two of the four machines miss the
+window (our estimates).
 
 **Step 3: the result.** Up to 64 proofs go on the global aggregate topic. The first call of the working group on the
 post-quantum consensus layer, on 17 November 2026, assumed about 100 KiB per proof, estimated the total at about 6.25
 MiB per slot, and recorded it as the main open bandwidth problem. The 100 KiB per proof is the call's own assumption
-(its notes, forkcast `pqcl/2026-11-17_001`). The leanVM benchmarks of the same day measure 209 KiB for a proof of 1,400
-signatures, about one committee (Chapter 27). With that size 64 proofs are about 64 × 209 KiB ≈ 13 MiB per slot, twice
-the call's estimate; with the 204 KiB of 24 November they are 12.75 MiB. The one-tree signature does not change this:
-leanVM's README of 7 December gives 204.4 KiB for a proof of 1,300 signatures. For one day the draft tried to cut this
+(its notes, forkcast `pqcl/2026-11-17_001`). The leanVM README of 22 December 2026 measures 252 KiB for a proof of 1,300
+signatures, a little less than one committee (Chapter 27). With that size 64 proofs are 64 × 252 KiB = 15.75 MiB per
+slot, 2.5 times the call's estimate. For one day the draft tried to cut this
 down with an "only the best" forwarding rule. Since 19 November it relies on the aggregators instead: they take turns,
 and one that has nothing to add stays silent. A committee that received all its votes on time then sends one proof, not
 four. Then the proposer of slot N+2, no longer the next block, merges one proof per committee into the block's single
 proof. Potuz, a developer of the Prysm client, writes in his post of 9 November 2026 that "The final STARK recursion can
 take between 2 and 3 seconds", and that "the CL block will take at least 300KB just for the attestation STARK". The call
-of 17 November estimated 2 to 2.5 seconds for this 16-to-1 merge. The leanVM tables of the same day report 0.37 to 1.33
-seconds with all cores in use, those of 24 November 0.65 to 1.27 seconds. With the two-slot inclusion delay the proposer
+of 17 November estimated 2 to 2.5 seconds for this 16-to-1 merge. The leanVM benchmark of 15 December measures 1.19 to
+1.88 seconds with 8 threads, for a merged proof of 358 KiB. With the two-slot inclusion delay the proposer
 has 15 to 16.8 seconds between the broadcasts and its block, so the merge is no longer the tight step. Today's beacon
 block is mostly its execution payload, which averaged about 79 KiB compressed in October 2026 (Chapter 1); Potuz speaks
 of "150KB blocks" for today.
 
 Put the three steps on the time line. Since 18 November it spans more than one slot:
 
-Figure 31.2 - PQ-Gasper in 12-second slots (sizes for 786,795 validators and 1,556-byte signatures; branch pq at
-67c1688, 7 December 2026; the times have not changed since 19 November)
+Figure 31.2 - PQ-Gasper in 12-second slots (sizes for 786,795 validators and 2,264-byte signatures; branch pq,
+December 2026; the times have not changed since 19 November)
 
 ```mermaid
 %%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
@@ -642,7 +642,7 @@ gantt
     section Block N
     block N starts to spread               :milestone, 0, 0
     section Votes
-    votes due, 41.8 MB on 16 subnets       :crit, milestone, 3000, 3000
+    votes due, 59.2 MB on 16 subnets       :crit, milestone, 3000, 3000
     section Aggregators
     cut off in turn                        :4800, 6600
     prove, 2.4 s each                      :4800, 9000
@@ -653,11 +653,11 @@ gantt
     block N+2 includes slot N              :milestone, 24000, 24000
 ```
 
-The votes of slot N are 2.6 MB on each of the 16 subnets. The aggregators cut off between 4.8 and 6.6 s and send
-between 7.2 and 9.0 s: up to 64 proofs, up to 13 MiB on one topic. Each aggregator proves for 2.4 s between its
+The votes of slot N are 3.7 MB on each of the 16 subnets. The aggregators cut off between 4.8 and 6.6 s and send
+between 7.2 and 9.0 s: up to 64 proofs, up to 16 MiB on one topic. Each aggregator proves for 2.4 s between its
 cut-off and its broadcast, so the proving bar covers all four positions, from 4.8 to 9.0 s. The bar in slot N+1
 runs from its start (12 s) to the votes of its attesters (15 s), the time in which the fork choice of slot N+1 counts
-the votes of slot N. Block N+2, at 24 s, carries one merged proof for slot N (at least 300 kB; limit 1 MiB).
+the votes of slot N. Block N+2, at 24 s, carries one merged proof for slot N (at least 358 KiB; limit 1 MiB).
 
 Nothing in this picture is impossible in principle. But every stage is close to its limit at the same time, and
 the limits are those of home connections and ordinary machines. The inclusion delay relieved the proposer. The
@@ -666,7 +666,7 @@ the attesters of N+1 vote (15 s). This is why the question "is PQ-Gasper viable?
 reading the specification. The first answer of this kind is a simulation of one subnet, not yet a measurement on
 a real network (Chapter 36). On
 today's gossipsub, home nodes cannot carry the 1,600 votes per subnet of 800,000 validators. Every class of node
-passes up to about 300. Those runs used 2,404-byte signatures.
+passes up to about 300. Those runs used 2,404-byte signatures, 6 % larger than the current ones.
 
 ## 31.5 PQ-DC: move the large broadcast off the critical path
 
@@ -687,12 +687,13 @@ and pending execution requests." The fork has its own version (`EIP8453_FORK_VER
 upgrade function, `upgrade_to_eip8453(pre: pq.BeaconState)`; no epoch is set. The order of forks in the branch is
 now Gloas, Heze (with EIP-8483), PQ, EIP-8453. The text does not say whether PQ and EIP-8453 could activate at the
 same epoch. So the two drafts of November are now one draft in two steps. In this chapter, PQ-DC means the
-`eip8453` folder of the `pq` branch at commit `67c1688` (7 December 2026); `pq-dc` is its version of 17 November.
+`eip8453` folder of the `pq` branch: its rules at commit `67c1688` (7 December 2026), its sizes at commit `4aa9b2e`
+(15 December). `pq-dc` is its version of 17 November.
 
 ### 31.5.1 What it takes from each parent
 
-From PQ-Gasper it keeps everything about the cryptography. That means the 1,556-byte signatures (2,404 bytes in
-`pq-dc`), the leaf rule of Section 31.4.2 and the commitment-based randomness. It also means the single proof per block,
+From PQ-Gasper it keeps everything about the cryptography. That means the 2,264-byte signatures,
+the leaf rule of Section 31.4.2 and the commitment-based randomness. It also means the single proof per block,
 the removal of sync committees, key registration and the exit of unregistered validators. Since it is a fork on top of
 PQ, it inherits these by construction.
 
@@ -717,7 +718,7 @@ leaves that every slot had. That rule is gone too.
 statements". The declarations of Section 31.3.1 add no statements: "Fork choice accepts a declaration only if it
 holds the signed vote." For rewards and builder payments the block also includes head votes. They carry one
 `HeadVoteCredential` per distinct voter, up to 1,024 per block: the validator index and the voter's `VRFProof`,
-1,032 bytes.
+1,328 bytes.
 
 On the network, the topics `beacon_attestation_{subnet_id}` and `beacon_aggregate_and_proof` are deprecated. Two
 topics replace them. The first is the global topic `head_vote`. A node forwards a head vote of the current or the
@@ -730,7 +731,7 @@ finalised slot instead of the finalised epoch.
 
 The `pq-dc` commit message ended with an honest list: "The proof of head vote signatures, the aggregation of
 attestations over multiple slots and aggregator selection are left as TODOs. The tests are not yet updated." The
-`pq` text of 7 December still has three TODOs in its introduction: "Specify how the signatures of head votes are
+`pq` text of 15 December still has three TODOs in its introduction: "Specify how the signatures of head votes are
 proven", "Specify how `AttestationProof` fits attestations aggregated over multiple slots", and "Specify aggregator
 selection for head votes". The topics for aggregated head votes and aggregated attestations still exist only as
 placeholders.
@@ -751,7 +752,7 @@ placeholders.
 >   deployed together with a new consensus mechanism". Option (c) was rejected at ACDC #191 (Section 31.3.3).
 > - **If we had chosen differently.** With (a), the first post-quantum fork would wait for the least mature parts of
 >   decoupled consensus: the proof of head votes, multi-slot aggregation and the aggregate topics, all still TODO
->   on 7 December. In return clients would build only one new protocol. With (b) they first build the PQ-Gasper
+>   on 15 December. In return clients would build only one new protocol. With (b) they first build the PQ-Gasper
 >   pipeline of Section 31.4.4 and then replace much of it (our reading). With (c) the network would first carry
 >   BLS head votes, and the signatures would have to change a second time.
 > - **Status.** Specified as the structure of the `pq` branch (`specs/_features/pq/` and `specs/_features/eip8453/`,
@@ -767,31 +768,30 @@ Again the arithmetic is ours, from the constants.
 validator_index      ValidatorIndex                         8 B
 data                 HeadVoteData: slot 8 + root 32
                      + payload_status 1                     41 B
-signature            XMSSSignature                       1,556 B
-proof                VRFProof: 32 × 32 B                 1,024 B
-HeadVoteMessage                                          2,629 B
+signature            XMSSSignature                       2,264 B
+proof                VRFProof: 33 × 40 B                 1,320 B
+HeadVoteMessage                                          3,633 B
 ```
 
-In `pq-dc` the message had no `proof` and a 2,404-byte signature: 8 + 41 + 2,404 = 2,453 bytes. A validator that
-wins several tickets still sends one message, so 512 expected tickets give at most about 512 messages.
+A validator that wins several tickets still sends one message, so 512 expected tickets give at most about 512 messages.
 
 ```text
-head votes:  512 × 2,629 B ≈ 1.35 MB per slot, one global topic, due at 3 s
-             (pq-dc, 17 November: 1,024 × 2,453 B ≈ 2.5 MB)
-compare:     PQ-Gasper puts 41.8 MB before the same deadline
+head votes:  512 × 3,633 B ≈ 1.86 MB per slot, one global topic, due at 3 s
+compare:     PQ-Gasper puts 59.2 MB before the same deadline
 ```
 
-The critical path is about 31 times lighter than in PQ-Gasper (41.8 / 1.35). It needs no proof before the votes
+The critical path is about 32 times lighter than in PQ-Gasper (59.2 / 1.86). It needs no proof before the votes
 can be used: a node checks each signature and each opening by itself and counts the vote. The opening costs bytes:
-without it, 512 votes would be 512 × 1,605 B ≈ 0.82 MB. If the expected number of tickets were 256, the load would
-be about 0.67 MB.
+without it, 512 votes would be 512 × 2,313 B ≈ 1.18 MB. If the expected number of tickets were 256, the load would
+be about 0.93 MB. The opening also costs a packet. A head vote of 3,633 bytes needs three packets on an ordinary
+1,500-byte path, while a PQ-Gasper vote needs two (Chapter 28, Section 28.8.5).
 
 It is still not small. The topic is global, so every node carries all of it. With the same assumption of four
-uploaded copies, Bob's node uploads about 5.4 MB of head votes per slot, 3.6 Mbit/s on average, again concentrated
-before the deadline. For comparison, 1.35 MB is about sixteen times today's average compressed execution block of
-about 80 KiB. The block adds its own copy of the openings: one credential of 1,032 bytes per distinct voter, about
-512 × 1,032 B ≈ 0.53 MB per block. Whether head votes must be proven or can stay as a list of signatures in the
-block is still one of the TODOs.
+uploaded copies, Bob's node uploads about 7.4 MB of head votes per slot, 5.0 Mbit/s on average, again concentrated
+before the deadline. That is a quarter of his line. For comparison, 1.86 MB is about 23 times today's average compressed
+execution block of about 80 KiB. The block adds its own copy of the openings: one credential of 1,328 bytes per distinct
+voter, about 512 × 1,328 B ≈ 0.68 MB per block. Whether head votes must be proven or can stay as a list of signatures
+in the block is still one of the TODOs.
 
 **Off the critical path: finality votes.** One eighth of the validators vote in each slot. An FG
 `SingleAttestation` in the `pq` branch:
@@ -801,23 +801,21 @@ committee_index      CommitteeIndex                         8 B
 attester_index       ValidatorIndex                         8 B
 data                 AttestationData: target 40
                      + timeout 1 + finality 40              81 B
-signature            XMSSSignature                       1,556 B
+signature            XMSSSignature                       2,264 B
 round                Round                                  8 B
-SingleAttestation                                        1,661 B
+SingleAttestation                                        2,369 B
 ```
 
-A target and a finality checkpoint are each a height of 8 bytes and a root of 32. With the 2,404-byte signature of
-`pq-dc` the sum was 2,509 bytes.
+A target and a finality checkpoint are each a height of 8 bytes and a root of 32.
 
 ```text
 finality votes:  786,795 / 8 ≈ 98,300 per slot
-                 98,300 × 1,661 B ≈ 163 MB per slot
-per subnet (16): 6,150 × 1,661 B ≈ 10.2 MB per slot, about 6.8 Mbit/s
+                 98,300 × 2,369 B ≈ 233 MB per slot
+per subnet (16): 6,150 × 2,369 B ≈ 14.6 MB per slot, about 9.7 Mbit/s
                  without pause
-(pq-dc sizes:    98,300 × 2,509 B ≈ 247 MB; 15.4 MB per subnet)
 ```
 
-This is four times the votes of PQ-Gasper and about 3.9 times its bytes (163 / 41.8). With one million
+This is four times the votes of PQ-Gasper and about 3.9 times its bytes (233 / 59.2). With one million
 validators it is 125,000 votes per slot. The networking session in Cambridge assumed 131,072 (2¹⁷) validators
 voting in every slot, which matches about 1.05 million validators.
 
@@ -840,7 +838,7 @@ Table 31.3 - Finality votes in the specification and in the PQ-DC networking str
 | Votes per slot, 786,795 validators | about 98,300 | about 24,600 |
 | Votes per slot, 1,000,000 validators | 125,000 | 31,250 |
 | Votes a node carries per slot on 2 subnets, 1,000,000 validators | 15,625 (`SUBNETS_PER_NODE = 2`) | 977 |
-| Bytes a node carries per slot, at 1,661 B | 15,625 × 1,661 B ≈ 26.0 MB | 977 × 1,661 B ≈ 1.6 MB (strawman: 2.45 MB at 2,509 B) |
+| Bytes a node carries per slot, at 2,369 B | 15,625 × 2,369 B ≈ 37.0 MB | 977 × 2,369 B ≈ 2.3 MB (strawman: 2.45 MB at 2,509 B) |
 | Time to finality | about 3-4 min | 774 s at 95 % participation, 1,047 s near 2/3 (agents' estimate) |
 
 At 32-slot rounds a validator votes for finality as often as in Gasper today, once every 32 slots. Near two thirds
@@ -856,7 +854,7 @@ A validator whose vote has been counted can stay silent until the height changes
 validators do not need to include and aggregate finality attestations right away, and we can get a stable chain by
 broadcasting 512 votes instead of the current 30K."
 
-But the numbers above also show what the TODO list of the specification hides. A subnet that carries 6.8 Mbit/s
+But the numbers above also show what the TODO list of the specification hides. A subnet that carries 9.7 Mbit/s
 without pause is not a subnet in which home nodes can relay. The finality pipeline of PQ-DC works only if raw votes
 travel a short distance to an aggregator and proofs travel the rest of the way. Who those aggregators are, how
 votes of different slots are combined, and how the network carries them: these are not details to be filled in
@@ -936,14 +934,14 @@ is about the order and about the risk of each order.
 >   quantum threat comes early. The risk is that the load of Section 31.4.5 does not fit a 12-second slot on real
 >   networks. Then the choices are to weaken the home-node constraint, to lengthen slots or epochs, or to change to
 >   PQ-DC late, after much work has been spent. Slots also cannot get shorter while this design is in use.
-> - **If we choose PQ-DC.** The critical path is light: about 1.35 MB per slot instead of 41.8 MB with 1,556-byte
->   signatures (2.5 MB instead of 62.7 MB in the November drafts). Finality is about four times faster, and the
+> - **If we choose PQ-DC.** The critical path is light: about 1.86 MB per slot instead of 59.2 MB. Finality is about
+>   four times faster, and the
 >   design has room to shorten slots later. The risk is the size of the change and its immaturity. The lock rules
 >   were adopted in October 2026 and rewritten in the `pq` branch at the end of November. Rewards for head votes were
 >   specified only on 30 November. And the aggregation of finality votes is an open design problem with four times
 >   more votes per slot than today. A fork that is late is also a security risk.
 > - **What would settle it.** Four measurements, on a test network with realistic latency and bandwidth: (1) the
->   time for about 25,000 messages of 1.7 kB to cover 16 subnets, and for about 512 messages of 2.6 kB to cover a
+>   time for about 25,000 messages of 2.4 kB to cover 16 subnets, and for about 512 messages of 3.6 kB to cover a
 >   global topic; (2) proving time for a committee of 1,500 to 2,000 signatures on the hardware that aggregators are
 >   expected to have; (3) delivery time of the staggered proofs to every node before the fork choice of the next
 >   slot, and how many of the four per committee are actually sent; (4) the time of the final merge. One
@@ -983,8 +981,8 @@ is about the order and about the risk of each order.
 Table 31.2 puts all designs of this chapter and of Chapter 29 into one view. "Votes per slot" assumes today's
 validator count for the designs that could run on mainnet.
 
-Table 31.2 - Consensus designs compared by what they ask of the network (November 2026; post-quantum sizes with
-1,556-byte signatures, 7 December 2026)
+Table 31.2 - Consensus designs compared by what they ask of the network (November and December 2026; post-quantum
+sizes with 2,264-byte signatures)
 
 | Design | Votes per slot | Bytes on the critical path per slot | Aggregation needed before the next block | Time to finality | Status |
 |---|---|---|---|---|---|
@@ -993,9 +991,9 @@ Table 31.2 - Consensus designs compared by what they ask of the network (Novembe
 | 3SF | all validators, 1 phase | the whole validator set | 1 round per slot for everybody | 3 slots | Proposed 2024 |
 | 3SF-mini (lean) | all validators (devnets: tens to hundreds) | all votes, in one 800 ms interval | proofs within an 800 ms interval | a few slots | Devnet (pq-devnet-0 to 5) |
 | Decoupled consensus, BLS | 1,024 head votes + 98,300 finality votes | 1,024 small votes on one topic | none for head votes; additions for finality | about 3-4 min | Specified (draft EIP-8453, branch `decoupled-consensus`); declared dead at ACDC #191 |
-| PQ-Gasper | about 24,600 | 41.8 MB on 16 subnets, due at 3 s | up to 64 proofs, staggered, 2.4 s of proving each (broadcast 7.2-9.0 s); one merged proof in block N+2 | 12.8 min at best | Specified (branch `pq`; EIP-8530, Draft) |
-| PQ-DC | at most about 512 head votes + 98,300 finality votes | about 1.35 MB on one topic, due at 3 s | open (head votes: proof format still TODO; finality: aggregation committees of 4, multi-slot proofs TODO) | about 3-4 min | Specified (EIP-8453 in branch `pq`, a fork after PQ-Gasper), with open TODOs; `pq-dc` (17 November) had 1,024 votes, 2.5 MB |
-| PQ-DC networking strawman | at most about 512 head votes + 24,600 finality votes | about 1.35 MB on one topic, due at 3 s | leaf and intermediate aggregators on 4 aggregation subnets | 774-1,047 s (agents' estimate) | Proposed (4 December 2026, written by agents, not reviewed) |
+| PQ-Gasper | about 24,600 | 59.2 MB on 16 subnets, due at 3 s | up to 64 proofs, staggered, 2.4 s of proving each (broadcast 7.2-9.0 s); one merged proof in block N+2 | 12.8 min at best | Specified (branch `pq`; EIP-8530, Draft) |
+| PQ-DC | at most about 512 head votes + 98,300 finality votes | about 1.86 MB on one topic, due at 3 s | open (head votes: proof format still TODO; finality: aggregation committees of 4, multi-slot proofs TODO) | about 3-4 min | Specified (EIP-8453 in branch `pq`, a fork after PQ-Gasper), with open TODOs; `pq-dc` (17 November) had a public committee of 1,024 votes |
+| PQ-DC networking strawman | at most about 512 head votes + 24,600 finality votes | about 1.86 MB on one topic, due at 3 s | leaf and intermediate aggregators on 4 aggregation subnets | 774-1,047 s (agents' estimate) | Proposed (4 December 2026, written by agents, not reviewed) |
 
 Read the table by columns. The column of votes shows that PQ-DC has the most messages. The column of critical-path bytes
 shows that it has the fewest where it matters. The fourth column shows where each design puts its unsolved problem:
@@ -1036,9 +1034,10 @@ Decided, as far as public sources show on 26 November 2026:
 - Sync committees will not survive the first post-quantum fork in their present form.
 - Slots will not become shorter in Hegotá.
 
-Added in the first week of December 2026 (specified in the `pq` branch, not final):
+Added in December 2026 (specified in the `pq` branch, not final):
 
-- The validator signature is one leanXMSS tree of height 32, 1,556 bytes (Chapter 26).
+- The validator signature is leanXMSS with one tree of height 32: 2,264 bytes, with a 40-byte key and a security level
+  of 160 bits. The scheme is under audit (Chapter 26).
 - The protocol no longer says which leaf signs which message; the validator client keeps a record, for example a
   counter, and must never sign two different messages at one leaf (Section 31.4.2).
 - PQ-DC is written as EIP-8453 on top of PQ-Gasper (EIP-8530), not as a rival branch (Section 31.5).
@@ -1051,7 +1050,7 @@ Open:
    dishonest. PQ-Gasper has an answer on paper. PQ-DC keeps aggregation committees of 4 for finality votes; for
    head votes its text says "TODO".
 3. **Head votes in PQ-DC**: the `pq` branch has chosen 512 expected tickets. Still open is whether the block lists
-   the signatures or proves them, and whether a 1,024-byte opening in every vote is worth its bytes.
+   the signatures or proves them, and whether a 1,320-byte opening in every vote is worth its bytes.
 4. **Finality votes in PQ-DC**: aggregation across slots, subnet design, and how much of the validator set must
    vote in each round. The specification has 8-slot rounds and 16 subnets; the networking strawman proposes
    32-slot rounds and 64 subnets.
@@ -1092,10 +1091,10 @@ votes were put on today's gossipsub.
 ## Summary
 
 - Gasper couples two votes in one attestation. With BLS this costs 5.9 MB of small messages per slot and almost no
-  aggregation time. With 1,556-byte hash-based signatures and proof-based aggregation, the same structure costs
-  41.8 MB before a 3-second deadline (62.7 MB with the November size of 2,404 bytes). It also needs up to 64 proofs,
+  aggregation time. With 2,264-byte hash-based signatures and proof-based aggregation, the same structure costs
+  59.2 MB before a 3-second deadline. The votes of two subnets alone fill a 20 Mbit/s uplink. It also needs up to 64 proofs,
   each made in a 2.4-second window between 4.8 and 9.0 s.
-- PQ-Gasper (branch `pq`, commit `67c1688` of 7 December 2026; EIP-8530, Draft) keeps Gasper and reduces everything
+- PQ-Gasper (branch `pq`, state of December 2026; EIP-8530, Draft) keeps Gasper and reduces everything
   around it. It has 16 committees and subnets instead of 64, and exactly 4 sampled aggregators per committee that
   take turns and skip redundant aggregates. One proof per block carries the votes two slots later, sync committees
   are gone, and the payload timeliness committee has 128 members. A receiver-side "only the best" rule was tried
@@ -1109,8 +1108,8 @@ votes were put on today's gossipsub.
   chooses the head voters of each slot (Goldilocks: vote expiry, view-merge, locks at 327 and 277 tickets). Every
   validator votes on finality once per 8-slot round.
 - PQ-DC (EIP-8453 in the `pq` branch, a fork after PQ-Gasper; first written in branch `pq-dc`) applies the
-  post-quantum cryptography to that design. Its critical path carries about 1.35 MB per slot, about 31 times less
-  than PQ-Gasper. But its finality pipeline carries four times more votes (about 163 MB per slot), and their
+  post-quantum cryptography to that design. Its critical path carries about 1.86 MB per slot, about 32 times less
+  than PQ-Gasper. But its finality pipeline carries four times more votes (about 233 MB per slot), and their
   aggregation is not yet specified.
 - The debate of November 2026 is about order and risk. Both sides agree that PQ-Gasper is less work, that
   decoupled consensus is the better end state, and that only measurements can decide.
@@ -1138,8 +1137,8 @@ votes were put on today's gossipsub.
 
 ### Answers
 
-1. 1,000,000 / 32 = 31,250 attestations; × 1,700 bytes ≈ 53.1 MB per slot. Per subnet: 31,250 / 16 ≈ 1,953
-   attestations, about 3.3 MB per slot. (With the November signature: 2,548 bytes, 79.6 MB and 5.0 MB.)
+1. 1,000,000 / 32 = 31,250 attestations; × 2,408 bytes ≈ 75.3 MB per slot. Per subnet: 31,250 / 16 ≈ 1,953
+   attestations, about 4.7 MB per slot.
 2. Selection today uses a BLS signature, which is unique for a given key and message, so the validator cannot
    influence the result. A hash-based signature is not unique: the validator could try many and pick one that makes
    it an aggregator. The RANDAO reveal is replaced for the same reason.
@@ -1148,9 +1147,9 @@ votes were put on today's gossipsub.
    also never committed this offence, and the reverse. Now the client must keep its own record of used leaves, for
    example a counter, record each leaf before it releases the signature, and keep the record across restarts,
    crashes and moves to another client. Only the slashing rule now forbids a different vote for the same target.
-4. Because only the head votes (at most about 512 per slot, about 1.35 MB) are on the critical path. The finality
+4. Because only the head votes (at most about 512 per slot, about 1.86 MB) are on the critical path. The finality
    votes have no 3-second deadline: they can be aggregated over several slots by capable nodes. The bytes are more,
-   but the bytes with a deadline are about 31 times fewer.
+   but the bytes with a deadline are about 32 times fewer.
 5. It ignores the vote: only votes of the previous slot count, and gossip forwards head votes only of the current
    or the previous slot. This prevents attacks in which an adversary withholds votes and releases them later to
    change the head.
@@ -1158,15 +1157,14 @@ votes were put on today's gossipsub.
    with few votes can redirect the chain. A lock keeps the fork choice anchored on a block that recent votes
    supported. A fast lock needs at least 327 tickets; a slow lock is the common ancestor of 32 slots of
    confirmations. A lock holds until it expires or opposing votes reach 277 tickets.
-7. Raw finality votes are about 163 MB per slot (98,300 × 1,661 bytes), about 10.2 MB or 6.8 Mbit/s per subnet
+7. Raw finality votes are about 233 MB per slot (98,300 × 2,369 bytes), about 14.6 MB or 9.7 Mbit/s per subnet
    without pause. Home nodes cannot relay that. So raw votes must be turned into proofs close to their source, and
    the protocol must define who does it, how proofs of different slots are combined, and which topics carry them.
 8. Attestations are due at 25 % of 6 s = 1.5 s. The first aggregator cuts off at 40 % = 2.4 s and broadcasts at
    60 % = 3.6 s: 0.9 seconds to collect and 1.2 seconds to prove. The June 2026 measurements (2.6 to 11 s per
-   1,000 signatures) do not fit. The measurements of 24 November 2026 give 0.70 to 1.27 s per 1,400 signatures with
-   all cores, about 0.8 to 1.4 s for a committee of 1,540. They fit on three of the four machines (not on the
-   16-core mini-PC, about 1.4 s), with little margin, and the 0.9 s of collection is less than a second for the
-   signatures to arrive.
+   1,000 signatures) do not fit. The benchmark of 15 December 2026 gives 0.94 to 1.59 s per 1,300 signatures with 8
+   threads, about 1.1 to 1.9 s for a committee of 1,540. Only two of the four machines stay within 1.2 s, with almost no
+   margin. And the 0.9 s of collection is less than a second for the signatures to arrive.
 
 ## Terms introduced
 
@@ -1214,19 +1212,21 @@ votes were put on today's gossipsub.
 ## Sources and further reading
 
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
-  (introduction, constants), then `validator.md` (leaf counter, "Protection best practices") and
-  `p2p-interface.md`. State described here: commit `67c1688` of 7 December 2026 (copies in
+  (types, constants), then `validator.md` (leaf counter, "Protection best practices") and
+  `p2p-interface.md`. State described here: rules at commit `67c1688` of 7 December 2026 (copies in
   `sources/raw/update-2026-12/pq-spec/`). The chapter was first written from commit `b73c695` of 26 November 2026
   (copies of `validator.md` and `p2p-interface.md` in `sources/raw/dc-networking/specs/`); the first state, commit
   `ee867e91` of 17 November 2026, is in `sources/raw/consensus-evolution/spec-pq-gasper/`. The commits `98814e4`
   and `ec4e216` (18 November) and `4595f0f` (19 November) changed the aggregate rules; `9e6a7e4` (4 December) and
   `60f3e77` (5 December) removed the leaf checks and the leaf layout; `3105519` (5 December) set `PTC_SIZE_PQ`;
-  `2f2bf71` and `02c6914` (4 and 5 December) put the branch on Heze; `67c1688` (7 December) set the 1,556-byte
-  signature. Read their messages.
+  `2f2bf71` and `02c6914` (4 and 5 December) put the branch on Heze; `4aa9b2e` (15 December) set the 2,264-byte
+  signature, the 40-byte keys and the 1,320-byte VRF proof. Read their messages.
+- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme of both
+  drafts, with its costs and its security claims; under audit.
 - EIP-8530, "Post-Quantum Consensus Signatures" (Draft, created 3 December 2026): `EIPS/eip-8530.md` in the EIPs
   repository at commit `b7d5b74`; discussion <https://ethereum-magicians.org/t/30592>. Read the rationale ("Why keep
   the existing consensus mechanism?") and compare its leaf text with the branch.
-- PQ-DC: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> - commit `67c1688` of
+- PQ-DC: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> - rules at commit `67c1688` of
   7 December 2026; added by `241e84f` (29 November), incentives by `4619847` (30 November). Read the introduction
   of `beacon-chain.md`, the head-vote presets and `fork-choice/available-chain.md` (locks). Copies in
   `sources/raw/update-2026-12/pq-spec/eip8453/`.

@@ -1798,22 +1798,22 @@ text and pull request #12674.
 
 **The signature above the root is not.** The chain "installed block → bid → descriptor → Merkle proof → chunk" rests on
 the signature of the bid (by the builder) and of the block (by the proposer), and both are BLS signatures under Gloas,
-which Shor's algorithm breaks. With a post-quantum scheme the bid signature grows: 1,556 bytes for the one-tree
-leanXMSS instance that the `pq` branch uses since 7 December 2026 (Chapter 26, Section 26.8). But the design pays it
-**once per payload**, not per chunk. For the 1 MiB test payload that is 1,556 / 746,262 = 0.21 % of the compressed
-bytes. A signature on every 12 KB chunk would cost 1,556 / 11,661 = 13.3 % per chunk. With the 2,404 bytes of the
-November drafts the two figures were 0.3 % and 21 %. This is the "one signature over a Merkle root" design that Chapter
-33 (Section 33.13) called the obvious post-quantum choice for coded broadcast; EIP-8411 and SEACAST already have it.
+which Shor's algorithm breaks. With a post-quantum scheme the bid signature grows: 2,264 bytes for the leanXMSS
+signature of the `pq` branch since 15 December 2026 (Chapter 26, Section 26.8.4). But the design pays it
+**once per payload**, not per chunk. For the 1 MiB test payload that is 2,264 / 746,262 = 0.30 % of the compressed
+bytes. A signature on every 12 KB chunk would cost 2,264 / 11,661 = 19.4 % per chunk. This is the "one signature over a
+Merkle root" design that Chapter 33 (Section 33.13) called the obvious post-quantum choice for coded broadcast;
+EIP-8411 and SEACAST already have it.
 
 **Larger objects are coming.** The October post lists what else the mechanisms could carry: block access lists,
 "consensus blocks with post-quantum (PQ) signatures, payloads carrying SNARK proofs of their transactions'
 signatures, block execution proofs, or even individual large transactions". Aggregate signature proofs of about
-209-303 KiB (Chapter 27) fall where Table 35.10 already shows a clear gain over gossipsub on the all-home network: at
-256 KiB, 0.36 s against 1.17 s, about three times faster. (The relative gain keeps growing with size: about seven times
-at 1 MiB and fifteen times at 4 MiB.) The September post argued that segmentation "provides more headroom for
-post-quantum signatures and objects". Kiraly's post on the networking side of recursive signature aggregation for
-transactions (EIP-8288, ethresear.ch 26263, 18 November 2026) applies the same tools to the execution layer; Chapter 39
-covers it.
+252-358 KiB (leanVM, December 2026, Chapter 27) fall where Table 35.10 already shows a clear gain over gossipsub on the
+all-home network: at 256 KiB, 0.36 s against 1.17 s, about three times faster. (The relative gain keeps growing with
+size: about seven times at 1 MiB and fifteen times at 4 MiB.) The September post argued that segmentation "provides
+more headroom for post-quantum signatures and objects". Kiraly's post on the networking side of recursive signature
+aggregation for transactions (EIP-8288, ethresear.ch 26263, 18 November 2026) applies the same tools to the execution
+layer; Chapter 39 covers it.
 
 **A first object type for a post-quantum block.** On 30 November 2026 Kiraly pushed a branch, `pq-block-type` (commit
 `aa302e0`, not merged into `main`), with a new Section 1.7, "The post-quantum block's proof". It begins: "*This object

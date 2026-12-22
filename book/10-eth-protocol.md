@@ -1145,11 +1145,12 @@ What breaks is the content that `eth` carries:
   what travels with each cell.
 
 The size problem is easy to compute. The post-quantum signature that the transaction track currently prefers,
-leanSPHINCS, is 7,740 bytes (Chapter 26). By our own arithmetic, not a published analysis: a single-signature
-transaction then exceeds the 4,096-byte push threshold that Geth, Nethermind and Erigon apply (reth and Besu have none;
-Section 10.17.5, measure E3), so under their rules every such transaction would be announced only and fetched with an
-extra round trip; and the 128 KiB request cap of the Geth and reth fetchers would hold at most 131,072 / 7,740 ≈ 16
-such transactions per request, where today it holds hundreds of small ones.
+leanSPHINCS, is 6,772 bytes (state of 22 December 2026, Chapter 26); a simple transfer that carries it has about 7,012
+bytes (Section 39.4.2). By our own arithmetic, not a published analysis: a single-signature transaction then exceeds
+the 4,096-byte push threshold that Geth, Nethermind and Erigon apply (reth and Besu have none; Section 10.17.5,
+measure E3), so under their rules every such transaction would be announced only and fetched with an extra round trip;
+and the 128 KiB request cap of the Geth and reth fetchers would hold at most 131,072 / 7,012 ≈ 18 such transactions
+per request, where today it holds hundreds of small ones.
 
 The drafts of Section 10.13 show the direction the protocol is taking instead. EIP-8288 separates signatures and
 proofs from transactions and aggregates them in the mempool; EIP-8437 (eth/75) adds messages to announce and fetch the

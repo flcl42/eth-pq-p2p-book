@@ -8,7 +8,7 @@
 > redo a classical result with post-quantum sizes. The chapter ends with the limits of these toys and with the real
 > tools that the research community uses.
 
-**You need:** Python 3.13; `numpy` for Sections 44.4 and 44.5; `pycryptodome` for Section 44.2. Each section names the chapters
+**You need:** Python 3.13; `numpy` for Sections 44.4 and 44.5 and for `lean160.py` in Section 44.6; `pycryptodome` for Section 44.2. Each section names the chapters
 it supports: 44.2 supports Chapters 3, 8, 18 and 38; 44.3 supports Chapters 4, 8, 24 and 38; 44.4 supports Chapters
 5, 19, 20, 28 and 33 to 37; 44.5 supports Chapters 5, 23, 33 and 40; 44.6 supports Chapters 2, 26 and 27; 44.7
 supports Chapters 21, 28, 31 and 36; Section 44.9 points to SEACAST's own simulator (Chapter 35). **You will meet
@@ -25,7 +25,7 @@ The six experiments share a few conventions. Learn them once.
 
 - **Folder.** Each experiment lives in `experiments/<name>/`. Run every command from inside that folder. The
   `README.md` there explains the model, the commands and the results in more detail than this chapter can.
-- **Python.** All experiments need Python 3.13. Two of them, `gossip-sim` and `erasure-coding`, need `numpy`; the
+- **Python.** All experiments need Python 3.13. Two of them, `gossip-sim` and `erasure-coding`, need `numpy`, and so does one script of `hash-sigs`, `lean160.py`; the
   others use only the standard library, except `wire-formats`, which needs `pycryptodome` for the Keccak-256 hash
   of node IDs. Nothing needs network access at run time.
 - **Determinism.** Every random choice comes from a seed (`--seed`, default 1). The same command gives the same
@@ -156,25 +156,22 @@ of 131,072 bits, so its Merkle tree has a fixed depth whatever the committee siz
 clients and proofs rely on generalized indices that never move.
 
 **Exercise 44.2.C - a post-quantum node record (medium; post-quantum).** In `enr.py`, extend the list `PQ_SCHEMES`
-with two hash-based schemes: leanXMSS with a 32-byte key and a 1,556-byte signature (the instance used by the
-PQ-Gasper branch since 7 December 2026, Chapter 26), and SLH-DSA-128s with a 32-byte key and a 7,856-byte signature.
-The leanXMSS size is not final: the leanVM README still calls its parameters "not the definitive parameter set" (7
-December 2026). Append `("leanXMSS", 32, 1556), ("SLH-DSA-128s", 32, 7856)` to the list and run `python enr.py`.
-*Predict* first: will a 32-byte key help, compared with Falcon's 897 bytes?
+with two hash-based schemes: leanXMSS with a 40-byte key and a 2,264-byte signature (the instance of the `pq` branch
+at 15 December 2026, Chapter 26, Section 26.8.4; the scheme is under audit and may change), and SLH-DSA-128s with a
+32-byte key and a 7,856-byte signature. Append `("leanXMSS", 40, 2264), ("SLH-DSA-128s", 32, 7856)` to the list and
+run `python enr.py`. *Predict* first: will a 40-byte key help, compared with Falcon's 897 bytes?
 
 *Result* (the Falcon-512 and ML-DSA-44 columns are left out of this excerpt):
 
 ```text
   record                                 secp256k1 (today)              leanXMSS          SLH-DSA-128s
-  (key B / signature B)                            33 / 64             32 / 1556             32 / 7856
-  Lighthouse bootnode                         185 B (0.6x)         1678 B (5.6x)        7978 B (26.6x)
-  synthetic full Fulu node record             234 B (0.8x)         1727 B (5.8x)        8027 B (26.8x)
+  (key B / signature B)                            33 / 64             40 / 2264             32 / 7856
+  Lighthouse bootnode                         185 B (0.6x)         2394 B (8.0x)        7978 B (26.6x)
+  synthetic full Fulu node record             234 B (0.8x)         2443 B (8.1x)        8027 B (26.8x)
 ```
 
-The small key does not help: the signature dominates. With leanXMSS the full record is 1,727 bytes, 5.8 times the
-limit and larger than a whole 1,280-byte discv5 packet. With the 2,404-byte signature of the November drafts the
-same record was 2,575 bytes (8.6 times the limit); put `2404` in the tuple to see it. With SLH-DSA-128s it is about
-8 kB. There is a second problem that the
+The small key does not help: the signature dominates. With leanXMSS the full record is 2,443 bytes, 8.1 times the
+limit and nearly twice a whole 1,280-byte discv5 packet. With SLH-DSA-128s it is about 8 kB. There is a second problem that the
 size table does not show. leanXMSS is stateful: each signature uses one leaf of the key's tree (Section 44.6). A node
 re-signs its record every time a field changes and the sequence number goes up, so a stateful key would spend
 leaves on record updates. Both facts support the conclusion of Chapter 38: post-quantum node identity needs a
@@ -404,9 +401,8 @@ D = 12): every extra mesh peer adds 0.8 s to a home node's queue. Only the slowe
 that Chapter 19 defends.
 
 **Exercise 44.4.C - a post-quantum attestation (medium; post-quantum).** Today an unaggregated attestation is about
-240 bytes of SSZ. With the 1,556-byte leanXMSS signature of the PQ-Gasper branch (since 7 December 2026) it is
-1,700 bytes, about 1.7 kB (Chapter 28); with the 2,404-byte signature of the November drafts it was 2,548 bytes. Both
-lie between the two sizes of this run. Run `python gossip_sim.py compare --quick --sizes 1kB,3kB --seeds 3` (25 s).
+240 bytes of SSZ. With the 2,264-byte leanXMSS signature of the PQ-Gasper branch (15 December 2026) it is
+2,408 bytes, about 2.4 kB (Chapter 28). That lies between the two sizes of this run. Run `python gossip_sim.py compare --quick --sizes 1kB,3kB --seeds 3` (25 s).
 *Predict*: how much slower does a 3 kB message spread than a 1 kB message on the mesh? Does IDONTWANT start to help?
 
 *Result.*
@@ -425,9 +421,9 @@ at a time and cannot show that; the arithmetic of Section 44.7 does. The exercis
 single-message simulation when the load comes from many messages.
 
 **Exercise 44.4.D - a proof-sized message on home lines (harder; post-quantum).** An aggregate proof of many hash-based
-signatures is a few hundred KiB (about 209 KiB for 1,400 signatures, about 303 KiB after recursion, at leanVM's
-benchmark of 17 November 2026; 204 and 280 KiB a week later; 204.4 KiB for 1,300 signatures of the one-tree leanXMSS on
-7 December 2026; Chapter 27). Run `python gossip_sim.py compare --quick --sizes 300kB --seeds 3`, then the same with
+signatures is a few hundred KiB (252.2 KiB for 1,300 leanXMSS signatures and 362.0 KiB for 500 leanSPHINCS signatures
+in leanVM's benchmark of 22 December 2026, both under audit; the book's reference value for one aggregate is 252 KiB
+and for the merge of 16 aggregates 358 KiB; Chapter 27). Run `python gossip_sim.py compare --quick --sizes 300kB --seeds 3`, then the same with
 `--home-share 1.0` (11 s). *Predict*: at 300 kB, is the mesh or coded broadcast faster? Does the answer change when
 every node is a home node?
 
@@ -632,8 +628,8 @@ For one proof `woof` is the slowest arm (0.900 s at the 95th percentile) and one
 README names where the time goes: a node starts to track a proof only when the first message about it arrives, it
 waits 100 ms before its first request, and the first piece to each peer carries the 2,843-byte header. These are the
 values of the WOOF draft of 2 December 2026. Its later form, EIP-8529 (ethereum/EIPs pull request #12792), set the
-request delay and the push phase to 0 ms on 3 December 2026, and the header would be 1,995 bytes with the 1,556-byte
-signature of 7 December (our arithmetic; EIP-8529 still quotes 2,843 bytes). The model was not rerun with these
+request delay and the push phase to 0 ms on 3 December 2026, and the header would be 2,703 bytes with the 2,264-byte
+signature of 15 December (our arithmetic; EIP-8529 still quotes 2,843 bytes). The model was not rerun with these
 values. With sixteen
 proofs the uplinks are shared, the gaps shrink, and `woof` is fifth of seven in time (1.422 s) and the lightest in
 bytes (1.66 copies, 5.31 MB per node). Both figures are close to leansim's (1.44 s and 5.8 MB).
@@ -748,9 +744,9 @@ columns.) The exercise does not answer the design question; it shows you which n
 
 ### 44.6.1 The question
 
-Why is a post-quantum hash-based signature about 1.6-3.1 kB when a BLS signature is 96 bytes? Why must such a key
+Why is a post-quantum hash-based signature about 2.3-3.2 kB when a BLS signature is 96 bytes? Why must such a key
 never sign twice at the same position? How can a signer with no counter at all (SLH-DSA, leanSPHINCS) avoid that,
-and why does it pay with about 7.7-7.9 kB per signature and a limit on the number of signatures? Why can these
+and why does it pay with about 6.8-7.9 kB per signature and a limit on the number of signatures? Why can these
 signatures not be added together like BLS signatures? Chapter 2 (Cryptography for network engineers) gave the
 background, Chapter 26 (Hash-based signatures) built the schemes, and Chapter 27 (Aggregation without BLS) explained
 the proofs that replace aggregation.
@@ -758,22 +754,25 @@ the proofs that replace aggregation.
 The `hash-sigs` experiment builds Lamport, Winternitz (WOTS), target-sum Winternitz, an XMSS-like Merkle tree and a
 SPHINCS-like stateless scheme (FORS under a hypertree) from one primitive, SHA-256, and counts every hash call. The
 code is a teaching toy: it is not constant-time, it is not reviewed, and several demos use 24- or 32-bit message
-digests on purpose so that attacks finish in seconds. Never use it to protect anything.
+digests on purpose so that attacks finish in seconds. Never use it to protect anything. One script, `lean160.py`, is
+different: it is our own implementation of the two schemes that Ethereum has specified (leanXMSS and leanSPHINCS, as
+of 22 December 2026), checked against the official test vectors. It is still not for protecting anything.
 
 ### 44.6.2 Running it
 
 ```text
 cd experiments/hash-sigs
-python selftest.py          # all self-tests                           (0.8 s)
+python selftest.py          # all self-tests, lean160 included        (41 s)
 python lamport.py           # sizes and key-reuse forgery              (0.7 s)
 python wots.py              # costs and the checksum forgery           (0.7 s)
 python target_sum.py        # retries and constant verification        (4.1 s)
 python xmss.py --quick      # tree sizes, rollback, lifetime, keygen   (4.0 s)
-python compare.py           # size table and the 1,000-signature demo  (1.6 s)
-python sphincs.py           # FORS, hypertree, SLH-DSA sizes           (5.6 s)
+python compare.py           # size table and the 1,000-signature demo  (1.9 s)
+python sphincs.py           # FORS, hypertree, SLH-DSA sizes           (6.0 s)
+python lean160.py --trace   # leanXMSS and leanSPHINCS, step by step   (6.1 s)
 ```
 
-`python xmss.py` without `--quick` takes 75 s. `python sphincs.py --quick` (2.9 s) skips the run with the shape of
+`python xmss.py` without `--quick` takes 75 s. `python sphincs.py --quick` (3.1 s) skips the run with the shape of
 SLH-DSA-128s.
 
 ### 44.6.3 What to look at
@@ -795,12 +794,12 @@ third message after 64 tries (toy 32-bit digest). With a real 256-bit digest the
 2⁻⁴⁰·⁵ per try for this seed: small for a laptop, not small for dedicated hardware. This is why Chapter 26 treats key
 state as an operational duty of validators.
 
-Last, table 4 of `compare.py` shows why aggregation needs proofs. A thousand leanSig signatures are 2,536,000 bytes,
-against 221 bytes for a BLS aggregate plus bitfield. The proof-based aggregates are 229-231 KiB for 1,000 leanSig
-signatures (SNARK, from the notes), 203.6 KiB for 1,400 two-layer leanXMSS signatures (leanVM README, commit
-`f9182f4f`, 23 November 2026) and 204.4 KiB for 1,300 one-tree leanXMSS signatures of 1,556 bytes (commit
-`b813e679`, 7 December 2026). The last is about 9.7 times smaller than sending all 2,022,800 bytes of signatures,
-and about a thousand times larger than BLS.
+Last, table 4 of `compare.py` shows why aggregation needs proofs. A thousand leanSig signatures are 2,536,000 bytes
+and a thousand leanXMSS signatures of 2,264 bytes are 2,264,000 bytes, against 221 bytes for a BLS aggregate plus
+bitfield. The proof-based aggregates are 229-231 KiB for 1,000 leanSig signatures (SNARK, from the notes), 252.2 KiB for
+1,300 leanXMSS signatures and 362.0 KiB for 500 leanSPHINCS signatures (leanVM README, commit `652b0d5b`, 22 December
+2026). The first of these is about 11.4 times smaller than sending all 2,943,200 bytes of signatures, and about 1,200
+times larger than BLS.
 
 `sphincs.py` follows the stateless road of Chapter 26 (Sections 26.10 and 26.11). Read part 3c first. Two separate
 processes hold the same seed and share nothing, yet both can sign, and on the shared message they produce the same
@@ -831,7 +830,7 @@ part of SLH-DSA-SHA2-128s               count  values  bytes   share
 ```
 
 Last, table 5g shows the price of having no state: a signature limit. Past each set's own limit the security falls,
-slowly for SLH-DSA-128-24 (6 FORS trees) and fast for leanSPHINCS (24 FORS trees).
+slowly for the sets with few, tall FORS trees (excerpt: three sets of the table):
 
 ```text
         set  limit     +0     +1     +2     +3     +4     +6    +8
@@ -839,11 +838,26 @@ slowly for SLH-DSA-128-24 (6 FORS trees) and fast for leanSPHINCS (24 FORS trees
        128s   2^64  133.7  125.9  116.7  106.3   94.8   69.4  43.0
      128-24   2^24  128.6  124.0  118.9  113.4  107.7   95.9  84.0
     SHRINCS   2^40  130.2  127.7  124.8  121.5  117.7  107.9  94.8
-leanSPHINCS   2^30  129.8  111.9   92.3   71.7   51.1   15.8   0.6
 ```
 
-The columns count doublings of the number of signatures past the limit. One doubling past 2^30 costs leanSPHINCS
-18 bits; one doubling past its own limit of 2^24 costs SLH-DSA-128-24 under 5.
+The columns count doublings of the number of signatures past the limit. One doubling past its limit costs
+SLH-DSA-128-24 under 5 bits. Table 5h gives the same view for the current leanSPHINCS (17 FORS trees of 2^10 leaves,
+160-bit hashes) with the real load of its two profiles, in multiples of the stated limit (130,687 signing requests
+for the standard profile, 33,981,680 for the automated one; both under audit):
+
+```text
+      key (limit signing requests)     x1     x2     x4     x8    x10    x16    x32    x64
+----------------------------------  -----  -----  -----  -----  -----  -----  -----  -----
+               standard, FORS term  161.2  156.3  150.5  143.8  141.5  136.0  126.9  116.4
+              automated, FORS term  159.4  155.5  151.1  146.1  144.4  140.4  133.7  125.9
+```
+
+A doubling past the limit costs the standard profile 5 bits (161.2 to 156.3) and the automated one 4 (159.4 to 155.5),
+and at ten times the limit they keep 141.5 and 144.4 bits. Two public statements of the designers agree with this
+model: "about 144 bits" at ten times the limit (the automated profile gives 144.4; the standard one 141.5) and 128
+bits at 3,875,911 and 1,818,003,893 signatures. Our model gives exactly those two numbers (table 5i, which the README
+explains). The proofs of the repository do not cover signatures beyond the limit, so these figures are the generic
+reuse term of an ideal hash, not guarantees.
 
 ### 44.6.4 Exercises
 
@@ -881,12 +895,13 @@ h = 40 (`for h in (10, 16, 20, 32, 40)`) and the lifetime table to `for h in (16
 signature per 4-second slot, h = 16 lasts 3.0 days, h = 20 lasts 48.5 days, and h = 32 lasts 544 years. So height is
 cheap on the wire. What is expensive is key generation and storage: the full tree at h = 32 is 256 GiB in this toy,
 and the toy's key generation, linear in 2^h, extrapolates to more than a month (36 days in our quick run, 46 days in
-the README run; the figure depends on the machine). This is why leanSig splits the tree into a top and a bottom half,
-and why the leanXMSS draft of November 2026 used two layers of height 16: two trees of 2¹⁶ leaves cost about
-2 × 2¹⁶ leaf generations instead of 2³². Since 5 December 2026 leanXMSS is one tree of height 32 instead. It pays the
-2³² factor once, when the key is made: about 2^39.9 Keccak permutations, which its specification puts at "62
-minutes at 2^28 permutations per second". In exchange a verification costs 100 permutations instead of 186, which
-is what an aggregation proof pays for (Chapter 26, Section 26.7).
+the README run; the figure depends on the machine). This is why leanSig splits the tree into a top and a bottom half:
+two trees of 2¹⁶ leaves cost about 2 × 2¹⁶ leaf generations instead of 2³². leanXMSS, the instance of the `pq`
+branch (Chapter 26, Section 26.8.4), is one tree of height 32 instead. It pays the 2³² factor once, when the key is
+made: 266 × 2³² = 1,142,461,300,736 Keccak permutations, about 2^40.06, or 71 minutes at 2^28 permutations per
+second. The signer can make only the leaves it needs: a key pruned to 2^b leaves costs 266 × 2^b + 2 × (32 - b)
+permutations (Section 26.7.4). In exchange a verification costs 126 permutations, which is what an aggregation proof
+pays for.
 
 **Exercise 44.6.D - the luck of the attacker (harder).** Run `python xmss.py --quick --seed 2`, then seeds 3 and 4,
 and read the rollback row and the 256-bit bound. *Predict*: does the number of attacker tries depend on the tree
@@ -922,56 +937,131 @@ Few tall trees win: 2 trees of height 10 lose about k = 2 bits per doubling of t
 leaves have almost nothing left after 16 signatures. The price is work, not bytes: a FORS key has k·2^a secret
 leaves, 2,048 for the tall shape against 40 and 80 for the others, and the signer rebuilds all of them for every
 signature. The same trade separates the sets of table 2a: SLH-DSA-128-24 (6 trees of height 24) costs 301,989,884
-hash calls per FORS signature, leanSPHINCS (24 trees of height 10) 73,706.
+hash calls per FORS signature, leanSPHINCS (17 trees of height 10) 52,209.
 
-**Exercise 44.6.F - a longer limit for leanSPHINCS (medium; post-quantum).** leanSPHINCS picks its FORS key with
-h = 26 bits of the digest and is designed for 2^30 signatures (Chapter 26, Section 26.11.2). Table 5d gives its
-security: 197.7 bits at 2^24 signatures and 129.8 at 2^30. Compute what h = 30 would give:
+**Exercise 44.6.F - a longer limit for leanSPHINCS (medium; post-quantum).** leanSPHINCS picks one of 2^h FORS keys with the digest: h = 20 in the standard profile
+(1,024 kept top leaves times 1,024 lower leaves), h = 30 in the automated one (Chapter 26, Section 26.11.2). The function `security_bits` gives the generic reuse term for 17 FORS trees
+of 2^10 leaves. Compute both heights at 2^17, 2^20, 2^25, 2^30 and 2^34 signatures:
 
 ```text
 >>> from sphincs import security_bits as s
->>> for h in (26, 30):
-...     print(h, [round(s(2 ** x, h, 10, 24), 1) for x in (24, 30, 32, 34)])
+>>> for h in (20, 30):
+...     print(h, [round(s(2 ** x, h, 10, 17), 1) for x in (17, 20, 25, 30, 34)])
 ```
 
-*Predict* the number of signatures at which h = 30 falls to 129.8 bits.
+*Predict* the number of signatures at which h = 30 falls to the 151.2 bits that h = 20 has at 2^17.
 
 *Result.*
 
 ```text
-26 [197.7, 129.8, 92.3, 51.1]
-30 [219.6, 181.5, 159.5, 129.8]
+20 [151.2, 133.8, 80.8, 11.2, 0.0]
+30 [179.8, 173.6, 159.4, 133.8, 94.2]
 ```
 
-At 2^34. Four more bits move the whole curve by four doublings, because the security depends on q/2^h, the average
-number of uses of each FORS key. The extra bits cost four more authentication-path values in the signature (64
-bytes) and taller hypertree trees to rebuild at every signature.
+At 2^27. Ten more bits of h move the whole curve by ten doublings, because the security depends on q/2^h, the average
+number of uses of each FORS key: h = 20 has 133.8 bits at 2^20 and h = 30 the same 133.8 bits at 2^30. The extra bits
+are not free. They add ten levels to the hypertree and so to the rebuild work at every signature, and the
+specification's automated profile pays 643,825,664 permutations for key generation against 628,748 (Chapter 26,
+Section 26.11.2). The figures here are the raw FORS term; the real profiles add the effect of the position being
+chosen by a search (table 5h of the README), which is why the standard profile shows 161.2 bits at its limit.
 
 **Exercise 44.6.G - leanSPHINCS without WOTS+C (harder; post-quantum).** The SPHINCS-like scheme of `sphincs.py`
-uses standard WOTS+ with a checksum. Build a shape close to leanSPHINCS (n = 16, three layers, 24 FORS trees of
-height 10, chains of base 4, that is lg_w = 2) and compute its size and costs:
+uses standard WOTS+ with a checksum. Build a shape close to leanSPHINCS (n = 20, three layers, 17 FORS trees of
+height 10, chains of base 16, that is lg_w = 4) and compute its size and costs:
 
 ```text
 >>> from sphincs import SpxParams, formulas
->>> P = SpxParams("lean-like", n=16, d=3, hp=8, a=10, k=24, lg_w=2)
+>>> P = SpxParams("lean-like", n=20, d=3, hp=10, a=10, k=17, lg_w=4)
 >>> print(P.sig_bytes, P.wp.L, formulas(P))
 ```
 
-The toy needs layers of equal height, so h = 3 × 8 = 24 instead of the 26 of leanSPHINCS. *Predict* whether the
-signature is larger or smaller than the 7,740 bytes of leanSPHINCS, and by how much.
+The toy needs layers of equal height, so it uses 10 + 10 + 10 where leanSPHINCS uses 5 + 5 + 20. The total, 30,
+is the same. *Predict* whether the signature is larger or smaller than the 6,772 bytes of leanSPHINCS, and by how much.
 
 *Result.*
 
 ```text
-7888 68 {'tree': 70143, 'keygen': 70143, 'sign': 284138, 'verify_worst': 906}
+6940 43 {'tree': 706559, 'keygen': 706559, 'sign': 2171888, 'verify_worst': 2157}
 ```
 
-7,888 bytes, 148 more. Standard WOTS+ at base 4 needs 64 message chains and 4 checksum chains (len = 68). WOTS+C
-drops the checksum chains and adds a 4-byte counter instead, which saves 3 × (4 × 16 - 4) = 180 bytes over the three
-layers. The two levels missing from the toy save 2 × 16 = 32 bytes: 7,740 + 180 - 32 = 7,888. The cost of
-verification also differs. Here 906 hash calls is the worst case, and the real cost depends on the message; WOTS+C
-fixes the digit sum, so every leanSPHINCS signature costs the same 515 Keccak-f permutations (Chapter 26, Section
-26.11.2), and a fixed cost is what an aggregation proof wants (Exercise 44.6.B).
+6,940 bytes, 168 more. Standard WOTS+ at base 16 needs 40 message chains and 3 checksum chains (len = 43). WOTS+C
+drops the 3 checksum chains and adds a 4-byte counter instead, which saves 3 × (3 × 20 - 4) = 168 bytes over the three
+layers. The sizes of the other parts are identical: R, the FORS part and 30 path values. The cost of verification
+also differs. Here 2,157 hash calls is the worst case, and the real cost depends on the message; WOTS+C fixes the
+digit sum, so every leanSPHINCS signature costs the same 920 Keccak-f permutations (Chapter 26, Section 26.11.2),
+and a fixed cost is what an aggregation proof wants (Exercise 44.6.B).
+
+### 44.6.5 The real schemes: `lean160.py`
+
+Everything above is a toy. `lean160.py` is not: it implements leanXMSS and leanSPHINCS as they are specified on
+22 December 2026 (both under audit), from the Lean specifications `formal/Scheme/Spec.lean` of
+`ethereum/lean-xmss` (commit `d0c79c5`) and `ethereum/lean-sphincs` (commit `c0a5af0`). Chapter 26 explains the schemes
+(Sections 26.8.4 and 26.11.2); here you watch them run. The file contains Keccak-f[1600], Keccak-256 and SHAKE256 written
+from the standard (it uses `numpy` to run many states at once, so that a tree of 1,024 one-time keys takes seconds),
+and a counter of Keccak permutations, the unit in which both specifications state costs.
+
+```text
+python lean160.py --selftest   # 7 groups side by side (about 37 s); ends with "lean160 selftest: OK"
+python lean160.py --trace      # writes results/lean160.txt (6 s)
+python lean160.py --sizes      # writes results/lean160_sizes.txt (0.2 s)
+```
+
+The self-test is the proof that the code is the scheme. It checks that our hash equals the system's SHA3-256 and
+SHAKE256, that our public keys equal the official ones, that our signatures equal the official ones byte for byte, that
+every official signature verifies at exactly 126 permutations (leanXMSS) and 920 (leanSPHINCS), that key generation
+costs exactly 266 × 2^b + 2 × (32 - b) and 628,748 permutations, and that a flipped bit in any part of a signature is
+rejected. The test vectors are hex strings copied, with their source, from the two repositories in
+`lean160_vectors.py`; no code of those repositories is run.
+
+`--trace` prints one signature of each scheme, step by step, in lines that fit this page. Read the leanXMSS part in
+this order. It starts from a seed and derives the key (the private key is the 32-byte seed; the PRF key and all
+secrets are derived from it; the public key is P, 20 bytes, followed by the root of the tree, 20 bytes), then searches
+the randomizer R:
+
+```text
+Signing at leaf e = 3. Search for the randomizer R:
+    c = 0  R = 37d708c02927e6f2b8f0ccaee527486de5ccb67b  digit sum 128
+    c = 1  R = 37d708c02927e6f2b8f0ccaee527486de5ccb67c  digit sum 121
+    c = 2  R = 37d708c02927e6f2b8f0ccaee527486de5ccb67d  digit sum 160
+tries: 3 (the digit sum of the last is 160); on average 84,352 tries
+```
+
+The signer needs a digest whose 80 two-bit digits add up to exactly 160; the average sum is 120, so about 84,352 tries
+are expected. This run was lucky: the third try works. Then look at the
+byte offsets, which show the signature of 2,264 bytes as 4 + 20 + 80 × 20 + 32 × 20, and at the verification at the
+end of the leanXMSS part, with a running count of 1 + 80 + 13 + 32 = 126 permutations: one for the digest, 80 for
+the chain steps (the digits sum to 160 and each chain has 3 steps, so 240 - 160 = 80 remain), 13 for the leaf hash and
+32 for the path. The leanSPHINCS part shows the same for the standard profile: 877 tries to find a counter that lands
+the signature on a kept leaf, the digest split into 17 FORS indices and three leaf numbers, three counters of the
+WOTS+C layers, and a verification of 1 + 190 + 238 + 238 + 253 = 920 permutations.
+
+The size tables of `--sizes` are the tables of the project note on the two schemes, computed from the parameters.
+Change a parameter at the top of the file and the whole table moves.
+
+**Exercise 44.6.H - where does a verifier stop? (easy; post-quantum).** Start `python` in `experiments/hash-sigs`
+and sign with a small key, so that key generation takes a second (b = 8 keeps 256 leaves of the 2^32):
+
+```text
+>>> import lean160 as L
+>>> pk, sk = L.LeanXMSS.keygen(bytes(32), 8)
+>>> m = bytes(40); sig = L.LeanXMSS.sign(sk, 3, m)
+>>> def cost(x): L.PERMS[0] = 0; ok = L.LeanXMSS.verify(pk, m, x); return ok, L.PERMS[0]
+>>> b = bytearray(sig); b[5] ^= 1; bad_r = bytes(b)          # one bit of R
+>>> b = bytearray(sig); b[1700] ^= 1; bad_path = bytes(b)    # one bit of a path node
+>>> print(cost(sig), cost(bad_r), cost(bad_path))
+```
+
+*Predict* the three costs.
+
+*Result.* `(True, 126) (False, 1) (False, 126)`. A flipped bit of R changes the digest, so the digit sum is no longer
+160 and the verifier stops after the first permutation. This is the cheap rejection that the fixed digit sum buys. A
+flipped bit of a path node changes nothing before the last step: the verifier pays all 126 permutations and fails only
+when the computed root differs from the public key. So random garbage is cheap to reject. An attacker who wants to make
+the verifier work has two ways. For a message of their own choice they must find an R that passes the digit-sum test,
+about 84,000 tries. Or they take a genuine signature that they saw on the network and flip one bit of its path, which
+costs nothing. The digit sum does not stop the second way. Gossip rules must: a node
+scores down the peer that sent the bad copy, and it ignores further votes of a validator as soon as a valid one has
+arrived (Chapters 20 and 21).
 
 ## 44.7 Attestation bandwidth: the pipeline as arithmetic
 
@@ -1004,11 +1094,12 @@ override a preset: `--validators`, `--sig-size`, `--subnets`, `--aggregators`, `
 `--forwarded` (aggregates forwarded per committee) and `--best-only` (the abandoned "only the best" rule of the
 PQ-Gasper draft). The `pq-gasper` preset forwards all 4 aggregates of each committee, the upper bound of the
 superset rule that the draft uses since 18 November 2026; `--forwarded 1` gives the lower bound (Chapter 28).
-Since 7 December 2026 the post-quantum presets put a 1,556-byte leanXMSS signature in each vote, the size in the
-`pq` branch at commit `67c1688`. `--sig-size 2404` gives the votes of the November drafts again. The two PQ-DC
-presets follow EIP-8453 in the same branch: about 512 head votes per slot, each with a 1,024-byte VRF proof. The
-earlier branch `pq-dc` of 17 November had a head-vote committee of 1,024 and 2,404-byte signatures. The self-test
-checks the output against the numbers printed in Chapters 21, 28 and 31, and it also checks the November variant.
+The post-quantum presets put a 2,264-byte leanXMSS signature in each vote, the size in the `pq` branch at
+commit `4aa9b2e` (15 December 2026; the scheme is under audit and may change). A leaf aggregate proof is 252 KiB and
+the merge of 16 aggregates 358 KiB, the reference values of the book (the leanVM benchmark of 22 December 2026 gives
+252.2 KiB for 1,300 signatures). The two PQ-DC presets follow EIP-8453 in the same branch: about 512 head votes per
+slot, each with a 1,320-byte VRF proof (33 nodes of 40 bytes). The self-test checks the output against the numbers
+printed in Chapters 21, 28 and 31, and it also checks other signature sizes (`--sig-size 1556` and `2404`).
 
 ### 44.7.3 What to look at
 
@@ -1022,28 +1113,28 @@ stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst
 ```
 
 And PQ-Gasper, the `pq` branch of the consensus specifications (specified in an unmerged branch, not scheduled, as of
-7 December 2026), with the 1,556-byte signature of that date:
+15 December 2026), with the 2,264-byte signature:
 
 ```text
 == PQ-Gasper (branch pq, Chapter 31) ==
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     1,700       41.80       2.61    20.90     13.93       83.6     169.6
-2 aggregates        64   215,923       13.82       0.86    55.28     36.85      147.4     448.6
-one subnet x 4 copies: 10.45 MB/slot, 7.0 Mbit/s avg, 41.8 Mbit/s in 2 s
+1 votes         24,587     2,408       59.21       3.70    29.60     19.74      118.4     240.2
+2 aggregates        64   260,663       16.68       1.04    66.73     44.49      177.9     541.5
+3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
+one subnet x 4 copies: 14.80 MB/slot, 9.9 Mbit/s avg, 59.2 Mbit/s in 2 s
 ```
 
-The vote count is the same, 24,587 per slot (786,795 validators / 32). The vote grows from 297 to 1,700 bytes, so
-the node's vote upload grows from 0.91 MB to 20.9 MB per slot, and the average rate from 0.61 to 13.9 Mbit/s. That is
-about 70 % of the home node's 20 Mbit/s uplink before any aggregate arrives, and the 84 Mbit/s burst is four times
-the uplink. The aggregates are now up to 64 proofs of about 211 KiB each instead of 1,024 small BLS aggregates. If all
-four aggregates of every committee spread, they weigh about 2.6 times as much as the votes (55.3 MB against 20.9 MB);
-with one per committee, 13.8 MB. The line "one subnet x 4 copies" reproduces the 10.45 MB and the 41.8 Mbit/s burst
+The vote count is the same, 24,587 per slot (786,795 validators / 32). The vote grows from 297 to 2,408 bytes, so
+the node's vote upload grows from 0.91 MB to 29.6 MB per slot, and the average rate from 0.61 to 19.7 Mbit/s. That is
+about 99 % of the home node's 20 Mbit/s uplink before any aggregate arrives, and the 118 Mbit/s burst is six times
+the uplink. The aggregates are now up to 64 proofs of 252 KiB each instead of 1,024 small BLS aggregates. If all
+four aggregates of every committee spread, they weigh about 2.3 times as much as the votes (66.7 MB against 29.6 MB);
+with one per committee, 16.7 MB. The line "one subnet x 4 copies" reproduces the 14.8 MB and the 59.2 Mbit/s burst
 of Chapter 28.
 
-Until 7 December the drafts used 2,404-byte signatures. `--sig-size 2404` still gives those votes: 2,548 bytes,
+The option `--sig-size` replaces only the signature inside each vote; the aggregates stay as they are. `--sig-size 2404` gives 2,548-byte votes,
 31.3 MB per node per slot, 20.9 Mbit/s on average, and `one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg,
-62.6 Mbit/s in 2 s`. The stored file `results/pq_gasper_sig2404.txt` holds that run. The aggregates do not change with
-`--sig-size`, because the option replaces only the signature inside each vote. Chapter 36 runs the calculator with
+62.6 Mbit/s in 2 s`; the stored file `results/pq_gasper_sig2404.txt` holds that run. Chapter 36 runs the calculator with
 `--validators 800000 --sig-size 2404` to compare the book's numbers with those of the dc-networking simulation, which
 found that home nodes on gossipsub cannot carry one such subnet; the calculator gives averages, and the simulation
 shows why the burst matters.
@@ -1051,22 +1142,21 @@ shows why the burst matters.
 ### 44.7.4 Exercises
 
 **Exercise 44.7.A - only the signature changes (easy; post-quantum).** Run
-`python attestation_bandwidth.py --design bls --sig-size 1556`: today's pipeline with a leanXMSS signature of
-7 December 2026 inside each vote. *Predict* the node's vote upload and average rate.
+`python attestation_bandwidth.py --design bls --sig-size 2264`: today's pipeline with a leanXMSS signature of
+15 December 2026 inside each vote. *Predict* the node's vote upload and average rate.
 
-*Result.* The vote grows to 1,757 bytes (297 - 96 + 1,556), the node uploads 5.4 MB of votes per slot, and the vote
-rate rises from 0.61 to 3.6 Mbit/s with an 11 Mbit/s burst. With `--sig-size 2404`, the November size, the vote is
-2,605 bytes, the node uploads 8.0 MB, and the rate is 5.3 Mbit/s with a 16 Mbit/s burst. Both look manageable, and
-both are wrong in an instructive way: the aggregate line still shows 555 bytes, because the `bls` preset assumes BLS
-aggregates. With hash-based signatures the aggregate must be a proof of a few hundred KiB, which is what the
-`pq-gasper` preset models. When you change one input, always check which assumptions the preset keeps.
+*Result.* The vote grows to 2,465 bytes (297 - 96 + 2,264), the node uploads 7.58 MB of votes per slot, and the vote
+rate rises from 0.61 to 5.05 Mbit/s with a 15.2 Mbit/s burst. This looks manageable, and it is wrong in an
+instructive way: the aggregate line still shows 555 bytes, because the `bls` preset assumes BLS aggregates. With
+hash-based signatures the aggregate must be a proof of a few hundred KiB, which is what the `pq-gasper` preset
+models. When you change one input, always check which assumptions the preset keeps.
 
 **Exercise 44.7.B - perfect duplicate suppression (easy).** Run
 `python attestation_bandwidth.py --design pq-gasper --copies 2`. *Predict* the node's total upload.
 
-*Result.* Everything that scales with copies halves: votes 10.45 MB, aggregates 27.6 MB per slot, the vote rate
-7.0 Mbit/s for two subnets. Two copies stands for the best that IDONTWANT or coded broadcast could do for large
-messages (Section 44.4). The node still uploads about 39 MB per slot, about 26 Mbit/s on average, so duplicate
+*Result.* Everything that scales with copies halves: votes 14.80 MB, aggregates 33.36 MB, block 0.74 MB, the vote rate
+9.9 Mbit/s for two subnets. Two copies stands for the best that IDONTWANT or coded broadcast could do for large
+messages (Section 44.4). The node still uploads about 48.9 MB per slot, about 32.6 Mbit/s on average, so duplicate
 suppression alone does not bring PQ-Gasper within a home uplink.
 
 **Exercise 44.7.C - a smaller signature (medium; post-quantum).** EIP-8292 quotes a signature instance of about
@@ -1074,23 +1164,23 @@ suppression alone does not bring PQ-Gasper within a home uplink.
 `python attestation_bandwidth.py --design pq-gasper --sig-size 1200`. *Predict* the vote stage and the aggregate stage.
 
 *Result.* The vote shrinks to 1,344 bytes and the vote stage to 16.5 MB per node per slot (11.0 Mbit/s average,
-66 Mbit/s burst), about a fifth less than with 1,556 bytes. The aggregate stage does not move at all (55.3 MB),
-because its size is set by the proof, not by the signature. After this change the aggregates are about 3.3 times the
-vote load. A smaller signature helps the first stage only.
+66 Mbit/s burst), about 44 % less than with 2,264 bytes. The aggregate stage does not move at all (66.7 MB), because
+its size is set by the proof, not by the signature. After this change the aggregates are about 4 times the vote load.
+A smaller signature helps the first stage only.
 
 **Exercise 44.7.D - more subnets (harder).** Run `python attestation_bandwidth.py --design pq-gasper --subnets 64`.
 *Predict*: more subnets mean fewer votes per subnet. Does the node's total upload go down?
 
-*Result.* Votes per subnet fall from 1,537 to 384, and the node's vote upload falls to a quarter, 5.2 MB instead of
-20.9 MB. But each committee produces its own aggregates: 256 proofs per slot instead of 64, 52 MiB of proof bytes
-produced per slot. The node's aggregate upload rises from 55.3 MB to 221.0 MB, because every node reads the global
-aggregate topic. The total rises from about 77 MB to about 227 MB per slot. This is the subnet-count decision of
+*Result.* Votes per subnet fall from 1,537 to 384, and the node's vote upload falls to a quarter, 7.4 MB instead of
+29.6 MB. But each committee produces its own aggregates: 256 proofs per slot instead of 64, 63 MiB of proof bytes
+produced per slot. The node's aggregate upload rises from 66.7 MB to 266.8 MB, because every node reads the global
+aggregate topic. The total rises from about 96 MB to about 274 MB per slot. This is the subnet-count decision of
 Chapter 28 in one command: subnets divide the vote load but multiply the proof load.
 
-Two smaller observations for curious readers. First, `--slot 6` doubles the average rates (27.9 Mbit/s for the votes)
-but leaves the burst rate unchanged at 83.6 Mbit/s, because the vote window is a fixed 2 s; whether that is the right
+Two smaller observations for curious readers. First, `--slot 6` doubles the average rates (39.5 Mbit/s for the votes)
+but leaves the burst rate unchanged at 118.4 Mbit/s, because the vote window is a fixed 2 s; whether that is the right
 model for a shorter slot is your judgement. Second, `--proof-kib 100` reproduces the 6.25 MiB of proofs per slot that
-the first post-quantum consensus-layer call estimated, and the aggregate stage falls to 26.7 MB per node. The `note:`
+the first post-quantum consensus-layer call estimated, and the aggregate stage falls to 26.9 MB per node. The `note:`
 line of the output then says that the leaf proof size was set on the command line; the block proof size stays as in
 the preset.
 
@@ -1143,9 +1233,13 @@ verifying coded chunks against a commitment, and pollution attacks by malicious 
 Python toy that is orders of magnitude slower than real codecs.
 
 **Hash-based signatures.** The code is not secure. Times are Python on one laptop; compare hash-call counts, not
-seconds, with real schemes. Real leanSig hashes in field elements with Poseidon, and leanXMSS uses Keccak, 16- to
-32-byte values and a different encoding, so real sizes are the ones copied into table 3 of `compare.py`, not ones
-derived from the toy. The aggregation table compares bytes and quoted times only. `sphincs.py` has the shape of
+seconds, with real schemes. Real leanSig hashes in field elements with Poseidon, and leanXMSS and leanSPHINCS use Keccak with 20-byte
+values and a different encoding, so real sizes are the ones in table 3 of `compare.py`, not ones derived from the
+toy. `lean160.py` is the exception: it derives both schemes from their specifications and matches the official test
+vectors of two commits, but it is slow Python, not constant-time and not reviewed, both schemes are under audit and may
+change, and the security figures of table 5h are the generic reuse term of an ideal hash, not proofs. It ran only the
+standard profile of leanSPHINCS and pruned leanXMSS keys; the larger counts come from the formulas. The aggregation
+table compares bytes and quoted times only. `sphincs.py` has the shape of
 SLH-DSA, not its details: SHA-256 only, simplified addresses and deterministic signing; the README of the experiment
 (Results 7) lists the differences from FIPS 205. Its sizes and security figures come from formulas, so they hold for
 the real sets; its hash counts hold for the toy code only.
@@ -1281,9 +1375,11 @@ with what a crawler sees. When the real tool disagrees with the toy, you will le
 - Erasure codes turn "collect every piece" into "collect any half", which removes the coupon-collector tail and makes
   sampling secure through many independent samplers rather than through one node's luck.
 - Hash-based signatures get their kilobytes from the one-time part, not from the tree; tree height is cheap on the
-  wire but expensive in key generation, and reusing a leaf after a restored backup enables forgery.
-- The bandwidth calculator shows that under PQ-Gasper's layout post-quantum votes alone take about 70 % of a home
-  uplink on average and four times it in the 2-second burst, and that proofs, not signatures, are the larger load,
+  wire but expensive in key generation, and reusing a leaf after a restored backup enables forgery. Our own
+  implementation of leanXMSS and leanSPHINCS matches the official test vectors and the specified costs of 126 and 920
+  permutations per verification.
+- The bandwidth calculator shows that under PQ-Gasper's layout post-quantum votes alone take about 99 % of a home
+  uplink on average and six times it in the 2-second burst, and that proofs, not signatures, are the larger load,
   more so when signatures shrink or subnets multiply.
 - A simulation explains mechanisms and trade-offs; only measurement of the real network says how large an effect is
   on mainnet, so every simulated number must be quoted with its model and its limits.
@@ -1301,11 +1397,15 @@ The experiments themselves are the primary sources for this chapter:
   they come from, the results, and the validation against the published figures of SEACAST, Kiraly's go-waggle runs,
   leansim and ethp2p.
 - `experiments/erasure-coding/README.md` - Reed-Solomon, coupon collector, RLNC and sampling, with exact formulas.
-- `experiments/hash-sigs/README.md` - the toy schemes and the size table of real leanSig and leanXMSS instances.
+- `experiments/hash-sigs/README.md` - the toy schemes, the size table of real leanSig and leanXMSS instances, and
+  `lean160.py`, our implementation of the current leanXMSS and leanSPHINCS with the official vectors.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
 
 Real tools and measurements:
 
+- lean-xmss, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`), and lean-sphincs,
+  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the specifications (`formal/Scheme/Spec.lean`) and test
+  vectors behind `lean160.py` (22 December 2026; both schemes under audit).
 - lean-quickstart, <https://github.com/blockblaz/lean-quickstart> - local multi-client lean devnets.
 - Kurtosis, <https://github.com/kurtosis-tech/kurtosis>, and the ethereum-package,
   <https://github.com/ethpandaops/ethereum-package> - private devnets of current clients.

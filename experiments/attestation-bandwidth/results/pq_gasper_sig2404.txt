@@ -4,7 +4,7 @@ validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregator
 note: vote signature set to 2,404 B on the command line (aggregates unchanged); other values as in the preset
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
 1 votes         24,587     2,548       62.65       3.92    31.32     20.88      125.3     254.2
-2 aggregates        64   215,923       13.82       0.86    55.28     36.85      147.4     448.6
-3 block              1   315,504        0.32       0.00     1.26      0.84          -      10.2
+2 aggregates        64   260,663       16.68       1.04    66.73     44.49      177.9     541.5
+3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
 one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg, 62.6 Mbit/s in 2 s
-aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 13.06 MiB
+aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 15.75 MiB

@@ -683,18 +683,19 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 
 - **Aggregation.** The large validator set is affordable only because BLS signatures add up to 96 bytes. BLS rests
   on pairings over elliptic curves, which a quantum computer breaks (Chapter 25). The hash-based replacement in the
-  consensus-specification drafts (leanXMSS, Keccak instance) is 1,556 bytes per signature since 7 December 2026 (2,404
-  bytes in the drafts of November 2026; the parameters are not final) and cannot be added; it is
-  compressed by proofs that take seconds (Chapters 26-27). Section 7.9's arithmetic becomes 24,600 × 1,556 bytes =
-  38,277,600 bytes, about 38 MB of signatures per slot before aggregation (about 59 MB with the November size).
+  consensus-specification drafts (leanXMSS, Keccak instance) is 2,264 bytes per signature (15 December 2026; the scheme
+  is under audit). These signatures cannot be added. They are compressed by proofs, and one proof for a committee takes
+  about a second on a good machine (Chapters 26-27). Section 7.9's arithmetic becomes 24,600 × 2,264 bytes =
+  55,694,400 bytes, about 56 MB of signatures per slot before aggregation, against 2.4 MB with BLS.
 - **Δ.** Larger messages take longer to spread, so the same slot is a riskier bet (Section 7.3). Potuz argues that
   post-quantum aggregation makes shorter slots impossible for now; quick slots were withdrawn from Hegotá by their
   champion to put resources into the post-quantum work. The same pressure is why decoupled consensus moves most votes
   off the critical path (Chapter 31).
 - **Accountable safety.** Slashing evidence is a pair of signatures. If an attacker can compute a secret key from a
   public key, a signature no longer proves who signed, and the evidence loses its meaning. The same holds for the
-  checkpoints of weak subjectivity. The replacement signatures must keep these properties; Chapter 26 shows that
-  leanXMSS keys may sign only once per leaf, which ties the signature scheme to the slashing rules.
+  checkpoints of weak subjectivity. The replacement signatures must keep these properties. They also add a duty.
+  A leanXMSS key may sign only once with each of its leaves (Chapter 26). So a validator client must keep a safe record
+  of the leaves it has used, next to its record against slashing.
 
 ## Summary
 
@@ -732,7 +733,7 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 6. Why does a node that was offline for two months need a trusted checkpoint, while a node offline for two days
    does not?
 7. With 786,795 validators, how many votes per slot would single-slot finality need, and how many bytes of
-   post-quantum signatures of 1,556 bytes (since 7 December 2026) would that be before aggregation?
+   post-quantum signatures of 2,264 bytes (the size of December 2026) would that be before aggregation?
 
 ### Answers
 
@@ -750,9 +751,8 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 6. Two months exceed the weak subjectivity period of about 15.7 days: validators that exited in that time could sign
    an alternative history without risk. Two days are within the period, so the node's own last finalised checkpoint
    is still safe.
-7. All 786,795 validators would vote in every slot: 786,795 × 1,556 bytes = 1,224,253,020 bytes ≈ 1.22 GB per slot
-   (1.89 GB with the November size of 2,404 bytes), against about 38 MB for 24,600 votes (59 MB with the November
-   size). This is why every-slot voting by the whole set is out of reach.
+7. All 786,795 validators would vote in every slot: 786,795 × 2,264 bytes = 1,781,303,880 bytes ≈ 1.78 GB per slot,
+   against about 56 MB for 24,600 votes. This is why every-slot voting by the whole set is out of reach.
 
 ## Terms introduced
 

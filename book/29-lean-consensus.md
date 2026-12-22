@@ -754,8 +754,15 @@ Chapter 28 covers the role, its load and its failures; Chapter 30 covers the top
 The signature scheme is XMSS, a stateful hash-based scheme (Chapter 26). Each key has a fixed number of one-time
 leaves. Lean consensus uses the **slot as the leaf index**: `verify(public_key, slot, message, signature)`. With
 `LOG_LIFETIME = 32`, one key has 2³² leaves, enough for 2³² × 4 s, about 544 years of slots. The rule has a strong
-consequence: a key must never sign two different messages in the same slot, because that would reuse a one-time leaf
-and could leak secret material.
+consequence: a key must never sign two different messages in the same slot. Behind each leaf is a set of
+hash chains. A signature reveals one value in each chain, and the message decides how far along the chain that value
+lies. Anyone can walk a chain forward by hashing, but not backward. Two messages reveal two values per chain, and
+Mallory can start from the earlier of the two. So she may reach the values of a third message that Alice never signed
+(Sections 26.2.3 and 26.3).
+
+Why does the slot make a good leaf number? Every node knows the slot, so the signer needs no memory of its own, and a
+verifier can reject a signature with the wrong leaf at once. The price is the consequence above: one key, one message
+per slot (Section 26.6 compares this rule with the counter that the beacon-chain draft uses today).
 
 > **Design decision: two keys per validator**
 >
@@ -857,11 +864,11 @@ PQ-CL breakout #1 (17 November 2026) records that building the "PQ Gasper" branc
 decided at Devcon "as an emergency-preparedness measure". On the same day a second branch replaced it with decoupled consensus (PQ-DC). Chapter 31 describes both. Here is what they take from
 the lean track, and what they leave behind:
 
-Table 29.9 - Lean ideas in the beacon-chain post-quantum drafts (November 2026)
+Table 29.9 - Lean ideas in the beacon-chain post-quantum drafts (November and December 2026)
 
 | Lean idea | In PQ-Gasper / PQ-DC? | Note |
 |---|---|---|
-| XMSS signatures with stateful leaf indices | yes | renamed leanXMSS; Chapter 26 gives the instance and its size. Lean keeps leaf = slot; since 4-5 December 2026 the beacon-chain draft lets the signer choose the leaf (Chapter 26, Section 26.6; Chapter 31) |
+| XMSS signatures with stateful leaf indices | yes, changed | renamed leanXMSS, now over Keccak-256 and at a 160-bit security level: a signature of 2,264 bytes and a key of 40 bytes in the `pq` branch since 15 December 2026, under audit (Section 26.8.4). Lean keeps 2,536 and 52 bytes. Lean keeps leaf = slot; since 4-5 December 2026 the beacon-chain draft lets the signer choose the leaf (Section 26.6.4; Chapter 31) |
 | proof-based aggregation (leanVM) | yes | the same engine, with recursion (Chapter 27) |
 | dedicated aggregator role (EIP-8292) | yes, changed | opt-in in lean; in PQ-Gasper exactly 4 aggregators per committee (`AGGREGATORS_PER_COMMITTEE`), sampled in proportion to effective balance and stored in the state |
 | 4 s slots, 5 intervals | no | PQ-Gasper is built on Glamsterdam's 12 s slot; Chapter 31 gives the PQ-DC timing |
@@ -1028,6 +1035,8 @@ Primary sources
 - EIP-8292, Post-Quantum Attestation Aggregators (Draft), https://eips.ethereum.org/EIPS/eip-8292 - the aggregator role
   and the proving benchmarks quoted in section 29.8.3.
 - leanEthereum/pm, https://github.com/leanEthereum/pm - devnet plans and interop-call notes.
+- leanXMSS, https://github.com/ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) - the signature that the
+  beacon-chain drafts took over from the lean track, in its present form.
 
 Forum posts, blogs and talks
 

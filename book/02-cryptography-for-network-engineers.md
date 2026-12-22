@@ -102,8 +102,8 @@ Ethereum uses two 256-bit hash functions, one per layer, for historical reasons.
 
 > **Common mistake.** "Keccak-256 is SHA3-256." It is not. The final SHA-3 standard (FIPS 202) changed the padding
 > byte, so the two functions give different digests for the same input. Ethereum's Keccak-256 uses the original
-> padding byte `0x01`; FIPS SHA3-256 uses `0x06` (the leanXMSS specification draft states the difference explicitly).
-> A library call named `sha3_256` usually computes the FIPS version and gives wrong Ethereum hashes.
+> padding byte `0x01`; FIPS SHA3-256 uses `0x06`. (The post-quantum signatures of section 2.10.2 use `0x01`
+> too.) A library call named `sha3_256` usually computes the FIPS version and gives wrong Ethereum hashes.
 
 Both functions are fast in ordinary software: hashing a 100 KB block takes far less time than receiving it on a home
 line. Hashing is never the bottleneck of the networks in this book. Chapter 45 opens both functions step by step,
@@ -750,9 +750,9 @@ one participant destroyed theirs.
 > - **If we had chosen differently.** With (a), each cell proof would be 224 bytes instead of 48, and a bad extension
 >   would be found only when someone tried to rebuild the blob; the network would need a fraud-proof protocol with its
 >   own timing assumptions. With (b), there would be no trusted setup and no elliptic curve, so the scheme would
->   survive a quantum computer. The cost is a larger proof and a heavy prover: the leanVM prover reports a 289.8 KiB
->   proof for the encoding of 32 blobs, proven in 0.643 s on an Apple M4 Max (November 2026). This is the road that the
->   post-quantum data-availability draft EIP-8479 takes, with a 224-byte Merkle path per cell (Chapter 40).
+>   survive a quantum computer. The cost is a larger proof and a heavy prover: the leanVM prover reports a 339.5 KiB
+>   proof for the encoding of 32 blobs, proven in 0.693 s on an Apple M4 Max (22 December 2026). This is the road that
+>   the post-quantum data-availability draft EIP-8479 takes, with a 224-byte Merkle path per cell (Chapter 40).
 > - **Status.** KZG mainnet since Deneb (2024-03-13); cell proofs since Fulu (2025-12-03). EIP-8479 is a draft
 >   (October 2026).
 
@@ -857,7 +857,7 @@ Replacing elliptic curves costs bytes. Table 2.9 compares the signature schemes 
 
 Table 2.9 - Signature sizes, classical and post-quantum (bytes)
 
-| Scheme | Public key | Signature | Native aggregation | Status in Ethereum (November 2026) |
+| Scheme | Public key | Signature | Native aggregation | Status in Ethereum (December 2026) |
 |---|---|---|---|---|
 | ECDSA secp256k1 | 33 compressed | 65 (`r‖s‖v`) | no | mainnet |
 | Ed25519 | 32 | 64 | no | libp2p identity option |
@@ -866,67 +866,81 @@ Table 2.9 - Signature sizes, classical and post-quantum (bytes)
 | Falcon-512 (lattice) | 897 (with the header byte) | 666 | no | research |
 | SLH-DSA-128s (FIPS 205, hash-based) | 32 | 7,856 | no | research |
 | leanSig, first generation (Poseidon1) | 52 | 2,536 | no, needs a proof | specified in leanSpec; early devnets (later devnets: an instance of about 1.2 KB) |
-| leanXMSS, second generation, two layers (Keccak-256) | 32 | 2,404 | no, needs a proof | November 2026 draft; replaced on 5 December 2026 |
-| leanXMSS, second generation, one tree of height 32 (Keccak-256) | 32 | 1,556 | no, needs a proof | specification draft; consensus-specs `pq` branch since 7 December 2026 |
+| leanXMSS (Keccak-256), for validators | 40 | 2,264 | no, needs a proof | specified, under audit; in the consensus-specs `pq` branch since 15 December 2026 |
+| leanSPHINCS (Keccak-256), for accounts | 40 | 6,772 | no, needs a proof | specified, under audit; in EIP-8141 (a draft) since December 2026 |
 
-On 5 December 2026 leanXMSS changed from two layers of Merkle trees to one tree of height 32, and its signature
-shrank from 2,404 to 1,556 bytes. The parameters are still not final: the leanVM README says "This is not the
-definitive parameter set", and a final set was requested within about a week of 4 December. Chapter 26 (Section
-26.8) explains where the 1,556 bytes come from.
+The last two rows are the schemes that Ethereum develops for itself, and the rest of the book uses their sizes. A
+validator can keep a record of which one-time keys it has used, so it gets the smaller signature of leanXMSS. A wallet
+often cannot keep such a record safely, so accounts get leanSPHINCS, which needs none and is three times larger. Both
+schemes are under audit, and their repositories warn that they "may change for security reasons". Chapter 26 explains
+where the bytes come from (Section 26.8.4 for leanXMSS, Section 26.11.2 for leanSPHINCS).
+
+**Why the values have 20 bytes and the keys 40.** Every hash value inside the two schemes is 20 bytes long, which is
+160 bits. The width sets the security level: to forge a signature, an attacker must in effect find an input that
+hashes to one given 20-byte value, and that is a preimage search (section 2.9). For one user both schemes claim 159
+bits, with a proof in an idealised model of Keccak. The public key holds two such values, so it has 40 bytes. One is
+a public parameter, which makes the hash function of every key different. The other is the root of the signer's Merkle
+tree. A width of 16 bytes would give smaller signatures at about 128 bits, and the drafts used it until 7 December
+2026. On 14 December the authors moved to 20 bytes. Vitalik Buterin gave the main reason that day: "the need to be
+really sure about security for a long period of time". A locked contract or a hardware wallet cannot replace its
+verifier later, so the scheme needs a margin against better attacks on hash functions. Section 26.9 discusses the
+decision and its price.
 
 Now feel the loss of aggregation with the slot from section 2.6. If each of the 24,600 votes of a slot carried a
-1,556-byte leanXMSS signature and nothing could be added together:
+2,264-byte leanXMSS signature and nothing could be added together:
 
 ```text
-24,600 × 1,556 B = 38,277,600 B ≈ 38.3 MB of signatures per slot
+24,600 × 2,264 B = 55,694,400 B ≈ 55.7 MB of signatures per slot
 compared with 3,843 B for 8 BLS aggregates and their bitfields (Table 2.4)
-38,277,600 / 3,843 ≈ 9,960 times more
-(with the November 2026 size: 24,600 × 2,404 B ≈ 59 MB, about 15,400 times)
+55,694,400 / 3,843 ≈ 14,500 times more
 ```
 
-At the home node's upload of 2.5 MB/s, relaying 38.3 MB once takes about 15 s (38.3 / 2.5 ≈ 15.3), more than a whole
-12-second slot.
+At the home node's upload of 2.5 MB/s, relaying 55.7 MB once takes about 22 s (55.7 / 2.5 ≈ 22.3), almost two whole
+12-second slots.
 
 > **Try it.** The experiment `experiments/hash-sigs/` builds hash-based signatures from SHA-256 and compares them with
 > BLS. Run `python compare.py` in that folder (Python 3, standard library, about 2 s). Its table for 1,000 signers:
 >
 > ```text
 > 4. Why hash-based signatures do not aggregate: 1000 signers
->                       what is sent / checked       bytes on the wire                                   verification                                       basis
-> --------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
->   1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.45 s measured (Python; keygen 0.9 s)            every signature sent and checked
->        1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
->                    1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
->          1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
-> 1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
-> 1,300 leanXMSS gen-2 (Dec), leanVM aggregate    204.4 KiB + bitfield                 proving 0.382 s; verify 5.2 ms         leanVM README b813e679 (2026-12-07)
->            500 leanSPHINCS, leanVM aggregate    282.9 KiB + bitfield                 proving 0.723 s; verify 6.2 ms         leanVM README b813e679 (2026-12-07)
+>                          what is sent / checked       bytes on the wire                                   verification                                       basis
+> -----------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
+>      1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.43 s measured (Python; keygen 0.9 s)            every signature sent and checked
+>           1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
+>       1000 leanXMSS (22 Dec) sigs, unaggregated               2,264,000                          126 permutations each                 arithmetic: 1,000 x 2,264 B
+>                       1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
+>             1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
+>    1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
+>  1,300 leanXMSS (7 Dec draft, replaced), leanVM    204.4 KiB + bitfield                 proving 0.382 s; verify 5.2 ms         leanVM README b813e679 (2026-12-07)
+> 500 leanSPHINCS (7 Dec draft, replaced), leanVM    282.9 KiB + bitfield                 proving 0.723 s; verify 6.2 ms         leanVM README b813e679 (2026-12-07)
+>       1,300 leanXMSS (22 Dec, 160 bits), leanVM    252.2 KiB + bitfield                 proving 0.746 s; verify 7.8 ms         leanVM README 652b0d5b (2026-12-22)
+>      500 leanSPHINCS (22 Dec, 160 bits), leanVM    362.0 KiB + bitfield                 proving 1.238 s; verify 8.3 ms         leanVM README 652b0d5b (2026-12-22)
 > ```
 >
 > The BLS line is 96 bytes of aggregate plus 125 bytes of bitfield (1,000 bits). One thousand unaggregated
-> hash-based signatures are about 11,000 times larger. The two leanXMSS lines are the two-layer scheme of November
-> and the one-tree scheme of December 2026. The last line is leanSPHINCS, the hash-based signature proposed for
-> accounts (Chapter 39).
+> hash-based signatures are 10,000 to 11,000 times larger (2,264,000 / 221 ≈ 10,200 for leanXMSS). The last five
+> lines quote leanVM benchmarks. The two marked 22 December 2026 are for the present schemes with 20-byte hash values;
+> the three lines above them are for older drafts with 16-byte values. A proof shrinks the signatures a lot, but it
+> stays far larger than one BLS aggregate.
 
 ### 2.10.3 A preview of hash-based signatures and proof-based aggregation
 
 What replaces BLS for validators, in both post-quantum tracks of Part V, is a **hash-based signature**: a signature
 whose security rests only on a hash function, the one primitive that a quantum computer merely weakens. The idea
 starts with a one-time key: the signer reveals hash preimages chosen by the message, and the verifier hashes them
-forward and compares with the public key. A Merkle tree (section 2.3) then joins 2³² one-time keys under one 32-byte
-root, so one public key can sign once per slot for centuries. The price is size and a strict rule. A leanXMSS
-signature is 1,556 bytes since 7 December 2026 (2,404 bytes in the November drafts), and one key position must never
-sign two different messages. Chapter 26 builds this scheme from zero up to
-leanSig and leanXMSS.
+forward and compares with the public key. A Merkle tree (section 2.3) then joins 2³² one-time keys under one 20-byte
+root, so one 40-byte public key can sign once per slot for centuries. The price is size and a strict rule. A leanXMSS
+signature is 2,264 bytes, and one key position must never sign two different messages. Chapter 26 builds this scheme
+from zero up to leanSig and leanXMSS.
 
 Such signatures have no algebra: two of them cannot be added into one. The replacement for aggregation is a
 **succinct proof**: a node proves "I have checked these signatures and they are valid" in one object that others
-verify quickly. For the one-tree leanXMSS, the leanVM prover reports 204.4 KiB for a proof over 1,300 signatures,
-made in 0.382 s and verified in 5.163 ms on an Apple M4 Max (README of 7 December 2026). For the two-layer scheme the
-README of 23 November gave 203.6 KiB for 1,400 signatures in 0.702 s. A proof of 204.4 KiB (209,306 bytes) is about
-2,200 times larger than a 96-byte BLS aggregate (209,306 / 96 ≈ 2,180). It costs tenths of a second of proving on
-a fast machine instead of microseconds of point additions. Chapter 27 explains these proofs, and Chapters
-28 and 31 ask whether the attestation pipeline can afford them within a slot.
+verify quickly. The leanVM prover reports 252.2 KiB for a proof over 1,300 leanXMSS signatures, made in 0.746 s and
+verified in 7.804 ms on an Apple M4 Max (README of 22 December 2026). That proof (258,253 bytes) is about 2,700 times
+larger than a 96-byte BLS aggregate (258,253 / 96 ≈ 2,690), but about 11 times smaller than the 1,300 signatures
+themselves (1,300 × 2,264 = 2,943,200 bytes). It costs most of a second of proving on a fast machine instead of
+microseconds of point additions. Chapter 27 explains these proofs, and Chapters 28 and 31 ask whether the attestation
+pipeline can afford them within a slot.
 
 ## Summary
 
@@ -1089,8 +1103,14 @@ Papers, forum posts and sites
 - "Lattice or hash-based" (ethresear.ch, 2026): https://ethresear.ch/t/26003. NIST signature sizes compared.
 - "Exploring the Design Space for a Post-Quantum Public Key Registry" (ethresear.ch, 2026):
   https://ethresear.ch/t/25040. Proof of possession for post-quantum keys; why hash functions are being reconsidered.
-- leanVM repository: https://github.com/leanEthereum/leanVM. leanXMSS specification draft (one tree of height 32
-  since commit `2af6d8f4`, 5 December 2026, `doc/lean_xmss/main.tex`) and aggregation benchmarks.
+- leanXMSS and leanSPHINCS, specifications in Lean, sizes and security claims:
+  https://github.com/ethereum/lean-xmss (commit `d0c79c5`) and https://github.com/ethereum/lean-sphincs (commit
+  `c0a5af0`), both of 22 December 2026.
+- "Why 160 bits should be Ethereum's long-term security level" (Vitalik Buterin, 14 December 2026):
+  https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775. The argument for
+  20-byte hash values.
+- leanVM repository: https://github.com/leanEthereum/leanVM. The aggregation benchmarks of its README (22 December
+  2026, commit `652b0d5b`).
 - EF blog, "PQAI #1: One hash to rule them all" (24 November 2026): https://blog.ethereum.org/2026/11/24/pqai-1. The
   recommendation of Keccak-256.
 - EF blog, "A security warning about the BN254 curve" (6 December 2026):

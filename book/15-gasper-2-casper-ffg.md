@@ -878,12 +878,12 @@ would then prove nothing about anyone. Accountable safety depends on unforgeable
 
 Everything in this chapter also rests on aggregation. A BLS signature is 96 bytes, and any number of signatures over
 the same data add up to 96 bytes (Chapter 21). That is what makes about 24,600 attestations per slot and one
-finality vote per validator per epoch affordable. Hash-based signatures cannot be added together. In the
-consensus-specification drafts of November 2026 a signature was 2,404 bytes. Since 7 December 2026 the `pq` branch
-sets `XMSS_SIGNATURE_SIZE` to 1,556 bytes, a parameter set that is not yet final (Chapter 26, Section 26.8). At
-today's count that is 24,600 × 1,556 bytes = 38,277,600 bytes ≈ 38.3 MB of signatures per slot before aggregation
-(about 59 MB with 2,404 bytes). They must then be compressed by proofs that take seconds to compute (Chapters 26
-and 27).
+finality vote per validator per epoch affordable. Hash-based signatures cannot be added together. In the `pq` branch of
+the consensus specifications a leanXMSS signature is 2,264 bytes (`XMSS_SIGNATURE_SIZE`, 15 December 2026; the scheme
+is under audit; Chapter 26, Section 26.8.4). At
+today's count that is 24,600 × 2,264 bytes = 55,694,400 bytes ≈ 55.7 MB of signatures per slot before aggregation,
+against 2.4 MB with BLS. They must then be compressed by proofs. One proof covers one committee and takes about a second
+on a good machine (Chapters 26 and 27).
 
 Two details of this chapter reappear in the drafts. First, a hash-based XMSS key may sign only once per leaf. Until
 4 December 2026 the PQ-Gasper draft gave each target epoch its own leaf, `compute_xmss_attestation_leaf_index(epoch)`.

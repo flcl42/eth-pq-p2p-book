@@ -9,10 +9,17 @@ b73c695 (2026-11-26) and marked with their commit. Rows changed for the update o
 EIP-8529 at d8b7046 (2026-12-04, ethereum/EIPs pull request #12792); each changed caption names its commit and date.
 Names are written as in the specification. Source paths are relative to `sources/_clones/`, except the draft branches of
 17 November, which are saved in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`; a path that starts
-with `cs-pq/` is read in the clone at 67c1688. A derived value says how it is computed, and a value that no
-specification states is marked "our arithmetic". Status words follow the book's list; the state is November 2026, with
-the changes up to 7 December 2026 that the captions name. Appendix E indexes the EIPs named here. Appendix C holds the
-message catalogues.
+with `cs-pq/` is read in the clone at 67c1688, or at the commit that the caption names. A derived value says how it is
+computed, and a value that no specification states is marked "our arithmetic". Status words follow the book's list; the
+state is November 2026, with the changes that the captions name. Appendix E indexes the EIPs named here. Appendix C
+holds the message catalogues.
+
+For the update of 22 December 2026 these sources were read again: the `pq` branch at 4aa9b2e (2026-12-15),
+`ethereum/lean-xmss` at d0c79c5 and `ethereum/lean-sphincs` at c0a5af0 (both 2026-12-22, Section D.12), and the
+discovery documents of `ethereum/network-specs` at 9a2eb4d (2026-12-11, saved in `sources/raw/discv5-topic-discovery/`).
+`network-specs` is the renamed `ethereum/devp2p`. On 4 December 2026 (commit f64ab67) its files moved: `discv4.md`,
+`enr.md` and `discv5/` to `discovery/`, `caps/eth.md` and `caps/snap.md` to `execution/`, and `rlpx.md` to `transport/`.
+A path that starts with `devp2p/` is the old one, read at 88f1c80.
 
 ## D.1 Time
 
@@ -120,11 +127,11 @@ Table D.6 - size limits (bytes unless stated).
 | `MAX_REQUEST_INCLUSION_LIST` | `Uint64(2**4)` = 16 | lists | inclusion lists per request (EIP-7805 feature built on Heze; in Heze until 3389435, 2026-12-05) | `specs/_features/eip7805/p2p-interface.md` at 02c6914 | 22 |
 | `MAX_REQUEST_LIGHT_CLIENT_UPDATES` | `Uint64(2**7)` = 128 | updates | light-client updates per request | `altair/light-client/p2p-interface.md` | 22 |
 | `MAX_CONCURRENT_REQUESTS` | `Uint64(2)` | requests | concurrent requests per protocol ID that a client may issue | `phase0/p2p-interface.md` | 22 |
-| `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE` | `Uint64(16829)` | bytes | SSZ bound, Gloas | `gloas/p2p-interface.md`, `presets/mainnet/gloas.yaml` | 19 |
-| `MAX_ATTESTER_SLASHING_SIZE` | `Uint64(2097616)` | bytes | SSZ bound, Gloas | `gloas/p2p-interface.md` | 19 |
-| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE` | `Uint64(196932)` | bytes | SSZ bound, Gloas | `gloas/p2p-interface.md` | 16 |
-| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_EIP7805` | `Uint64(196934)` | bytes | SSZ bound, EIP-7805; named `..._HEZE` with the same value until 3389435 (2026-12-05) | `specs/_features/eip7805/p2p-interface.md`, `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
-| `MAX_SIGNED_INCLUSION_LIST_SIZE` | `Uint64(41112)` | bytes | SSZ bound, EIP-7805 (Heze until 3389435, 2026-12-05) | same | 16 |
+| `LIMIT` of a progressive list type | one per type; for example `MAX_ATTESTATIONS_ELECTRA` for `Attestations` | elements | the SSZ decoder rejects a longer list; since commit 2465d6c (2026-12-08, pull request #5642) this replaces the constants of the next three rows, in Gloas and in the features built on it | `gloas/beacon-chain.md` at 2465d6c | 3 |
+| largest `SignedAggregateAndProof` | 16,829 | bytes | follows from the types of Gloas; the constant `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE` until 2026-12-08 | `gloas/p2p-interface.md` at 02c6914 | 19 |
+| largest `AttesterSlashing` | 2,097,616 | bytes | the same; `MAX_ATTESTER_SLASHING_SIZE` until 2026-12-08 | same | 19 |
+| largest `SignedExecutionPayloadBid` | 196,932; EIP-7805: 196,934 | bytes | the same; `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE` and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_EIP7805` until 2026-12-08 | same; `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
+| `MAX_SIGNED_INCLUSION_LIST_SIZE` | `Uint64(41112)` | bytes | SSZ bound, EIP-7805 (Heze until 3389435, 2026-12-05); still a constant after 2465d6c | `specs/_features/eip7805/p2p-interface.md`, `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
 | `MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST` | `Uint64(2**13)` = 8,192 | bytes | transactions in one inclusion list (EIP-7805; Heze until 3389435, 2026-12-05) | `specs/_features/eip7805/p2p-interface.md` at 02c6914 | 16 |
 | RLPx decompressed message limit | 16 MiB | bytes | "Messages carrying uncompressed data larger than 16 MiB should be rejected" | `devp2p/rlpx.md` | 9 |
 | RLPx `frame-size` | 24-bit big-endian; at most 16,777,215 | bytes | size of the frame data, compressed | `devp2p/rlpx.md` | 9 |
@@ -134,10 +141,10 @@ Table D.6 - size limits (bytes unless stated).
 | `GetPooledTransactions` soft limit | 256 hashes (8 KiB) | hashes | one request | `devp2p/caps/eth.md` | 11 |
 | `GetCells` soft limit | 64 hashes | hashes | one request | `devp2p/caps/eth.md` | 11 |
 | `snap` `BlockAccessLists` soft limit | 2 MiB | bytes | one response | `devp2p/caps/snap.md` | 12 |
-| maximum node record (ENR) | 300 | bytes | larger records must be rejected | `devp2p/enr.md` | 4, 8 |
-| discv4 packet | at most 1,280 | bytes | UDP datagram | `devp2p/discv4.md` | 8 |
-| discv5 packet | at most 1,280; at least 63 | bytes | UDP datagram; smaller ones are rejected | `devp2p/discv5/discv5-wire.md` | 8 |
-| discv5 `request-id` | at most 8 | bytes | RLP byte array chosen by the requester | `devp2p/discv5/discv5-wire.md` | 8 |
+| maximum node record (ENR) | 300 | bytes | larger records must be rejected | `network-specs/discovery/enr.md` | 4, 8 |
+| discv4 packet | at most 1,280 | bytes | UDP datagram | `network-specs/discovery/discv4/discv4.md` | 8 |
+| discv5 packet | at most 1,280; at least 63 | bytes | UDP datagram; smaller ones are rejected | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
+| discv5 `request-id` | at most 8 | bytes | RLP byte array chosen by the requester | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
 | `MAX_BROADCAST_FRAME` | 1 MiB | bytes | payload of every frame of the broadcast protocol (`raulk/site`) | ethp2p `specs` (site branch) `03-broadcast_01-broadcast-framework.md` | 33 |
 | `MAX_CONTROL_FRAME` | 16384 | bytes | control frame of ethp2p (`raulk/site`) | `05-control_01-control.md` | 32 |
 | `MAX_RECORD_SIZE` | 300 | bytes | node record in the ethp2p `HELLO` | `05-control_01-control.md` | 32 |
@@ -214,29 +221,29 @@ Table D.10 - discovery parameters, as the specifications state them. "Unspecifie
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
-| discv4 `k` | 16 | nodes | entries per k-bucket; 256 buckets, `2^i ≤ distance < 2^(i+1)` | `devp2p/discv4.md` | 8 |
-| discv4 `α` | 3 ("such as 3") | requests | concurrent FindNode packets in a lookup; a system-wide parameter | `devp2p/discv4.md` | 8 |
-| discv4 endpoint proof validity | 12 | hours | a sender is verified after a valid Pong within this time | `devp2p/discv4.md` | 8 |
-| discv4 FindNode answer | closest 16 nodes | nodes | what the specification asks the recipient to return | `devp2p/discv4.md` | 8 |
+| discv4 `k` | 16 | nodes | entries per k-bucket; 256 buckets, `2^i ≤ distance < 2^(i+1)` | `network-specs/discovery/discv4/discv4.md` | 8 |
+| discv4 `α` | 3 ("such as 3") | requests | concurrent FindNode packets in a lookup; a system-wide parameter | `network-specs/discovery/discv4/discv4.md` | 8 |
+| discv4 endpoint proof validity | 12 | hours | a sender is verified after a valid Pong within this time | `network-specs/discovery/discv4/discv4.md` | 8 |
+| discv4 FindNode answer | closest 16 nodes | nodes | what the specification asks the recipient to return | `network-specs/discovery/discv4/discv4.md` | 8 |
 | discv4 `MaxNeighbors` | 12 | nodes per Neighbors packet | go-ethereum `p2p/discover/v4wire/v4wire.go` (verified 2026-11-19); not in the specification | go-ethereum | 8 |
-| discv4 packet `version` | 4 | - | Ping field | `devp2p/discv4.md` | 8 |
-| discv4 expiration | unspecified | - | packets carry an absolute UNIX time; the specification gives no lifetime | `devp2p/discv4.md` | 8 |
-| discv5 `k` | 16 | nodes | entries per k-bucket | `devp2p/discv5/discv5-theory.md` | 8, 18 |
-| discv5 `α` | typically 3 | requests | implementation-defined lookup concurrency | `devp2p/discv5/discv5-theory.md` | 8, 18 |
-| discv5 FINDNODE result limit | 16 | nodes | recommended limit | `devp2p/discv5/discv5-wire.md` | 8 |
-| discv5 request timeout | 500 | ms | "good" timeout of one request/response | `devp2p/discv5/discv5-wire.md` | 8 |
-| discv5 handshake timeout | 1 | s | "good" timeout of the handshake | `devp2p/discv5/discv5-wire.md` | 8 |
-| discv5 `protocol-id`, `version` | `"discv5"`, `0x0001` | - | fixed fields of the static header; packets with another `protocol-id` get no answer | `devp2p/discv5/discv5-wire.md` | 8 |
-| discv5 `masking-key` | `dest-id[:16]` | 16 bytes | AES-128-CTR key of the header mask | `devp2p/discv5/discv5-wire.md` | 8 |
-| TopDisc `K_register` | 5 | registrations per bucket | target active or pending registrations | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `K_lookup` | 5 | queries per bucket | registrar queries per bucket in a lookup | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `F_return` | 10 | advertisements | returned by one registrar | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `F_lookup` | 30 | advertisers | target of distinct advertisers in a lookup | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `E` | 15 | min | advertisement expiry | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `C` | 1000 | advertisements | registrar ad cache capacity | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `δ` | TBD | - | registration retry window | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `Pocc` | 10 | - | occupancy exponent of the waiting-time function | `devp2p/discv5/discv5-theory.md` | 8 |
-| TopDisc `G` | 10^-7 | - | safety constant of the waiting-time function | `devp2p/discv5/discv5-theory.md` | 8 |
+| discv4 packet `version` | 4 | - | Ping field | `network-specs/discovery/discv4/discv4.md` | 8 |
+| discv4 expiration | unspecified | - | packets carry an absolute UNIX time; the specification gives no lifetime | `network-specs/discovery/discv4/discv4.md` | 8 |
+| discv5 `k` | 16 | nodes | entries per k-bucket | `network-specs/discovery/discv5/discv5-theory.md` | 8, 18 |
+| discv5 `α` | typically 3 | requests | implementation-defined lookup concurrency | `network-specs/discovery/discv5/discv5-theory.md` | 8, 18 |
+| discv5 FINDNODE result limit | 16 | nodes | recommended limit | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
+| discv5 request timeout | 500 | ms | "good" timeout of one request/response | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
+| discv5 handshake timeout | 1 | s | "good" timeout of the handshake | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
+| discv5 `protocol-id`, `version` | `"discv5"`, `0x0001` | - | fixed fields of the static header; packets with another `protocol-id` get no answer | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
+| discv5 `masking-key` | `dest-id[:16]` | 16 bytes | AES-128-CTR key of the header mask | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
+| TopDisc `K_register` | 5 | registrations per bucket | target active or pending registrations; draft PR #338: 10 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `K_lookup` | 5 | queries per bucket | registrar queries per bucket in a lookup; draft PR #338: replaced by an adaptive search | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `F_return` | 10 | advertisements | returned by one registrar; draft PR #338: 16 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `F_lookup` | 30 | advertisers | target of distinct advertisers in a lookup; draft PR #338: removed, the caller decides | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `E` | 15 | min | advertisement expiry; the same in draft PR #338 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `C` | 1000 | advertisements | registrar ad cache capacity; the same in draft PR #338, as a hard limit | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `δ` | TBD | - | registration retry window; draft PR #338: 5 s | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `Pocc` | 10 | - | occupancy exponent of the waiting-time function; the same in draft PR #338 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `G` | 10^-7 | - | safety constant of the waiting-time function; the same in draft PR #338, without a lower bound | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
 | `NODE_ID_BITS` | `Uint64(256)` | bits | node ID width on the discovery network | `consensus-specs/specs/phase0/p2p-interface.md` (not in `configs/mainnet.yaml`) | 18 |
 | RLPx `Disconnect` grace | 2 | s | a sender waits this long for the peer to disconnect first | `devp2p/rlpx.md` | 9 |
 | `CLASSIFY_TIMEOUT` | 5 | s | first byte of an ethp2p stream header (`raulk/site`) | ethp2p site branch `01-transport_02-streams.md` | 32 |
@@ -249,6 +256,10 @@ Table D.10 - discovery parameters, as the specifications state them. "Unspecifie
 | ethp2p Reed-Solomon `BitmapThreshold`, `ForwardMultiplier` | 50, 4 | percent, sends | bitmap after 50 % of shards; sends per shard per relay | `specs/003-ec-broadcast-rs.md` | 33 |
 | ethp2p RLNC `NumChunks`, `NumChunksPerGeneration` | 8, 8 | chunks | basis size | `specs/004-ec-broadcast-rlnc.md` | 33 |
 | ethp2p RLNC `TargetChunkSize`, `OriginRedundancy`, `ForwardMultiplier` | 16384, 16, 4 | bytes, factor, factor | chunk size; origin multiplier; relay forward budget | `specs/004-ec-broadcast-rlnc.md` | 33 |
+
+The TopDisc rows give the merged text. Pull request #338 (open draft, 13 December 2026) also adds parameters that the
+merged text does not name, such as a base factor `Wbase` of 0.1 and tables of 18 buckets. Chapter 46, Table 46.9 lists
+all of them.
 
 ## D.7 Lean consensus
 
@@ -311,17 +322,20 @@ Table D.13 - lean XMSS instance `PROD_CONFIG` (`leanSpec/src/lean_spec/spec/cryp
 ## D.8 Post-quantum drafts
 
 Table D.14 - constants of the `pq` branch (PQ-Gasper, EIP-8530) and of EIP-8453, which the same branch carries since
-commit 241e84f (2026-11-29) in `specs/_features/eip8453/`. Read at `pq` 67c1688 (2026-12-07); source paths start at
-`cs-pq/specs/_features/`, presets at `cs-pq/presets/mainnet/`. Two rows marked Heze come from consensus-specs master at
-02c6914 (2026-12-05) and say so. All are Specified drafts, not merged. The instance is leanXMSS (Keccak) with a
-1,556-byte signature and a 32-byte key; it is not the leanSpec instance of Table D.13. Its parameters are not final: the
-leanVM README still calls them "not the definitive parameter set" (7 December 2026).
+commit 241e84f (2026-11-29) in `specs/_features/eip8453/`. Read at `pq` 4aa9b2e (2026-12-15), except the row
+`PTC_SIZE_PQ`, which gives the value of 67c1688 (2026-12-07). Source paths start at `cs-pq/specs/_features/`, presets at
+`cs-pq/presets/mainnet/`. Two rows marked Heze come from consensus-specs master at 02c6914 (2026-12-05) and say so. All
+are Specified drafts, not merged. The signature scheme is leanXMSS over Keccak with 20-byte hash values. Section D.12
+gives all of its parameters; it is not the leanSpec instance of Table D.13. It is under audit and may change.
 
 | Name | Value | Unit | Meaning | Branch and source file | Chapter |
 |---|---|---|---|---|---|
-| `XMSS_SIGNATURE_SIZE` | `Uint64(1556)` | bytes | leanXMSS signature: leaf index, randomizer, chain values, authentication path (one tree of height 32); `Uint64(2404)` until 67c1688 (2026-12-07) | `pq`, `pq/beacon-chain.md` | 26, 28 |
-| `XMSSPubkey` | `Bytes32` | bytes | Merkle root followed by the public parameter | `pq`, `pq/beacon-chain.md` | 26, 28 |
-| `VRF_TREE_DEPTH` | `Uint64(31)` | levels | depth of the tree whose leaf for a slot commits to the validator's secret for that slot; the secret followed by the leaf's branch, a `VRFProof` of `VRF_TREE_DEPTH + 1` = 32 × 32 bytes, is the RANDAO reveal, as already in the drafts of 17 November; until 8 December 2026 this row wrongly said "behind the selection proofs" | `pq`, `pq/beacon-chain.md` | 31 |
+| `XMSS_SIGNATURE_SIZE` | `Uint64(2264)` | bytes | leanXMSS signature: leaf index, randomizer, 80 chain values, authentication path of 32 nodes (Table D.21) | `pq`, `pq/beacon-chain.md` | 26, 28 |
+| `XMSSPubkey` | `Bytes40` | bytes | public parameter (20 bytes) followed by the Merkle root (20 bytes), in the order of `ethereum/lean-xmss`; the comment in the `pq` file still names the two parts in the older, reverse order | `pq`, `pq/beacon-chain.md` | 26, 28 |
+| signed message | `Bytes40` | bytes | `compute_signing_root` appends 8 zero bytes to the 32-byte signing root, because leanXMSS signs exactly 40 bytes | `pq`, `pq/beacon-chain.md` | 26, 28 |
+| `VRF_TREE_DEPTH` | `Uint64(32)` | levels | depth of the tree whose leaf for a slot commits to the validator's secret for that slot. The RANDAO reveal is a `VRFProof`: the secret followed by the leaf's branch, `VRF_TREE_DEPTH + 1` = 33 values of 40 bytes, 1,320 bytes in all | `pq`, `pq/beacon-chain.md` | 31 |
+| `VRFRoot` | `Bytes40` | bytes | root of that tree, stored in the validator record; the tree hashes with SHAKE256, read to 40 bytes | `pq`, `pq/beacon-chain.md` | 31 |
+| `VRF_LEAF_DOMAIN`, `XMSS_DEPOSIT_PREFIX` | `b"VRF_LEAF"`, `Bytes8()` | bytes | domain of a leaf of that tree; 8 zero bytes that turn a 40-byte key into the 48-byte `pubkey` field of a deposit | `pq`, `pq/beacon-chain.md` | 31, 41 |
 | `VALIDATOR_PREREGISTRATION_REQUEST_TYPE`, `BUILDER_PREREGISTRATION_REQUEST_TYPE`, `VOLUNTARY_EXIT_REQUEST_TYPE` | `0x07`, `0x08`, `0x09` | request type | execution-layer requests of the PQ fork | `pq`, `pq/beacon-chain.md` | 28, 41 |
 | `MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | 64, 4, 16 | requests | per execution payload | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
 | `PREREGISTRATIONS_LIMIT` | `Uint64(2**19)` = 524,288 | entries | preregistrations kept in the state | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
@@ -337,10 +351,7 @@ leanVM README still calls them "not the definitive parameter set" (7 December 20
 | `PTC_SIZE_PQ` | `Uint64(2**7)` = 128 | validators | payload timeliness committee of the PQ fork, against 512 in Gloas (Table D.7) (commit 3105519, 2026-12-05); a payload counts as timely or available with more than half of the block's committee (`len(...) // 2`, `pq/fork-choice.md`) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 16, 28 |
 | `ATTESTATION_SUBNET_COUNT_PQ` | `Uint64(2**4)` = 16 | subnets | attestation subnets | `pq`, `pq/p2p-interface.md` | 28, 31 |
 | `MAX_ATTESTATIONS_PQ` | `Uint64(2**4)` = 16 | attestations | per block | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
-| `MAX_STARK_PROOF_SIZE` | `Uint64(2**20)` = 1,048,576 | bytes | placeholder for a STARK proof; fits at most `MAX_STARK_PROOF_SIZE // XMSS_SIGNATURE_SIZE` = 673 reference signatures (our arithmetic; 436 with 2,404 bytes) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
-| `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ` | `Uint64(1054383)` | bytes | SSZ bound; `Uint64(1055231)` until 67c1688 | `pq`, `pq/p2p-interface.md`, `pq.yaml` | 28 |
-| `MAX_ATTESTER_SLASHING_SIZE_PQ` | `Uint64(2621720)` | bytes | SSZ bound | `pq`, `pq/p2p-interface.md`, `pq.yaml` | 28 |
-| `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` | `Uint64(198392)` (about 194 KiB) | bytes | SSZ bound; `Uint64(199240)` until 67c1688 | `pq`, `pq/p2p-interface.md`, `pq.yaml` | 28 |
+| `MAX_STARK_PROOF_SIZE` | `Uint64(2**20)` = 1,048,576 | bytes | placeholder for a STARK proof; fits at most `MAX_STARK_PROOF_SIZE // XMSS_SIGNATURE_SIZE` = 463 reference signatures (our arithmetic) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
 | `PQ_FORK_VERSION`, `PQ_FORK_EPOCH` | `0xe0000000`; `18446744073709551615` **TBD** | - | fork identity; no epoch yet | `pq`, `configs/mainnet.yaml` | 28, 31 |
 | `ATTESTATION_COMMITTEES_PER_ROUND` | `Uint64(2**11)` = 2,048 | committees | committees per round; must be a multiple of `SLOTS_PER_ROUND`; derived: 256 per slot | EIP-8453, `eip8453/beacon-chain.md`, `eip8453.yaml` | 31 |
 | `MAX_VALIDATORS_PER_AGGREGATE` | `Uint64(2**17)` = 131,072 | validators | one aggregate | EIP-8453, same | 31 |
@@ -352,7 +363,6 @@ leanVM README still calls them "not the definitive parameter set" (7 December 20
 | `DOMAIN_HEAD_VOTE`, `DOMAIN_HEAD_VOTE_COMMITTEE`, `DOMAIN_FINALITY_ATTESTER` | `0x12000000`, `0x13000000`, `0x14000000` | domain | signature domains | EIP-8453, `eip8453/beacon-chain.md` | 31 |
 | `ROUND_REWARD_FACTOR` | `Uint64(2**4)` = 16 | - | reward factor per round | EIP-8453, `eip8453/beacon-chain.md`, `eip8453.yaml` | 31 |
 | `EJECTION_INACTIVITY_SCORE` | `Uint64(2**16)` = 65,536 | score | inactivity score for ejection | EIP-8453, same | 31 |
-| `MAX_ATTESTER_SLASHING_SIZE_EIP8453` | `Uint64(4194506)` | bytes | SSZ bound; the `pq-dc` branch gave the same value as `MAX_ATTESTER_SLASHING_SIZE_PQ` | EIP-8453, `eip8453/p2p-interface.md`, `eip8453.yaml` | 31 |
 | `EIP8453_FORK_VERSION`, `EIP8453_FORK_EPOCH` | `0xe1000000`; `18446744073709551615` **TBD** | - | fork identity of the feature | EIP-8453, `configs/mainnet.yaml` | 31 |
 
 **History, removed constants.** At `ee867e9` and `pq-dc` `bde2349` (both 2026-11-17), and until 4 December 2026, the
@@ -364,17 +374,29 @@ guide, and 60f3e77 (2026-12-05) replaced it there by a leaf counter. Since then 
 leaf index. The validator guide gives `XMSSLeafCounter` and `get_next_xmss_leaf_index` only as "a minimal example of
 leaf management" (`pq/validator.md`).
 
+**History, removed size bounds.** Until 8 December 2026 the `pq` branch set a largest message size per type:
+`MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ`, `MAX_ATTESTER_SLASHING_SIZE_PQ`, `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` and
+`MAX_ATTESTER_SLASHING_SIZE_EIP8453`. Commit 2465d6c (consensus-specs pull request #5642) removed them all; the limits
+are now in the list types (Table D.6). The largest `SignedAggregateAndProof` still follows from the types: 1,048,576
+bytes of proof, 2,264 of signature and 4,251 of other fields, together 1,055,091 bytes (our arithmetic).
+
 **History, the `pq-dc` branch.** The branch `pq-dc` keeps its version of 17 November 2026 (`bde2349`, unchanged since);
 the `pq` branch now carries its successor, EIP-8453. That older version has a head-vote committee of `Uint64(2**10)` =
 1,024, `SLOW_LOCK_WINDOW` 4, `PENDING_FINALITY_WINDOW` 4, the flag weights 40 and 14, `LEAF_OFFSET_HEAD_VOTE` 5 and
 2,404-byte signatures. The rows that this table listed for `pq-dc` before 8 December (`SLOTS_PER_ROUND`,
 `ATTESTATION_COMMITTEES_PER_ROUND`, `MAX_VALIDATORS_PER_AGGREGATE`, `MAX_HEAD_VOTES`, `ROUND_REWARD_FACTOR`,
-`EJECTION_INACTIVITY_SCORE` and the 4,194,506-byte slashing bound) have the same values in EIP-8453.
+`EJECTION_INACTIVITY_SCORE`) have the same values in EIP-8453.
 
 Values that depend on these constants are derived in Chapters 28 and 31 and are not specification values. With
-1,556-byte signatures they are, by our arithmetic: a 1,700-byte PQ-Gasper vote, 41.8 MB of votes per slot on the network
-and 2.6 MB per subnet, a 2,629-byte head vote and a 1,661-byte finality vote. With the 2,404-byte signatures of November
-the same arithmetic gave 62.7 MB, 3.9 MB and a 2,509-byte finality vote.
+2,264-byte signatures they are, by our arithmetic:
+
+```text
+PQ-Gasper vote       = 144 + 2,264                  =      2,408 B
+votes of one slot    = 24,600 x 2,408               = 59,236,800 B ≈ 59.2 MB on the network
+votes of one subnet  = 59,236,800 / 16              =  3,702,300 B ≈  3.7 MB per slot
+head vote (EIP-8453) = 8 + 41 + 2,264 + 1,320       =      3,633 B
+finality vote        = 105 + 2,264                  =      2,369 B
+```
 
 ## D.9 The book's reference values
 
@@ -453,7 +475,7 @@ execution payloads over Waggle, and were not tuned for proofs".
 | `TOTAL_PROOF_CHUNKS` | `64` | chunks | chunks per proof; the same count as EIP-8411 | 34 |
 | `PROOF_CHUNK_INCLUSION_PROOF_DEPTH` | `6` | hashes | Merkle proof per chunk | 34 |
 | `MAX_PROOF_CHUNK_SIZE` | `MAX_STARK_PROOF_SIZE // TOTAL_PROOF_CHUNKS` = 16,384 | bytes | largest chunk | 34 |
-| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | `6683` | bytes | largest `SignedAggregateHeader`; the EIP derives it from the bound of 1,055,231 bytes: 1,055,231 − (1,048,576 + 4) + 32. With the `pq` bound of 1,054,383 bytes since 67c1688 (2026-12-07) the same formula gives 5,835 (our arithmetic); the EIP has not followed | 34 |
+| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | `6683` | bytes | largest `SignedAggregateHeader`; the EIP derives it from the bound of 1,055,231 bytes: 1,055,231 − (1,048,576 + 4) + 32. With a 2,264-byte signature the same formula gives 6,543 (our arithmetic); the EIP has not followed | 34 |
 | `ChunkIndex` | `uint8` | type | as in EIP-8411 over Waggle | 34 |
 | `PUSH_PEERS` | `2` | peers | "Number of peers each valid chunk is pushed to"; the peers need not have announced the aggregate | 34 |
 | `PUSH_PHASE` | `0` | ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks"; does not apply to the aggregator; 250 ms until commit 1056c93 (2026-12-03) | 34 |
@@ -461,16 +483,16 @@ execution payloads over Waggle, and were not tuned for proofs".
 | `MAX_REQUESTS_PER_PEER` | `1` | chunks | "Maximum number of chunks of an aggregate requested from a peer at a time, beyond which the peer need not serve requests" | 34 |
 | `REQUEST_DELAY` | `0` | ms | "Time after a node starts tracking an aggregate before it requests missing chunks"; 100 ms until commit 1ba46bf (2026-12-03) | 34 |
 | `REQUEST_TIMEOUT` | `500` | ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | 34 |
-| `REQUEST_TIMEOUT_PER_BYTE` | `16` | µs per byte | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk"; 553.5 ms in all for a 3,344-byte chunk | 34 |
-| Waggle message limit | `max_compressed_len(max_piece_length) + 1024` = 28,211 | bytes | derived: `max_piece_length` = 8 + (4 + 6,683) + (197 + 16,384) = 23,276 (the EIP's figure); `max_compressed_len` = 32 + 23,276 + 3,879 = 27,187; "Nodes MUST set the maximum message size of Waggle for the topic to this limit". With a 5,835-byte header bound: 22,428 and 27,222 (our arithmetic) | 34 |
+| `REQUEST_TIMEOUT_PER_BYTE` | `16` | µs per byte | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk"; 564.5 ms in all for a 4,032-byte chunk | 34 |
+| Waggle message limit | `max_compressed_len(max_piece_length) + 1024` = 28,211 | bytes | derived: `max_piece_length` = 8 + (4 + 6,683) + (197 + 16,384) = 23,276 (the EIP's figure); `max_compressed_len` = 32 + 23,276 + 3,879 = 27,187; "Nodes MUST set the maximum message size of Waggle for the topic to this limit". With a 6,543-byte header bound: 23,136 and 28,048 (our arithmetic) | 34 |
 | Tracking window | until `MAXIMUM_GOSSIP_CLOCK_DISPARITY` (500 ms) after the end of slot `slot + MIN_ATTESTATION_INCLUSION_DELAY_PQ` | - | derived: t = 36.5 s from the start of the aggregate's slot, with 12-second slots and a delay of 2 | 34 |
 
 WOOF has no `MAX_UNANSWERED_REQUESTS`, and it counts `MAX_REQUESTS_PER_PEER` per peer and aggregate. With `PUSH_PHASE`
 and `REQUEST_DELAY` at 0, only the aggregator pushes, and the EIP calls the protocol "essentially a segmented
 announce-and-pull protocol" (since 3 December 2026). The EIP still lists `XMSS_SIGNATURE_SIZE` as 2404, describes a
 2,843-byte header for a committee of 2,048, and signs at the slot leaf `compute_xmss_leaf_index(slot,
-LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the `pq` branch removed on 4-5 December (Table D.14). With 1,556-byte
-signatures the same header is 1,995 bytes (our arithmetic: 2,843 − 848). The `leansim` simulator ran WOOF with a request
+LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the `pq` branch removed on 4-5 December (Section D.8). With 2,264-byte
+signatures the same header is 2,703 bytes (our arithmetic: 2,843 − 140). The `leansim` simulator ran WOOF with a request
 timeout of 550 ms (the 500 ms plus 16 µs × 3,125 bytes), 64 pieces of 3,125 bytes and a 2,400-byte signature; those are
 simulation values (Chapter 34, Section 34.6.7).
 
@@ -510,3 +532,68 @@ Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.12.0).
 | `GROUP_TTL`, `LIVE_WINDOW`, `TOMBSTONE_TTL` | not fixed | - | bounded in the text, no value given | 35 |
 
 In `seacast.md` the ask window follows the uplink, `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s / uplink) (1 s at 10 Mbit/s), and the window counts bytes over all object types (Chapter 35, Section 35.9.3). The message bounds of `seacast-bindings.md` are in Appendix C, Table C.24.
+
+## D.12 The signature schemes: leanXMSS and leanSPHINCS
+
+Both schemes are Specified and under audit; their repositories warn that they "may change for security reasons". The
+normative text is `formal/Scheme/Spec.lean` in each repository. leanXMSS is read at `ethereum/lean-xmss` d0c79c5 and
+leanSPHINCS at `ethereum/lean-sphincs` c0a5af0 (both 2026-12-22). Chapter 26 explains every value: Section 26.8.4 for
+leanXMSS, Section 26.11.2 for leanSPHINCS, Section 26.9 for the choice of 160 bits. `P` is the public parameter, `S` the
+secret seed, `R` the randomizer, `m` the message, and `||` joins byte strings.
+
+Table D.20 - values that both schemes share.
+
+| Name | Value | Unit | Meaning | Source | Chapter |
+|---|---|---|---|---|---|
+| `N` | 20 | bytes | every hash value, secret, tree node and randomizer: 160 bits | `formal/Scheme/Spec.lean` | 26 |
+| Hash | `Th(P, A, x)` = first 20 bytes of Keccak-256(`P` \|\| `A` \|\| `x`) | - | Ethereum's Keccak-256, with padding byte `0x01` | same | 26, 45 |
+| Address `A` | 22 | bytes | the compressed address `ADRSc` of FIPS 205: layer (1), tree (8), type (1), key pair (4), word 2 (4), word 3 (4), all big-endian | same | 26 |
+| Address types 0 to 6 | `CHAIN`, `WOTS_PK`, `TREE`, `FORS_TREE`, `FORS_ROOTS`, `WOTS_PRF`, `FORS_PRF` | - | the types of FIPS 205; leanXMSS uses 0, 1, 2 and 5 | same | 26 |
+| Address types 7 to 9 | `ENCODING`, `SURROGATE`, `KEYS` | - | new types; leanXMSS uses 8 and 9 | same | 26 |
+| Secrets | SHAKE256(`P` \|\| `A` \|\| `S`), cut into pieces of 20 bytes | - | one call gives all chain starts of one one-time key | same | 26 |
+| Public key | 40 | bytes | `P` (20) \|\| root (20) | same | 26, 28, 39 |
+| Secret seed `S` | 32 | bytes | everything secret is derived from it; one key per seed | same | 26 |
+| `MSG_LEN` | 40 | bytes | the only accepted message length | same | 26 |
+| `FRAME` | `0x00` \|\| `0x12` \|\| context of 18 bytes | 20 bytes | names the parameter set inside every message digest; the context is `leanSPHINCS:160-v1`, or `leanXMSS:160-v1` and three zero bytes | same | 26 |
+| `ATTEMPTS` | 2^32 | tries | every search of the signer stops after this many | same | 26 |
+| Permutations for an input of L bytes | ⌊L / 136⌋ + 1 | permutations | how the tables below count the cost of a hash | our arithmetic | 26, 45 |
+
+Table D.21 - leanXMSS, for validators. Stateful: a leaf must never sign two messages.
+
+| Name | Value | Unit | Meaning | Source | Chapter |
+|---|---|---|---|---|---|
+| `V` | 80 | chains | hash chains of one one-time key | `lean-xmss/formal/Scheme/Spec.lean` | 26 |
+| `W` | 4 | positions | positions 0 to 3 in a chain, so a digit has 2 bits | same | 26 |
+| `T` | 160 | - | required sum of the 80 digits; it replaces the checksum chains | same | 26 |
+| `H` | 32 | levels | height of the one Merkle tree: 2^32 leaves, one signature each | same | 26 |
+| `b` | 0 to 32 | - | chosen at key generation: the key has the leaves 0 to 2^b - 1 | same | 26, 28 |
+| `CACHED` | 10 | levels | the signer rebuilds the lowest 10 levels for each signature and stores the levels above; 167,772,140 bytes for b = 32 | same | 26 |
+| Signature | 2,264 | bytes | leaf index 4 \|\| `R` 20 \|\| chain values 80 × 20 = 1,600 \|\| path 32 × 20 = 640; offsets 0, 4, 24 and 1,624 | same | 26, 28 |
+| Message digest | Keccak-256(`R` \|\| `P` \|\| root \|\| `FRAME` \|\| `m` \|\| leaf index) | 124 bytes of input | its first 20 bytes are the 80 digits | same | 26 |
+| Verification | 126 | permutations | digest 1, chain steps 3 × 80 - 160 = 80, leaf 13, path 32; 114 Keccak-256 calls | `lean-xmss/formal/Statements/Costs.lean` | 26, 27 |
+| Key generation, b = 32 | 266 × 2^32 ≈ 2^40.06 | permutations | 1,142,461,300,736: 265 per one-time key and 1 per tree node | same | 26, 28 |
+| Key generation, b < 32 | 266 × 2^b + 2 × (32 - b) | permutations | b = 20: 278,921,240 | same | 26, 28 |
+| Randomizer search | about 84,352 | tries | average number until the digits sum to `T` (probability 2^-16.36) | our arithmetic | 26 |
+| Signing | about 356,900 on average; at most 9,627,535 | permutations | 272,556 outside the search, mostly to rebuild the lower levels; the ceiling fails with probability (q + 1) / 2^160 | same; the average is our arithmetic | 26 |
+| Security, one user | 159 | bits | strong unforgeability in the random permutation model, proved in Lean 4; 158 bits for up to 2^40 users | `lean-xmss/README.md`, `formal/README.md` | 26 |
+| EVM verifier | 780; about 19,800; 2,596 | bytes of code; gas; bytes of calldata | reference verifier in Geas, warm call | `lean-xmss/README.md` | 26, 39 |
+
+Table D.22 - leanSPHINCS, for accounts. Stateless: the signer keeps no counter, but each key has a limit.
+
+| Name | Value | Unit | Meaning | Source | Chapter |
+|---|---|---|---|---|---|
+| `K`, `A` | 17, 10 | trees, levels | FORS: 17 trees with 2^10 secrets each; one signature opens one secret per tree | `lean-sphincs/formal/Scheme/Spec.lean` | 26 |
+| `LAYERS` | 5, 5, 20 | levels | heights of the three layers of the hypertree, the bottom layer first; 30 in all | same | 26 |
+| `V`, `W`, `T` | 40, 16, 375 | chains, positions, - | WOTS+C one-time keys: 40 digits of 4 bits that sum to 375 | same | 26 |
+| Standard profile | b = 10; 130,687 | -; signing requests | the first 2^10 leaves of the top tree exist; limit per key | same | 26, 39 |
+| Automated profile | b = 20; 33,981,680 | -; signing requests | all 2^20 leaves of the top tree exist; limit per key | same | 26, 39 |
+| Signature | 6,772 | bytes | `R` 20 \|\| FORS 17 × 11 × 20 = 3,740 \|\| two lower layers 2 × (4 + 800 + 100) = 1,808 \|\| top layer 4 + 800 + 400 = 1,204; the 4 bytes are the WOTS+C counter | same | 26, 39 |
+| Offsets in the signature | 0; 20; 3,760; 4,664; 5,568 | bytes | `R`; FORS; bottom, middle and top layer | our arithmetic | 26 |
+| Message digest | Keccak-256(`R` \|\| `P` \|\| root \|\| `FRAME` \|\| `m`) | 120 bytes of input | bytes 0 to 21 give the 17 FORS indices, bytes 22 to 26 the 30-bit index of the FORS key | same | 26 |
+| Verification | 920 | permutations | digest 1, FORS 190, three WOTS+C keys 3 × 233 = 699, paths 30; 900 Keccak-256 calls | `lean-sphincs/formal/Statements/Costs.lean` | 26, 27 |
+| Key generation | 628,748; 643,825,664 | permutations | standard; automated | same | 26 |
+| Signing | about 84,884 and 83,861 on average; at most 355,857 and 365,904 | permutations | standard; automated | same; the averages are our arithmetic | 26 |
+| Signer's cache | 41,140; 41,943,020 | bytes | kept nodes of the top tree (2^(b+1) - 1 of 20 bytes), and 10 surrogates in the standard profile: about 40 KiB; about 40 MiB | our arithmetic | 26 |
+| Security, one user | 159 | bits | strong unforgeability in the random permutation model, for both profiles up to the limit | `lean-sphincs/README.md`, `formal/README.md` | 26 |
+| EVM verifier | about 80,800; 7,108 | gas; bytes of calldata | reference verifier in Geas, warm call | `lean-sphincs/README.md`, `evm/README.md` | 26, 39 |
+| `LEANSPHINCS_VERIFIER` in EIP-8141 | 23,500 | gas | 920 permutations × 25.5 = 23,460, rounded up (draft, since 2026-12-21) | EIP-8141 | 39 |

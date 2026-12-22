@@ -24,8 +24,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 2481 | eth/66 request identifier | Final | Networking | 10, 43 |
 | 2718 | Typed Transaction Envelope | Final | Core | 3, 10 |
 | 2976 | Typed Transactions over Gossip | Final | Networking | 10, 11 |
-| 3076 | Slashing Protection Interchange Format | Last Call | Interface | 26, 43 |
-| 3607 | Reject transactions from senders with deployed code | Final | Core | 39 |
+| 3076 | Slashing Protection Interchange Format | Last Call | Interface | 26, 41, 43 |
 | 3675 | Upgrade consensus to Proof-of-Stake | Final | Core | 1, 10, 12, 13 |
 | 4444 | Bound Historical Data in Execution Clients | Draft | Networking | 12 |
 | 4811 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 34 |
@@ -91,14 +90,14 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 8061 | Increase Exit and Consolidation Churn | Last Call | Core | 12, 22 |
 | 8070 | eth/72 - Sparse Blobpool | Last Call | Networking | 10, 11, 13, 23, 24, 40, 43 |
 | 8077 | eth/XX - announce transactions with nonce | Draft | Networking | 10, 11, 39, 43 |
-| 8081 | Hardfork Meta - Hegotá | Draft | Meta | 16, 23, 25, 28, 34, 43 |
+| 8081 | Hardfork Meta - Hegotá | Draft | Meta | 16, 23, 25, 28, 34, 39, 43 |
 | 8094 | eth/vhash - Blob-Aware Mempool | Draft | Networking | 10, 11, 43 |
 | 8130 | Keystore Accounts | Draft | Core | 39 |
 | 8131 | Unified Transaction Content Floor | Draft | Core | 16 |
 | 8134 | Hardfork Meta - BPO1 | Final | Meta | 23 |
 | 8135 | Hardfork Meta - BPO2 | Final | Meta | 23 |
 | 8136 | Cell-Level Deltas for Data Column Broadcast | Last Call | Networking | 23, 40 |
-| 8141 | Frame Transaction | Draft | Core | 10, 11, 25, 26, 38, 39, 40, 41, 43 |
+| 8141 | Frame Transaction | Draft | Core | 2, 10, 11, 25, 26, 38, 39, 40, 41, 43, 45 |
 | 8142 | Block-in-Blobs (BiB) | Draft | Core | 16, 43 |
 | 8148 | Custom sweep threshold for validators | Draft | Core | 41 |
 | 8151 | Account Code Restricted ecRecover | Draft | Core | 25, 39, 41, 43 |
@@ -121,6 +120,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 8355 | Precompiles for ML-DSA Verification | Draft | Core | 25, 38, 39, 43 |
 | 8365 | Disallow new 0x00 validators | Draft | Core | 1, 16, 25, 31, 41, 43 |
 | 8371 | RowDAS - Distributed Blob Reconstruction | Draft | Networking | 23, 35, 40, 43 |
+| 8394 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 41, 43 |
 | 8408 | eth/73 - Indexed Cell Requests | Draft | Networking | 10, 11, 23, 24, 39, 40, 43 |
 | 8411 | Fast Execution Payload Broadcast | Draft | Networking | 5, 16, 20, 23, 32, 33, 34, 35, 36, 37, 43, 44 |
 | 8425 | Quantum Freeze and Account Recovery | Draft | Core | 25, 39, 41, 43 |
@@ -139,4 +139,6 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 8529 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 33, 34, 36, 37, 43, 44 |
 | 8530 | Post-Quantum Consensus Signatures | Draft | Core | 25, 26, 27, 28, 31, 41, 43 |
 | 8531 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 41 |
-| 8800 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 39 |
+| 8538 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 39 |
+| 8559 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 26, 41, 43 |
+| 8565 | (not in the EIPs repository clone: an open pull request, a withdrawn number, or an ERC) | - | - | 39 |

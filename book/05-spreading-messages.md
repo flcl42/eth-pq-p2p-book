@@ -884,18 +884,21 @@ SHA-256 hash, which a quantum computer does not break in any practical sense (Ch
 transition changes is the **size of the messages** and the **authentication of pieces**.
 
 **Sizes move to the right of every table.** Today's BLS signature is 96 bytes. The leanXMSS signature used in the
-PQ-Gasper specification branch is 1,556 bytes since 7 December 2026 (2,404 bytes in the drafts of November 2026),
-about 16 times larger (1,556 / 96 ≈ 16.2; 25 times with the November size). Replacing the signature in today's
-attestation of about 240 bytes (Chapter 1) gives about 240 − 96 + 1,556 = 1,700 bytes per vote (2,548 bytes with the
-November size), a rough estimate that ignores the other changes of the new formats. The parameters are not final.
-Aggregates become proofs of a few hundred KiB (about 204-209 KiB for 1,400 signatures in the leanVM benchmarks of
-November 2026, and 204 KiB for 1,300 signatures on 7 December 2026; leanSpec, archived on 29 November 2026 in favour of
-EthLib, sets a hard bound of 512 KiB). In the language of this
-chapter, consensus messages move
-from the 1 kB rows, where the mesh is the right tool and duplicates are cheap, to the 100 kB-1 MB rows, where
-duplicates cost upload time on home nodes and where `IDONTWANT`, announcements and coding start to pay. Chapter 28
-redesigns the attestation pipeline and Chapter 31 computes the per-slot load of PQ-Gasper and PQ-DC with these
-numbers.
+PQ-Gasper specification branch is 2,264 bytes since 15 December 2026, about 24 times larger (2,264 / 96 ≈ 23.6). The
+scheme is under audit, so this size is not final (Chapter 26). Replacing the signature in today's attestation of about
+240 bytes (Chapter 1) gives about 240 − 96 + 2,264 = 2,408 bytes per vote, a rough estimate that ignores the other
+changes of the new formats. Aggregates become proofs of a few hundred KiB: 252 KiB for 1,300 signatures in the leanVM
+benchmark of 22 December 2026. (leanSpec, archived on 29 November 2026 in favour of EthLib, sets a hard bound of 512
+KiB.)
+
+The two kinds of message move differently. One vote stays near the 1 kB rows, where the mesh is the right tool: 2,408
+bytes leave a 20 Mbit/s uplink in about 1 ms (2,408 × 8 / 20,000,000 = 0.96 ms), and even eight copies need only 8 ms.
+What hurts is the number of votes. The 24,600 votes of one slot are 24,600 × 2,408 = 59.2 MB. Sending each of them
+once would occupy the same uplink for 23.7 s (59.2 × 8 / 20), almost two slots, so a home node that relays every vote
+falls further behind with each slot. That is why votes must stay on subnets and be aggregated early. Aggregates move
+to the 100 kB-1 MB rows, where a single copy costs upload time on home nodes and where `IDONTWANT`, announcements
+and coding start to pay. Chapter 28 redesigns the attestation pipeline and Chapter 31 computes the per-slot load of
+PQ-Gasper and PQ-DC with these numbers.
 
 **Chunk authentication must be rebuilt.** Hash lists and Merkle roots stay safe, but anything signed with an
 elliptic-curve or pairing-based key does not. Turbine's leader signs its Merkle roots with a classical key; the
@@ -962,7 +965,7 @@ travels.
 8. Why does the consensus specification reject hash-only propagation, and in which case would announce-and-pull
    have been faster than the mesh in the simulator?
 9. What must a network know to run Turbine, and which of Ethereum's constraints does that conflict with?
-10. A post-quantum attestation with a 1,556-byte leanXMSS signature (since 7 December 2026) is about 1.7 kB. Which row
+10. A post-quantum attestation with a 2,264-byte leanXMSS signature (December 2026) is about 2.4 kB. Which row
     of Table 5.2 is it closer to, and which repair from this chapter becomes worth its cost first as messages grow?
 
 ### Answers

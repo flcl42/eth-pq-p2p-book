@@ -6,15 +6,17 @@
 
 ## Question
 
-Where do the sizes of post-quantum hash-based signatures (about 1.6-3.1 KB for Ethereum's leanSig and leanXMSS, against
-96 bytes for BLS) come from, why must such a key never sign twice at the same position, and why can these signatures not be
+Where do the sizes of post-quantum hash-based signatures (2.3 KB for Ethereum's leanXMSS and 6.8 KB for leanSPHINCS at
+160 bits, 2.5-3.1 KB for leanSig, against 96 bytes for BLS) come from, why must such a key never sign twice at the same position, and why can these signatures not be
 aggregated the way BLS signatures are? And how do the stateless schemes (SPHINCS, SPHINCS+, SLH-DSA, leanSPHINCS)
 get rid of the state, and what does that cost in bytes and in security as the number of signatures grows?
 
 ## Model
 
-Everything is built from one primitive: SHA-256 (Python `hashlib`), truncated to n = 32 bytes. A global counter counts
-every hash call, so costs are reported in hash evaluations as well as Python wall-clock time.
+Everything except `lean160.py` is built from one primitive: SHA-256 (Python `hashlib`), truncated to n = 32 bytes. A
+global counter counts every hash call, so costs are reported in hash evaluations as well as Python wall-clock time.
+`lean160.py` is different: it implements Keccak-f[1600] itself (numpy, many states at once) and the two Ethereum
+schemes exactly, with 20-byte values; it counts Keccak permutations.
 
 | File | What it implements |
 |---|---|
@@ -23,9 +25,10 @@ every hash call, so costs are reported in hash evaluations as well as Python wal
 | `wots.py` | Winternitz OTS with classic checksum, w = 2, 4, 8; forgery without checksum |
 | `target_sum.py` | Target-sum Winternitz: no checksum chains, salt retried until digits sum to T |
 | `xmss.py` | Merkle tree of 2^h WOTS keys (XMSS-like); state rollback forgery; key lifetime and key generation cost |
-| `compare.py` | size table (toy / reference / real leanSig and leanXMSS) and the 1,000-signature aggregation comparison |
+| `compare.py` | size table (toy / reference / real leanSig, leanXMSS and leanSPHINCS, the 7 December drafts marked "replaced") and the 1,000-signature aggregation comparison |
 | `sphincs.py` | stateless signatures: birthday bound for random leaves; FORS and its few-time forgery; a SPHINCS-like FORS + hypertree scheme (toy and 128s shape); SLH-DSA size calculator for 25 published sets; security against the number of signatures |
-| `selftest.py` | all self-tests |
+| `lean160.py`, `lean160_vectors.py` | **our own implementation of the current leanXMSS and leanSPHINCS** (160 bits, 22 December 2026), written from the Lean specifications: batched Keccak-f[1600] with numpy, key generation, signing, verification, a permutation counter, checks against the official test vectors, `--trace` and `--sizes` outputs. Not a toy: it matches the real schemes byte for byte (but it is slow and not constant-time) |
+| `selftest.py` | all self-tests (the lean160 tests run side by side in separate processes) |
 
 Left out or simplified: no public seed or bitmasks (RFC 8391 XMSS has them); tweaks are simple prefixes; the XMSS signer
 keeps the whole tree in memory (real signers use tree traversal or a top/bottom split); SHA-256 instead of Poseidon or
@@ -39,16 +42,19 @@ wall-clock times are not. The simplifications of `sphincs.py` against FIPS 205 a
 From `experiments/hash-sigs/` (Python 3.13, standard library only; works in PowerShell and Git Bash):
 
 ```
-python selftest.py          # all self-tests                          (0.9 s)
+python selftest.py          # all self-tests, lean160 included         (40 s)
 python lamport.py           # Lamport sizes and key-reuse forgery      (0.7 s)
 python wots.py              # WOTS costs and checksum forgery          (0.7 s)
 python target_sum.py        # target-sum retries and constant verify   (4.1 s)
 python xmss.py              # XMSS sizes, rollback, lifetime, keygen   (75 s; --quick: 3.9 s, timing up to h = 12)
 python compare.py           # size comparison and 1,000-signature demo (1.5 s)
+python lean160.py --selftest # leanXMSS / leanSPHINCS vs official vectors (40 s, 7 groups side by side)
+python lean160.py --trace   # results/lean160.txt                      (7 s)
+python lean160.py --sizes   # results/lean160_sizes.txt                (0.1 s)
 python sphincs.py           # stateless: FORS, hypertree, SLH-DSA sizes (5.6 s; --quick: 2.9 s, no 128s-shape run)
 ```
 
-Every script also accepts `--seed N`; each module accepts `--selftest`. Output is printed and saved to
+Every script except `lean160.py` also accepts `--seed N`; each module accepts `--selftest`. (`lean160.py` needs numpy.) Output is printed and saved to
 `results/<name>.txt` (`xmss --quick` writes `results/xmss_quick.txt`, `sphincs --quick` writes
 `results/sphincs_quick.txt`; `results/selftest.txt` is `python selftest.py > results/selftest.txt`). Run times above
 were measured on the authoring laptop (Windows 11, Python 3.13.15); `sphincs.py --selftest` alone takes 0.3 s.
@@ -62,6 +68,14 @@ wots selftest: OK
 target_sum selftest: OK
 xmss selftest: OK
 sphincs selftest: OK
+  ok  keccak: sponge = hashlib (SHA3-256, SHAKE256) and OpenSSL ramps; batch = single; counts
+  ok  xmss b = 0, 1, 2: keys = official, sign = official, 266 x 2^b + 2 (32 - b), verify 126
+  ok  xmss vectors: 3 valid (126 perms each), sums 159/161, root bit, 8 part flips, keys, lengths
+  ok  xmss b = 10: key = official, sign leaf 235 = official (85 tries), 272,556 perms outside the search
+  ok  sphincs standard: key = official, sign = official (877 tries), 628,748 / 920, 18 flips, 376, root bit
+  ok  round trip: leanXMSS b = 3 (8 leaves x 2 messages), leanSPHINCS b = 5, determinism, wrong key
+  ok  formulas: 2,264 / 6,772 B, 126 / 920 perms, keygen counts, 1/p = 84,352 and 2,017
+lean160 selftest: OK  (7 groups, 40 s wall clock)
 all selftests: OK
 ```
 
@@ -241,10 +255,12 @@ h = 20 lasts 146 days at 12 s slots and 49 days at 4 s slots; h = 32 lasts centu
 time, about 16 minutes for h = 20 and 46 days for h = 32; keeping the whole tree costs 256 GiB at h = 32. Real
 implementations are much faster per hash, but the 2^h factor is the same, which is why leanSig splits the tree into a
 top and bottom half and why the leanXMSS draft of November 2026 used two layers of height 16 (notes, section 3.3-3.4).
-Since 5 December 2026 (leanVM commit `2af6d8f4`) leanXMSS is one tree of height 32 and pays the 2^h factor once, when
-the key is made: its specification counts 233 x 2^32 + 1, about 2^39.9, Keccak permutations ("62 minutes at 2^28
-permutations per second") and lets the signer keep only the upper levels of the tree
-(`sources/notes/update-2026-12-leanxmss.md`). For comparison the notes
+Since December 2026 leanXMSS is one tree of height 32 and pays the 2^h factor once, when the key is made: the
+whole tree costs 266 x 2^32 + 64 = 1,142,461,300,736 Keccak permutations (2^40.06; 71 minutes at 2^28 permutations per
+second), and a key pruned to the leaves 0 to 2^b - 1 costs 266 x 2^b + 2 (32 - b), about one second at 2^28 per second
+for b = 20 (`python lean160.py --sizes`, which reproduces the specification's counts;
+`sources/notes/update-2026-12-22-signatures.md`, Section 4). The signer keeps only the upper levels of the tree and
+rebuilds the lowest 10 levels for each signature. For comparison the notes
 quote a Discord benchmark of the 2025 Rust code: 2^10 at 12 s and 2^18 at about 1,800 s for key generation, and
 about 2 GiB of secret-key data for 2^32 signatures with the full tree stored (`sources/notes/discord-post-quantum.md`).
 
@@ -288,61 +304,77 @@ Tables 1, 2 and 3 must be kept apart when quoted. Table 1 is this folder's toys 
 security level). Table 2 holds the reference values; ML-DSA-44 was checked against FIPS 204 Table 2 and Falcon-512
 against the table on the Falcon specification site (both fetched 2026-11-18); SLH-DSA-128s was checked on 2026-12-02
 against the text of FIPS 205 Table 2 (`sources/raw/hash-signatures/fips205_slh-dsa_excerpts.txt`), and `sphincs.py`
-derives the same 7,856 bytes from the parameters (Results 7, table 4b); ECDSA and BLS are the values given in the brief. Table 3 is copied from `sources/notes/pq-signatures-aggregation.md` (sections 3.3-3.5) with the
-older 3,112-byte set and its T = 375 from `sources/notes/discord-post-quantum.md`. Its last two rows are leanXMSS
-twice: the two-layer draft of November 2026 (4 + 2 x 16 x (1 + 58 + 16) = 2,404 B) and the one-tree scheme that
-replaced it on 5 December 2026 (4 + 16 x (1 + 64 + 32) = 1,556 B), the second from
-`sources/notes/update-2026-12-leanxmss.md` and the specification at leanVM commit `2af6d8f4`
-(`sources/raw/update-2026-12/leanxmss/leanXMSS_spec_2026-12-07.tex`). The leanVM README still calls the December values
-"not the definitive parameter set". The "verify Keccak-f" column is computed by `leanxmss_costs()` from the shape of
-each scheme: per layer 1 permutation for the digest, 3v - T chain steps, 8 for the leaf and h for the path, which gives
-2 x (1 + 68 + 8 + 16) = 186 for the November draft and 1 + 59 + 8 + 32 = 100 for the one-tree scheme, the two numbers
-that the specifications state; `selftest.py` checks both sizes and both costs. The real signatures have the same
+derives the same 7,856 bytes from the parameters (Results 7, table 4b); ECDSA and BLS are the values given in the
+brief. Table 3 is copied from `sources/notes/pq-signatures-aggregation.md` (sections 3.3-3.5) with the older 3,112-byte
+set and its T = 375 from `sources/notes/discord-post-quantum.md`. Its last five rows are the schemes of Ethereum's
+post-quantum signatures. The CURRENT rows are marked `[current]`: leanXMSS (4 + 20 + 80 x 20 + 32 x 20 = 2,264 B) and
+leanSPHINCS (20 + 3,740 + 3 x 804 + 600 = 6,772 B), both at 160 bits as of 22 December 2026, from
+`sources/notes/update-2026-12-22-signatures.md` and the specifications `formal/Scheme/Spec.lean` of
+`ethereum/lean-xmss` (commit `d0c79c5`) and `ethereum/lean-sphincs` (commit `c0a5af0`); `lean160.py` implements them
+and checks every size and count of this table. The `[replaced]` rows are the drafts that they replaced and are kept
+for comparison: the two-layer leanXMSS of November 2026 (4 + 2 x 16 x (1 + 58 + 16) = 2,404 B), the one-tree
+leanXMSS of 5 December 2026 (4 + 16 x (1 + 64 + 32) = 1,556 B; leanVM commit `2af6d8f4`) and the leanSPHINCS draft of
+7 December (7,740 B, 515 permutations, quoted). Both schemes are under audit and may change. The "verify Keccak-f"
+column is computed by `leanxmss_costs()` and `leansphincs_costs()` from the shape of each scheme: per layer 1
+permutation for the digest, 3v - T chain steps, the leaf hash (a k-byte input costs k // 136 + 1 permutations: 8 for
+the 1,056-byte leaf of the drafts, 13 for the 1,642-byte leaf now) and h for the path. That gives 2 x (1 + 68 + 8 + 16)
+= 186 for the November draft, 1 + 59 + 8 + 32 = 100 for the 5 December scheme, 1 + 80 + 13 + 32 = **126** for leanXMSS
+now, and 1 + 190 + 3 x (1 + 225 + 7) + 30 = **920** for leanSPHINCS now, the numbers that the specifications state;
+`selftest.py` checks all of them. The real signatures have the same
 anatomy as the toys: randomness + v chain values + 32 path hashes (gen-1: 28 + 1,472 + 1,024 + 12 bytes of SSZ
 offsets). Our toy h = 32 target-sum tree (3,092 B) is larger than gen-1 (2,536 B) mainly because gen-1 encodes 46 x 3 =
 138 bits of message hash into 46 base-8 chains, while our toy encodes a full 256-bit digest into 64 base-16 chains
-(18 more chains x 32 B = 576 B; the smaller salt and index fields give back 20 B, hence 556 B in total). The "tries" column is our
-own calculation, assuming uniform digits (our reading of gen-1's `Z`, `Q` constants, not checked against the code): about
-913 expected tries for gen-1, well below its `MAX_TRIES` = 100,000. For the older T = 375 set uniform digits would need
-2.3 x 10^18 tries, so that set must have used a non-uniform ("top of the hypercube") encoding. For the one-tree
-leanXMSS (64 digits of base 4, sum 133) the same calculation gives 139,942 tries, about 2^17.1, which is the number in
-its specification; the November row has no value because its codewords also needed six zero digits, so the formula
-for uniform digits does not apply (its specification gave about 2^20). The 3,100 in the notes
-(the "~3,100 bytes" of the call minutes) is the sum of the stated parts; that the extra 12 bytes of 3,112 are SSZ offsets
-is our inference.
+(18 more chains x 32 B = 576 B; the smaller salt and index fields give back 20 B, hence 556 B in total). The "tries"
+column is our own calculation, assuming uniform digits (our reading of gen-1's `Z`, `Q` constants, not checked against
+the code): about 913 expected tries for gen-1, well below its `MAX_TRIES` = 100,000. For the older T = 375 set uniform
+digits would need 2.3 x 10^18 tries, so that set must have used a non-uniform ("top of the hypercube") encoding. For
+leanXMSS now (80 digits of base 4, sum 160) the same calculation gives 84,352 tries, 2^16.36, the number of the
+specification (one-tree leanXMSS of 5 December: 139,942, 2^17.1); for leanSPHINCS now (40 digits of base 16, sum 375) it
+gives 2,017 counters per layer. The November row has no value because its codewords also needed six zero digits, so the
+formula for uniform digits does not apply (its specification gave about 2^20). The 3,100 in the notes (the "~3,100
+bytes" of the call minutes) is the sum of the stated parts; that the extra 12 bytes of 3,112 are SSZ offsets is our
+inference.
 
 ### 6. Why hash-based signatures do not aggregate (`python compare.py`, table 4)
 
 ```
 4. Why hash-based signatures do not aggregate: 1000 signers
-                      what is sent / checked       bytes on the wire                                   verification                                       basis
---------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
-  1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.45 s measured (Python; keygen 0.9 s)            every signature sent and checked
-       1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
-                   1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
-         1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
-1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
-1,300 leanXMSS gen-2 (Dec), leanVM aggregate    204.4 KiB + bitfield                 proving 0.382 s; verify 5.2 ms         leanVM README b813e679 (2026-12-07)
-           500 leanSPHINCS, leanVM aggregate    282.9 KiB + bitfield                 proving 0.723 s; verify 6.2 ms         leanVM README b813e679 (2026-12-07)
+                         what is sent / checked       bytes on the wire                                   verification                                       basis
+-----------------------------------------------  ----------------------  ---------------------------------------------  ------------------------------------------
+     1000 toy XMSS sigs (h=10, w=4, one signer)               2,468,000         0.48 s measured (Python; keygen 0.9 s)            every signature sent and checked
+          1000 leanSig gen-1 sigs, unaggregated               2,536,000          0.4-0.8 ms each in notes -> 0.4-0.8 s                 arithmetic: 1,000 x 2,536 B
+      1000 leanXMSS (22 Dec) sigs, unaggregated               2,264,000                          126 permutations each                 arithmetic: 1,000 x 2,264 B
+                      1000 BLS sigs, aggregated                     221  ~2 pairings + key additions (~1 ms, estimate)  96 B aggregate + 1-bit-per-signer bitfield
+            1000 leanSig gen-1, SNARK aggregate  229-231 KiB + bitfield       proving 2.44-9.93 s; verify n/a in notes               leanBench 2026-06 (notes s.5)
+   1,400 leanXMSS gen-2 (Nov), leanVM aggregate    203.6 KiB + bitfield                 proving 0.702 s; verify 5.4 ms         leanVM README f9182f4f (2026-11-23)
+ 1,300 leanXMSS (7 Dec draft, replaced), leanVM    204.4 KiB + bitfield                 proving 0.382 s; verify 5.2 ms         leanVM README b813e679 (2026-12-07)
+500 leanSPHINCS (7 Dec draft, replaced), leanVM    282.9 KiB + bitfield                 proving 0.723 s; verify 6.2 ms         leanVM README b813e679 (2026-12-07)
+      1,300 leanXMSS (22 Dec, 160 bits), leanVM    252.2 KiB + bitfield                 proving 0.746 s; verify 7.8 ms         leanVM README 652b0d5b (2026-12-22)
+     500 leanSPHINCS (22 Dec, 160 bits), leanVM    362.0 KiB + bitfield                 proving 1.238 s; verify 8.3 ms         leanVM README 652b0d5b (2026-12-22)
 ```
 
 A hash-based signature is a list of preimages and path hashes for one specific key; there is no algebra that adds two
 of them into one, so 1,000 signers mean 1,000 full signatures: 2.47 MB for the toy (measured; one toy signer was used,
-the per-signature size and verification cost would be the same with 1,000 signers) and 2.54 MB for leanSig gen-1,
-against 221 bytes for a BLS aggregate plus bitfield - about 11,000 times less. The BLS line is arithmetic, and its
-"~1 ms" is an estimate quoted in the notes for 10k signers, not a measurement. Ethereum's answer is to prove "these
-1,000 signatures verify" with a SNARK: the notes report about 230 KiB for 1,000 gen-1 signatures, and the leanVM README
-of 7 December 2026 reports 204.4 KiB for 1,300 one-tree leanXMSS signatures (proved in 0.382 s) and 282.9 KiB for 500
-leanSPHINCS signatures (0.723 s). 1,300 signatures of 1,556 B are 2,022,800 B, so the proof is about 9.7 times smaller
-than sending them all, but still about 1,000 times a BLS aggregate and paid for with 0.4 to 10 seconds of proving time.
-The three leanVM rows are quoted from the README benchmark (M4 Max MacBook Pro, CPU only, experimental prover). The
+the per-signature size and verification cost would be the same with 1,000 signers), 2.54 MB for leanSig gen-1 and
+2.26 MB for leanXMSS now, against 221 bytes for a BLS aggregate plus bitfield - about 10,000 times less. The BLS line is
+arithmetic, and its "~1 ms" is an estimate quoted in the notes for 10k signers, not a measurement. Ethereum's answer is
+to prove "these 1,000 signatures verify" with a SNARK: the notes report about 230 KiB for 1,000 gen-1 signatures, and
+the leanVM README of 22 December 2026 (commit `652b0d5b`) reports 252.2 KiB for 1,300 leanXMSS signatures (proved in
+0.746 s) and 362.0 KiB for 500 leanSPHINCS signatures (1.238 s), both at 160 bits. 1,300 signatures of 2,264 B are
+2,943,200 B, so the proof is about 11.4 times smaller than sending them all (258,253 B against 2,943,200 B), but still
+about 1,200 times a BLS aggregate and paid for with 0.7 to 10 seconds of proving time. 500 leanSPHINCS signatures
+(6,772 B each) would be 3.39 MB unaggregated, so their proof is about 9.1 times smaller. The leanVM rows are quoted
+from the README benchmark (M4 Max MacBook Pro, CPU only, experimental prover). They are history in this order: the
 November row (1,400 two-layer leanXMSS signatures, 203.6 KiB, 0.702 s) is the README as last changed by leanVM commit
 `f9182f4f` "benchmarks" (2026-11-23 22:27 -0500); before `f9182f4f` the README gave 209.4 KiB, 0.885 s and 4.522 ms
-for leanXMSS and 294.1 KiB, 0.986 s and 5.341 ms for leanSPHINCS. The two December rows are the README at `b813e679`
-(2026-12-07), read with `git show b813e679:README.md`; its times come from commit `25c1c68b` "benchmarks: 1,300
-signatures on the one-tree leanXMSS" and its proof sizes from `efe5a080` (both 2026-12-05). The README's rate rose from
-1,994.397 to 3,399.74 signatures per second, a factor of 1.70, on the same machine. 500 leanSPHINCS signatures
-(7,740 B each) would be 3.9 MB unaggregated, so the leanSPHINCS proof is about 13x smaller.
+for leanXMSS and 294.1 KiB, 0.986 s and 5.341 ms for leanSPHINCS. The two rows marked "7 Dec draft, replaced" are the
+README at `b813e679` (2026-12-07), read with `git show b813e679:README.md`; its times come from commit `25c1c68b`
+"benchmarks: 1,300 signatures on the one-tree leanXMSS" and its proof sizes from `efe5a080` (both 2026-12-05): 3,399.74
+signatures per second for leanXMSS, 691.5 for leanSPHINCS. The two rows of 22 December are the README at `652b0d5b`:
+1,742.96 and 403.884 signatures per second on the same machine, 1.95 and 1.71 times slower. Two causes act at once
+(note, Section 8): the signatures cost more (126 permutations against 100, 920 against 515) and the proof system moved to
+a 192-bit field and 128-bit soundness. The proofs stay at 128 bits, so an aggregate of 160-bit signatures is itself a
+128-bit statement.
 
 ### 7. Stateless signatures: FORS, a hypertree and the sizes of SLH-DSA (`python sphincs.py`)
 
@@ -432,13 +464,14 @@ probability (largest deviation -1.9 sigma at q = 32).
 ```
 2a. FORS cost (n = 16): sig = k(a+1)n; keygen k(3t-1)+1, sign
     D+k(3t-1)+1, verify D+k(a+1)+1 hash calls (t = 2^a, D = 1 digest)
- FORS shape   k   a  sig B     keygen H       sign H  verify H         check
------------  --  --  -----  -----------  -----------  --------  ------------
-        TOY   5   4    400          236          237        27     = formula
-       128s  14  12   2912      172,019      172,020       184     = formula
-    SHRINCS  10  13   2240      245,751      245,752       142     = formula
-leanSPHINCS  24  10   4224       73,705       73,706       266     = formula
-     128-24   6  24   2400  301,989,883  301,989,884       152  formula only
+                  FORS shape   k   a  sig B     keygen H       sign H  verify H         check
+----------------------------  --  --  -----  -----------  -----------  --------  ------------
+                         TOY   5   4    400          236          237        27     = formula
+                        128s  14  12   2912      172,019      172,020       184     = formula
+                     SHRINCS  10  13   2240      245,751      245,752       142     = formula
+                 leanSPHINCS  17  10   3740       52,208       52,209       189     = formula
+leanSPHINCS 7 Dec (replaced)  24  10   4224       73,705       73,706       266     = formula
+                      128-24   6  24   2400  301,989,883  301,989,884       152  formula only
 
 2b. Few-time: forging after q signatures by ONE FORS key, TOY k=5, a=4
     formula (1-(1-2^-a)^q)^k; 'seen': mean over runs of prod(revealed/t);
@@ -454,13 +487,14 @@ leanSPHINCS  24  10   4224       73,705       73,706       266     = formula
 16    20         2^-3.2      2^-3.3              11              10     20/20
 
 2c. Same formula for real shapes: bits = -log2 P/try after g uses of one key
- FORS shape   a   k    g=1    g=2    g=4    g=8   g=16   g=32   g=64
------------  --  --  -----  -----  -----  -----  -----  -----  -----
-        TOY   4   5   20.0   15.2   10.7    6.6    3.2    1.0    0.1
-       128s  12  14  168.0  154.0  140.0  126.0  112.0   98.1   84.2
-     128-24  24   6  144.0  138.0  132.0  126.0  120.0  114.0  108.0
-    SHRINCS  13  10  130.0  120.0  110.0  100.0   90.0   80.0   70.1
-leanSPHINCS  10  24  240.0  216.0  192.1  168.1  144.3  120.5   97.1
+                  FORS shape   a   k    g=1    g=2    g=4    g=8   g=16   g=32   g=64
+----------------------------  --  --  -----  -----  -----  -----  -----  -----  -----
+                         TOY   4   5   20.0   15.2   10.7    6.6    3.2    1.0    0.1
+                        128s  12  14  168.0  154.0  140.0  126.0  112.0   98.1   84.2
+                      128-24  24   6  144.0  138.0  132.0  126.0  120.0  114.0  108.0
+                     SHRINCS  13  10  130.0  120.0  110.0  100.0   90.0   80.0   70.1
+                 leanSPHINCS  10  17  170.0  153.0  136.0  119.1  102.2   85.4   68.8
+leanSPHINCS 7 Dec (replaced)  10  24  240.0  216.0  192.1  168.1  144.3  120.5   97.1
 ```
 
 **Part 2.** FORS sizes and hash counts follow the formulas exactly: k(a+1)n bytes (2,912 B for the 128s shape, which is
@@ -499,8 +533,8 @@ FORS: k x (secret + a path nodes)  k(a+1)n    896         2,912
        toy     keygen       8,991      8,991    yes     0.01
        toy       sign      28,505     28,505    yes     0.02
        toy     verify         838        838    yes    0.001
-128s shape     keygen     287,743    287,743    yes     0.18
-128s shape       sign   2,186,223  2,186,223    yes     1.42
+128s shape     keygen     287,743    287,743    yes     0.26
+128s shape       sign   2,186,223  2,186,223    yes     1.49
 128s shape     verify       2,159      2,159    yes    0.002
 
 toy: verify worst case 1,648 (S = 0); this message: S = 810
@@ -565,33 +599,34 @@ to 68 and larger FORS trees (part 5).
     len1 = ceil(8n/lg_w), len2 = floor(log2(len1(w-1))/lg_w) + 1.
     leanSPHINCS: WOTS+C, len = v = 8n/lg_w chains + 4-byte counter per layer;
     SPHINCS-256: HORST, (k(a-6+1) + 2^6 + d len + h + 1)n + ceil(h/8)
-                 set   n   h   d   a   k  lgw  len   m   sig B  pub. B   ok
---------------------  --  --  --  --  --  ---  ---  --  ------  ------  ---
-   SLH-DSA-SHA2-128s  16  63   7  12  14    4   35  30   7,856   7,856  yes
-  SLH-DSA-SHAKE-128s  16  63   7  12  14    4   35  30   7,856   7,856  yes
-   SLH-DSA-SHA2-128f  16  66  22   6  33    4   35  34  17,088  17,088  yes
-  SLH-DSA-SHAKE-128f  16  66  22   6  33    4   35  34  17,088  17,088  yes
-   SLH-DSA-SHA2-192s  24  63   7  14  17    4   51  39  16,224  16,224  yes
-  SLH-DSA-SHAKE-192s  24  63   7  14  17    4   51  39  16,224  16,224  yes
-   SLH-DSA-SHA2-192f  24  66  22   8  33    4   51  42  35,664  35,664  yes
-  SLH-DSA-SHAKE-192f  24  66  22   8  33    4   51  42  35,664  35,664  yes
-   SLH-DSA-SHA2-256s  32  64   8  14  22    4   67  47  29,792  29,792  yes
-  SLH-DSA-SHAKE-256s  32  64   8  14  22    4   67  47  29,792  29,792  yes
-   SLH-DSA-SHA2-256f  32  68  17   9  35    4   67  49  49,856  49,856  yes
-  SLH-DSA-SHAKE-256f  32  68  17   9  35    4   67  49  49,856  49,856  yes
- SLH-DSA-SHA2-128-24  16  22   1  24   6    2   68  21   3,856   3,856  yes
-SLH-DSA-SHAKE-128-24  16  22   1  24   6    2   68  21   3,856   3,856  yes
- SLH-DSA-SHA2-192-24  24  21   1  25   9    3   67  32   7,752   7,752  yes
-SLH-DSA-SHAKE-192-24  24  21   1  25   9    3   67  32   7,752   7,752  yes
- SLH-DSA-SHA2-256-24  32  21   1  25  12    2  133  41  14,944  14,944  yes
-SLH-DSA-SHAKE-256-24  32  21   1  25  12    2  133  41  14,944  14,944  yes
-  Cisco L1 (comment)  16  28   1  21   6    2   68  20   3,664   3,664  yes
-  Cisco L3 (comment)  24  28   1  24   8    3   67  28   7,104   7,104  yes
-  Cisco L5 (comment)  32  27   1  24  11    2  133  37  13,952  13,952  yes
-SHRINCS = BS cand. 1  16  45   5  13  10    4   35  24   5,776   5,776  yes
- Blockstream cand. 2  16  45   5  16   8    4   35  23   5,712   5,712  yes
-         leanSPHINCS  16  26   3  10  24    2   64  34   7,740   7,740  yes
-  SPHINCS-256 (2015)  32  60  12  16  32    4   67   -  41,000  41,000  yes
+                         set   n   h   d   a   k  lgw  len   m   sig B  pub. B   ok
+----------------------------  --  --  --  --  --  ---  ---  --  ------  ------  ---
+           SLH-DSA-SHA2-128s  16  63   7  12  14    4   35  30   7,856   7,856  yes
+          SLH-DSA-SHAKE-128s  16  63   7  12  14    4   35  30   7,856   7,856  yes
+           SLH-DSA-SHA2-128f  16  66  22   6  33    4   35  34  17,088  17,088  yes
+          SLH-DSA-SHAKE-128f  16  66  22   6  33    4   35  34  17,088  17,088  yes
+           SLH-DSA-SHA2-192s  24  63   7  14  17    4   51  39  16,224  16,224  yes
+          SLH-DSA-SHAKE-192s  24  63   7  14  17    4   51  39  16,224  16,224  yes
+           SLH-DSA-SHA2-192f  24  66  22   8  33    4   51  42  35,664  35,664  yes
+          SLH-DSA-SHAKE-192f  24  66  22   8  33    4   51  42  35,664  35,664  yes
+           SLH-DSA-SHA2-256s  32  64   8  14  22    4   67  47  29,792  29,792  yes
+          SLH-DSA-SHAKE-256s  32  64   8  14  22    4   67  47  29,792  29,792  yes
+           SLH-DSA-SHA2-256f  32  68  17   9  35    4   67  49  49,856  49,856  yes
+          SLH-DSA-SHAKE-256f  32  68  17   9  35    4   67  49  49,856  49,856  yes
+         SLH-DSA-SHA2-128-24  16  22   1  24   6    2   68  21   3,856   3,856  yes
+        SLH-DSA-SHAKE-128-24  16  22   1  24   6    2   68  21   3,856   3,856  yes
+         SLH-DSA-SHA2-192-24  24  21   1  25   9    3   67  32   7,752   7,752  yes
+        SLH-DSA-SHAKE-192-24  24  21   1  25   9    3   67  32   7,752   7,752  yes
+         SLH-DSA-SHA2-256-24  32  21   1  25  12    2  133  41  14,944  14,944  yes
+        SLH-DSA-SHAKE-256-24  32  21   1  25  12    2  133  41  14,944  14,944  yes
+          Cisco L1 (comment)  16  28   1  21   6    2   68  20   3,664   3,664  yes
+          Cisco L3 (comment)  24  28   1  24   8    3   67  28   7,104   7,104  yes
+          Cisco L5 (comment)  32  27   1  24  11    2  133  37  13,952  13,952  yes
+        SHRINCS = BS cand. 1  16  45   5  13  10    4   35  24   5,776   5,776  yes
+         Blockstream cand. 2  16  45   5  16   8    4   35  23   5,712   5,712  yes
+                 leanSPHINCS  20  30   3  10  17    4   40  27   6,772   6,772  yes
+leanSPHINCS 7 Dec (replaced)  16  26   3  10  24    2   64  34   7,740   7,740  yes
+          SPHINCS-256 (2015)  32  60  12  16  32    4   67   -  41,000  41,000  yes
 
 4b. Where the 7,856 bytes of SLH-DSA-SHA2-128s come from (n = 16)
     len1 = ceil(128/4) = 32; len2 = floor(log2(32 x 15)/4) + 1 = 3
@@ -610,8 +645,9 @@ part of SLH-DSA-SHA2-128s               count  values  bytes   share
 sizes and digest lengths m, the six SP 800-230 ipd sets (lg_w = 2 or 3: len = 68, 67, 133), the three alternative sets
 in Fluhrer's (Cisco) comment on SP 800-230, the SHRINCS stateless set (= Blockstream candidate 1, 5,776 B plus SHRINCS's
 1-byte indicator = 5,777 B) and Blockstream candidate 2 (5,712 B). Two variants need their own formula, both taken from
-their sources: leanSPHINCS (WOTS+C: v = 64 chains of 2 bits and a 4-byte counter per layer instead of 68 chains with a
-checksum; 16 + 4,224 + 3,084 + 416 = 7,740 B, with m = 34 computed from its unequal layers 8/8/10) and SPHINCS-256 of
+their sources: leanSPHINCS (WOTS+C: v = 40 chains of 4 bits and a 4-byte counter per layer instead of 51 chains with a
+checksum; n = 20, FORS 17 x 2^10, layers 5/5/20: 20 + 3,740 + 3 x 804 + 600 = 6,772 B, with m = 27 computed from its
+unequal layers; the row "7 Dec (replaced)" is the earlier draft: 16 + 4,224 + 3,084 + 416 = 7,740 B, m = 34) and SPHINCS-256 of
 2015 (HORST with k = 32 of t = 2^16 and 2^6 top nodes, (k(log t - 6 + 1) + 2^6 + d len + h + 1) n bytes plus an 8-byte
 leaf index = 41,000 B; the paper's size formula as extracted lost the symbol l = 67 in "d WOTS signatures (l n bits
 each)", restored here). The self-test fails if any computed size differs from the published one. Table 4b is the anatomy
@@ -679,22 +715,22 @@ Cisco L5    192          33.47    33.47  -0.00
 
 5d. Note Section 3.2 table recomputed (exact binomial, log space).
     '*' = differs from the note; n/c = not computed (q/2^h > 2^22)
-    set (h, a, k)   2^20   2^24   2^30   2^40   2^60   2^64   2^68   2^72
------------------  -----  -----  -----  -----  -----  -----  -----  -----
-             128s  211.0  207.0  201.0  191.0  155.5  133.7   94.8   43.0
-             128f  244.0  240.0  233.9  218.3  158.6  131.4   86.2   18.8
-             192s  281.0  277.0  271.0  261.0  219.2  193.9  148.2   85.0
-             256s  352.0  348.0  342.0  331.8  282.6  256.0  207.3  131.0
- SP800-230 128-24  142.1  128.6   95.9   36.1    n/c    n/c    n/c    n/c
-SHRINCS stateless  155.0  151.0  145.0  130.2    0.3    0.0    n/c    n/c
- leanSPHINCS FORS  219.6  197.7  129.8    0.0    n/c    n/c    n/c    n/c
+         set (h, a, k)   2^20   2^24   2^30   2^40   2^60   2^64   2^68   2^72
+----------------------  -----  -----  -----  -----  -----  -----  -----  -----
+                  128s  211.0  207.0  201.0  191.0  155.5  133.7   94.8   43.0
+                  128f  244.0  240.0  233.9  218.3  158.6  131.4   86.2   18.8
+                  192s  281.0  277.0  271.0  261.0  219.2  193.9  148.2   85.0
+                  256s  352.0  348.0  342.0  331.8  282.6  256.0  207.3  131.0
+      SP800-230 128-24  142.1  128.6   95.9   36.1    n/c    n/c    n/c    n/c
+     SHRINCS stateless  155.0  151.0  145.0  130.2    0.3    0.0    n/c    n/c
+leanSPHINCS 7 Dec FORS  219.6  197.7  129.8    0.0    n/c    n/c    n/c    n/c
 
 5e. Note Section 3.2 single-key table recomputed ('*' = differs)
- single FORS key    g=1    g=2    g=4    g=8   g=16   g=32   g=64
-----------------  -----  -----  -----  -----  -----  -----  -----
-       128s FORS  168.0  154.0  140.0  126.0  112.0   98.1   84.2
-     128-24 FORS  144.0  138.0  132.0  126.0  120.0  114.0  108.0
-leanSPHINCS FORS  240.0  216.0  192.1  168.1  144.3  120.5   97.1
+       single FORS key    g=1    g=2    g=4    g=8   g=16   g=32   g=64
+----------------------  -----  -----  -----  -----  -----  -----  -----
+             128s FORS  168.0  154.0  140.0  126.0  112.0   98.1   84.2
+           128-24 FORS  144.0  138.0  132.0  126.0  120.0  114.0  108.0
+leanSPHINCS 7 Dec FORS  240.0  216.0  192.1  168.1  144.3  120.5   97.1
 
 every value of the two note tables is reproduced (n/c cells excepted)
 
@@ -714,14 +750,31 @@ SPHINCS+ v3.1 Section 9 example (t=2^14, k=22, h=64, q=2^64):
   sum = 2^-256.01 (spec: 2^-256.01), main g = 7-13 (spec: 7-13)
 
 5g. Past the stated limit: bits after +x doublings of q (sum only)
-        set  limit     +0     +1     +2     +3     +4     +6    +8
------------  -----  -----  -----  -----  -----  -----  -----  ----
-       128s   2^64  133.7  125.9  116.7  106.3   94.8   69.4  43.0
-     128-24   2^24  128.6  124.0  118.9  113.4  107.7   95.9  84.0
-    SHRINCS   2^40  130.2  127.7  124.8  121.5  117.7  107.9  94.8
-leanSPHINCS   2^30  129.8  111.9   92.3   71.7   51.1   15.8   0.6
+              set  limit     +0     +1     +2     +3     +4     +6    +8
+-----------------  -----  -----  -----  -----  -----  -----  -----  ----
+             128s   2^64  133.7  125.9  116.7  106.3   94.8   69.4  43.0
+           128-24   2^24  128.6  124.0  118.9  113.4  107.7   95.9  84.0
+          SHRINCS   2^40  130.2  127.7  124.8  121.5  117.7  107.9  94.8
+leanSPHINCS 7 Dec   2^30  129.8  111.9   92.3   71.7   51.1   15.8   0.6
 
-Total run time 5.7 s (wall clock; hash counts are exact)
+5h. leanSPHINCS at 160 bits (k = 17, a = 10): bits after x times the stated limit
+    standard: limit 130,687, 2^20 FORS instances, the landing condition adds 10 bits
+    automated: limit 33,981,680, 2^30 FORS instances; '+ 2^-159': the one-user bound added
+      key (limit signing requests)     x1     x2     x4     x8    x10    x16    x32    x64
+----------------------------------  -----  -----  -----  -----  -----  -----  -----  -----
+               standard, FORS term  161.2  156.3  150.5  143.8  141.5  136.0  126.9  116.4
+              automated, FORS term  159.4  155.5  151.1  146.1  144.4  140.4  133.7  125.9
+                standard, + 2^-159  158.7  156.1  150.5  143.8  141.5  136.0  126.9  116.4
+               automated, + 2^-159  158.2  155.4  151.1  146.1  144.4  140.4  133.7  125.9
+7 Dec draft (replaced), limit 2^30  129.8  111.9   92.3   71.7   65.0   51.1   31.8   15.8
+
+5i. Our model against the two public statements (sphincs.art data.json; post of 14 December 2026)
+  profile       limit  sphincs.art: 128 bits at  ours: last q with >= 128  x limit  ours at 10 x limit  post: ~
+---------  ----------  ------------------------  ------------------------  -------  ------------------  -------
+ standard     130,687                 3,875,911                 3,875,911    29.66              141.47      144
+automated  33,981,680             1,818,003,893             1,818,003,893    53.50              144.38      144
+
+Total run time 7.2 s (wall clock; hash counts are exact)
 ```
 
 **Part 5.** The security formula of SPHINCS+ v3.1 Section 9 sums, over the number g of times the attacked FORS key has
@@ -733,8 +786,9 @@ security degrades smoothly past the limit, and at 2^64 the attacked FORS key has
 the 2^-128 term of a 16-byte hash added ('+2^-8n') the scheme sits at 128 bits up to 2^64. The SP 800-230 ipd 128-24 set
 gives 128.6 bits exactly at its limit 2^24, 113.4 at 2^27, 95.9 at 2^30 and 36.1 at 2^40. Table 5g puts the sets side
 by side, counted in doublings past each stated limit: 128-24 loses 5 to 6 bits per doubling (107.7 bits after four),
-SHRINCS about 3 to 7, 128s 8 to 13 (94.8 after four), and only the leanSPHINCS FORS/hypertree term (k = 24 small trees)
-collapses, 18 to 21 bits per doubling over the first four (51.1 bits left), 0.6 bits after eight. Table 5c recovers the six "overuse" figures of
+SHRINCS about 3 to 7, 128s 8 to 13 (94.8 after four), and only the FORS/hypertree term of the leanSPHINCS draft of 7
+December (k = 24 small trees, 2^26 instances) collapsed, 18 to 21 bits per doubling over the first four (51.1 bits
+left), 0.6 bits after eight. The current leanSPHINCS does not: see 5h below. Table 5c recovers the six "overuse" figures of
 Fluhrer's comment on SP 800-230 (log2 q at which 112, 128 or 192 bits remain) to 0.01, so his numbers come from this
 same formula. Tables 5d and 5e recompute every value in the research note's Section 3.2 tables; all are reproduced
 (integers within 0.5 bit, one-decimal values within 0.1 bit; the note used a Poisson approximation, indistinguishable at
@@ -744,6 +798,28 @@ with the spec's own approximation 1 - (1 - 1/t)^g ~ g/t and rounded down, withou
 sum (128f: 131.36, 192f: 195.16, 256s: 256.01) nor the version with 2^-8n (128s: 127.97) matches all six. The quantum
 column is the spec's convention (half the bits), not an analysis.
 
+**leanSPHINCS at 160 bits (tables 5h and 5i).** The current scheme has k = 17 FORS trees of 2^10 leaves and keeps the
+first 2^b leaves of its top tree (standard b = 10, limit 130,687 signing requests; automated b = 20, limit 33,981,680).
+Its signer makes every request land on one of the 2^(b+10) FORS instances that exist (2^20 or 2^30): the top-tree
+leaf (b bits) times the middle and bottom leaves (5 + 5 bits). An attacker's digest is uniform over all 2^30
+instances but can only be completed on an instance that exists, so each try succeeds with probability
+2^(b+10-30) x E[(1 - (1 - 2^-10)^g)^17], g the number of times that instance has signed (binomial with q trials of
+probability 2^-(b+10)). `lean160_bits(q, profile)` is `security_bits(q, b + 10, 10, 17)` plus 20 - b bits (10 for the
+standard profile: the search for a landing R is "worth" those bits; 0 for the automated one). Table 5h gives the bits
+after 1, 2, 4, 8, 10, 16, 32 and 64 times the limit; with the proved one-user bound of 159 bits added as a probability
+the first column becomes 158.7 and 158.2. The generic reuse term alone falls by 5 to 7 bits per doubling: the standard
+profile keeps 150.5 bits at four times its limit, 141.5 at ten times and 126.9 at 32 times; the automated one 151.1,
+144.4 and 133.7. Table 5i compares this with the two public statements (sphincs.art `data.json`, "from the best known
+attack (not proved)": 128 bits at 3,875,911 signatures for the standard profile and 1,818,003,893 for the automated
+one; and the post of 14 December: "if you exceed the lifetime by an entire 10x, security only drops from ~160 bits to
+~144 bits"). Our model gives exactly those two numbers: the largest q with at least 128 bits is 3,875,911 and
+1,818,003,893 (the bits at those q are 128.0000006 and 128.0000000; one more signature falls below), so the
+`data.json` estimate is this formula with this load. At ten times the limit the model gives 144.4 bits for the
+automated profile, which is the "~144" of the post, and 141.5 bits for the standard profile: the post's figure is
+right for the automated profile and about 2.5 bits too high for the standard one. Both are the generic FORS-reuse term
+of an ideal hash; the proofs of the repository do not cover signatures beyond the limit ("Neither the verifier nor the
+protocol enforces it").
+
 **What part 3 does not show.** Real speed (Python and hashlib; optimised SLH-DSA-128s signs in about 0.21 s with AVX2
 per the SPHINCS+ v3.1 benchmarks, and the toy's hash counts, not its seconds, are the comparable quantity); FIPS 205
 compliance or interoperability (no known-answer tests, see the simplifications); security of the toy parameters (none
@@ -751,6 +827,44 @@ is claimed); and fault or side-channel behaviour - deterministic signing, which 
 what makes fault attacks on stateless signers practical (research note, Section 3.7). The security numbers of part 5
 are the generic-attack term of the formula only; they leave out the hash-function terms of the proof and the open
 questions about the tight proof (research note, Section 3.7).
+
+### 8. The two schemes themselves: leanXMSS and leanSPHINCS at 160 bits (`python lean160.py`)
+
+`lean160.py` is our own implementation of the two schemes as they stand on 22 December 2026, written from the Lean
+specifications `formal/Scheme/Spec.lean` of `ethereum/lean-xmss` (commit `d0c79c5`) and `ethereum/lean-sphincs` (commit
+`c0a5af0`), which are normative. Nothing of those repositories is run or imported; only the hex strings of their test
+vectors are copied, with source and commit, into `lean160_vectors.py`. It contains Keccak-f[1600] on many states at once
+(numpy: 25 lanes of N states), Keccak-256 (padding byte 0x01) and SHAKE256, and for each scheme key generation, signing
+and verification. A counter records Keccak permutations; searches count the attempts up to the successful one, as a
+one-state-at-a-time signer would. Batching exists only so that a tree of 1,024 one-time keys takes seconds.
+
+`python lean160.py --selftest` (7 groups side by side, about 40 s) proves:
+
+| Group | What it proves |
+|---|---|
+| keccak | our sponge equals `hashlib` (SHA3-256 and SHAKE256 at many lengths and output sizes) and Keccak-256 of the empty string, "abc" and the byte ramps 84, 135, 136, 137, 272, 300 (OpenSSL answers in `Tests/Vectors.lean`) |
+| xmss b = 0, 1, 2 | public keys equal the official ones (`Tests/Spec.lean`, lean-xmss `d0c79c5`); key generation costs exactly 266 x 2^b + 2 (32 - b) permutations; our signature at leaf 3 of b = 2 equals the official one byte for byte; leaf 4 returns nothing; every verification costs 126 |
+| xmss vectors | the official signatures at leaves 235, 2^32 - 1 and 0x04030201 verify at 126 permutations; digit sums 159 and 161 are rejected although their chains and path reach the root; a root one bit away is rejected by the root comparison alone; one bit flipped in the leaf index, R, chain values or path nodes, a changed key part, message or length: all rejected |
+| xmss b = 10 | key = official key; signing at leaf 235 equals the official signature byte for byte (85 tries; R = R0 + 84); signing costs 272,556 permutations outside the search, as proved |
+| sphincs standard | key generation costs exactly 628,748 permutations and gives the official P, prf, root, kept-part root and ten surrogates; our signature equals the official one byte for byte (877 tries); verification costs exactly 920; one bit flipped in each of 18 parts (R, FORS secrets and nodes, three counters, chain values, path nodes, kept nodes, surrogates) is rejected; the second official signature (top leaf 2^20 - 1), digit sum 376 and a root one bit away behave as in the Lean test |
+| round trip | other seeds and messages: leanXMSS b = 3 (8 leaves x 2 messages) and leanSPHINCS b = 5 sign deterministically and verify at 126 and 920 |
+| formulas | sizes 2,264 and 6,772; counts 126 and 920; key-generation formulas; the digit-sum probabilities 2^-16.36 (84,352 tries) and 1/2,017.5 |
+
+`python lean160.py --trace` saves `results/lean160.txt`, written to be quoted (lines of at most 78 characters): the
+leanXMSS key pruned to b = 2 from the official vector (seed, P, root, the three tries of the search for R with their digit
+sums, the 80 digits, the byte offsets of the signature with the first bytes of each part, the verification with a
+running count of 1 + 80 + 13 + 32 = 126) and the leanSPHINCS standard profile from the official vector (the 877 tries,
+the digest split into 17 FORS indices and the three leaf numbers, the three counters, the offsets, the verification
+with its running count 1 + 190 + 238 + 238 + 253 = 920). `python lean160.py --sizes` saves `results/lean160_sizes.txt`:
+the size and cost tables of Sections 4, 5 and 9 of `sources/notes/update-2026-12-22-signatures.md`, all computed from
+the parameters. Every number of those sections is reproduced, except two roundings: the note's average signing cost of
+leanSPHINCS, 84,884 (standard) and 83,861 (automated), is 84,883.4 and 83,860.4 with the exact 1/2,017.5 tries per
+layer, and the cache of the standard profile, which the note puts at 41,140 bytes (README: "41 KiB"): the kept levels
+are (2^11 - 1) x 20 = 40,940 bytes, 40.0 KiB, and the 41,140 are these plus the 10 surrogates of 20 bytes (our reading). The proved ceilings (9,627,535;
+355,857; 365,904) and the EVM figures are quoted from the sources, not recomputed.
+
+The vectors were taken from the clones at the commits above. The leanVM README of 22 December pins older commits of the
+same repositories (lean-xmss `3b90ffe`, lean-sphincs `8cc0d76`); we did not compare the two.
 
 ## What to try next
 
@@ -770,6 +884,14 @@ questions about the tight proof (research note, Section 3.7).
    plus k x 2^a, size with d x len.
 7. `sphincs.py`: call `security_bits(2**q, h, a, k)` for your own (h, a, k) and look for the q where it drops below 128:
    raising h by 1 doubles the number of FORS instances and roughly doubles the safe q, at n bytes per signature.
+8. `lean160.py`: in Python, `import lean160 as L; pk, sk = L.LeanXMSS.keygen(bytes(32), 8)`, then
+   `sig = L.LeanXMSS.sign(sk, 3, bytes(40))` and `L.LeanXMSS.verify(pk, bytes(40), sig)`; print `L.PERMS[0]` before
+   and after to see 126. Flip a bit of the randomizer: the verifier stops after 1 permutation (the digit sum is
+   wrong); flip a bit of a path node: it pays all 126 and fails only at the root.
+9. `lean160.py`: `L.LeanSPHINCS.keygen(bytes(32), 3)` keeps 8 top leaves, so about 2^17 tries find a landing R: the
+   smaller the kept part, the longer the search, and the more bits it is worth (20 - b).
+10. `sphincs.py`: in `lean160_rows` change the multiples to see where the standard profile falls below 128 bits
+    (29.7 times its limit) and the automated one (53.5 times).
 
 ## Limits
 
@@ -779,7 +901,12 @@ questions about the tight proof (research note, Section 3.7).
   per hash. Use hash-call counts, not seconds, when comparing with real schemes. Extrapolated key-generation times are
   linear extrapolations of this toy, not predictions for leanSig.
 - Real leanSig hashes in field elements (KoalaBear, Poseidon1) or uses Keccak (leanXMSS gen-2), uses 16- to 32-byte
-  values and a different encoding, so its sizes are in Table 3, not derived from our code.
+  values and a different encoding, so its sizes are in Table 3, not derived from our code. The exception is
+  `lean160.py`, which derives the sizes of the current leanXMSS and leanSPHINCS from the specification.
+- `lean160.py` matches the official vectors of two commits (22 December 2026). Both schemes are under audit and may
+  change; the code is slow Python, not constant-time and not reviewed, and was run only for the standard profile of
+  leanSPHINCS and for pruned leanXMSS keys (the automated profile's 643,825,664 permutations and the full 2^32 tree are
+  counted by formula). Security numbers (5h) are the generic FORS-reuse term, not proofs.
 - The aggregation table compares bytes and quoted times only; it does not simulate gossip, subnets or aggregator roles.
   Real attestation traffic is governed by the aggregation topology described in the notes (section 3.9).
 - Network effects of the sizes (fragmentation, MTU, upload time at 20 Mbit/s) are not modelled here.

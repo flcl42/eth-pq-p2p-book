@@ -1084,20 +1084,18 @@ The cryptography that does break sits around gossipsub:
   forwarding checks them at every hop. Chapters 26 to 28 replace them with hash-based signatures and proofs.
 
 These replacements change the two numbers that this chapter showed to matter most: message size and per-hop
-validation time. A validator signature in the November 2026 drafts was 2,404 bytes instead of 96 (leanXMSS, Chapter
-26); since 7 December 2026 it is 1,556 bytes, and the parameters are not final. So a single vote grows from 240 bytes to
-240 - 96 + 1,556 = 1,700 bytes, about 1.7 kB. A rough count with today's subnet layout: about 384 votes
-per subnet and slot × 1.7 kB = about 650 kB per slot, and with 4 to 8 copies per message (Table 19.3) a subnet
-member downloads 2.6 to 5.2 MB per slot, 1.7 to 3.5 Mbit/s for one subnet (with the 2,404-byte signature of the
-November drafts: 3.8 to 7.7 MB and 2.6 to 5.1 Mbit/s). Chapters 28 and 31 do the real arithmetic
+validation time. A validator signature in the post-quantum specification branch is 2,264 bytes instead of 96 since
+15 December 2026 (leanXMSS, Chapter 26; the scheme is under audit, so the size is not final). So a single vote grows
+from 240 bytes to 240 - 96 + 2,264 = 2,408 bytes, about 2.4 kB. A rough count with today's subnet layout: about 384
+votes per subnet and slot × 2.4 kB = about 925 kB per slot, and with 4 to 8 copies per message (Table 19.3) a subnet
+member downloads 3.7 to 7.4 MB per slot, 2.5 to 4.9 Mbit/s for one subnet. Chapters 28 and 31 do the real arithmetic
 for the proposed designs, which change the committee layout, and Chapter 36 reports a simulation of one such subnet on
-gossipsub with home links. Votes of 1.7 kB also cross the 1 KB threshold below
+gossipsub with home links. Votes of 2.4 kB also cross the 1 KB threshold below
 which go-libp2p sends no IDONTWANT, so the v1.2 mechanism starts to apply to them. An aggregate proof of about
-209 KiB for 1,400 signatures (leanVM, 17 November 2026; 204 KiB a week later; Chapter 27) is the size of today's
-blocks, and a home relay needs about 86 ms of upload
-per copy at 20 Mbit/s; with flood publishing or a large mesh, the uplink arithmetic of section 19.1 returns. And
-because nodes validate before they forward, the verification time of a proof is paid once per hop, five to seven
-times on the path to the farthest node.
+252 KiB for 1,300 signatures (leanVM, 22 December 2026; Chapter 27) is larger than a typical block of today, and a
+home relay needs about 103 ms of upload per copy at 20 Mbit/s (258,253 × 8 / 20,000,000). With flood publishing or a
+large mesh, the uplink arithmetic of section 19.1 returns. And because nodes validate before they forward, the
+verification time of a proof is paid once per hop, five to seven times on the path to the farthest node.
 
 Lean consensus keeps a cut-down gossipsub (Chapter 30). The ethp2p work replaces store-and-forward of full messages
 with erasure-coded broadcast exactly because of the duplicate and uplink costs measured here (Chapters 32 and 33);

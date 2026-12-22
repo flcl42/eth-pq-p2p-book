@@ -401,15 +401,14 @@ Two rows of this table are different from the others.
 The last row is the good news. Hash functions survive. This is why the replacement signatures that Ethereum is
 choosing are **hash-based signatures**: their security rests only on a hash function.
 
-The third row is the hard news, and it is the reason this book exists. A hash-based signature is 1,556 bytes in the
-consensus specification branch since 7 December 2026 (2,404 bytes in the drafts of November 2026), against 96 bytes
-for BLS: about 16 times larger (1,556 / 96 ≈ 16.2). These parameters are not final (Chapter 26). And hash-based
-signatures cannot be added together. Redo the arithmetic of Section 1.4 with 1,556 bytes: the signatures of 24,600
-votes alone become 24,600 × 1,556 = 38,277,600 bytes, about 38 MB per slot (about 42 MB with the rest of each
-message, Chapter 31; with the 2,404 bytes of the November drafts it was about 59 MB, or 63 MB with the rest of each
-message), and no simple operation compresses them. The planned replacement for aggregation is a
-cryptographic proof that says "I have seen valid signatures from all these validators". Such a proof takes seconds
-of heavy computation to produce and is a few hundred kilobytes in size.
+The third row is the hard news, and it is the reason this book exists. A hash-based signature is 2,264 bytes in the
+consensus specification branch since 15 December 2026, against 96 bytes for BLS: about 24 times larger (2,264 / 96 ≈
+23.6). The signature scheme is under audit, so this size is not final (Chapter 26). And hash-based signatures cannot
+be added together. Redo the arithmetic of Section 1.4 with 2,264 bytes: the signatures of 24,600 votes alone become
+24,600 × 2,264 = 55,694,400 bytes, about 56 MB per slot (about 59 MB with the rest of each message, Chapter 31), and
+no simple operation compresses them. The planned replacement for aggregation is a cryptographic proof that says "I
+have seen valid signatures from all these validators". Such a proof takes seconds of heavy computation to produce and
+is a few hundred kilobytes in size.
 
 So the post-quantum transition is not a change of one function behind an interface. It changes the sizes, the
 number of messages, the time budget and the roles in the network. It reopens decisions that were settled: how many
@@ -467,8 +466,8 @@ happened with a different choice. You have already read three of them.
 - Four constraints explain most design decisions: anyone may join, home nodes must keep up, many independent clients
   must interoperate, and attackers have money.
 - BLS aggregation is what lets about 790,000 validators vote every epoch. A quantum computer breaks BLS, and the
-  hash-based replacement is about 16 times larger (about 25 times in the drafts of November 2026) and cannot be
-  aggregated by addition.
+  hash-based replacement is about 24 times larger (2,264 against 96 bytes, December 2026) and cannot be aggregated by
+  addition.
 - The post-quantum transition therefore changes the network design, not only the cryptography, and its main
   decisions are still open in November 2026.
 

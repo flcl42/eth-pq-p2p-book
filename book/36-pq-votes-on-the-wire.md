@@ -1,12 +1,12 @@
 # Chapter 36. Post-quantum votes on the wire: what the simulations found
 
-> **In one paragraph.** Chapters 28 and 31 showed on paper that one PQ-Gasper subnet carries about 1,540 votes in
-> every slot (2.5 kB each in the November drafts, 1.7 kB since 7 December 2026), and they asked whether gossipsub can
-> deliver that to home nodes. In November 2026 the first
+> **In one paragraph.** Chapters 28 and 31 showed on paper that one PQ-Gasper subnet carries about 1,540 votes of
+> 2.4 kB in every slot, and they asked whether gossipsub can deliver that to home nodes. In November 2026 the first
 > large simulation answered, for its model of the network: no, not on the links of EIP-7870. This chapter explains the
-> study, follows one home node through one slot with the arithmetic, and then takes the failure apart mechanism by mechanism: the uplink, TCP,
-> queues that expire, peer scoring and packet loss. Then it treats every proposed way out as a design decision with a
-> price. Afterwards you can read any simulation of post-quantum votes and ask the right questions about it.
+> study, follows one home node through one slot with the arithmetic, and then takes the failure apart mechanism by
+> mechanism: the uplink, TCP, queues that expire, peer scoring and packet loss. Then it treats every proposed way out
+> as a design decision with a price. Afterwards you can read any simulation of post-quantum votes and ask the right
+> questions about it.
 
 **You need:** Chapter 19 (Gossipsub I), Chapter 20 (Gossipsub II), Chapter 21 (Attestations on the wire), Chapter 28
 (The attestation pipeline, redesigned), Chapter 31 (Roads to post-quantum finality). Chapters 33 to 35 help for
@@ -19,21 +19,20 @@ A specification can say how large a message is and when it is due. It cannot say
 on real home lines, will deliver it in time. Chapter 31 ended with exactly this gap.
 
 Recall the problem in one paragraph. **PQ-Gasper** is the draft that keeps today's consensus protocol and replaces its
-BLS signatures with hash-based signatures (Chapter 31). The signature was 2,404 bytes in the drafts of November 2026;
-since 7 December 2026 it is 1,556 bytes, because leanXMSS became one Merkle tree of height 32 (Chapter 26, Section
-26.8). Every validator still votes once per epoch, so about 25,000 votes travel in each 12-second slot. The draft
+BLS signatures with hash-based signatures (Chapter 31). Since 15 December 2026 the signature is 2,264 bytes (leanXMSS,
+Chapter 26, Section 26.8.4). A whole vote, the signature together with the vote data, is 2,408 bytes (Chapter 28).
+Every validator still votes once per epoch, so about 25,000 votes travel in each 12-second slot. The draft
 splits them over 16 attestation subnets: gossip topics, each carrying the votes of one committee (Chapter 21). In
-every slot each subnet must bring about 1,600 votes to the committee's **aggregators**, the few validators that turn
-the votes into one proof. That was almost 4 MB with the November signature; with 1,700-byte votes it is
-1,537 × 1,700 ≈ 2.6 MB. One of today's 64 subnets carries about 384 BLS votes of 240 bytes, 92 kB per slot
-(Chapter 31): about 40 times less than in November, and still about 28 times less now. And every node that joins a
+every slot each subnet must bring about 1,540 votes to the committee's **aggregators**, the few validators that turn
+the votes into one proof. That is 1,537 × 2,408 ≈ 3.7 MB. One of today's 64 subnets carries about 384 BLS votes of
+240 bytes, 92 kB per slot (Chapter 31): 40 times less. And every node that joins a
 subnet, including a staker's machine at home, relays all of its votes to its peers. The draft fixes the 16 subnets,
 the signature size and a deadline 3 seconds into the slot. Whether the network can carry that, Chapter 31 said, "is
 answered by measurement, not by reading the specification".
 
-The new size is not final. The leanVM README still calls the leanXMSS parameters "not the definitive parameter set",
-and the post-quantum breakout of 4 December asked for final parameters within about a week. This chapter uses
-1,556 bytes for its own arithmetic from here on, and it keeps every simulation with the size it was run with.
+The size is not final: the signature scheme is under audit. The study was run with 2,404-byte signatures, and this
+chapter keeps the numbers of every simulation with the size it was run with. Section 36.2.1 shows why the study's load
+is nevertheless almost exactly the load of the current draft.
 
 Potuz, a developer of the Prysm client, had asked for the measurement on 9 November 2026: "We need POCs on the CL
 right now to see whether gossipsub is even viable, or whether we will be forced to move to Waggle or whatever its
@@ -50,10 +49,10 @@ This chapter is about that result: what was simulated, why the home nodes fail, 
 the state of 27 November 2026, later than most of the book, for two reasons. The study appeared on 24-25 November. And
 the PQ-Gasper specification branch changed between 18 and 26 November in ways that matter for votes (Section 36.2.2).
 The status parts, Section 36.8.9 on the only public comparison of broadcast designs for the proofs, and the parts about
-the networking call of 2 December are updated to 2 December 2026. A second update, of 7 December 2026, adds the new
-signature size, the first simulations of votes on announce-and-request protocols (Section 36.8.10), and the first
-networking design of PQ-DC, the "strawman" of 3 and 4 December (Section 36.9). The study itself used 2,404-byte
-signatures throughout, and its numbers stay as it published them.
+the networking call of 2 December are updated to 2 December 2026. A second update, of 7 December 2026, adds the first
+simulations of votes on announce-and-request protocols (Section 36.8.10), and the first
+networking design of PQ-DC, the "strawman" of 3 and 4 December (Section 36.9). Our own arithmetic uses the message
+sizes of 15 December 2026.
 
 One rule runs through the whole chapter. Three kinds of statement must never be mixed:
 
@@ -78,8 +77,8 @@ shows how to judge them.
 > and not yet reviewed by others; the repository has moved on to `2736814` (30 November) with no new broadcast runs. No
 > decision between the two designs was taken at the consensus-layer call of 26 November (ACDC #192). On the
 > post-quantum breakout of 1 December, Justin Traglia proposed "end of January" as the deadline for that choice.
-> Since 7 December 2026 the `pq` branch (head `67c1688`) uses 1,556-byte signatures, and its EIP-8453 folder is the
-> current text of PQ-DC; the `pq-dc` branch is the version of 17 November. By then dc-networking (`fe45a63`) held the
+> Since 15 December 2026 the `pq` branch (commit `4aa9b2e`) uses 2,264-byte signatures. Its EIP-8453 folder is the
+> current text of PQ-DC; the `pq-dc` branch is the version of 17 November. By 7 December dc-networking (`fe45a63`) held the
 > agent-written PQ-DC strawman with its Shadow runs of 4 December; WOOF for the proofs was EIP-8529, frozen on
 > 4 December for three devnets planned for 8 December, whose results are not yet known.
 
@@ -99,34 +98,34 @@ Table 36.1 - One PQ-Gasper subnet per slot: the book's reference values and the 
 | Votes per slot (validators / 32) | about 24,600 | 25,000 |
 | Subnets | 16 (`ATTESTATION_SUBNET_COUNT_PQ`) | 16 |
 | Votes per subnet per slot | about 1,540 | 1,600 simulated (800,000 / 32 / 16 = 1,562.5, "about 1,600") |
-| Bytes counted per vote | 2,548 (whole `SingleAttestation`; 1,700 since 7 December 2026) | 2,404 (signature only) |
-| Bytes per subnet per slot | 3.9 MB (2.6 MB since 7 December 2026) | 3.84 MB |
+| Bytes counted per vote | 2,408 (whole `SingleAttestation`: 144 + a 2,264-byte signature) | 2,404 (signature only, at the size of November 2026) |
+| Bytes per subnet per slot | 3.70 MB | 3.84 MB |
 | Messages per subnet per slot | about 1,540 (one vote each) | 302 (bundles of up to 16) |
 | Published | due at 3 s (specification) | 4.0-4.5 s (model) |
 | Needed by | the aggregators' cutoffs, 4.8-6.6 s (specification) | 8.0 s, by every node (model) |
 
-The byte counts agree within 2 %. The study leaves out the 144 bytes of indices and vote data of a `SingleAttestation`
-(8 + 8 + 128 bytes, Chapter 28), and simulates 1,600 votes per subnet instead of about 1,540. The two differences
-almost cancel: 1,600 × 2,404 = 3,846,400 bytes against 1,537 × 2,548 = 3,916,276 bytes. Our calculator gives the same
-answer from the book's side:
+The bytes per vote are almost equal, and this is a coincidence of two differences. The study's signature is 140 bytes
+longer than the current one. But the study leaves out the 144 bytes of indices and vote data of a
+`SingleAttestation` (8 + 8 + 128 bytes, Chapter 28). So its 2,404 bytes per vote stand for the 2,408 bytes of a whole
+vote today. What remains is the count: 1,600 votes per subnet instead of 1,537. The study therefore simulates
+1,600 × 2,404 = 3,846,400 bytes, 4 % more than our 1,537 × 2,408 = 3,701,096 bytes. **Its result applies to the
+current draft without scaling.** Our calculator gives the same answer from the book's side:
 
-> **Try it.** `experiments/attestation-bandwidth` (Chapter 28) with the study's validator count and the study's
-> signature size:
+> **Try it.** `experiments/attestation-bandwidth` (Chapter 28) with the study's validator count:
 >
 > ```text
-> python attestation_bandwidth.py --design pq-gasper --validators 800000 --sig-size 2404
+> python attestation_bandwidth.py --design pq-gasper --validators 800000
 > ```
 >
 > prints, among other lines,
 >
 > ```text
-> one subnet x 4 copies: 15.93 MB/slot, 10.6 Mbit/s avg, 63.7 Mbit/s in 2 s
+> one subnet x 4 copies: 15.05 MB/slot, 10.0 Mbit/s avg, 60.2 Mbit/s in 2 s
 > ```
 >
-> Its votes row shows 25,000 votes of 2,548 bytes and 3.98 in the column `subnet MB`: 3.98 MB per subnet with whole
-> `SingleAttestation`s, against the study's 3.84 MB of signatures. With `--sig-size 1556`, the size since 7 December
-> 2026, the votes row shows 1,700-byte votes and 2.66 MB per subnet, and the last line becomes
-> `one subnet x 4 copies: 10.62 MB/slot, 7.1 Mbit/s avg, 42.5 Mbit/s in 2 s`.
+> Its votes row shows 25,000 votes of 2,408 bytes and 3.76 in the column `subnet MB`: 3.76 MB per subnet with whole
+> `SingleAttestation`s, against the study's 3.84 MB of signatures. With `--sig-size 1200` you can see what a much
+> smaller signature would change: 1,344-byte votes and 2.10 MB per subnet.
 
 The message count is the real difference, and it is a model choice. The specification validates one
 `SingleAttestation` per gossip message on `beacon_attestation_{subnet_id}`. The study lets each publisher "bundle its
@@ -144,8 +143,9 @@ the votes of others, which they receive and forward.
 
 This chapter uses the `pq` branch at commit `b73c695` of 26 November 2026. The branch has moved on since (head
 `66f143ec8`, 1 December, after EIP-8453 was added on 29 November). By 7 December its head was `67c1688`, which sets
-`XMSS_SIGNATURE_SIZE` to 1556 and the payload timeliness committee to 128 members (`PTC_SIZE_PQ`); the diff leaves
-the vote and aggregation timing of Table 36.2, the 4 aggregators and the inclusion delay of 2 unchanged.
+the payload timeliness committee to 128 members (`PTC_SIZE_PQ`). On 15 December commit `4aa9b2e` set
+`XMSS_SIGNATURE_SIZE` to 2,264. None of these changes touches
+the vote and aggregation timing of Table 36.2, the 4 aggregators or the inclusion delay of 2.
 Chapter 28 describes the state of 26 November in full:
 the staggered schedule with the specification's own timing table in Section 28.5.1, and the rules for forwarding and
 skipping aggregates in Section 28.8.1. Table 36.2 is only a recap of the four changes after 17 November that matter
@@ -231,18 +231,19 @@ the subnet takes about half of its uplink. A perfect broadcast with symmetric up
 class at that line. Gossip is not a perfect broadcast: a gossipsub node in this study received each message about 4 to
 5.5 times.
 
-With the signature of 7 December 2026 the floor falls by about a third. Our arithmetic, for the same 1,600
-signatures:
+The current draft has almost the same floor. Counted in signature bytes only, as the study counts, 1,600 signatures of
+2,264 bytes are 3.62 MB. Counted in whole votes, which is what the uplink carries, they are 3.85 MB. Gossipsub then
+multiplies the floor by its copies; we take four, the low end of the measured range (our arithmetic):
 
 ```text
-one copy, 1,556-byte signatures:  2,489,600 B × 8 / 4 s ≈ 5.0 Mbit/s
-  50/15: 5.0 / 15 ≈ 33 %   50/25: 5.0 / 25 ≈ 20 %   100/20: 5.0 / 20 ≈ 25 %
-four copies, as gossipsub sends:  4 × 5.0 ≈ 20 Mbit/s,
-  above a 15 Mbit/s uplink, all of a 20 Mbit/s one
+one copy, signatures only:  1,600 × 2,264 B × 8 / 4 s ≈ 7.2 Mbit/s
+one copy, whole votes:      1,600 × 2,408 B × 8 / 4 s ≈ 7.7 Mbit/s
+four copies, whole votes:   4 × 7.7 ≈ 31 Mbit/s over the 4 s window
+  share of the uplink:      50/15: 205 %   50/25: 123 %   100/20: 154 %
 ```
 
-The perfect broadcast now stays below the half-uplink line for every class. Gossipsub with about four copies does
-not: the smaller signature helps, but it does not remove the multiple.
+So a perfect broadcast would leave some room on every home line. Gossipsub with four copies asks for more than the
+whole uplink on all three. Section 36.4 follows this overload through one slot.
 
 ## 36.3 The study: dc-networking and its simulation
 
@@ -435,9 +436,8 @@ the votes do not arrive evenly over the window: most of them arrive in the first
 > **Example.** Repeat the arithmetic at 300 signatures per subnet, the highest load at which every class passed:
 > 300 × 2,404 B = 0.72 MB, so one copy takes 0.29 s on Bob's uplink and four copies take 1.15 s. That is 29 % of
 > the window. At 1,600 signatures the same four copies take about 154 % of it. The study's result tables in Section 36.5
-> show the line between these two cases. With the 1,556-byte signature of 7 December 2026, 300 signatures are
-> 0.47 MB, and 1,600 are 2.49 MB: one copy takes 1.0 s on Bob's uplink and four copies about 4.0 s, still the whole
-> window (our arithmetic).
+> show the line between these two cases. With the whole 2,408-byte votes of the current draft all these numbers stay
+> the same.
 
 **4.0 to 5.0 s: the uplink overflows.** The study records what each node "hands to TCP", the bytes it writes into its
 sockets, as a share of its uplink. In the first second after publication a 50/15 node handed TCP 145 % of its uplink
@@ -588,11 +588,9 @@ signature directly, so it ran 800 signatures of 2,404 bytes: 1.92 MB, the same b
 Both home classes fail. The authors add that the real 1.2 kB option would do slightly worse, because 1,600 small
 signatures in bundles of 16 make about 302 messages instead of 203, and "its 99 extra messages per slot add about
 0.3 MB of control traffic per node in the 4-8 s window". "The message count changes the margin, not the verdict."
-The signature did become smaller, on 7 December 2026, but only to 1,556 bytes: 1,600 of them are
-1,600 × 1,556 = 2,489,600 bytes, more than the 1.92 MB of the proxy that already failed both home classes. If bytes
-decide, as the authors' sentence suggests, a home class would pass at about the same volume as before, 0.72 MB for
-50/15 nodes, which is about 720,000 / 1,556 ≈ 460 signatures of the new size per subnet. That is our estimate; no run
-used 1,556 bytes.
+The current signature of 2,264 bytes is far from that option. If bytes decide, as the authors' sentence suggests,
+the boundaries of Table 36.4 carry over to the current draft almost unchanged: 0.72 MB, which every class passed,
+is 720,000 / 2,408 ≈ 300 whole votes. That is our estimate; no run used 2,264 bytes.
 
 *"Your network is too small."* The study could not go above 2,048 hosts. At 400 signatures, 512 hosts gave the same
 verdict as 2,048. A home node's upload "is set by its mesh degree, not by the node count". The smaller network missed
@@ -741,8 +739,9 @@ Four suspects were cleared, and they matter because they are common guesses.
 - **NAT.** No difference.
 - **CPU.** At 1,600, home nodes with a three times slower CPU did no worse. The follow-up study charged five times the
   modelled verification time (2 ms per signature) and nodes still passed (Section 36.7). A direct measurement by Anton
-  Nashatyrev on Apple M3 machines gives a median of 32 µs to verify one leanXMSS signature, about one twelfth of the
-  model's 0.4 ms. Verification of 1,600 signatures per slot is not the limit.
+  Nashatyrev on an Apple M3 Max gives a median of 32 µs to verify one leanXMSS signature of November 2026 (2,404
+  bytes), about one twelfth of the model's 0.4 ms. The current scheme needs fewer hash calls (Chapter 28, Section
+  28.3.3). Verification of 1,600 signatures per slot is not the limit.
 
 The authors' conclusion follows from the mechanisms: "Levers that should help therefore cut a home node's upload in
 the 4-8 s window: fewer signature bytes per slot, not forwarding, a lower mesh degree for home nodes, or uplink
@@ -837,19 +836,17 @@ about half of the traffic. With fewer of them, each home node forwards more. No 
 node that joins several subnets. The load adds up per subnet joined."
 
 > **Try it.** The calculator of Chapter 28 assumes 4 copies uploaded per message and spreads a subnet over a window.
-> For one PQ-Gasper subnet with the study's signature size (`--sig-size 2404`) it prints
-> `one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg, 62.6 Mbit/s in 2 s`. Over the study's 4-second window,
-> 15.66 MB is 31.3 Mbit/s, close to the 33 Mbit/s that the simulated 100/100 home nodes handed TCP over the 4 s. With
+> For one PQ-Gasper subnet it prints
+> `one subnet x 4 copies: 14.80 MB/slot, 9.9 Mbit/s avg, 59.2 Mbit/s in 2 s`. Over the study's 4-second window,
+> 14.80 MB is 29.6 Mbit/s, close to the 33 Mbit/s that the simulated 100/100 home nodes handed TCP over the 4 s. With
 > the measured 5.5 copies:
 >
 > ```text
-> python attestation_bandwidth.py --design pq-gasper --sig-size 2404 --copies 5.5
+> python attestation_bandwidth.py --design pq-gasper --copies 5.5
 > ```
 >
-> prints `one subnet x 5.5 copies: 21.54 MB/slot, 14.4 Mbit/s avg, 86.1 Mbit/s in 2 s`. With `--sig-size 1556`, the
-> size since 7 December 2026, the two lines become `one subnet x 4 copies: 10.45 MB/slot, 7.0 Mbit/s avg, 41.8 Mbit/s
-> in 2 s` and `one subnet x 5.5 copies: 14.37 MB/slot, 9.6 Mbit/s avg, 57.5 Mbit/s in 2 s`: over 4 s, 14.37 MB is
-> about 29 Mbit/s, still above a 25 Mbit/s attester uplink. The calculator is arithmetic, not a simulation. It agrees
+> prints `one subnet x 5.5 copies: 20.35 MB/slot, 13.6 Mbit/s avg, 81.4 Mbit/s in 2 s`. Over 4 s, 20.35 MB is about
+> 41 Mbit/s, far above a 25 Mbit/s attester uplink. The calculator is arithmetic, not a simulation. It agrees
 > with the simulation on the average, and it cannot show the first-second peak or the effects of TCP. That is what
 > the simulation adds.
 
@@ -862,8 +859,8 @@ from the calls and from other simulations. We sort all of them by the mechanism 
 bytes per subnet, less forwarding by home nodes, a better transport underneath, more time, or a different way to
 deliver votes.
 
-Table 36.10 - The avenues at a glance (27 November 2026; the rows "Smaller signatures" and "New broadcast" as of
-7 December 2026)
+Table 36.10 - The avenues at a glance (27 November 2026; the row "New broadcast" as of 7 December 2026, the row
+"Smaller signatures" as of 15 December 2026)
 
 | Avenue | What it changes | Evidence | Main price | Status |
 |---|---|---|---|---|
@@ -874,7 +871,7 @@ Table 36.10 - The avenues at a glance (27 November 2026; the rows "Smaller signa
 | Votes straight to aggregators | the whole subnet | separate small simulation | privacy, connections, registry | Proposed (WB-PQ) |
 | Builders or an aggregator role | who must receive all votes | none for votes | dependence on few parties | Idea; role postponed (24 November) |
 | Higher bandwidth floor (EIP-7870) | the uplink | follow-up study | excludes some home stakers; loss not fixed | Idea |
-| Smaller signatures | bytes per vote | 800-signature proxy fails | signature design | 1,556 bytes Specified since 7 December 2026 (parameters not final) |
+| Smaller signatures | bytes per vote | 800-signature proxy for 1.2 kB fails | security margin of the signature, proving time | Idea; the `pq` branch specifies 2,264 bytes (15 December 2026, under audit) |
 | Bundling (EIP-8334) | messages per slot | per-message cost measured | little per byte for large votes | Specified for BLS (draft EIP, open pull request) |
 | TCP and queue fixes | transport | slow start after idle: margin at 400 | client and operator work | Idea (lever in simulation) |
 | New broadcast (Waggle binding, WOOF, SEACAST) | the protocol | until 2 December nothing for votes; first vote runs 3-5 December (Section 36.8.10); for proofs, several simulators (Sections 36.8.9, 36.8.10) | new stack, hard-fork switch-over | Proposed (Waggle draft; WOOF as EIP-8529 for proofs); for PQ votes: Proposed (Pollinate spec, paced pull in the PQ-DC strawman) |
@@ -892,35 +889,33 @@ validators."
 Our calculator shows what each choice moves. The vote stage shrinks; the proof stage grows.
 
 ```text
-python attestation_bandwidth.py --design pq-gasper --sig-size 1556 \
-    --subnets 64                 (also 16, 80)
-python attestation_bandwidth.py --design pq-gasper --sig-size 1556 \
-    --validators 150000
+python attestation_bandwidth.py --design pq-gasper --subnets 64
+                                      (also --subnets 16 and 80)
+python attestation_bandwidth.py --design pq-gasper --validators 150000
 ```
 
-Table 36.11 - Subnet count and validator count against the two stages (calculator output, 1,700-byte votes since
-7 December 2026; the November value with 2,548-byte votes in brackets)
+Table 36.11 - Subnet count and validator count against the two stages (calculator output; 2,408-byte votes and
+proofs of 252 KiB, December 2026)
 
 | Setting | Votes per subnet | MB per subnet per slot | Leaf proofs per slot | Proof bytes produced per slot |
 |---|---:|---:|---:|---:|
-| 16 subnets, 786,795 validators (`pq` branch) | 1,537 | 2.61 (3.92) | 64 | 13.06 MiB |
-| 64 subnets | 384 | 0.65 (0.98) | 256 | 52.25 MiB |
-| 80 subnets | 307 | 0.52 (0.78) | 320 | 65.31 MiB |
-| 16 subnets, 150,000 validators | 293 | 0.50 (0.75) | 64 | 13.06 MiB |
+| 16 subnets, 786,795 validators (`pq` branch) | 1,537 | 3.70 | 64 | 15.75 MiB |
+| 64 subnets | 384 | 0.93 | 256 | 63.00 MiB |
+| 80 subnets | 307 | 0.74 | 320 | 78.75 MiB |
+| 16 subnets, 150,000 validators | 293 | 0.71 | 64 | 15.75 MiB |
 
 The calculator ties committees to subnets and gives each committee 4 aggregators, as the `pq` branch does. So 80
-subnets means 80 committees and 80 × 4 = 320 aggregates of 209 KiB each per slot (the leanVM proof of 17 November;
-the benchmark of 7 December gives 204.4 KiB for 1,300 signatures). (The calculator applies the superset
-rule of the branch and forwards all 4 aggregates of a committee, an upper bound; the proof bytes produced do not
-depend on the forwarding rule.) An agent-written note on PQ-DC in the same repository finds that even 64 distinct leaf
-proofs per slot, 13 MiB, are too many for one global topic: "A recursion tier has to sit between the subnets and the
-global topic (64 → 4 → 1)". With 80 subnets there would be 80 distinct leaf proofs. The 16 of the draft were chosen
+subnets means 80 committees and 80 × 4 = 320 aggregates of 252 KiB each per slot. This is an upper bound: 252 KiB is the
+size that leanVM reports for 1,300 signatures, and a smaller committee gives a somewhat smaller proof. (The calculator
+also forwards all 4 aggregates of a committee, as the superset rule of the branch allows. The proof bytes produced do
+not depend on the forwarding rule.) An agent-written note on PQ-DC in the same repository finds that even 64 distinct leaf
+proofs per slot, 13 MiB with the proofs of November, are too many for one global topic: "A recursion tier has to sit
+between the subnets and the global topic (64 → 4 → 1)". With 80 subnets there would be 80 distinct leaf proofs. The 16 of the draft were chosen
 for the opposite reason: proofs are the scarce resource. On the first post-quantum consensus-layer call (17 November)
 a participant stated it directly: "the number of proofs scales of the number of committees and not the subnets". Our
-arithmetic adds one caution. With November's votes the 64-subnet row, 0.98 MB per subnet, lay just above the 0.96 MB
-at which 50/15 nodes already failed in Table 36.4, and a node in two subnets carries twice that. With the 1,700-byte
-votes of 7 December it is 0.65 MB, below the 0.72 MB at which every class passed, but a node in two subnets still
-carries 1.3 MB, above the home boundary.
+arithmetic adds one caution. The row with 64 subnets, 0.93 MB per subnet, lies just under the 0.96 MB
+at which 50/15 nodes already failed in Table 36.4. With 80 subnets it is 0.74 MB, about the 0.72 MB at which every
+class passed. But a node in two subnets then carries 1.48 MB, the load at which both home classes failed (1.44 MB).
 
 Two December documents give the layout question more weight. An agent-written study in dc-networking
 (`research/pq-gasper/multi-subnet-aggregation.md`, 1 December, 800,000 validators) counts how many aggregators an
@@ -950,9 +945,8 @@ count without a cap, but slowly.
 >   preferable"). Potuz stated in advance that he would rather move to decoupled consensus than change "slots per
 >   epoch, slot duration, or any of those parameters that will blow up our codebases".
 > - **If we had chosen differently.** (b) passes the vote stage in the simulation's terms but multiplies proving by
->   five: 320 aggregates and about 65 MiB of proofs produced per slot (Table 36.11), and a recursion tier that the
->   design does not have. It also leaves a node in two subnets at about 1.6 MB per slot with November's votes, or
->   about 1.0 MB with the 1,700-byte votes of 7 December, both above the home boundary. (c)
+>   five: 320 aggregates and about 79 MiB of proofs produced per slot (Table 36.11), and a recursion tier that the
+>   design does not have. It also leaves a node in two subnets at about 1.5 MB per slot, above the home boundary. (c)
 >   keeps the proof stage at 64 proofs and passes the vote stage, but it is a change to staking, not to networking,
 >   and the network cannot decide it alone. (d) keeps the validator set and the proof count, and pays with a new
 >   protocol whose first vote runs, of 3 to 5 December 2026, are small or agent-written (Sections 36.8.3, 36.8.7 and
@@ -1179,41 +1173,39 @@ every speed tested; a bandwidth recommendation does not change a line's loss.
 
 ### 36.8.6 Fewer bytes, fewer messages, a better transport
 
-**Smaller signatures.** In November a 1.2 kB signature would have halved the bytes. The 800-signature proxy of Section
-36.5.2 already failed both home classes, and the real option would send more messages. Anton Nashatyrev noted one more
-idea, not simulated: "The top 1,200 B layer stays the same for 2^16 signatures of a validator, so peers can cache it
-and only 1,204 B per vote need to travel." That idea belonged to the two-layer scheme and is gone: since 7 December
-2026 the signature is one tree of 1,556 bytes (Chapter 26, Section 26.8), about two thirds of the November size. By
-our arithmetic a subnet of 1,600 votes is then 2.49 MB of signatures, still above the 1.92 MB proxy that failed
-(Section 36.5.2). Smaller signatures help, but they do not rescue the 1,600-vote subnet on their own.
+**Smaller signatures.** A 1.2 kB signature would halve the bytes. The 800-signature proxy of Section
+36.5.2 already failed both home classes, and the real option would send more messages. The draft has moved in the other
+direction. Its signature of 15 December 2026 has 2,264 bytes, because its hash values have 160 bits for a higher
+security level (Chapter 26, Section 26.8.4). A smaller signature is still possible in principle, but it costs security
+or proving time. It would help, and it would not rescue the 1,600-vote subnet on its own.
 
-The size was argued over in terms of network packets. A **maximum transmission unit (MTU)** is the largest packet a
+The size was also argued over in terms of network packets. A **maximum transmission unit (MTU)** is the largest packet a
 path carries without splitting it, 1,500 bytes on most of the Internet. On the post-quantum consensus-layer breakout
 #7 of 4 December 2026 the question was whether a signature small enough for a vote to fit in one packet is worth its
 cost in proving time. Barnabé Monnot set out the options in the chat as "1) single layer 1a) sub-MTU => 25% faster
-aggregation 1b) sup-MTU => 50% faster agg 2) double layer", and Tom Wambsgans answered "correct". Kamil Salakhiev
-wrote: "IMO, lets go above 1 MTU". owen wrote: "If we can't guarantee it will be 1 MTU then it's not worth giving up
-the massive cpu gain". The call took the larger, faster-to-aggregate single tree for the third devnet. Kevaundray
-Wedderburn added on the call that numbers for a set below one packet ("let's say 1KB") could also be prepared and given
-"to the networking folks", so such a set may still appear. Two notes gave the networking side:
+aggregation 1b) sup-MTU => 50% faster agg 2) double layer", and Tom Wambsgans answered "correct". (The double layer was
+the scheme of November.) Kamil Salakhiev wrote: "IMO, lets go above 1 MTU". owen wrote: "If we can't guarantee it will
+be 1 MTU then it's not worth giving up the massive cpu gain". The call took the larger single tree, which is faster to
+aggregate. Two notes gave the networking side:
 
 - Csaba Kiraly, "The MTU budget for post-quantum votes" (7 December 2026), computes the largest signature with which
-  each vote still fits in one or in two packets. At 1,556 B every vote fits in two packets on 1,500-byte paths, with
-  943 B to spare for the PQ-Gasper attestation and 26 B for the EIP-8453 head vote, and none fits in one. In his
-  model one packet needs a signature of at most 1,071 B for the PQ-Gasper attestation on the tightest 1,500-byte path
-  (1,102 B on QUIC alone); a 1,204-byte signature sits just at the one-packet edge, with typical framing and no
-  IDONTWANT. And on a busy stream, where messages follow each other, he finds no step at the MTU.
+  each vote still fits in one or in two packets. In his model one packet needs a signature of at most 1,071 B for the
+  PQ-Gasper attestation on the tightest 1,500-byte path (1,102 B on QUIC alone). Two packets allow 2,499 B there, so
+  the current vote takes two packets, with 235 B to spare. On paths with 1,280-byte packets the limit for two is
+  2,079 B, and over Tor 2,063 B. There the current vote takes three packets. The EIP-8453 head vote carries a VRF proof
+  of 1,320 bytes and takes three packets even on a 1,500-byte path (our arithmetic with his limits). On a busy stream,
+  where messages follow each other, he finds no step at the MTU.
 - Kamil Salakhiev, "Crossing the MTU Is Not the Goal" (before 4 December), simulated 1,024 nodes with QUIC in Shadow:
   messages of 1,500 B against 1,400 B gave a 95th percentile of 1,731 against 1,698 ms, "no cliff at the MTU".
 
 Neither note changes this chapter's diagnosis. The study's failures came from volume per uplink, not from packet
-counts, and a vote of 1,700 bytes is two packets either way.
+counts.
 
 **Bundling.** **EIP-8334**, "Bundled Attestation Propagation", is a draft EIP in an open pull request (ethereum/EIPs
 #11905). It carries several attestations with the same vote data of one committee in one message, so the vote data
 travels once. Chapter 34 (Section 34.5.2, Table 34.8) explains it and computes the sizes: with BLS votes a full
-bundle of 50 is 5,344 bytes instead of 12,000, a saving of 55 %; with 2,404-byte signatures the same bundle saved
-5 %. With the 1,556-byte signatures of 7 December it is 78,344 bytes instead of 85,000, about 8 % (our arithmetic).
+bundle of 50 is 5,344 bytes instead of 12,000, a saving of 55 %. With 2,264-byte signatures the same bundle is 113,744
+bytes instead of 120,400, a saving of 5.5 % (our arithmetic).
 Kamil Salakhiev: "with large signatures, this doesn't really save much." What bundling still saves is per-message
 cost. The study measured that "The traffic a node receives in 4-8 s besides PQ messages rises by 2.8-3.7 kB per extra
 message per slot". The study already bundles each publisher's own votes, so its result includes part of this saving.
@@ -1266,10 +1258,10 @@ control traffic out of the data queue. Those are policies on top of the framewor
 "framework versus policy" (Section 34.7).
 
 *Third, there is a floor that no broadcast removes.* Section 36.2.4 computed it: one copy of one subnet is 7.7 Mbit/s
-over the window, 51 % of a 15 Mbit/s uplink, with the study's 2,404-byte signatures, and 5.0 Mbit/s, 33 %, with the
-1,556-byte signatures of 7 December. If every node uploads as much as it receives, even a broadcast with no
-duplicates at all put the 50/15 class at the half-uplink line where gossipsub began to fail; with the smaller
-signature it stays a third of the uplink, before blocks, proofs and other traffic. A new protocol can go
+over the window, 51 % of a 15 Mbit/s uplink, both for the study's load and for whole votes of the current draft. If
+every node uploads as much as it receives, even a broadcast with no
+duplicates at all puts the 50/15 class at the half-uplink line where gossipsub began to fail, before blocks, proofs
+and other traffic. A new protocol can go
 below that line only by making home nodes upload *less* than they receive, so that fast nodes carry the difference.
 The study's follow-up shows that this already happens partly in gossipsub (data-centre nodes, 36 % of the nodes, sent
 49 % of the upload). SEACAST has a mechanism of exactly this kind: a node with a fast uplink pushes each chunk to
@@ -1518,8 +1510,8 @@ the protocol is essentially a segmented announce-and-pull protocol." The EIP doe
 breakout of 4 December Kamil said "I freezed the commit" and "If no other comments changing wire format, yeah, we can
 freeze ... the Woolf [WOOF] spec", and called the EIP "not, like, some final thing". The head of the pull request was
 `d8b7046` (4 December) and had not changed by 7 December; which commit he froze is not in the call's record. The EIP
-text still uses `XMSS_SIGNATURE_SIZE` 2404, a 2,843-byte header for a committee of 2,048 and "77%" for a signature in
-every chunk; with 1,556 bytes these become 1,995 bytes and 50 % (our arithmetic).
+text of 4 December uses `XMSS_SIGNATURE_SIZE` 2404, a 2,843-byte header for a committee of 2,048 and "77%" for a
+signature in every chunk; with 2,264 bytes these become 2,703 bytes and 72 % (our arithmetic).
 
 Csaba Kiraly ran Kamil's variants and his own in leansim on 3 December ("WOOF protocol variants"; Shadow 3.3.0,
 928 hosts, 168 of them at 1 Gbit/s and the rest at 100/50 Mbit/s, 16 committees with proofs of 200,000 bytes,
@@ -1585,7 +1577,8 @@ only for the proofs.
 
 Section 36.8.7 ended with a floor and a question: does a new broadcast make home nodes upload less? In the first week
 of December 2026 the first simulations of single votes on something other than gossipsub appeared. All of them use
-the signature size of November, and all are small, young or written by agents. This section lists them with their
+a signature of 2,404 bytes, so their votes are 4 to 6 % larger than those of the current draft. All are small, young or
+written by agents. This section lists them with their
 origin, because their origin decides how much weight they can carry.
 
 **The idea.** Gossipsub pushes every vote along the mesh and sends announcements only as a repair. An
@@ -1651,8 +1644,7 @@ test home nodes that relay a vote subnet.
 
 What these runs show together, by our reading: on one topic of a few hundred to two thousand votes, a pull-based
 protocol delivers about one copy per vote where gossipsub delivers four to eight, and home nodes then keep up. None
-of them shows a home node relaying a full 1,537-vote subnet with everything else of a slot on the same uplink, and
-none uses the 1,556-byte signature.
+of them shows a home node relaying a full 1,537-vote subnet with everything else of a slot on the same uplink.
 
 > **Design decision: votes by announce and request**
 >
@@ -1676,7 +1668,7 @@ none uses the 1,556-byte signature.
 ## 36.9 What this means for PQ-Gasper against PQ-DC
 
 Chapter 31 ended with four measurements that would settle the choice between the two drafts. The first was "the time
-for about 25,000 messages of 2.5 kB to cover 16 subnets". The study gives the first answer, for one subnet and in
+for about 25,000 messages of 2.4 kB to cover 16 subnets". The study gives the first answer, for one subnet and in
 simulation: on gossipsub as configured today, with EIP-7870 home links, they do not cover it in time. The fast nodes
 carried the subnet when 80 % of hosts were fast, and in Nashatyrev's simulation, where home nodes do not join
 subnets; and home nodes on lines of about 100/100 with almost no loss carried it too.
@@ -1702,37 +1694,34 @@ makes PQ-Gasper fit would have to be undone later.
 Now apply the study's numbers to PQ-DC itself. The arithmetic is ours and is an extrapolation: the study simulated
 neither PQ-DC message.
 
-**Head votes.** The `pq-dc` branch of 17 November sets `HEAD_VOTE_COMMITTEE_SIZE = 1,024`. Chapter 31 computed 1,024 ×
-2,453 bytes ≈ 2.5 MB per slot on one global topic, due at 3 seconds; with signature bytes only, as the study counts, it
-is 1,024 × 2,404 ≈ 2.46 MB. The dc-networking texts compute with a committee of 512 ("512 × 2,404 B ≈ 1.2 MB per slot";
-"Only a 512-member committee votes on the chain's critical path"), the size in the text of EIP-8453. The current
-EIP-8453 on the `pq` branch (`67c1688`, 7 December 2026) has 512 expected head-vote tickets, "an expectation, not a
-bound", and a head vote that carries a 1,024-byte VRF proof besides its signature: 8 + 41 + 1,556 + 1,024 = 2,629 bytes
-(our arithmetic). Place the cases on Table 36.4, which counts signature bytes of 2,404:
+**Head votes.** EIP-8453 on the `pq` branch has 512 expected head-vote tickets per slot, "an expectation, not a bound".
+All head votes travel on one global topic and are due at 3 seconds. A head vote carries a 1,320-byte VRF proof besides
+its signature: 8 + 41 + 2,264 + 1,320 = 3,633 bytes (Chapter 31, Section 31.5.2). So 512 head votes are 512 × 3,633 ≈
+1.86 MB per slot. The dc-networking texts count only the signatures of November ("512 × 2,404 B ≈ 1.2 MB per slot";
+"Only a 512-member committee votes on the chain's critical path"). Place the cases on Table 36.4:
 
 ```text
-head votes per slot          bytes     nearest rows of Table 36.4
-1,024 (pq-dc, November)      2.46 MB   800 (1.92 MB): both home classes fail
-                                       1,600 (3.84 MB): both fail by far
-  512 (EIP-8453, November)   1.23 MB   400 (0.96 MB): 50/15 fails just
-                                       600 (1.44 MB): both home classes fail
-  512 (EIP-8453, 7 Dec.)     0.80 MB   300 (0.72 MB): every class passes
-    signatures only                    400 (0.96 MB): 50/15 fails just
-  512 (EIP-8453, 7 Dec.)     1.35 MB   400 (0.96 MB) and 600 (1.44 MB)
-    whole messages with VRF proof
+512 head votes per slot       bytes     nearest rows of Table 36.4
+signatures only, 2,264 B      1.16 MB   400 (0.96 MB): 50/15 fails just
+                                        600 (1.44 MB): both home classes fail
+whole messages with the       1.86 MB   800 (1.92 MB): both home classes fail
+  VRF proof, 3,633 B
 ```
 
 The VRF proof is not a signature byte, but it travels on the same uplink, so the last row is the fairer comparison.
 
-If every node relayed head votes on gossipsub as in the study, even the critical path of PQ-DC would be above the home
-boundary. This qualifies Table 28.3 of Chapter 28, where PQ-DC's head votes fit a home line on average (6.7 Mbit/s):
+If every node relayed head votes on gossipsub as in the study, even the critical path of PQ-DC would be far above the
+home boundary: 1.86 MB is 2.6 times the 0.72 MB that every class passed. In the 800 row, 77.9 % of the 50/15 nodes and
+90.8 % of the 50/25 nodes held everything in the worst slot. This qualifies Table 28.3 of Chapter 28, where PQ-DC's
+head votes fit a home line on average (5.0 Mbit/s):
 the simulation shows that in a burst the average is not enough. Three differences limit this extrapolation. The topic
 is global, so all nodes carry it. A head vote is one message per vote, not a bundle, which costs more control traffic.
 And head votes expire after one slot (Chapter 31), so a late head vote is lost, not delayed. The PQ-DC argument "we
-can get a stable chain by broadcasting 512 votes instead of the current 30K" (Potuz) is right about the count; whether
-512 head votes of 2.6 kB reach home nodes in time on gossipsub is not shown, and the study's numbers suggest that it
-needs care too. The strawman below adds its own count: 512 head votes with VRF proofs cost every node 1.8 MB per slot
-at the old size (1.35 MB at 1,556 B, our arithmetic).
+can get a stable chain by broadcasting 512 votes instead of the current 30K" (Potuz) is right about the count.
+Whether 512 head votes of 3.6 kB reach home nodes in time on gossipsub is not shown. The study's numbers suggest that
+they would not reach all of them. More than a third of these bytes is the VRF proof, so a cheaper way to prove a ticket
+would help here as much as a smaller signature. The strawman below has almost the same count: 1.8 MB per slot for every
+node, with the message sizes of early December.
 
 **Finality votes.** Here the study's author is explicit: "Finality votes still come from the full validator set, in 4
 s units sized like today's attestation slot ..., so the same per-subnet limit applies, though a late vote only delays
@@ -1754,9 +1743,10 @@ proposers, and the paced pull of Section 36.8.10 under the name "Hum".
 
 With 1,000,000 validators and rounds of 32 slots, the validators that vote in one slot, the **cohort**, are 31,250:
 the same count per slot as PQ-Gasper's 32-slot epoch, not four times as many. On 64 vote subnets that is 488 votes
-per subnet per slot. A node backs 2 subnets and takes 977 votes per slot, 2.45 MB at the 2,509 bytes of the old
-finality vote, or 977 × 1,661 = 1.62 MB at 1,556 bytes (our arithmetic). 64 leaf aggregators per slot, 16 per
-**aggregation subnet**, each prove 4 vote subnets, and 4 intermediate aggregators per aggregation subnet merge the 16
+per subnet per slot. A node backs 2 subnets and takes 977 votes per slot, 2.45 MB at the 2,509 bytes that the agents
+count per finality vote, or 977 × 2,369 = 2.31 MB with the current signature (our arithmetic). 64 leaf aggregators per
+slot, 16 per **aggregation subnet**, each prove 4 vote subnets, and 4 intermediate aggregators per aggregation subnet
+merge the 16
 leaf proofs: 80 aggregator roles against PQ-Gasper's 64. The agents compute finality after 774 s at 95 % participation
 and 1,047 s near two thirds (Gasper today: 954 s), and a fast path outside the specification that finalises in 54 to
 84 s when 70 % of the stake votes every slot. Against an attacker who floods aggregators, they count 37 aggregators to
@@ -1838,7 +1828,7 @@ is actually just get a baseline measurement with gossipsub" (Section 36.10.3).
 >   assumptions are wrong in the optimistic direction (Section 36.10). (b) can be made to pass in simulation, at the
 >   prices of Section 36.8: proving, staking rules, a thinner backbone, privacy or a new stack; several of these are
 >   "shortcuts" that would be undone later. (c) avoids the 3-second deadline for most votes, but its 512 head votes,
->   1.35 MB per slot with VRF proofs at 1,556 B, are near the home boundary on gossipsub by our extrapolation, and
+>   1.86 MB per slot with their VRF proofs, are above the home boundary on gossipsub by our extrapolation, and
 >   its finality votes need the same new transport. Its own aggregation topics are still left unspecified in the
 >   specification; the agents' strawman of 4 December proposes 4 aggregation subnets and a global topic.
 > - **Status.** Under debate, with a proposed deadline of "end of January" (Justin Traglia, 1 December 2026).
@@ -1950,7 +1940,7 @@ limits, one smaller simulation with a different model, oral reports, and a small
 the simplest plan, PQ-Gasper on unchanged gossipsub with every home node relaying. It is not enough to choose a
 replacement. By 2 December one more simulator had compared broadcast designs for the proofs (Section 36.8.9); for the
 votes themselves the evidence had not changed. By 7 December the first vote runs of announce and request had
-appeared (Section 36.8.10): small, partly written by agents, and all with the old signature size.
+appeared (Section 36.8.10): small, partly written by agents, and all with 2,404-byte signatures.
 
 > **Try it.** Read the study as a reviewer. Take Table 36.4 and the list of Section 36.10.1, and for each caveat write
 > down whether it moves the 50/25 boundary up or down, and by how much you would guess. Then check your guesses
@@ -1964,8 +1954,8 @@ Hegotá is to be discussed on the consensus-layer call of 10 December, ACDC #193
 
 - The unmerged `pq` branch keeps 16 subnets and 4 sampled aggregators per committee, staggers the aggregators 0.6 s
   apart, skips redundant aggregates and includes votes two slots later. None of this changes the vote window that the
-  study examined. Everything on the branch still travels on gossipsub. Since 7 December 2026 (`67c1688`) its
-  signature is 1,556 bytes, a vote 1,700 bytes; the leanXMSS parameters are not final.
+  study examined. Everything on the branch still travels on gossipsub. Since 15 December 2026 (`4aa9b2e`) its
+  signature is 2,264 bytes and a vote 2,408 bytes; the scheme is under audit.
 - No decision has been taken between PQ-Gasper and PQ-DC. A separate aggregator role was postponed on 24 November.
   Since 29 November PQ-DC is also written on the `pq` branch as EIP-8453. Justin Traglia proposed "end of January" as
   the deadline for the choice (1 December).
@@ -2004,13 +1994,13 @@ Open:
 3. **How many fast nodes mainnet has**, and how many subnets each can carry. The leaf avenue depends on it.
 4. **Whether a lower mesh degree on weak nodes is safe** against eclipse and splits; a security review is pending.
 5. **Whether a new broadcast is enough.** Since 3 to 5 December 2026 there are first vote runs of Pollinate, the
-   paced pull and SEACAST (Section 36.8.10): at 100 to 2,048 nodes, partly written by agents, and with the old
-   signature size. Under full slot load the strawman's runs failed for every class. For the proofs, two people's
+   paced pull and SEACAST (Section 36.8.10): at 100 to 2,048 nodes, partly written by agents, and with
+   2,404-byte signatures. Under full slot load the strawman's runs failed for every class. For the proofs, two people's
    runs in leansim now exist (Section 36.8.9), Kiraly's with withholders and liars.
 6. **Two subnets per node.** The load of a real node is about twice the simulated load.
 7. **Aggregation and proofs on the wire**, the second half of the pipeline, which the study left out on purpose. The
    leansim runs cover the transfer of proofs only, with no votes, proving or loss in the same slot.
-8. **PQ-DC's own vote transport**, including whether 512 head votes of 2,629 bytes (1.35 MB per slot) fit the
+8. **PQ-DC's own vote transport**, including whether 512 head votes of 3,633 bytes (1.86 MB per slot) fit the
    critical path, and the aggregation topics that `pq-dc` and EIP-8453 on `pq` both leave unspecified ("Specify this
    topic"). EIP-8529 (WOOF) would replace the gossipsub topic for aggregates of PQ-Gasper with a Waggle topic of the
    same name. For PQ-DC's topics there are now two agent-written proposals: the Weave draft (Section 36.3.1), on
@@ -2052,14 +2042,15 @@ replaces those.
   staking rules), stop home nodes from relaying (at the price of a thinner backbone), deliver votes directly to
   aggregators (at the price of privacy and connections), or replace the broadcast (at the price of a new stack whose
   vote performance is not yet shown).
-- No broadcast can go below one copy per node: 7.7 Mbit/s for one subnet with the study's 2,404-byte signatures, half
-  of a 15 Mbit/s uplink, and 5.0 Mbit/s, a third, with the 1,556-byte signatures of 7 December 2026; a design helps
+- The study counts 2,404 bytes per vote, and a whole vote of the current draft (15 December 2026, 2,264-byte signature,
+  under audit) is 2,408 bytes. So the study's result applies to the current draft without scaling: 3.7 MB per subnet
+  per slot, five times the 0.72 MB that every class passed.
+- No broadcast can go below one copy per node: 7.7 Mbit/s for one subnet, half of a 15 Mbit/s uplink. A design helps
   home nodes only if they upload less than they receive.
-- Since 7 December 2026 the `pq` branch uses 1,556-byte signatures (1,700-byte votes, 2.6 MB per subnet per slot); the
-  parameters are not final. A subnet of 1,600 is still more than the 1.92 MB that failed in the study, and every vote
-  takes two packets of 1,500 bytes, which two notes found to cost no cliff.
-- By our extrapolation PQ-DC's head votes also lie near or above the home boundary on gossipsub: 1,024 of them in
-  the `pq-dc` branch of November (about 2.5 MB per slot), 512 with VRF proofs in EIP-8453 of 7 December (1.35 MB).
+- A vote takes two packets of 1,500 bytes, or three on paths of 1,280 bytes. Two notes found no cliff at the packet
+  size; volume decides.
+- By our extrapolation PQ-DC's 512 head votes, 3,633 bytes each with their VRF proofs and 1.86 MB per slot, also lie
+  above the home boundary on gossipsub.
   Its finality votes face "the same per-subnet limit", so both drafts need a better vote transport; PQ-DC needs it
   for fewer votes under a short deadline.
 - The PQ-DC strawman of 3 and 4 December 2026 has rounds of 32 slots, 64 vote subnets and 4 aggregation subnets (Yann
@@ -2081,8 +2072,8 @@ replaces those.
 
 ## Check yourself
 
-1. The study counts 3.84 MB per subnet per slot, and Chapter 31 counts 3.9 MB. Explain the two differences in the
-   inputs and why they almost cancel.
+1. The study counts 3.84 MB per subnet per slot, and Chapter 31 counts 3.7 MB. Name the differences in the inputs.
+   Why does the study describe the current votes well, although it used another signature size?
 2. Compute how long Bob's node in Lisbon (20 Mbit/s up) needs to forward three copies of one PQ-Gasper subnet. Compare
    with the study's window.
 3. In the run with 80 % of the hosts on 1 Gbit, the home nodes did not improve in the worst slot. Why not, when their
@@ -2095,24 +2086,25 @@ replaces those.
    and the parameters of the binding, what would you ask before agreeing?
 8. Show that a broadcast with no duplicates at all, in which each node uploads as much as it receives, still puts a
    50/15 node at the line where gossipsub began to fail. What must a design do to go below it?
-9. Place PQ-DC's head votes on Table 36.4 for committees of 1,024 and 512 with 2,404-byte signatures, and for the 512
-   head votes of 2,629 bytes in EIP-8453 of 7 December. What would you conclude, and what three differences limit the
-   conclusion?
+9. Place PQ-DC's 512 head votes on Table 36.4, first with their 2,264-byte signatures only, then as whole messages of
+   3,633 bytes with the VRF proof. What would you conclude, and what three differences limit the conclusion?
 10. In Table 36.14, announce and pull sends 13.1 MB per host with four proofs per committee, and WOOF 23.7 MB. Compute
     the multiple of one copy for each, and explain where WOOF's extra bytes go, using the report's overhead figures.
 11. Announce and pull gets faster with more proofs per committee, and WOOF gets slower. Give the report's explanation
     for each, and say which of the two explanations was measured.
 12. A colleague reads Table 36.14 and concludes that SEACAST is slower than WOOF and should be dropped. List four
     reasons from Section 36.8.9 why the table does not support that conclusion.
-13. Recompute the floor of Section 36.2.4 with the 1,556-byte signature of 7 December 2026: one copy of 1,600
-    signatures in 4 seconds, as a share of a 15 Mbit/s uplink. Does a perfect broadcast now leave a 50/15 node below
-    the half-uplink line? Why does this not mean that the 1,600-vote subnet would pass?
+13. Suppose a later draft had a 1,200-byte signature. Recompute the floor of Section 36.2.4 with whole votes: one copy
+    of 1,600 votes in 4 seconds, as a share of a 15 Mbit/s uplink, for today's 2,408-byte votes and for the smaller
+    ones. Does a perfect broadcast then leave a 50/15 node below the half-uplink line? Why does this not mean that the
+    1,600-vote subnet would pass on gossipsub?
 
 ### Answers
 
-1. The study uses 800,000 validators instead of 786,795, so about 1,600 instead of 1,540 votes per subnet. It counts
-   only the 2,404-byte signature, not the 144 bytes of indices and vote data of a 2,548-byte `SingleAttestation`.
-   More votes and fewer bytes per vote: 1,600 × 2,404 ≈ 3.85 MB against 1,540 × 2,548 ≈ 3.92 MB.
+1. The study uses 800,000 validators instead of 786,795, so about 1,600 instead of 1,537 votes per subnet. It counts
+   only a signature of 2,404 bytes, the size of November; Chapter 31 counts the whole `SingleAttestation` of 144 +
+   2,264 = 2,408 bytes. Its longer signature almost equals the vote data that it leaves out, so the bytes per vote agree
+   and only the count differs: 1,600 × 2,404 ≈ 3.85 MB against 1,537 × 2,408 ≈ 3.70 MB, 4 %.
 2. One copy: 3,846,400 × 8 / 20,000,000 ≈ 1.54 s. Three copies: about 4.6 s, more than the 3.5-4 s window, and the
    votes arrive mostly in the first second.
 3. A home node's upload is set by its own mesh duty: it still forwards every new message to its own 5 to 8 mesh peers.
@@ -2136,10 +2128,10 @@ replaces those.
    at 46 % and failed at 56 % in the study. To go below, home nodes must upload less than they receive, so that fast
    nodes carry more of the upload (leaves, a lower degree on weak nodes, a push degree that grows with the uplink, or
    direct delivery).
-9. 1,024 × 2,404 bytes ≈ 2.46 MB, between the 800 row (1.92 MB, both home classes fail) and the 1,600 row; 512 votes
-   ≈ 1.23 MB, between 400 and 600, where 50/15 already fails. If every node relayed head votes on gossipsub, the home
-   nodes would struggle. With EIP-8453 of 7 December, 512 × 2,629 bytes ≈ 1.35 MB per slot, again between the 400 and
-   600 rows (the signatures alone, 0.80 MB, lie between the 300 row that passed and the 400 row). The limits: the
+9. Signatures only: 512 × 2,264 bytes ≈ 1.16 MB, between the 400 row, where 50/15 already fails, and the 600 row, where
+   both home classes fail. Whole messages: 512 × 3,633 bytes ≈ 1.86 MB, almost the 800 row (1.92 MB), where both home
+   classes fail clearly. If every node relayed head votes on gossipsub, many home nodes would miss votes in the worst
+   slot. The limits: the
    head-vote topic is global, its messages are single votes and not bundles, and head votes expire after one slot,
    so lateness means loss. The study simulated none of this.
 10. One copy of 64 proofs is 12.80 MB per host. Announce and pull: 13.1 / 12.80 ≈ 1.02. WOOF: 23.7 / 12.80 ≈ 1.85.
@@ -2160,9 +2152,10 @@ replaces those.
     author of a competing design, and nobody has reproduced the runs; the tables show only the second, warm round;
     SEACAST was removed with no reason given, and pull request #3, which questions the set-up, is open.
     The table shows how one untuned implementation did on one network, not how SEACAST does.
-13. 1,600 × 1,556 = 2,489,600 bytes; × 8 / 4 s ≈ 5.0 Mbit/s, which is 33 % of 15 Mbit/s, below the half-uplink line
+13. Today: 1,600 × 2,408 = 3,852,800 bytes; × 8 / 4 s ≈ 7.7 Mbit/s, 51 % of 15 Mbit/s. With 1,200-byte signatures a
+    vote is 144 + 1,200 = 1,344 bytes: 1,600 × 1,344 = 2,150,400 bytes ≈ 4.3 Mbit/s, 29 %, below the half-uplink line
     (the 50/15 class passed at 46 %). But the line was observed for gossipsub, which sends several copies; a node in
-    two subnets needs twice the floor; blocks, proofs and head votes share the uplink; and 2.49 MB is still more than
+    two subnets needs twice the floor; blocks, proofs and head votes share the uplink; and 2.15 MB is still more than
     the 1.92 MB proxy that failed both home classes on gossipsub (Section 36.5.2). The floor says what is possible,
     not what a protocol achieves.
 
@@ -2257,9 +2250,10 @@ replaces those.
 - PQ-Gasper specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - state described
   here: commit `b73c695` of 26 November 2026; `validator.md`, section "Construct aggregate", has the staggered timing
   table; `p2p-interface.md` has the subnet and aggregate rules. Copies in `sources/raw/dc-networking/specs/`. The
-  branch head on 2 December 2026 was `66f143ec8` (1 December); on 7 December 2026 it is `67c1688`, with
-  `XMSS_SIGNATURE_SIZE` 1556, `PTC_SIZE_PQ` 128, `X_COMMITTEE_COUNTS` for devnets in `pq/`, and, in `eip8453/`, the
-  current PQ-DC text (512 expected head-vote tickets).
+  branch head on 2 December 2026 was `66f143ec8` (1 December); on 7 December 2026 it was `67c1688`, with
+  `PTC_SIZE_PQ` 128, `X_COMMITTEE_COUNTS` for devnets in `pq/`, and, in `eip8453/`, the
+  current PQ-DC text (512 expected head-vote tickets). The sizes of signatures, keys and VRF proofs are those of commit
+  `4aa9b2e` (15 December 2026).
 - PQ-DC specification: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit
   `bde2349`, unchanged from 17 November to 2 December 2026; head votes and the aggregation topics still to be
   specified.
@@ -2332,4 +2326,5 @@ Added for the update of 7 December 2026:
 - Post-quantum consensus-layer breakout #7 (4 December 2026): chat, transcript and machine summary in the ethereum/pm
   repository, folder `pqcl/2026-12-04_007/`. Quote the raw transcript for WOOF: the corrected transcript and the
   summary turn "Woolf" into "Waggle".
-- Chapter 26, Section 26.8, for the single-tree leanXMSS of 7 December 2026.
+- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
+  the 2,264 bytes, under audit; explained in Chapter 26, Section 26.8.4.

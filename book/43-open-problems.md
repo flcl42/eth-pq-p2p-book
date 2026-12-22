@@ -66,15 +66,15 @@ fork (Section 43.2.7).
 
 **Why it is hard.** Three quantities must fit into one slot: the burst of signatures, the time to compress them, and
 the size of the result (Chapter 31, Section 31.1). With today's validator count of 786,795, PQ-Gasper keeps about
-24,600 votes per slot on the critical path. With the one-tree leanXMSS signature of 1,556 bytes (in the `pq` branch
-since 7 December 2026), a vote is 240 − 96 + 1,556 = 1,700 bytes, so the votes are 24,600 × 1,700 B = 41.8 MB on
-16 subnets, due at 3 s (62.7 MB with the 2,404-byte signature of the November drafts). Up to 64 proofs from staggered
+24,600 votes per slot on the critical path. With the leanXMSS signature of 2,264 bytes (in the `pq` branch
+since 15 December 2026), a vote is 240 − 96 + 2,264 = 2,408 bytes, so the votes are 24,600 × 2,408 B = 59.2 MB on
+16 subnets, due at 3 s. Up to 64 proofs from staggered
 aggregators follow (broadcast at 7.2-9.0 s), and one merged proof goes into the block two slots later (since
 18-19 November 2026, Chapter 28). PQ-DC moves most votes off the critical path. In EIP-8453 as it stands on the `pq`
-branch, about 512 head votes per slot go to one topic; each carries a 1,024-byte VRF proof and is 1,073 + 1,556 =
-2,629 bytes, so 512 × 2,629 B ≈ 1.35 MB per slot (our estimate; the `pq-dc` branch had 1,024 head votes). Its
+branch, about 512 head votes per slot go to one topic. Each carries a 1,320-byte VRF proof and has 49 + 1,320 + 2,264 =
+3,633 bytes, so 512 × 3,633 B ≈ 1.86 MB per slot (our estimate; the `pq-dc` branch had 1,024 head votes). Its
 finality gadget lets every validator vote once per round. With rounds of 8 slots, as in the specification, that is
-786,795 / 8 ≈ 98,300 finality votes per slot of 105 + 1,556 = 1,661 bytes (2,509 bytes with the November signature).
+786,795 / 8 ≈ 98,300 finality votes per slot of 105 + 2,264 = 2,369 bytes.
 The networking strawman of 3-4 December 2026 uses rounds of 32 slots instead (Section 43.2.6). Decoupled consensus
 with BLS signatures is no longer an option: the machine-made summary of ACDC #191 (12 November 2026) records "BLS
 decoupled Consensus declared dead; any DC work must target PQ-DC directly". The first design is the smaller change with the larger risk of not
@@ -133,11 +133,12 @@ vote by 12 s to 60.9 % of the nodes in the worst slot, and a paced pull to 99.70
 nothing passed on those links yet. Smaller runs of Pollinate, a vote protocol on Waggle, used 100 and 200 nodes
 (most of them written up by agents, not reviewed by a person). Csaba Kiraly simulated a whole post-quantum slot over
 SEACAST in his own simulator, which is not public (draft of 5 December).
-These runs used signatures of 2,404 bytes (Chapter 36, Section 36.8.10; Chapter 37, Section 37.5.7). On the PQ-CL
-breakout of 4 December the group planned three devnets for 8 December: pq-devnet-2 on gossipsub (65,000 validators,
-according to forkcast's report of 4 December) and two Waggle devnets. According to Kamil Salakhiev the two Waggle
-devnets run the same code with different parameters, one with a push window of 0 ms. Their results were not known on 7
-December 2026. Kamil Salakhiev expects the choice between the two designs "somewhere in January" (P2P call #12).
+These runs used signatures of 2,404 bytes, 6 % more than today's 2,264 (Chapter 36, Section 36.8.10; Chapter 37,
+Section 37.5.7). On the PQ-CL breakout of 4 December the group planned three devnets for 8 December: pq-devnet-2 on
+gossipsub (65,000 validators, according to forkcast's report of 4 December) and two Waggle devnets. According to
+Kamil Salakhiev the two Waggle devnets run the same code with different parameters, one with a push window of 0 ms.
+Their results were not known on 7 December 2026. Kamil Salakhiev expects the choice between the two designs
+"somewhere in January" (P2P call #12).
 
 **Background.** Chapter 31 (Roads to post-quantum finality), Chapter 28 (The attestation pipeline, redesigned).
 
@@ -147,10 +148,10 @@ December 2026. Kamil Salakhiev expects the choice between the two designs "somew
 do they earn; and how does the protocol defend itself when they are slow, offline, attacked or dishonest?
 
 **Why it is hard.** With BLS, aggregation is cheap, anyone can do it, and the aggregators are chosen by a secret
-lottery (Chapter 21). With proofs, aggregation needs a many-core machine for 0.3-1.2 s per committee (November 2026
-measurements on 8-32 cores), so it has a hardware floor. If aggregators are few, they are a target; if they are
-public in advance, they are an easier target; if they are paid too little, nobody runs the hardware; if they are
-paid well, the role centralises.
+lottery (Chapter 21). With proofs, aggregation needs a many-core machine for 0.9-1.6 s per committee of 1,300 (December
+2026 measurements with 8 threads, Section 27.4.5), so it has a hardware floor. If aggregators are few, they are a
+target; if they are public in advance, they are an easier target; if they are paid too little, nobody runs the
+hardware; if they are paid well, the role centralises.
 
 **The positions.**
 
@@ -184,17 +185,15 @@ model of the hardware floor. Neither exists as of 7 December 2026.
 **The question.** What proof size, proving time, fan-in and recursion depth make aggregation fit between the vote
 deadline and the block that includes the votes, on hardware an aggregator can be asked to own?
 
-**Why it is hard.** Every choice trades one cost against another. A proof of about 209 KiB for 1,400 signatures, or a
-smaller one of about 100 KiB with more proving time, is a factor of two on the global topic: 64 proofs × 100 KiB =
-6,400 KiB = 6.25 MiB per slot, but 64 × 209 KiB = 13,376 KiB, about 13 MiB, with the size measured on 17 November
-2026 (12.75 MiB with the 204 KiB of 24 November). Since 5 December the README's benchmark uses the one-tree leanXMSS
-and a committee of 1,300 signatures: 204.4 KiB in 0.382 s on a 16-core laptop, so 64 × 204.4 KiB = 13,081.6 KiB,
-about 12.8 MiB. The leanVM author said on 4 December that the proof size does not depend on the choice between one tree
-and two layers; the proving time does. The proposer's merge of 16 proofs into one (about 280-303 KiB)
-took 0.65-1.3 s in benchmarks, with 2-3 s estimated under real load, and a block-level proof was the slowest step
-in pq-devnet-5; the PQ-Gasper draft has since given the
-proposer an extra slot for it. The lean devnets gave aggregators 800 ms in
-the specification and measured 3-4 s. A deadline in a specification is a wish until a network has met it (Chapter 31,
+**Why it is hard.** Every choice trades one cost against another. A proof for 1,300 signatures has about 252 KiB and
+takes 0.746 s on a 16-core laptop (leanVM README, 22 December 2026). So the 64 proofs of a slot are 64 × 252 KiB =
+16,128 KiB, or 15.75 MiB. The working group had counted with 100 KiB per proof, which gives 6.25 MiB; such small
+proofs cost more proving time. The numbers also move with decisions made for other reasons. In December 2026 two
+security decisions, a larger field in leanVM and wider hash values in the signature, halved the proving speed and
+made the proof 23 % larger (Section 27.4.5). The proposer's merge of 16 proofs into one (358 KiB) takes 1.2-1.9 s
+with 8 threads, with more expected under real load, and a block-level proof was the slowest step in pq-devnet-5; the
+PQ-Gasper draft has since given the proposer an extra slot for it. The lean devnets gave aggregators 800 ms in the
+specification and measured 3-4 s. A deadline in a specification is a wish until a network has met it (Chapter 31,
 Section 31.7).
 
 **The positions.** EIP-8292 leaves `SUBNET_COMMITTEES` as "TBD". The leanVM measurement post (ethresear.ch 26227)
@@ -206,65 +205,74 @@ aggregators in the lean interop calls. A survey of aggregation trees lists the o
 
 **What would settle it.** Benchmarks of the generation-2 leanVM (binary fields, Keccak) at committee sizes of 1,500 to
 2,000 on named hardware, and a devnet that runs the full pipeline at mainnet scale. Re-check the leanVM README
-benchmarks, which changed twice in November 2026 and again on 5 December. The README machine is a laptop; the leanVM
-site lists four machines, with 0.48-0.79 s on 8 threads for an aggregation of 1,300 signatures.
+benchmarks, which changed several times in November and December 2026. The README machine is a laptop; the leanVM
+site lists four machines, with 0.94-1.59 s on 8 threads for an aggregation of 1,300 signatures.
 
 **Background.** Chapter 27, Sections 27.4-27.8; Chapter 28, Sections 28.4 and 28.5.
 
 ### 43.2.4 Which signature parameters and which hash
 
-**The question.** Which instance of the hash-based signature ships: generation 1 (leanSig, Poseidon over KoalaBear,
-2,536-byte signatures, used in leanSpec and the early devnets; the later devnets ran an instance of about 1.17 KiB)
-or generation 2 (leanXMSS in leanVM, Keccak and binary fields, used in the beacon-chain drafts)? Which parameters of
-generation 2? And can a signature be made small enough to fit one packet?
+**The question.** Are the parameters of the two hash-based signatures final, and do the parts around them have the same
+strength? Until December 2026 the question was wider: which hash, which tree, which security level.
 
-**What was decided.** On the PQ-CL breakout of 4 December 2026 the working group chose one Merkle tree of height 32
-for leanXMSS instead of two layers of height 16, for devnet 3 and after. The lifetime stays 2^32 leaves. leanVM
-specified the one tree on 5 December (commit `2af6d8f4`), and the `pq` branch took its size on 7 December (commit
-`67c1688`): 1,556 bytes instead of 2,404, and 100 Keccak permutations per verification instead of 186. The reason
-that won was aggregation speed. The leanVM author put the options as a signature of about 1,200 bytes with "25%
-faster aggregation", or one slightly above the MTU with aggregation "almost 2x faster"; the two-layer design would
-need the top layer to be pre-gossiped and pre-aggregated. The group took the larger option. The price is key
-generation: about 2^39.9 permutations once, "62 minutes at 2^28 permutations per second" in the specification,
-against 13.9 million for the old top tree. Chapter 26 explains the scheme and the choice (Sections 26.7 to 26.9).
+**What was decided.** Three choices are made, and Chapter 26 explains them.
 
-**Why it is hard.** The hash must be fast inside the prover and conservative outside it. Attacks on Poseidon2
-(ePrint 2026/306) pushed the work to Poseidon1, then to Keccak and binary fields. The November drafts stated about 62
-bits of quantum security, short of the NIST Level 1 target. The one-tree specification expects "about 64 quantum
-bits, NIST category 1" and adds: "This remains a conjecture." A signature of 1,556 bytes is still above the
-1,280-byte minimum IPv6 MTU and above the common 1,500 bytes. Csaba Kiraly's MTU budget (7 December 2026) finds that at
-1,556 bytes every vote type fits two packets on a 1,500-byte path and none fits one; with his 64-byte margin, one
-packet needs a signature of at most 1,071 bytes, and one of about 1,204 bytes fits only on quic-go with no margin.
-Kamil Salakhiev's simulation of 1,500-byte against 1,400-byte messages found "no cliff at the MTU" on QUIC streams
-(p95 1,731 against 1,698 ms). The packet count matters for QUIC datagrams, not for streams.
+- *The hash and the tree.* Both schemes use Keccak-256. leanXMSS, for validators, is one Merkle tree with 2^32 leaves
+  (working group, 4 December 2026).
+- *The security level.* Since 14 December both schemes aim at 160 bits, with hash values of 20 bytes (Section 25.4.4).
+  leanXMSS has a signature of 2,264 bytes and a check of 126 Keccak permutations (Section 26.8.4). leanSPHINCS, for
+  accounts, has 6,772 bytes and 920 permutations (Section 26.11.2). Both have a public key of 40 bytes.
+- *The normative text.* Each scheme has its own repository, `ethereum/lean-xmss` and `ethereum/lean-sphincs`. The
+  specification is a program in Lean 4, and the security statement is a theorem about that program. This closes an old
+  item: before, the scheme was described in several places that did not agree.
 
-**The positions and what is still open.**
+The statement about quantum attackers changed as well. The drafts of early December only expected "about 64 quantum
+bits" and called it a conjecture. Now there is a proved bound in an idealised model of Keccak (Section 25.4.4).
 
-- *Final parameters.* The leanVM README still says: "This is not the definitive parameter set." On 4 December Potuz
-  asked for the scheme to be decided "for the next week", because the registration contract must be audited before
-  Hegotá. On 7 December the parameters were not declared final.
-- *A second set below one packet.* The group agreed to "take the one that's above 1MTU" and to keep "one that's below
-  MTU" for the networking researchers. The leanVM author offered classes of about 1,000, 1,200 and 1,500 bytes with
-  their aggregation speeds. Such a set may still appear; earlier sub-MTU variants of about 1 KB (b-wagn) were held
-  back pending a security proof (lean call notes, July 2026).
-- *Keys for distributed validators.* A threshold key must be generated in a multi-party computation. The call heard
-  spoken estimates of about one day of such key generation for three years of duties (the estimates on the call
-  differ by a factor of about 15), and the specification now allows
-  a key pruned to a range of leaves. Obol's analysis (`ObolNetwork/pqdv`, 7 December 2026) lists dense leaves and
-  pruned keys as granted, and key rotation and leaf-protection rules for threshold signers as open. A re-key today
-  means a new validator through the activation queue; Potuz argued against in-protocol rotation in the first fork.
-- *Lattices.* Justin Traglia, in the EIP-8530 thread (4 December 2026): "We will not use a lattice-based signature
-  scheme in the consensus layer."
-- Other instances remain in circulation: EIP-8292 quotes one of about 1.17 KiB, and the EIP-8483 proof of possession
-  and EIP-8529 are still written for 2,404 bytes.
+**Why it is still hard.** A signature scheme is only one link. A vote is first hashed to a short value, then signed,
+then replaced by a proof. An attacker chooses the weakest of these steps. And every parameter that saves bytes costs
+time somewhere else: in signing, in key generation or in the prover.
 
-**What would settle it.** A declared final parameter set before the registration contract is audited, with a
-security analysis of its quantum bits, and one instance written into leanVM and the consensus-specs branches. leanVM
-is now the only normative home of the scheme: leanSpec is archived, and EthLib removed its leanXMSS module on
-4 December 2026. Until then, ask of every size you read: which instance, and which date?
+**What is still open.**
 
-**Background.** Chapter 26 (decision boxes on the hash and on size against cost); Chapter 27, Sections 27.3 and 27.4
-(decision box "the hash and the field inside the prover").
+- *The audit.* Both repositories say: "The scheme is currently undergoing an audit and may change for security reasons."
+  A change would reach far. The registration contract (Section 41.4.2) checks one exact version of leanXMSS, and
+  EIP-8141 names one exact commit of leanSPHINCS.
+- *17 or 18 trees in leanSPHINCS.* A leanSPHINCS signature contains a few-time signature called FORS, which is made of
+  small trees (Section 26.10.3). The chosen version has 17 of them, and three layers of larger trees with heights 20, 5
+  and 5. A post on ethresear.ch (26451) proposes 18 trees and the heights 16, 6 and 6. The signature would grow by 180
+  bytes, to 6,952 (+2.66 %). In return, making a full key would be 16 times cheaper, but each signature would take
+  longer to make. These are the proposer's figures; we did not check them.
+- *The message of a vote.* leanXMSS signs 40 bytes, but a signing root in the beacon chain is a 32-byte SHA-256 hash.
+  The `pq` branch fills the gap with 8 zero bytes (`compute_signing_root`). The zeros add length, not strength. Suppose
+  that Mallory finds two different votes with the same 32-byte root. Then a signature on one is a signature on the
+  other. Finding such a pair takes about 2^128 hash calls, not 2^160. EIP-8141 does it differently for transactions: its
+  signing hash has 40 bytes from the start. Whether consensus objects should get wider roots is not decided.
+- *Fields of 32 bytes in other drafts.* EIP-8288, which aggregates transaction signatures, still stores a leanSPHINCS
+  key and message in fields of 32 bytes. EIP-8141 notes that they "cannot hold the 40-byte leanSPHINCS key and
+  message". The text of EIP-8530, the EIP form of PQ-Gasper, also still has a 32-byte validator key, although its branch
+  has 40 bytes.
+- *Aggregation at 128 bits.* The proof that replaces the signatures in a block claims 128 bits (Section 27.4.6).
+  Nobody has published the size or the time of a 160-bit proof.
+- *One packet.* A signature of 2,264 bytes does not fit one packet; a vote needs two packets on a 1,500-byte path
+  (Section 28.8.5). Csaba Kiraly's budget (7 December 2026) allows at most 1,071 bytes for one packet. At the 160-bit
+  level this looks out of reach. Kamil Salakhiev's simulation found "no cliff at the MTU" on QUIC streams, so the packet
+  count matters mainly for datagrams.
+- *Keys for distributed validators.* A threshold key must be generated in a multi-party computation, and pruned keys
+  make this shorter (Section 41.4.5). Obol's analysis (`ObolNetwork/pqdv`, 7 December 2026) lists key rotation and
+  leaf-protection rules for threshold signers as open. A new key today means a new validator through the activation
+  queue; Potuz argued against in-protocol rotation in the first fork.
+
+One alternative is closed for validators. Justin Traglia wrote in the EIP-8530 thread (4 December 2026): "We will not
+use a lattice-based signature scheme in the consensus layer."
+
+**What would settle it.** The published result of the audit, before the registration contract is deployed. A measured
+comparison of the 17-tree and 18-tree versions by somebody other than their authors. A decision on the width of signing
+roots, together with the first estimate of a 160-bit aggregate proof, because raising only one of the two gains nothing
+inside a block (our reading). Until then, ask of every size you read: which instance, and which date?
+
+**Background.** Chapter 26 (Sections 26.8, 26.9 and 26.11); Chapter 27, Sections 27.3 and 27.4; Chapter 25, Section
+25.4.4.
 
 ### 43.2.5 The size of the validator set
 
@@ -300,7 +308,7 @@ pipeline. A finality vote in a round of 8 slots must be aggregated across slots.
 signatures could be aggregated only if the signers used the same one-time leaf, so aggregates were per round. Since
 4 December 2026 a proof statement in the `pq` branch no longer fixes a leaf (Section 43.2.7), so signatures at
 different leaves can be proven together. A committee chosen by a verifiable random function needs one selection
-proof per member, and those proofs cannot be aggregated: in EIP-8453 each head vote carries a 1,024-byte VRF proof.
+proof per member, and those proofs cannot be aggregated: in EIP-8453 each head vote carries a 1,320-byte VRF proof.
 
 **What the `pq` branch settled.** EIP-8453 on the `pq` branch (since 29 November 2026) answers several items that the
 `pq-dc` branch left open. Head votes come from a per-slot lottery of tickets with 512 expected tickets ("an
@@ -332,9 +340,9 @@ These are open, but each depends on the answers above.
 
 - **Light clients after sync committees.** Both branches remove sync committees and specify no replacement. Potuz:
   a replacement is needed but is not on the critical path (Chapter 22, Chapter 31). EIP-8530 gives the reason: 512
-  signatures per slot "would add about 1.2 MB to each block" (512 × 2,404 B; 512 × 1,556 B = 796,672 B since
-  7 December), and light clients "can instead rely on an alternative such as EIP-8025 optional proofs". Since
-  3 December the `pq` branch also removes `syncnets` from the ENR and from `MetaData` (`GetMetaData` v4).
+  signatures per slot "would add about 1.2 MB to each block" (512 × 2,264 B = 1,159,168 B), and light clients "can
+  instead rely on an alternative such as EIP-8025 optional proofs". Since 3 December the `pq` branch also removes
+  `syncnets` from the ENR and from `MetaData` (`GetMetaData` v4).
 - **Repacking votes after a reorganisation.** With BLS, an aggregate can be split into its votes again by keeping
   them; a proof cannot. The lean notes list repacking as "TBD" (Chapter 27, Section 27.8).
 - **Slot length.** Quick slots (EIP-8198, 10 s) were moved from "considered" to "declined" for Hegotá on 12 November
@@ -359,23 +367,26 @@ These are open, but each depends on the answers above.
   the consensus-specs default branch since 5 December. On 4 December the working group preferred it to EIP-8450
   (registration signed with the BLS key) and planned to add the registrations to Hegotá; the formal inclusion waits
   for the scope decisions of 10 and 17 December. EIP-8530 consumes the registrations at the post-quantum fork. Some
-  items of the registry post (ethresear.ch 25040) are now answered: a new registration overwrites the old one, and the
-  EIP argues for this ("Replacing instead of dropping"); only `0x02` validators that have not exited may register.
-  Still open: hash agility; the request type bytes, which differ between the EIP (provisional `0x06` and `0x07`) and
-  Heze (`0x05` and `0x06`); and a proof of possession still sized for 2,404-byte signatures (2,516 bytes of calldata,
-  which would be 48 + 64 + 1,556 = 1,668 bytes, our arithmetic). **Front-running** stays open as well: without
-  deposit signatures, an attacker can front-run a new deposit unless the validator preregisters, and Justin Traglia
-  wrote that he has not "thought much about making it mandatory" (EIP-8530 thread, Ethereum Magicians topic 30592).
-  The rule that exits unregistered validators at the fork is in both branches; its stake threshold was agreed on a
-  call but is not yet written into a specification (Chapter 41, Sections 41.4 and 41.5).
+  items of the registry post (ethresear.ch 25040) are now answered. A new registration overwrites the old one.
+  Validators with `0x01` or `0x02` credentials that have not exited may register. The proof of possession has the
+  current size, may use any leaf, and is checked by a verifier contract of its own; one call has 2,394 bytes and
+  costs a fixed fee of 0.0005 ETH. Still open: hash agility, the deployment of the contract (it waits for the audit
+  of leanXMSS), and whether the fee is high enough against spam. **Front-running** of new deposits stays open as
+  well: without deposit signatures, an attacker can front-run a new deposit unless the validator preregisters, and
+  Justin Traglia wrote that he has not "thought much about making it mandatory" (EIP-8530 thread, Ethereum Magicians
+  topic 30592). EIP-8394, a new deposit contract with a proof of possession, would close the gap; its design is still
+  changing (Section 41.4.6). The rule that exits unregistered validators at the fork is in both branches; its stake
+  threshold was agreed on a call but is not yet written into a specification (Chapter 41, Sections 41.4 and 41.5).
 - **Which leaf signs.** On 4 December 2026 the `pq` branch stopped checking at which leaf a message is signed
   (commit `9e6a7e4`). On 5 December it replaced the slot-derived leaf layout by a counter in the validator client,
   given as "a minimal example of leaf management" (commit `60f3e77`). The PQ-CL breakout of 4 December agreed on this
   for distributed validators, which must not waste leaves that they generate in a multi-party computation. The cost:
   a leaked leaf can now sign for any slot, and the one-time rule and the slashing rule are separate rules again
-  (Chapter 26, Section 26.6). Open: a common format for the record of used leaves, so that a validator can move
-  between clients (reviewers suggest an extension of the EIP-3076 slashing-protection interchange), and the text of
-  EIP-8530, which on 3 December still described leaves bound to slots and message types.
+  (Chapter 26, Section 26.6). A common format for the record of used leaves, so that a validator can move
+  between clients, exists as a Draft since 14 December: EIP-8559 extends the slashing-protection file of EIP-3076. Open:
+  a common rule for which leaves each tool may use. Potuz asked for one on the breakout of 18 December, so that the tool
+  that signs a proof of possession and the validator client never pick the same leaf. The text of EIP-8530 still
+  describes leaves bound to slots and message types.
 - **The scope and date of Hegotá.** On ACDE #250 (3 December 2026) client teams and researchers discussed cutting
   Hegotá to a minimal post-quantum fork, with dates from "March, April" to "June, July" 2027; no date was decided. A
   new weekly post-quantum execution-layer breakout starts on 8 December. ACDC #193 (10 December) is to decide the
@@ -484,7 +495,7 @@ host, 6.7 times one copy; WOOF 23.7 MB, 1.9 times, with every host ready by 4 s 
 Since 3 December the draft is EIP-8529 (pull request #12792), with a push window and a request delay of 0: only the
 aggregator pushes, and every other node announces and pulls pieces. It was frozen for the devnets on 4 December. Its
 text still uses the 2,404-byte signature: a header of 2,843 bytes for a committee of 2,048, which would be about
-1,995 bytes with 1,556-byte signatures (our arithmetic). On 3 December Csaba Kiraly re-ran WOOF's variants in leansim
+2,703 bytes with 2,264-byte signatures (our arithmetic). On 3 December Csaba Kiraly re-ran WOOF's variants in leansim
 (928 hosts, one proof of 200,000 bytes). The EIP-8529 settings reached the 95th percentile in 1,238 ms with 3.86 MB per
 host, and his erasure-coded profile SW-Pull+2 in 1,185 ms with 4.35 MB. With 20 % of peers that announce pieces but
 never serve them, the EIP-8529 settings slowed to 3,400 ms and SW-Pull+2 to 1,502 ms. Kiraly recommends SW-Pull+2;
@@ -544,8 +555,8 @@ carrying it in every message?
 attestation propagation) became Considered for Inclusion for Hegotá at ACDC #190 (29 October 2026). On the same day
 its text moved from gossipsub partial messages to Waggle; it is still an open pull request (#11905), and the meta EIP
 of Hegotá does not list it (Chapter 34, Section 34.5). With post-quantum signatures, bundling saves little: a bundle of
-20 votes is 144 + 20 × (8 + 1,556) = 31,424 bytes against 20 × 1,700 = 34,000 bytes for separate votes, 7.6 % less
-(about 5 % with the 2,404-byte signature of November). A simulation of November 2026 found that gossipsub cannot
+20 votes is 144 + 20 × (8 + 2,264) = 45,584 bytes against 20 × 2,408 = 48,160 bytes for separate votes, 5.3 % less.
+A simulation of November 2026 found that gossipsub cannot
 deliver one PQ-Gasper subnet of about 1,600 votes to home nodes on EIP-7870 links; it passed every link class at
 about 300 votes per subnet (Chapter 36, Section 36.5). Runs that ended on 26-27 November confirm the failure at 1,600
 votes even with a more careful IWANT and batch publishing. The rest is unresolved.
@@ -716,7 +727,7 @@ assignment of the proving role, and a fork placement.
 **The question.** How do post-quantum transaction signatures, and the proofs that replace them in blocks, travel
 between execution clients?
 
-**Why it is hard.** A leanSPHINCS signature is 7,740 bytes against 65 for ECDSA. EIP-8288 takes signatures out of the
+**Why it is hard.** A leanSPHINCS signature is 6,772 bytes against 65 for ECDSA. EIP-8288 takes signatures out of the
 block and replaces them with recursive proofs made in the mempool, so every mempool node becomes a prover with a
 standing upload of 8-17 Mbit/s and a proving job about every second (Chapter 39). That makes the mempool a second
 aggregation network, with the same questions as the consensus layer's.
@@ -740,21 +751,24 @@ aggregation network, with the same questions as the consensus layer's.
 - *Scheme.* Until 5 December 2026 the choice was between adding `LEANSPHINCS` to the signature list of EIP-8141
   (EIPs PR #12616) and verifying signatures in the EVM through `ARBITRARY` (PR #12668). On 5 December pull request
   #12714 was merged: EIP-8141 lost its signature list and gained `PROOF` frames, which assert a claim that a verifier
-  checks. Three protocol verifiers are built in, among them `LEANSPHINCS_VERIFIER` (7,740-byte signature, 13,200 gas);
+  checks. Three protocol verifiers are built in, among them `LEANSPHINCS_VERIFIER` (6,772-byte signature, 23,500 gas);
   their addresses are "provisional devnet assignments". PRs #12616 and #12668 are still open but target the removed
   list. The ML-DSA precompile (EIP-8355) was declined for Hegotá; lattice supporters (ZKnox, Circle, Fireblocks, the
   ML-DSA EIP authors) still argue for standards and hardware-module compatibility (ethresear.ch 26003).
 - *Inline or segregated witnesses.* The merged design carries the signature inside the transaction's proof frame.
   EIP-8504 (open PR #12672) would keep it beside the transaction, as EIP-8288's dependency triples do. LambdaClass
   compared four such designs on one client (ethresear.ch 26304, 27 November 2026): without aggregation a 200M-gas
-  block holds 270-385 leanSPHINCS transfers, against 7,677 with secp256k1. With a builder's proof it holds
+  block holds 270-385 leanSPHINCS transfers (with the 7,740-byte signature of that month), against 7,677 with
+  secp256k1. With a builder's proof it holds
   2,989-3,591, but building the block took 7.6-9.3 s, and peers still carry every raw signature. Open: whether proofs
   may be stripped from blocks and the mempool, and how a transaction keeps one identity when they are; LambdaClass's
   prototype of the merged design changed the transaction hash.
-- *Key lifetime.* leanSPHINCS with 2^24 or 2^30 signatures per key: hardware-wallet makers against Justin Drake and
-  Antonio Sanso; exchanges say rotation can be automated above 2^22-2^23 (PQTS breakouts #17, #18). On ACDE #250
-  (3 December 2026) a researcher said that "most of the parameters are frozen", with a few still open, and that
-  Zcash's different choices are being considered.
+- *Key lifetime.* The debate of November was about 2^24 or 2^30 signatures per key. The scheme of 14 December answers it
+  with two profiles (Section 26.11.2): a standard key may sign 130,687 times, an automated key 33,981,680 times. A
+  verifier cannot tell them apart, and "Neither the verifier nor the protocol enforces" the limit. 130,687 signatures
+  are about 100 a day for 3.6 years (our arithmetic). So wallets must count signatures and change the key in time.
+  Who counts when several devices share one key is open. The audit is also asked whether the scheme is "a good fit
+  for the intended use, transaction signing on Ethereum".
 
 **What would settle it.** Measurements of the wrapper protocol on a testnet (the daisugi testnet runs EIP-8288 at
 version 0.3), a rule for transaction identity when witnesses are stripped, and agreement among client teams on the
@@ -1016,15 +1030,15 @@ Table 43.1 ranks the most consequential problems across themes by how much depen
 would settle each.
 
 Table 43.1 - Ten open problems that block the most (18 November 2026; rows 1, 4, 8 to 27 November; all rows except
-3 and 10 to 7 December 2026)
+10 to 7 December 2026; rows 3 and 5 to 22 December 2026)
 
 | # | Problem | What depends on it | What would settle it | Chapter |
 |---|---|---|---|---|
 | 1 | PQ-Gasper or PQ-DC (both on branch `pq` since 29 November) | the whole post-quantum fork; slot length; aggregator design | the four network and proving measurements (the first simulated for one subnet, and for PQ-DC votes in the strawman); the devnets of 8 December, results not yet known; proposed deadline "end of January" | 31, 36 |
 | 2 | Who aggregates, how chosen and paid | security and decentralisation of both designs | the head-vote part of EIP-8453; attack and cost analysis | 27, 28 |
-| 3 | Proving budget in the slot | whether any design fits 12 s | leanVM generation-2 benchmarks; mainnet-scale devnet | 27, 28 |
+| 3 | Proving budget in the slot | whether any design fits 12 s | leanVM benchmarks on aggregator hardware (0.9-1.6 s per 1,300 votes in December); mainnet-scale devnet | 27, 28 |
 | 4 | Broadcast layer for large objects | proofs, payloads, columns | copy factors on gossipsub; ethp2p benchmarks; independent runs of SEACAST and of the Waggle bindings; devnet results for WOOF v1 (EIP-8529) on Waggle (proofs) | 20, 33-37 |
-| 5 | Signature parameters and hash (one tree, 1,556 B, decided 4 December) | every size in Part V | a declared final parameter set, due before the registration contract is audited; a decision on a set below one packet; one instance in all specifications | 26 |
+| 5 | Signature parameters: fixed at the 160-bit level since 14 December, under audit | every size in Part V; the registration contract | the result of the audit; a decision on 17 or 18 FORS trees, on 32-byte signing roots and on 128-bit aggregate proofs | 25-27 |
 | 6 | Validator-set size | every load number | a roadmap decision, or a review of the finality participation cap (Proposed, 4 December) | 28, 31 |
 | 7 | Node identity and discovery after ECC, and the claimed classical attack on elliptic curves | all connections, both layers | a post-quantum discv5 and ENR design, simulated; publication of the claimed attack | 25, 38 |
 | 8 | Post-quantum transactions on the wire | the execution-layer mempool | measurements of the wrapper protocol (`eth/75`, EIP-8437); a rule for transaction identity with proof frames | 39 |
@@ -1133,7 +1147,8 @@ Table 43.4 - Where the specifications live (as of 7 December 2026)
 | `github.com/ethereum/execution-specs` | executable execution-layer specification | `devnets/<upgrade>/<version>` branches |
 | `github.com/leanEthereum/leanSpec` | lean consensus (`lstar`) | archived on 2026-11-29 (commit `657c740`); its README points to EthLib; the frozen text remains the record of the lean devnets |
 | `github.com/ethereum/EthLib` | Lean 4 library: formally verified Ethereum primitives, encodings, networking and beacon-chain definitions | named as leanSpec's successor, but on 7 December 2026 it held no `lstar` modules, and on 4 December it removed its leanXMSS and leanSPHINCS modules. EthCLLib (Etheorem project, ethresear.ch 26283) is a different Lean framework |
-| `github.com/leanEthereum/leanVM` | the proving system, leanXMSS and leanSPHINCS | the README's benchmarks and parameter notes; since 4 December 2026 the only normative home of the two hash-based schemes |
+| `github.com/leanEthereum/leanVM` | the proving system | the README's benchmarks; `doc/leanvm` for the proof system, `formal/` for its security statement |
+| `github.com/ethereum/lean-xmss` and `github.com/ethereum/lean-sphincs` | the two signature schemes (since 14 December 2026) | `formal/Scheme/Spec.lean`, the normative specification; `formal/Statements` for costs and security; the README for the state of the audit |
 | `github.com/ethp2p/ethp2p` | ethp2p specification and Go reference | adoption drafts and open issues (#7, #12, #19) |
 
 Two roadmap pages complete the picture: the strawmap (`strawmap.org`, version of 2026-11-02), which places features in
@@ -1166,15 +1181,16 @@ Before you read the argument, answer four questions from the document's frame.
 
 ### 43.11.2 Check the constants
 
-Copy every constant from its source, with the instance it belongs to. The book met four different post-quantum signature
-sizes in five weeks: 2,536 bytes (leanSig in leanSpec, Poseidon, 52-byte key), 2,404 bytes (the two-layer leanXMSS in
-the `pq` drafts until 7 December 2026, Keccak, 32-byte key), 1,556 bytes (the one-tree leanXMSS, in the `pq` branch
-since 7 December) and "about 1.17 KiB" (EIP-8292, an instance that is not fully explained). On the call that chose the
-one tree, the size of the chosen option was given as about 1,500 and "1450 bytes"; the specification that followed has
-1,556. A claim that "PQ votes are 1.2 KB" and a claim that "they are 2.4 KB" can both be true; the question is which
-instance a design is built on, and on which date. Also look for placeholders: `MAX_STARK_PROOF_SIZE` in the
-consensus-specs branches, `LEANDA_GUEST_VERIFICATION_KEY_HASH` = "TBD" in EIP-8479, `SUBNET_COMMITTEES` = "TBD" in
-EIP-8292, or the lean `GOSSIP_DIGEST = "12345678"`. A placeholder means the design question behind it is open.
+Copy every constant from its source, with the instance it belongs to. The book met six different post-quantum signature
+sizes in seven weeks: 2,536 bytes (leanSig in leanSpec, Poseidon, 52-byte key), "about 1.17 KiB" (EIP-8292, an instance
+that is not fully explained), and four versions of leanXMSS over Keccak, with 2,404, 1,556, 1,894 and 2,264 bytes. Only
+the last one is current (22 December 2026). The others live on in simulations, EIP texts and forum posts. A claim
+that "PQ votes are 1.2 KB" and a claim that "they are 2.4 KB" can both be true; the question is which instance a
+design is built on, and on which date. Two texts can even give the same key in a different order. The specification
+of leanXMSS puts the public parameter first and the root second, while a comment in the `pq` branch says the
+opposite. Also look for placeholders: `LEANDA_GUEST_VERIFICATION_KEY_HASH` = "TBD" in EIP-8479, `SUBNET_COMMITTEES` =
+"TBD" in EIP-8292, or the lean `GOSSIP_DIGEST = "12345678"`. A placeholder means the design question behind it is
+open.
 
 ### 43.11.3 Redo the arithmetic
 
@@ -1184,9 +1200,9 @@ Recompute every derived number. Two examples from this book show why.
 > 100 KiB = 6,400 KiB = 6.25 MiB. Now check the input. The proof for 1,400 signatures measured on the day of the call
 > was about 209 KiB, so 64 × 209 KiB = 13,376 KiB, about 13 MiB. The cited figure is correct for its assumption, and
 > the assumption is half the measured size. Both numbers are useful; only one is a measurement. And measurements
-> move too: a week later the same benchmark gave 204 KiB, so 64 proofs were 12.75 MiB. On 5 December 2026 the
-> benchmark changed its input as well: 1,300 signatures instead of 1,400, in 204.4 KiB. Always note the commit, the
-> date and the input.
+> move too: a week later the same benchmark gave 204 KiB. In December its input changed to 1,300 signatures with wider
+> hash values, and the proof system got a larger field. On 22 December the proof has 252 KiB, so 64 proofs are
+> 15.75 MiB. Always note the commit, the date and the input.
 
 > **Example.** The Tectonic post on a post-quantum RLPx handshake prints today's RLPx sizes as 385-485 bytes and
 > 312-412 bytes in a figure, while its text says "800 B". go-ethereum's real sizes are 384-483 bytes for `auth` and
@@ -1344,12 +1360,11 @@ validators, 8,115 reachable consensus-layer nodes and 9,546 reachable execution-
 For the post-quantum network the question is the same, but every word in it has become harder. "Find each other":
 the record that lets a node be found has 300 bytes, and no post-quantum signature fits; and since December 2026 even
 the classical security of the curves under today's records is in public doubt, though no attack is published. "Pass
-every vote": a vote is about 1.7 kilobytes instead of 240 bytes (since 7 December 2026; about 2.5 kilobytes in the
-November drafts), and votes can no longer be added together. "Within a few seconds": the compression of votes takes
-seconds of many-core proving. "On home connections": under PQ-Gasper the two subnets a home node relays carry
-2 × 1,537 votes × 1,700 bytes × 4 copies ≈ 20.9 MB per slot (31.3 MB with the November signature), while a
-20 Mbit/s uplink sends 2.5 MB/s × 3 s = 7.5 MB before the 3 s deadline. "No machine in charge": the aggregators that
-make the numbers fit are few, public and well equipped.
+every vote": a vote is about 2.4 kilobytes instead of 240 bytes, and votes can no longer be added together. "Within a
+few seconds": the compression of votes takes seconds of many-core proving. "On home connections": under PQ-Gasper the
+two subnets a home node relays carry 2 × 1,537 votes × 2,408 bytes × 4 copies ≈ 29.6 MB per slot, while a 20 Mbit/s
+uplink sends 2.5 MB/s × 3 s = 7.5 MB before the 3 s deadline. "No machine in charge": the aggregators that make the
+numbers fit are few, public and well equipped.
 
 The designs that answer these points exist on paper. Most of them have not met a real network. Section 43.9 showed
 that half of the top problems wait for a measurement, so the next answers will come from devnets, simulators and
@@ -1370,8 +1385,10 @@ label its status can produce those answers, not only read them. Chapter 44 is wh
   of 24-25 November 2026 found that gossipsub cannot carry one PQ-Gasper subnet to home nodes (Chapters 34 to 36).
 - By 7 December 2026 both consensus designs lived in one branch, the choice between them had a proposed deadline
   ("end of January"), and three devnets were set for 8 December: one on gossipsub and two on Waggle, whose proof
-  protocol WOOF v1 is EIP-8529, a segmented announce and pull. The signature became one leanXMSS tree of 1,556 bytes,
-  signed at a leaf that the validator client chooses; its parameters are not declared final.
+  protocol WOOF v1 is EIP-8529, a segmented announce and pull.
+- On 14 December 2026 the signatures got their long-term security level of 160 bits and a normative specification:
+  2,264 bytes for leanXMSS, 6,772 for leanSPHINCS. Open are the audit, the number of FORS trees, the 32-byte signing
+  roots of votes, and the aggregate proof, which stays at 128 bits.
 - The fork plan changed in the first week of December 2026: FOCIL's champions withdrew it as headliner of Hegotá,
   the key registry entered the Heze specification, and the decisions on the scope are pending for 10 and
   17 December.
@@ -1397,8 +1414,15 @@ Specifications and EIPs
 
 - EIP-7723, Network Upgrade Inclusion Stages (`EIPS/eip-7723.md` in https://github.com/ethereum/EIPs; discussion
   https://ethereum-magicians.org/t/eip-7723-network-upgrade-inclusion-stages/20281) - the PFI, CFI, SFI, DFI stages.
-- https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq - the PQ-Gasper draft; at commit `67c1688`
-  (7 December 2026) with the 1,556-byte signature and the leaf counter of the validator guide.
+- https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq - the PQ-Gasper draft; at commit `4aa9b2e`
+  (15 December 2026) with the 2,264-byte signature, the padded signing root and the leaf counter of the validator guide.
+- https://github.com/ethereum/lean-xmss (commit `d0c79c5`) and https://github.com/ethereum/lean-sphincs (commit
+  `c0a5af0`), both of 22 December 2026 - the normative specifications, the security theorems and the audit notes.
+- https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 - the reasons for
+  the level.
+- https://ethereum-magicians.org/t/notes-on-comparison-between-leansphincs-vs-bonsai-vs-shrincs/30776 and
+  https://ethresear.ch/t/160-bit-leansphincs-parameter-cliffs-17-vs-18-fors-trees-16-6-6-hypertrees-and-the-5x-calldata-floor-overhang/26451 -
+  the debate about 17 or 18 FORS trees.
 - https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq - the PQ-DC draft of 17 November 2026,
   unchanged since; the current version is EIP-8453 on the `pq` branch (next line).
 - https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453 - EIP-8453, decoupled consensus, on the
@@ -1406,8 +1430,9 @@ Specifications and EIPs
 - EIP-8530, "Post-Quantum Consensus Signatures" (`EIPS/eip-8530.md` in https://github.com/ethereum/EIPs, Draft of
   3 December 2026; discussion https://ethereum-magicians.org/t/30592) - the EIP form of the `pq` branch; read the
   thread for front-running and the decision against lattices.
-- `specs/heze/beacon-chain.md` in https://github.com/ethereum/consensus-specs (commit `02c6914`, 5 December 2026) -
-  EIP-8483 inside Heze.
+- `specs/heze/beacon-chain.md` in https://github.com/ethereum/consensus-specs (commit `ebb848c`, 21 December 2026) -
+  EIP-8483 inside Heze. EIP-8394, the new deposit contract: https://ethereum-magicians.org/t/pq-deposit/30728. EIP-8559,
+  the file of used leaves: https://ethereum-magicians.org/t/leanxmss-signing-protection-interchange/30778.
 - https://notes.ethereum.org/@kamilsa/rk_I4TMJme - "Fast leanVM Proof Broadcast" (WOOF), draft EIP of 23 November
   2026: aggregate proofs in pieces on Waggle (Chapter 34, Section 34.6).
 - https://github.com/ethereum/EIPs/pull/12792 - EIP-8529, the same design in the EIPs repository, with a push window
@@ -1423,8 +1448,8 @@ Specifications and EIPs
 - https://eips.ethereum.org/EIPS/eip-8070 - sparse blobpool, with its "Open points".
 - https://github.com/ethereum/EIPs/pull/12604 - EIP-8479, post-quantum PeerDAS (draft).
 - https://github.com/leanEthereum/leanSpec and https://github.com/leanEthereum/leanVM - lean consensus (archived on
-  29 November 2026) and the proving system; read the leanVM README and `doc/lean_xmss/main.tex` for current
-  parameters and benchmarks (one tree since commit `2af6d8f4`, 5 December 2026).
+  29 November 2026) and the proving system; read the leanVM README for current benchmarks (commit `652b0d5b`,
+  22 December 2026).
 - https://github.com/ethereum/EthLib - the Lean 4 library that the leanSpec README names as its successor.
 - https://github.com/ObolNetwork/pqdv - Obol's analysis of distributed validators with leanXMSS ("What we ask of
   Ethereum").

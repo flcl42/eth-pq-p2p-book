@@ -36,8 +36,9 @@ upload rate. Everything is plain multiplication. Simplifications:
     forwarded is the harmonic number H_A (the expected number of records in a
     random permutation): H_4 = 2.08.
   * Signature size. The post-quantum presets use the leanXMSS signature of
-    the branch `pq` since commit 67c1688 (2026-12-07): 1,556 bytes. The
-    November drafts used 2,404 bytes; `--sig-size 2404` gives their votes.
+    160 bits (lean-xmss d0c79c5; the branch `pq` since commit 4aa9b2e,
+    2026-12-15): 2,264 bytes. Earlier drafts: 1,556 bytes (7 December,
+    `--sig-size 1556`) and 2,404 bytes (November, `--sig-size 2404`).
     `--sig-size` replaces the signature inside each vote only; the
     aggregator's own signature inside an aggregate keeps the preset's size.
   * The PQ-DC presets follow EIP-8453 as written in the branch `pq` (since
@@ -176,13 +177,17 @@ def print_design(d: Design) -> None:
 # Shared numbers ------------------------------------------------------------
 V_NOV_2026 = 786_795          # active validators, 2026-11-18 (STYLE.md)
 CL_NODES = 8_115              # ProbeLab, 2026-11-17
-XMSS = 1_556                  # XMSS_SIGNATURE_SIZE, branch `pq` since 67c1688
-XMSS_NOV_2026 = 2_404         # the size in the November drafts (`--sig-size`)
-VRF_PROOF = 32 * 32           # VRFProof: Vector[Bytes32, VRF_TREE_DEPTH + 1]
+XMSS = 2_264                  # XMSS_SIGNATURE_SIZE = 4 + 20 + 80 x 20 + 32 x 20, branch `pq` since 4aa9b2e
+XMSS_DEC7_2026 = 1_556        # the 7 December draft, replaced on 14 December (`--sig-size 1556`)
+XMSS_NOV_2026 = 2_404         # the size in the November drafts (`--sig-size 2404`)
+VRF_PROOF = 33 * 40           # VRFProof at 160 bits: 33 nodes of 40 B (was 32 x 32 = 1,024 B)
+VRF_PROOF_OLD = 32 * 32       # the 7 December size
+LEAF_PROOF = 252 * KIB        # reference aggregate proof (note Section 9): 258,048 B (was 209 KiB)
+BLOCK_PROOF = 358 * KIB       # reference merge of 16 aggregates: 366,592 B (was 303 KiB)
 LEAN_SIG = 2_536              # leanSpec SIGNATURE_LENGTH_BYTES (lean devnets)
 # Our SSZ count of a PQ-Gasper aggregate without bitfield and proof:
-# aggregator signature 1,556 + wrapper 30 + attestation data 128 = 1,714
-# (2,562 with the 2,404-byte signature of the November drafts).
+# aggregator signature 2,264 + wrapper 30 + attestation data 128 = 2,422
+# (1,714 with the 1,556-byte signature of 7 December, 2,562 with the 2,404-byte signature of the November drafts).
 PQ_GASPER_AGG_FIXED = XMSS + 30 + 128
 
 PRESETS = {
@@ -197,13 +202,14 @@ PRESETS = {
         name="PQ-Gasper (branch pq, Chapter 31)", validators=V_NOV_2026,
         voters_div=32, vote_ssz=240 - 96 + XMSS, vote_overhead=0,
         subnets=16, aggregators=4, agg_fixed=PQ_GASPER_AGG_FIXED,
-        proof=209 * KIB, agg_overhead=0, best_only=False,
-        block_bytes=16 * (4 + 128 + 2 + 193) + 303 * KIB, slot=12,
+        proof=LEAF_PROOF, agg_overhead=0, best_only=False,
+        block_bytes=16 * (4 + 128 + 2 + 193) + BLOCK_PROOF, slot=12,
         vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=2,
         note="superset rule, all 4 aggregates per committee forwarded "
-             "(upper bound); signature 1,556 B (pq 67c1688, 2026-12-07); "
-             "leaf proof 209 KiB, block proof 303 KiB "
-             "(leanVM 29077b733, 2026-11-17)", vote_sig=XMSS),
+             "(upper bound); signature 2,264 B (pq 4aa9b2e, 2026-12-15); "
+             "leaf proof 252 KiB, block proof 358 KiB "
+             "(reference values of the 22 December 2026 note, from the "
+             "leanVM benchmarks)", vote_sig=XMSS),
     "lean-devnet4": Design(
         name="lean pq-devnet-4 (8 subnets, 64 validators)", validators=64,
         voters_div=1, vote_ssz=2_672, vote_overhead=0, subnets=8,
@@ -233,8 +239,8 @@ PRESETS = {
         validators=V_NOV_2026,
         voters_div=8, vote_ssz=8 + 8 + 81 + XMSS + 8, vote_overhead=0,
         subnets=16, aggregators=1, agg_fixed=PQ_GASPER_AGG_FIXED,
-        proof=209 * KIB, agg_overhead=0, best_only=False,
-        block_bytes=303 * KIB, slot=12, vote_window=12, agg_window=12,
+        proof=LEAF_PROOF, agg_overhead=0, best_only=False,
+        block_bytes=BLOCK_PROOF, slot=12, vote_window=12, agg_window=12,
         nodes=CL_NODES, node_subnets=2,
         note="no deadline (window = slot); aggregation is a TODO in "
              "EIP-8453: 1 aggregate per subnet per slot is OUR placeholder",
@@ -256,12 +262,24 @@ def selftest() -> None:
     assert close(b["2 aggregates"]["moved"], 18.4e9, 0.02)     # Table 21.4
     g = PRESETS["pq-gasper"]
     r = stage_rows(g)[0]
-    assert g.vote_ssz == 1_700                     # 240 - 96 + 1,556 (Ch28)
-    assert close(r["net"], 41.8e6) and close(r["subnet"], 2.6e6, 0.02)
+    assert XMSS == 4 + 20 + 80 * 20 + 32 * 20 == 2_264         # lean-xmss d0c79c5: 4 + R + 80 chains + 32 nodes
+    assert g.vote_ssz == 2_408                     # 240 - 96 + 2,264 = 144 + 2,264 (SingleAttestation)
+    assert r["msgs"] == 24_587
+    assert close(r["net"], 59.21e6) and close(r["subnet"], 3.70e6, 0.01)
     one = g.per_subnet * g.vote_ssz * g.copies                 # Chapter 31
-    assert close(one, 10.45e6) and close(mbit_s(one, 12), 7.0)
-    assert close(mbit_s(one, 2), 41.8)
-    assert g.agg_bytes == 215_923                  # Table 28.2, 1,556 B sig
+    assert close(one, 14.80e6) and close(mbit_s(one, 12), 9.87)
+    assert close(mbit_s(one, 2), 59.2)
+    assert close(r["node"], 29.6e6) and close(r["avg"], 19.74)  # two backbone subnets: 99 % of a 20 Mbit/s uplink
+    assert g.agg_bytes == 2_264 + 158 + 193 + 258_048                  # 2,264 + 158 + 193 + 252 KiB
+    # the 7 December draft (1,556-byte signatures; the aggregator's signature changes too): Chapter 28's old values
+    dec7 = replace(g, vote_ssz=g.vote_ssz - g.vote_sig + XMSS_DEC7_2026, agg_fixed=XMSS_DEC7_2026 + 158,
+                   proof=209 * KIB)
+    rd = stage_rows(dec7)[0]
+    assert dec7.vote_ssz == 1_700                  # 240 - 96 + 1,556 (Ch28)
+    assert close(rd["net"], 41.8e6) and close(rd["subnet"], 2.6e6, 0.02)
+    one = dec7.per_subnet * dec7.vote_ssz * dec7.copies
+    assert close(one, 10.45e6) and close(mbit_s(one, 12), 7.0) and close(mbit_s(one, 2), 41.8)
+    assert dec7.agg_bytes == 215_923               # Table 28.2 of the 7 December edition
     nov = replace(g, vote_ssz=g.vote_ssz - g.vote_sig + XMSS_NOV_2026)
     rn = stage_rows(nov)[0]                        # the November drafts
     assert nov.vote_ssz == 2_548
@@ -275,13 +293,17 @@ def selftest() -> None:
     assert g.aggs_forwarded == 4.0                             # superset rule
     assert close(replace(g, best_only=True).aggs_forwarded, 2.083, 0.001)
     assert replace(g, forwarded=1).aggs_forwarded == 1.0
-    h = stage_rows(PRESETS["pq-dc-head"])[0]       # EIP-8453: 512 x 2,629 B
-    assert PRESETS["pq-dc-head"].vote_ssz == 2_629
-    assert close(h["net"], 1.35e6, 0.01) and close(h["node"], 5.38e6, 0.01)
-    assert close(h["avg"], 3.59)
-    f = stage_rows(PRESETS["pq-dc-fg"])[0]         # 98,349 x 1,661 B
-    assert PRESETS["pq-dc-fg"].vote_ssz == 1_661
-    assert close(f["net"], 163e6, 0.01) and close(f["subnet"], 10.2e6)
+    h = stage_rows(PRESETS["pq-dc-head"])[0]       # EIP-8453: 512 x 3,633 B (8 + 41 + 2,264 + 1,320)
+    assert PRESETS["pq-dc-head"].vote_ssz == 3_633
+    assert close(h["net"], 1.86e6, 0.01) and close(h["node"], 7.44e6, 0.01)
+    assert close(h["avg"], 4.96)
+    f = stage_rows(PRESETS["pq-dc-fg"])[0]         # 98,349 x 2,369 B (8 + 8 + 81 + 2,264 + 8)
+    assert PRESETS["pq-dc-fg"].vote_ssz == 2_369
+    assert close(f["net"], 233.0e6, 0.01) and close(f["subnet"], 14.56e6)
+    head7 = replace(PRESETS["pq-dc-head"], vote_ssz=8 + 41 + XMSS_DEC7_2026 + VRF_PROOF_OLD)
+    fin7 = replace(PRESETS["pq-dc-fg"], vote_ssz=8 + 8 + 81 + XMSS_DEC7_2026 + 8)
+    assert head7.vote_ssz == 2_629 and fin7.vote_ssz == 1_661   # the 7 December values of Chapter 31
+    assert close(stage_rows(head7)[0]["net"], 1.35e6, 0.01) and close(stage_rows(fin7)[0]["net"], 163e6, 0.01)
     print("selftest passed")
 
 
@@ -291,8 +313,8 @@ def main() -> None:
     p.add_argument("--validators", type=int)
     p.add_argument("--sig-size", type=int,
                    help="replace the signature bytes inside each vote "
-                        "(1556 in the PQ presets; 2404 for the November "
-                        "drafts)")
+                        "(2264 in the PQ presets; 1556 for the 7 December "
+                        "draft; 2404 for the November drafts)")
     p.add_argument("--subnets", type=int)
     p.add_argument("--aggregators", type=int)
     p.add_argument("--proof-kib", type=float)

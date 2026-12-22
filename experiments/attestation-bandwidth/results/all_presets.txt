@@ -11,13 +11,13 @@ aggregates forwarded per subnet: 16.00; proof bytes produced per slot: 0.00 MiB
 
 == PQ-Gasper (branch pq, Chapter 31) ==
 validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 2 subnet(s)
-note: superset rule, all 4 aggregates per committee forwarded (upper bound); signature 1,556 B (pq 67c1688, 2026-12-07); leaf proof 209 KiB, block proof 303 KiB (leanVM 29077b733, 2026-11-17)
+note: superset rule, all 4 aggregates per committee forwarded (upper bound); signature 2,264 B (pq 4aa9b2e, 2026-12-15); leaf proof 252 KiB, block proof 358 KiB (reference values of the 22 December 2026 note, from the leanVM benchmarks)
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     1,700       41.80       2.61    20.90     13.93       83.6     169.6
-2 aggregates        64   215,923       13.82       0.86    55.28     36.85      147.4     448.6
-3 block              1   315,504        0.32       0.00     1.26      0.84          -      10.2
-one subnet x 4 copies: 10.45 MB/slot, 7.0 Mbit/s avg, 41.8 Mbit/s in 2 s
-aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 13.06 MiB
+1 votes         24,587     2,408       59.21       3.70    29.60     19.74      118.4     240.2
+2 aggregates        64   260,663       16.68       1.04    66.73     44.49      177.9     541.5
+3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
+one subnet x 4 copies: 14.80 MB/slot, 9.9 Mbit/s avg, 59.2 Mbit/s in 2 s
+aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 15.75 MiB
 
 == lean pq-devnet-4 (8 subnets, 64 validators) ==
 validators 64, voters/slot 64, subnets 8, per subnet 8, aggregators/subnet 1, slot 4 s, copies 4, node carries 1 subnet(s)
@@ -42,16 +42,16 @@ aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 0.22 MiB
 validators 512, voters/slot 512, subnets 1, per subnet 512, aggregators/subnet 0, slot 12 s, copies 4, node carries 1 subnet(s)
 note: at most about 512 votes (expected tickets) on one global topic, no aggregation stage; block bytes not computed
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes            512     2,629        1.35       1.35     5.38      3.59       21.5      43.7
+1 votes            512     3,633        1.86       1.86     7.44      4.96       29.8      60.4
 3 block              1         0        0.00       0.00     0.00      0.00          -       0.0
-one subnet x 4 copies: 5.38 MB/slot, 3.6 Mbit/s avg, 21.5 Mbit/s in 2 s
+one subnet x 4 copies: 7.44 MB/slot, 5.0 Mbit/s avg, 29.8 Mbit/s in 2 s
 
 == PQ-DC finality votes (EIP-8453, branch pq) ==
 validators 786,795, voters/slot 98,349, subnets 16, per subnet 6,147, aggregators/subnet 1, slot 12 s, copies 4, node carries 2 subnet(s)
 note: no deadline (window = slot); aggregation is a TODO in EIP-8453: 1 aggregate per subnet per slot is OUR placeholder
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         98,349     1,661      163.36      10.21    81.68     54.45       54.5     662.8
-2 aggregates        16   216,499        3.46       0.22    13.86      9.24        9.2     112.4
-3 block              1   310,272        0.31       0.00     1.24      0.83          -      10.1
-one subnet x 4 copies: 40.84 MB/slot, 27.2 Mbit/s avg, 27.2 Mbit/s in 12 s
-aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 3.27 MiB
+1 votes         98,349     2,369      232.99      14.56   116.49     77.66       77.7     945.4
+2 aggregates        16   261,239        4.18       0.26    16.72     11.15       11.1     135.7
+3 block              1   366,592        0.37       0.00     1.47      0.98          -      11.9
+one subnet x 4 copies: 58.25 MB/slot, 38.8 Mbit/s avg, 38.8 Mbit/s in 12 s
+aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 3.94 MiB

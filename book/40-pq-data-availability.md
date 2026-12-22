@@ -229,7 +229,8 @@ cryptography:
 The proof is a **STARK**: a transparent proof system (no trusted setup) built from hash functions, so its security
 does not rest on elliptic curves. In leanVM, most of a proof's bytes are Merkle openings of the WHIR polynomial
 commitment scheme (Chapter 27, section 27.3.2). The prototype uses the Poseidon hash and the Reed-Solomon code over
-the degree-5 (quintic) extension of the KoalaBear field, the field that leanVM works in.
+the degree-5 (quintic) extension of the KoalaBear field, the field in which leanVM worked at that time. Since
+September 2026 leanVM uses binary fields (Chapter 27).
 
 ### 40.3.2 The cheap membership check
 
@@ -365,20 +366,22 @@ The benchmarks are not the cost of EIP-8479. They use Poseidon instead of Keccak
 instead of one tree per blob, and 256 to 4,096 cells per row instead of 128. They are the most detailed published
 sweep of the construction, and they are a prototype's numbers.
 
-A second and much faster measurement comes from leanVM itself, which has its own LeanDA circuit. Its construction
-uses Keccak-256 and fixes the geometry of today's blobs: 128 KiB of payload per row, 128 cells of 2 KiB, 1 to 32
-blobs per commitment, the matrix always padded to 32 rows (leanVM specification, section "Data availability:
-LeanDA"). Each row has its own Merkle tree, and a tree over the 32 row roots gives the commitment, so a sampled cell
-needs 7 + 5 = 12 sibling hashes. Commitment and membership test differ from the LeanDA prototype's. The leanVM README
-benchmarks one commitment over 32 blobs (4 MiB of payload, WHIR rate 1/2) on an M4 Max laptop with 12 performance
-cores, CPU only. At commit `b813e679` (6 December 2026) the proof was 288.6 KiB, proving took 0.56 s
-(57.137 blobs/s, 7.142 MiB/s), and verification 6.03 ms. At commit `fa4b4393` (18 November) the same run took
-0.643 s (6.22 MiB/s) for a 289.8 KiB proof.
+A second and much faster measurement comes from leanVM itself, which has its own LeanDA circuit. Its construction uses
+Keccak-256 and fixes the geometry of today's blobs: 128 KiB of payload per row, 128 cells of 2 KiB, 1 to 32 blobs per
+commitment, the matrix always padded to 32 rows (leanVM specification, section "Data availability: LeanDA"). Each row
+has its own Merkle tree, and a tree over the 32 row roots gives the commitment, so a sampled cell needs 7 + 5 = 12
+sibling hashes. Commitment and membership test differ from the LeanDA prototype's. The leanVM README benchmarks one
+commitment over 32 blobs (4 MiB of payload, WHIR rate 1/2) on an M4 Max laptop with 12 performance cores, CPU only. In
+the README of 22 December 2026 the proof has 339.5 KiB, proving takes 0.693 s (46.192 blobs/s, 5.774 MiB/s), and
+verification 8.24 ms. The run was faster before: 0.56 s and 288.6 KiB at commit `b813e679` (6 December), 0.643 s and
+289.8 KiB at commit `fa4b4393` (18 November). The main reason is a change of 13 December. leanVM moved from a 128-bit
+to a 192-bit field in order to reach 128-bit soundness, so each field element in the proof became longer and each
+multiplication more expensive.
 
-At 7.142 MiB/s, 21 blobs of 128 KiB (2.625 MiB) would take about 2.625 / 7.142 ≈ 0.37 s. Because the matrix is
-always padded to 32 rows, the measured 0.56 s for 32 blobs is the safer estimate (our arithmetic; the README reports
-no run with 21 blobs). That is about five times less than the prototype's 3.0 s, on a different machine and with a
-different construction, and still not the per-transaction proofs of EIP-8479.
+At 5.774 MiB/s, 21 blobs of 128 KiB (2.625 MiB) would take about 2.625 / 5.774 ≈ 0.45 s. Because the matrix is always
+padded to 32 rows, the measured 0.693 s for 32 blobs is the safer estimate (our arithmetic; the README reports no run
+with 21 blobs). That is about four times less than the prototype's 3.0 s, on a different machine and with a different
+construction, and still not the per-transaction proofs of EIP-8479.
 
 ### 40.3.4 From the prototype to the draft
 
@@ -520,14 +523,13 @@ aggregator, or the builder. The prototype numbers give each a price.
 >   default. Between (a) and (b) the draft is silent.
 > - **If we had chosen differently.** With (c), the prototype rate of about 0.9 MiB/s means about 3 s of a 16-core
 >   desktop for 21 blobs after the builder chooses its transactions, growing linearly with the blob count. leanVM's
->   own LeanDA circuit (section 40.3.3) proved 32 blobs in about 0.56 s on an M4 Max laptop in December 2026, which
->   makes (c) less costly but still puts it after the builder's choice. With
->   (a), each sender pays: one 2x row (310 KiB) took 0.667 s and produced a 277 KB proof, so for a single
->   blob the proof is nearly as large as the data it covers. The LeanDA authors make the same point about
->   per-row proving: it pays only if the row proof is below about 278 KiB (2x rows) or 588 KiB (4x rows). Until the
->   proof is folded, that proof must travel through the pool. With (b), only nodes holding the full blob can prove;
->   under the sparse blobpool (section 40.5.5) these are the providers, about 15 % of nodes per transaction, so the
->   design must make sure that enough of them prove.
+>   own LeanDA circuit (section 40.3.3) proved 32 blobs in about 0.69 s on an M4 Max laptop (22 December 2026), which
+>   makes (c) less costly but still puts it after the builder's choice. With (a), each sender pays: one 2x row (310
+>   KiB) took 0.667 s and produced a 277 KB proof, so for a single blob the proof is nearly as large as the data it
+>   covers. The LeanDA authors make the same point about per-row proving: it pays only if the row proof is below about
+>   278 KiB (2x rows) or 588 KiB (4x rows). Until the proof is folded, that proof must travel through the pool. With
+>   (b), only nodes holding the full blob can prove; under the sparse blobpool (section 40.5.5) these are the
+>   providers, about 15 % of nodes per transaction, so the design must make sure that enough of them prove.
 > - **Status.** Under debate (draft EIP-8479; listed as an open question in the research notes).
 
 ### 40.4.3 Can a cell still be checked alone?
@@ -834,9 +836,9 @@ the calldata fallback would carry the data at reduced capacity for as long as th
 >   dependency on EIP-8141 and EIP-8288 and because calldata is a safe, if expensive, fallback. pqai27 argues for
 >   (b): from Hegotá "Ethereum can keep running safely no matter what, at reduced capacity if necessary", and in I*
 >   "Post-quantum DA replaces the calldata fallback".
-> - **If we had chosen differently.** (a) would need a proof path without EIP-8288: each blob's proof in the block
->   or in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about
->   3 s per 21 blobs in the prototype, about 0.56 s per 32 blobs in leanVM's own circuit (December 2026). (c) leaves
+> - **If we had chosen differently.** (a) would need a proof path without EIP-8288: each blob's proof in the block or
+>   in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about 3 s
+>   per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (22 December 2026). (c) leaves
 >   blobs exposed for longer: if Q-day came in 2029, rollups would live on calldata from then until J*. In its favour,
 >   (c) lets the proving stack mature on signatures first, and the draft's benchmarks for "PeerDAS network roles",
 >   which it lists as a requirement for activation, could be done on real aggregation traffic.
@@ -849,7 +851,7 @@ the calldata fallback would carry the data at reduced capacity for as long as th
 >
 > - KZG commitments and cell proofs: **Mainnet** since Deneb (2024-03-13) and, for cells, Fulu (2025-12-03).
 > - LeanDA: **Proposed**, with a benchmarked prototype (`LongMeng-Crypto/PQ-DAS`), a Keccak-256 circuit benchmarked in
->   leanVM (0.56 s for 32 blobs, 7 December 2026), and a machine-checked security proof of the abstract scheme
+>   leanVM (0.69 s for 32 blobs, 22 December 2026), and a machine-checked security proof of the abstract scheme
 >   (`b-wagn/fv-pq-da`; loose bound; a tighter two-SNARK variant was proposed on 2026-11-24, ethresear.ch 26285).
 > - EIP-8479: **Specified** as a draft EIP, created 2026-10-26, still an open pull request (#12604). Its
 >   `LEANDA_GUEST_VERIFICATION_KEY_HASH` is "TBD", and "proof and witness serialization are left to the Lean Ethereum
@@ -916,7 +918,7 @@ place. In what order all these pieces can be changed on a running network is the
   cost has not been published.
 - In the prototype the proof is about 277-400 KB, takes seconds to compute (about 0.9 MiB of payload per second on a
   16-core desktop) and tens of milliseconds to verify; these are prototype numbers, not the draft's. leanVM's own
-  Keccak-256 circuit proved 32 blobs in about 0.56 s on a laptop in December 2026, still not the draft's
+  Keccak-256 circuit proved 32 blobs in about 0.69 s on a laptop (22 December 2026), still not the draft's
   per-transaction proofs.
 - Draft EIP-8479 keeps 128 columns, custody, subnets, sampling and recovery thresholds, uses one Keccak-256 tree per
   blob, makes blobs variable-size code words from 2 KiB to 512 KiB, and moves blob transactions to frame transactions
@@ -1040,8 +1042,8 @@ Research posts and code:
 - Wagner, tighter code-binding for LeanDA, https://ethresear.ch/t/26285 (2026-11-24) - the 2^85.3 limit of the
   proved bound and the two-SNARK variant (Lean proof on branch `tighterscheme` of `b-wagn/fv-pq-da`).
 - leanVM, README and specification, section "Data availability: LeanDA" (`doc/leanvm/body/10-ethereum.tex`); copy in
-  `sources/_clones/lean/leanVM`, commits `fa4b4393` (18 November 2026) and `b813e679` (6 December 2026) - the
-  Keccak-256 LeanDA circuit and its 32-blob benchmark.
+  `sources/_clones/lean/leanVM`, commits `fa4b4393` (18 November 2026), `b813e679` (6 December) and `652b0d5b` (22
+  December) - the Keccak-256 LeanDA circuit and its 32-blob benchmark.
 - Kiraly, "EIP-8288: the networking side of recursive aggregation", https://ethresear.ch/t/26263 - simulated proof
   traffic in an aggregating mempool.
 - Kiraly, RowDAS (EIP-8371), https://ethresear.ch/t/25897 - distributed reconstruction and the KZG recovery cost.

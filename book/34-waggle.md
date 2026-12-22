@@ -1199,20 +1199,18 @@ The EIP gives no byte counts. We compute them from the phase0 types: `CommitteeI
 8 + 128 + 8 + n × (8 + 96) = 144 + 104 n bytes. Today's `SingleAttestation` is 8 + 8 + 128 + 96 = 240 bytes.
 
 Table 34.8 - Size of n attestations as single messages and as one bundle (our arithmetic; post-quantum columns with
-the 1,556-byte signature of the `pq` branch since 7 December 2026)
+the 2,264-byte signature of the `pq` branch since 15 December 2026)
 
-| n | n × `SingleAttestation` | `AttestationBundle` | saving | with 1,556-byte signatures: singles | bundle | saving |
+| n | n × `SingleAttestation` | `AttestationBundle` | saving | with 2,264-byte signatures: singles | bundle | saving |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 240 B | 248 B | -3 % | 1,700 B | 1,708 B | -0.5 % |
-| 4 | 960 B | 560 B | 42 % | 6,800 B | 6,400 B | 5.9 % |
-| 10 | 2,400 B | 1,184 B | 51 % | 17,000 B | 15,784 B | 7.2 % |
-| 20 | 4,800 B | 2,224 B | 54 % | 34,000 B | 31,424 B | 7.6 % |
-| 50 | 12,000 B | 5,344 B | 55 % | 85,000 B | 78,344 B | 7.8 % |
+| 1 | 240 B | 248 B | -3 % | 2,408 B | 2,416 B | -0.3 % |
+| 4 | 960 B | 560 B | 42 % | 9,632 B | 9,232 B | 4.2 % |
+| 10 | 2,400 B | 1,184 B | 51 % | 24,080 B | 22,864 B | 5.0 % |
+| 20 | 4,800 B | 2,224 B | 54 % | 48,160 B | 45,584 B | 5.3 % |
+| 50 | 12,000 B | 5,344 B | 55 % | 120,400 B | 113,744 B | 5.5 % |
 
 With a post-quantum signature of σ bytes, a single attestation is 240 − 96 + σ bytes and a bundle of n votes
-144 + n × (8 + σ) bytes. At σ = 1,556: singles 1,700 n bytes, a bundle 144 + 1,564 n bytes. At the 2,404 bytes of the
-November drafts the savings were 4 % for 4 votes and about 5 % for 10 to 50 (a bundle of 50: 120,744 against
-127,400 bytes).
+144 + n × (8 + σ) bytes. At σ = 2,264: singles 2,408 n bytes, a bundle 144 + 2,272 n bytes.
 
 The left half matches what was said on the calls. Sukun on 29 July: "as soon as you bundle 4, you get almost 45% of
 savings here. And in my simulations, we bundle up to 10 most of the times." On 21 October: "4 attestations, that would
@@ -1222,9 +1220,9 @@ container, which is the same in the partial-messages and the Waggle versions: it
 4-byte list offsets; the transcript does not say how the figure was obtained. A bundle of one vote is 8 bytes *larger*
 than a single attestation, so bundling pays only where votes meet.
 
-The right half is a hypothetical. EIP-8334 is written for BLS. If the same layout carried leanXMSS signatures of 1,556
-bytes (the size in the `pq` branch since 7 December 2026; Chapter 26, Section 26.8), the shared 128-byte
-`AttestationData` would be 128 / 1,700 ≈ 7.5 % of each vote, and so would the saving: 7.6 % for a bundle of 20.
+The right half is a hypothetical. EIP-8334 is written for BLS. If the same layout carried leanXMSS signatures of 2,264
+bytes (Chapter 26, Section 26.8.4), the shared 128-byte `AttestationData` would be only 128 / 2,408 ≈ 5.3 % of each
+vote, and so would the saving: 5.3 % for a bundle of 20.
 Kamil Salakhiev said it on 18 November: "EIP8334 saves a lot of bandwidth because we have this, We basically have the
 same attestation data, but we, like, have multiple signatures attached. But with large signatures, this doesn't really
 save much." Chapter 28 (Section 28.8.6) made the same point.
@@ -1404,26 +1402,25 @@ measurements, and ends with the calls that adopted the name and fixed version 1.
 
 In the post-quantum designs of November 2026 (Chapters 27 and 28), BLS aggregation is gone. Four aggregators per
 committee collect the leanXMSS votes of their subnet and prove them with one leanVM proof each. The proof travels in a
-`SignedAggregateAndProof` on the global topic `beacon_aggregate_and_proof`, which every node reads. Chapter 28 counted
-this message for the book's reference committee of 1,537 members: 216,767 bytes, of which the proof is 214,016 bytes
-(209 KiB, measured on 17 November 2026) and the aggregator's signature 2,404 bytes. Since 7 December 2026 the `pq`
-branch uses a leanXMSS signature of 1,556 bytes (Chapter 26, Section 26.8), so the same message is
-216,767 − 848 = 215,919 bytes. These parameters are not final: the leanVM README calls them "not the definitive
-parameter set", and the PQ-CL breakout of 4 December asked for final parameters within about a week. This section
-uses 1,556 bytes for its own arithmetic and keeps the size that each source used. With 16 committees and 4
-aggregators each, a slot carries up to 64 such messages, 64 × 215,919 ≈ 13.8 MB, sent from 7.2 s into the slot at
-0.6 s intervals (Chapter 28, Section 28.3.5).
+`SignedAggregateAndProof` on the global topic `beacon_aggregate_and_proof`, which every node reads. Chapter 28 counts
+this message for the book's reference committee of 1,537 members: 260,659 bytes. The proof is 258,048 bytes of it (252
+KiB, the size that leanVM measured for 1,300 signatures on 22 December 2026). The aggregator's leanXMSS signature is
+2,264 bytes (the `pq` branch since 15 December 2026; Chapter 26, Section 26.8.4), and the remaining fields take 347
+bytes. The signature scheme is under audit, so its size may still change. This section uses 2,264 bytes for its own
+arithmetic and keeps the size that each source used. With 16 committees and 4 aggregators each, a slot carries up to
+64 such messages, 64 × 260,659 ≈ 16.7 MB, sent from 7.2 s into the slot at 0.6 s intervals (Chapter 28, Section
+28.3.5).
 
 The sources give different proof sizes, so keep the range in mind. The WOOF draft says "about 360 KiB for 1,400
 signatures in the current leanVM benchmarks". On the call of 2 December its author assumed "approximately 250
 kilobytes, or sometimes 200 kilobytes, sometimes 300". A size table in go-waggle uses a 300 KB proof, and the
-simulations below use 200,000 bytes. The leanVM README of 7 December gives 204.4 KiB for 1,300 signatures. The
-sources do not explain the spread. This section uses the book's reference of 214,016 bytes for its arithmetic and says
-so where it matters.
+simulations below use 200,000 bytes. The leanVM README of 22 December gives 252.2 KiB for 1,300 signatures, after the
+signatures and the proof system both moved to a higher security level. The sources do not explain the rest of the
+spread. This section uses the book's reference of 258,048 bytes for its arithmetic and says so where it matters.
 
 Who needs the proofs, and by when? In PQ-Gasper the proposer of slot N + 2 merges the proofs of slot N, and every node
 reads the topic (Chapter 28, Sections 28.3.5 and 28.3.6). Kamil Salakhiev put the target on the call of 2 December: "I
-would say, like, we have time until the next slot to propagate all these proofs." So up to 64 messages of about 216 kB
+would say, like, we have time until the next slot to propagate all these proofs." So up to 64 messages of about 261 kB
 must reach every node within the 4.8 s between 7.2 s and the end of the slot.
 
 **The naive solution: the whole proof on gossipsub.** This is what the `pq` branch of the consensus specifications
@@ -1434,12 +1431,13 @@ does today. The WOOF draft names the two effects that make it scale badly:
 2. "A peer must download the full message before it can forward any of it, so each hop adds a full transfer, leading to
    increased latency proportional to message size multiplied by hop count."
 
-Do the arithmetic for Carol, the home node in Lisbon with 20 Mbit/s up. One copy of a 215,919-byte message takes
-215,919 × 8 / (20 × 10⁶) ≈ 86 ms on her uplink. If she forwards it to the 8 peers of her mesh, the last copy leaves
-0.69 s after the message arrived. Chapter 28 (Table 28.3) found that at 4 copies per message the aggregate stage alone
-asks 13.9 to 55.5 MB of upload per node and slot, more than a home uplink can carry next to the votes. The simulations
-of Section 34.6.7 measured 6.3 to 6.8 times the bytes of one copy for the whole proof on gossipsub, with IDONTWANT on.
-Chapter 36 examines what these loads do to a real slot.
+Do the arithmetic for Carol, the home node in Lisbon with 20 Mbit/s up. One copy of a 260,659-byte message takes
+260,659 × 8 / (20 × 10⁶) ≈ 104 ms on her uplink. If she forwards it to the 8 peers of her mesh, the last copy leaves
+0.83 s after the message arrived. At 4 copies per message the aggregate stage alone asks for 16 × 4 × 260,659 ≈ 16.7 MB
+of upload per node and slot with one aggregator per committee, and 66.7 MB with four. In a 12-second slot her uplink
+can send 30 MB in all, and the votes need it too (Chapter 28, Table 28.3). The simulations of Section 34.6.7 measured
+6.3 to 6.8 times the bytes of one copy for the whole proof on gossipsub, with IDONTWANT on. Chapter 36 examines what
+these loads do to a real slot.
 
 **The second naive solution: cut the proof into pieces on gossipsub.** A piece can be forwarded as soon as it arrives,
 so the second effect shrinks. But a relay must check a piece before it forwards it, and nothing commits to a proof
@@ -1447,7 +1445,7 @@ before it is broadcast. For a payload the commitment is a root in the builder's 
 block (Section 34.4). For a proof, the only commitment is the aggregator's signature, so it must travel with the
 pieces. The draft does the arithmetic: "A leanXMSS signature is 2,404 bytes. A 200,000-byte proof split into 64 chunks
 has chunks of 3,125 bytes, so a signature in every chunk message would add 77% to it." EIP-8529 still says this on
-7 December. With the 1,556-byte signature of the `pq` branch the addition is 1,556 / 3,125 ≈ 50 % (our arithmetic),
+7 December. With today's 2,264-byte signature the addition is 2,264 / 3,125 ≈ 72 % (our arithmetic),
 still far too much. On gossipsub every piece needs the signature, because "a node that publishes or forwards a chunk
 does not know which chunks of the same proof its mesh peers hold".
 
@@ -1479,7 +1477,7 @@ request is open; its head is `d8b7046` (4 December, 12:08 UTC), its authors are 
 - The open question about fetching every aggregate is removed (4 December; Section 34.6.8).
 
 The text still says `XMSS_SIGNATURE_SIZE` = 2404, so its byte counts are those of the November leanXMSS. This
-section quotes them as the EIP's figures and recomputes them with 1,556 bytes.
+section quotes them as the EIP's figures and recomputes them with 2,264 bytes.
 
 **What it removes.** The draft removes the `beacon_aggregate_and_proof` gossipsub topic: "Nodes MUST NOT subscribe to it
 or publish on it under the fork digests of the fork that activates this EIP and of later forks."
@@ -1601,53 +1599,52 @@ The binding fills Waggle's fields as follows.
   metadata it carries no slot; the slot is in the object ID.
 - **`pieces`**: if present, "a single `AggregatePiece`, SSZ serialized and compressed with Snappy block compression".
 
-**Where the bytes come from.** Take the book's reference proof of 214,016 bytes and committee of 1,537 members, and
-the 1,556-byte signature of the `pq` branch. The header sizes follow from the PQ fork's types as Chapter 28 counted
+**Where the bytes come from.** Take the book's reference proof of 258,048 bytes and committee of 1,537 members, and
+the 2,264-byte signature of the `pq` branch. The header sizes follow from the PQ fork's types as Chapter 28 counted
 them: an `Attestation` with 1,537 aggregation bits is 134 + 193 = 327 bytes.
 
 ```text
-chunk size = 214,016 / 64                               3,344 B
+chunk size = 258,048 / 64                               4,032 B
 ProofChunk = index 1 + offset 4 + branch 6 x 32
-             + chunk 3,344                              3,541 B
-SignedAggregateHeader = offset 4 + signature 1,556
+             + chunk 4,032                              4,229 B
+SignedAggregateHeader = offset 4 + signature 2,264
              + aggregator_index 8 + offset 4
-             + proof_chunks_root 32 + Attestation 327   1,931 B
-AggregatePiece, no header = two offsets 8 + 3,541       3,549 B
-AggregatePiece, header    = 3,549 + offset 4 + 1,931    5,484 B
+             + proof_chunks_root 32 + Attestation 327   2,639 B
+AggregatePiece, no header = two offsets 8 + 4,229       4,237 B
+AggregatePiece, header    = 4,237 + offset 4 + 2,639    6,880 B
 ```
 
-With the 2,404-byte signature of the November drafts the header was 2,779 bytes and a piece with the header
-6,332 bytes; each is 848 bytes smaller now. The EIP gives one check, still at the old size: "A committee of 2,048
+The EIP gives one check, still at the November size of the signature: "A committee of 2,048
 validators has a header of 2,843 bytes, of which 2,404 are the signature." With 2,048 bits the aggregation bits are
-257 bytes, and the same sum gives 4 + 2,404 + 8 + 4 + 32 + 134 + 257 = 2,843 bytes, or 1,995 bytes with a 1,556-byte
+257 bytes, and the same sum gives 4 + 2,404 + 8 + 4 + 32 + 134 + 257 = 2,843 bytes, or 2,703 bytes with a 2,264-byte
 signature.
 
-Figure 34.5 - The bytes of a first piece to a peer (book reference values: a 214,016-byte proof, a committee of 1,537,
-a 1,556-byte signature)
+Figure 34.5 - The bytes of a first piece to a peer (book reference values: a 258,048-byte proof, a committee of 1,537,
+a 2,264-byte signature)
 
 ```mermaid
 flowchart TD
-    subgraph W["Waggle frame on the stream, 5,539 B"]
+    subgraph W["Waggle frame on the stream, 6,935 B"]
         direction LR
         L["<b>length</b><br/>varint, 2 B"] ~~~ O["<b>objectID</b><br/>AggregateID<br/>2 + 48 B"]
-        O ~~~ P["<b>pieces</b><br/>AggregatePiece<br/>3 + 5,484 B"]
+        O ~~~ P["<b>pieces</b><br/>AggregatePiece<br/>3 + 6,880 B"]
     end
-    subgraph A["AggregatePiece, 5,484 B"]
+    subgraph A["AggregatePiece, 6,880 B"]
         direction LR
-        A1["two offsets<br/>8 B"] ~~~ A2["<b>signed_header</b><br/>offset 4 B<br/>+ 1,931 B"]
-        A2 ~~~ A3["<b>chunk</b><br/>ProofChunk<br/>3,541 B"]
+        A1["two offsets<br/>8 B"] ~~~ A2["<b>signed_header</b><br/>offset 4 B<br/>+ 2,639 B"]
+        A2 ~~~ A3["<b>chunk</b><br/>ProofChunk<br/>4,229 B"]
     end
-    subgraph H["SignedAggregateHeader, 1,931 B"]
+    subgraph H["SignedAggregateHeader, 2,639 B"]
         direction LR
-        H2["<b>signature</b><br/>leanXMSS 1,556 B<br/>(+ offset 4 B)"]:::shown
+        H2["<b>signature</b><br/>leanXMSS 2,264 B<br/>(+ offset 4 B)"]:::shown
         H2 ~~~ H3["aggregator_index<br/>8 B<br/>(+ offset 4 B)"]
         H3 ~~~ H5["proof_chunks_root<br/>32 B"] ~~~ H6["aggregate<br/>Attestation<br/>327 B"]
     end
-    subgraph C["ProofChunk, 3,541 B"]
+    subgraph C["ProofChunk, 4,229 B"]
         direction LR
         C1["index 1 B<br/>(+ offset 4 B)"]
         C1 ~~~ C3["inclusion proof<br/>6 x 32 = 192 B"]:::path
-        C3 ~~~ C4["chunk<br/>3,344 B"]
+        C3 ~~~ C4["chunk<br/>4,032 B"]
     end
     W ~~~ A ~~~ H ~~~ C
     classDef shown stroke-width:4px
@@ -1662,17 +1659,17 @@ frame has a varint length prefix. We count `pieces` before Snappy compression.
 
 ```text
 objectID field          = 1 + 1 + 48                       50 B
-piece without header    = 50 + (1 + 2 + 3,549) = 3,602
-                          + length prefix 2              3,604 B
-piece with header       = 50 + (1 + 2 + 5,484) = 5,537
-                          + length prefix 2              5,539 B
+piece without header    = 50 + (1 + 2 + 4,237) = 4,290
+                          + length prefix 2              4,292 B
+piece with header       = 50 + (1 + 2 + 6,880) = 6,933
+                          + length prefix 2              6,935 B
 metadata only           = 50 + (1 + 1 + 16) = 68
                           + length prefix 1                 69 B
 ```
 
-So a piece without the header costs 3,604 − 3,344 = 260 bytes more than its chunk, 7.8 %; the Merkle branch alone is
-192 bytes, 5.7 %. A header in every piece would add 64 × (4 + 1,931) = 123,840 bytes to each copy of the proof, 58 %
-of the proof itself (178,112 bytes, 83 %, with the 2,404-byte signature). That is why the rule for the header matters
+So a piece without the header costs 4,292 − 4,032 = 260 bytes more than its chunk, 6.4 %; the Merkle branch alone is
+192 bytes, 4.8 %. A header in every piece would add 64 × (4 + 2,639) = 169,152 bytes to each copy of the proof, 66 %
+of the proof itself. That is why the rule for the header matters
 more than any other byte count in the binding.
 
 **When the header travels.** "A node cannot verify a chunk without the header, and no other message brings it." The
@@ -1700,22 +1697,22 @@ the topic to this limit." Note the direction: EIP-8411 must raise the reference 
 uncompressed length in the Snappy header before it decompresses.
 
 These figures are still those of the November signature. The EIP derives 6,683 bytes from the PQ fork's bound for a
-`SignedAggregateAndProof`, 1,055,231 bytes. Since 7 December the `pq` branch sets that bound to 1,054,383 bytes,
-848 bytes less. The same derivation then gives these values (our arithmetic; EIP-8529 at `d8b7046` still says 6,683
-and 23,276):
+`SignedAggregateAndProof` at that time, 1,055,231 bytes. The `pq` branch no longer names such a bound: on 8 December
+2026 the limits moved into the SSZ list types (consensus-specs pull request #5642). The largest message still follows
+from the types, and with the 2,264-byte signature it is 140 bytes smaller, 1,055,091 bytes. The same derivation then
+gives these values (our arithmetic; EIP-8529 at `d8b7046` still says 6,683 and 23,276):
 
 ```text
-header bound         = 1,054,383 - (1,048,576 + 4) + 32   =  5,835 B
-max_piece_length     = 8 + (4 + 5,835) + (197 + 16,384)   = 22,428 B
-max_compressed_len   = 32 + 22,428 + 3,738                 = 26,198 B
-Waggle message limit = 26,198 + 1,024                      = 27,222 B
+header bound         = 1,055,091 - (1,048,576 + 4) + 32   =  6,543 B
+max_piece_length     = 8 + (4 + 6,543) + (197 + 16,384)   = 23,136 B
+max_compressed_len   = 32 + 23,136 + 3,856                 = 27,024 B
+Waggle message limit = 27,024 + 1,024                      = 28,048 B
 ```
 
 > **Design decision: the signed root travels with the first chunk a peer gets**
 >
-> - **The question.** A chunk is useless without the header, and the header is 1,931 bytes for the reference
->   committee (2,779 bytes with the signature of the November drafts). How does the header reach every node without
->   riding on every chunk?
+> - **The question.** A chunk is useless without the header, and the header is 2,639 bytes for the reference
+>   committee. How does the header reach every node without riding on every chunk?
 > - **The options.** (a) The header in every piece. (b) The header as a message of its own, sent before any chunk.
 >   (c) The header with a chunk, only while the receiving peer may lack it (WOOF). (d) A smaller commitment, for
 >   example a root signed per chunk, which a leanXMSS key cannot give (Section 34.6.4).
@@ -1723,16 +1720,16 @@ Waggle message limit = 26,198 + 1,024                      = 27,222 B
 >   no use without a chunk. Sending them together lets a node verify, keep and forward the first chunk it receives of
 >   an aggregate it never heard of." And: "a header in every chunk message would be almost half of the bytes sent". It
 >   also keeps the invariant that lets a non-empty `have` stand for the header, so no new metadata field is needed.
-> - **If we had chosen differently.** With (a), each copy of a reference proof grows by 123,840 bytes, 58 % (83 % with
->   the 2,404-byte signature); the EIP's own example, still at 2,404 bytes, gives 77 % for 3,125-byte chunks. With (b),
->   a node that receives a chunk before the header must buffer it unverified or drop it, the problem that EIP-8411 over
->   Waggle avoided by its tracking rule. The cost of (c) is twofold, and the draft names both. Duplicates: "A peer can
->   get the header of an aggregate from several nodes, as each of them pushes it a first chunk before the announcement
->   of the peer reaches them." Order: "Leaving out the header relies on the stream delivering messages in order."
->   `leansim` measured the first cost, with a 2,400-byte signature and the push phase of the November draft: the
->   signature rode on 12 to 15 % of the piece messages and made up 7.6 to 9.1 % of the bytes (Section 34.6.7). Since
->   only the aggregator pushes (3 December), a relay sends the header only in answer to a request, but a node that asks
->   several peers at once with an empty `have` can still get it more than once (our reading).
+> - **If we had chosen differently.** With (a), each copy of a reference proof grows by 169,152 bytes, 66 %; the EIP's
+>   own example, with a 2,404-byte signature and 3,125-byte chunks, gives 77 %. With (b), a node that receives a chunk
+>   before the header must buffer it unverified or drop it, the problem that EIP-8411 over Waggle avoided by its
+>   tracking rule. The cost of (c) is twofold, and the draft names both. Duplicates: "A peer can get the header of an
+>   aggregate from several nodes, as each of them pushes it a first chunk before the announcement of the peer reaches
+>   them." Order: "Leaving out the header relies on the stream delivering messages in order." `leansim` measured the
+>   first cost, with a 2,400-byte signature and the push phase of the November draft: the signature rode on 12 to 15 %
+>   of the piece messages and made up 7.6 to 9.1 % of the bytes (Section 34.6.7). Since only the aggregator pushes (3
+>   December), a relay sends the header only in answer to a request, but a node that asks several peers at once with an
+>   empty `have` can still get it more than once (our reading).
 > - **Status.** Proposed, in EIP-8529 (open pull request #12792, frozen for the devnets on 4 December 2026);
 >   implemented in `leansim`, in a Lighthouse branch and in go-waggle's `woof` branch.
 
@@ -1798,7 +1795,7 @@ amount of state, and penalises the peer if it serves a chunk with a wrong header
 >   proof (WOOF). (d) The existing signature stays over the full `AggregateAndProof`, and chunks are subtrees of the
 >   proof's SSZ tree. (e) No commitment: relays forward unchecked chunks and check only the whole proof.
 > - **The choice and the reason.** (c). (a) is impossible: "a leanXMSS key signs one message per leaf, and each
->   signature is 2,404 bytes" (1,556 bytes in the `pq` branch since 7 December). (b) needs a second leaf; (c) "needs no
+>   signature is 2,404 bytes" (2,264 bytes in the `pq` branch since 15 December). (b) needs a second leaf; (c) "needs no
 >   second signature and no second leaf, and binds the chunks to the attestation data, the aggregation bits and the
 >   aggregator". (d) was rejected because the SSZ tree of a `ByteList` "has 32-byte leaves at a depth set by its limit,
 >   so chunks would have a fixed size whatever the length of the proof, and a receiver would recompute a subtree for
@@ -1808,7 +1805,7 @@ amount of state, and penalises the peer if it serves a chunk with a wrong header
 >   the 64th chunk that its bandwidth was wasted; WOOF filters "unsigned chunk spam ... at the first hop". With (b), an
 >   aggregator would use two leaves per slot. Under the slot-derived layout of November that was a change to the key
 >   schedule of Chapter 26; under the leaf counter of the `pq` branch (since 5 December) it costs one more leaf and
->   1,556 more bytes per header. The honest cost of (c) is
+>   2,264 more bytes per header. The honest cost of (c) is
 >   the gap between a valid chunk and a valid proof: on gossipsub "an invalid proof stopped at the first hop"; under
 >   WOOF it reaches most nodes, once per aggregator and slot, with no penalty. Up to 64 aggregators per slot can do
 >   this.
@@ -1829,7 +1826,7 @@ Table 34.12 - Constants of WOOF and where each value comes from
 | `TOTAL_PROOF_CHUNKS` | 64 | chunks per proof | EIP-8411's chunk count; the draft gives no reason of its own, and EIP-8411 says of its 64 "The value is not derived from measurement" |
 | `PROOF_CHUNK_INCLUSION_PROOF_DEPTH` | 6 | hashes per Merkle branch | log₂ 64 |
 | `MAX_PROOF_CHUNK_SIZE` | `MAX_STARK_PROOF_SIZE // TOTAL_PROOF_CHUNKS` = 16,384 B | largest chunk | derived from the PQ fork's proof bound of 1,048,576 B |
-| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | 6,683 B | largest header | derived: the PQ fork's bound of 1,055,231 B, less the proof and its offset (1,048,576 + 4 B), plus the root (32 B); 5,835 B with the bound of 7 December (our arithmetic) |
+| `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | 6,683 B | largest header | derived: the PQ fork's bound of 1,055,231 B, less the proof and its offset (1,048,576 + 4 B), plus the root (32 B); 6,543 B with a 2,264-byte signature (our arithmetic) |
 | `PUSH_PEERS` | 2 | "Number of peers each valid chunk is pushed to" | copied from EIP-8411 over Waggle |
 | `PUSH_PHASE` | 0 ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks" | 250 ms, copied from EIP-8411, until 3 December; then set to 0 (commit `1056c93`); the EIP gives no reason |
 | `ANNOUNCE_INTERVAL` | 50 ms | "Longest time a node waits after a chunk becomes valid before it announces the chunk, so that one announcement covers several chunks" | copied; the description is new |
@@ -1837,7 +1834,7 @@ Table 34.12 - Constants of WOOF and where each value comes from
 | `REQUEST_DELAY` | 0 ms | "Time after a node starts tracking an aggregate before it requests missing chunks" | 100 ms, copied from EIP-8411 (whose reason was about payloads, Section 34.4.6), until 3 December; then set to 0 (commit `1ba46bf`) |
 | `REQUEST_TIMEOUT` | 500 ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | copied |
 | `REQUEST_TIMEOUT_PER_BYTE` | 16 µs | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk" | copied: an assumed 0.5 Mbit/s (Section 34.4.4) |
-| Waggle message limit | 28,211 B | `max_compressed_len(max_piece_length) + 1024` | derived (Section 34.6.3); 27,222 B with the bound of 7 December (our arithmetic) |
+| Waggle message limit | 28,211 B | `max_compressed_len(max_piece_length) + 1024` | derived (Section 34.6.3); 28,048 B with a 2,264-byte signature (our arithmetic) |
 
 The draft of 23 November said itself where the dissemination values came from: "The dissemination parameters are those
 proposed for execution payloads over Waggle, and were not tuned for proofs. In particular, a node requests one chunk of
@@ -1879,8 +1876,8 @@ today's aggregate topic (Chapter 28, Section 28.3.5): a node "MAY stop requestin
 holds a valid aggregate with the same attestation data and committee whose attesters include all attesters of the
 former". It still serves what it holds.
 
-> **Example.** When may a chunk be requested again? For a 3,344-byte chunk of the reference proof:
-> 500 ms + 3,344 × 16 µs = 500 + 53.5 = 553.5 ms. For the 3,125-byte chunks of a 200,000-byte proof:
+> **Example.** When may a chunk be requested again? For a 4,032-byte chunk of the reference proof:
+> 500 ms + 4,032 × 16 µs = 500 + 64.5 = 564.5 ms. For the 3,125-byte chunks of a 200,000-byte proof:
 > 500 + 50 = 550 ms, which is the request timeout that `leansim` uses (our arithmetic; the report gives only the
 > 550 ms). Compare a full payload chunk of EIP-8411: 3,121 ms (Section 34.4.4). With chunks this small, the fixed
 > 500 ms is almost the whole timeout.
@@ -1896,8 +1893,8 @@ Follow one aggregate under the rules of EIP-8529 as frozen on 4 December: no pus
 delay. The values below are assumptions chosen for the arithmetic, not measurements:
 
 - Slot N with the PQ-Gasper timing of Chapter 28. Alice is the first aggregator of committee c and broadcasts at
-  t = 7.2 s. Her proof is the reference proof of 214,016 bytes; the committee has 1,537 members; her signature is
-  1,556 bytes.
+  t = 7.2 s. Her proof is the reference proof of 258,048 bytes; the committee has 1,537 members; her signature is
+  2,264 bytes.
 - Alice is a data-centre node with 1 Gbit/s. Carol is the home node in Lisbon, 100 Mbit/s down and 20 Mbit/s up. Bob
   is another home node.
 - One-way latency 75 ms between any two of them. Each node has about 33 peers on the topic, the average connection
@@ -1914,8 +1911,8 @@ sequenceDiagram
     participant Ca as Carol<br/>(Lisbon, 20 Mbit/s up)
     participant Bo as Bob<br/>(home node)
     Note over Al: 7.200 signs the header,<br/>tracks with 64 valid chunks
-    Al->>Ca: AggregatePiece: header + chunk 5<br/>(5,539 B)
-    Al->>Ca: AggregatePiece: chunks 6, 7, 8<br/>(3,604 B each, no header)
+    Al->>Ca: AggregatePiece: header + chunk 5<br/>(6,935 B)
+    Al->>Ca: AggregatePiece: chunks 6, 7, 8<br/>(4,292 B each, no header)
     Al->>Ca: ProofChunkMetadata have=all (69 B)
     Note over Ca: 7.276 checks header and branch,<br/>tracks, pushes nothing
     Ca->>Al: ProofChunkMetadata have={5},<br/>request={r} (at once)
@@ -1934,35 +1931,35 @@ sequenceDiagram
 Each note gives a time and what the node under it does or learns. Dashed arrows are pieces that Carol sends because
 Bob asked; solid arrows are messages that their sender sends on its own. Only Alice sends pieces unasked.
 
-1. **Before t = 7.2 s, Alice.** She computes the 64 chunks of 3,344 bytes and their root, and signs the
+1. **Before t = 7.2 s, Alice.** She computes the 64 chunks of 4,032 bytes and their root, and signs the
    `AggregateHeader`. She tracks the aggregate with the header and all 64 chunks valid.
 2. **t = 7.200 s, Alice.** She pushes each chunk to 2 peers not known to hold it, preferring short queues; as the
    aggregator she is exempt from the push phase. Her first piece to each of the 32 peers carries the header. That is
-   128 × 3,604 + 32 × 1,935 = 461,312 + 61,920 = 523,232 bytes, about 4.2 ms on 1 Gbit/s. A home aggregator with
-   20 Mbit/s up would need 0.21 s. On our reading of the announce rule she also announces all 64 chunks to every
+   128 × 4,292 + 32 × 2,643 = 549,376 + 84,576 = 633,952 bytes, about 5.1 ms on 1 Gbit/s. A home aggregator with
+   20 Mbit/s up would need 0.25 s. On our reading of the announce rule she also announces all 64 chunks to every
    peer, because she has never told them her `have`: 69 bytes per peer.
-3. **t ≈ 7.276 s, Carol.** Chunk 5 arrives with the header: 75 ms of latency plus about 0.4 ms on her downlink. The
+3. **t ≈ 7.276 s, Carol.** Chunk 5 arrives with the header: 75 ms of latency plus about 0.6 ms on her downlink. The
    object ID passes the checks, so she starts tracking. She checks the header once (header root, committee, the
-   leanXMSS signature; Chapter 28 quotes 32 µs for one verification of the November scheme, and the one-tree scheme
-   needs 100 instead of 186 hash permutations, Chapter 26) and then the chunk's branch. Chunks 6, 7 and 8 follow
+   leanXMSS signature, 126 Keccak permutations; Chapter 28 quotes 32 µs for one verification of the November scheme,
+   which needed 186) and then the chunk's branch. Chunks 6, 7 and 8 follow
    without the header, because the stream from Alice delivers in order. Alice's announcement tells her that Alice
    holds everything.
 4. **t ≈ 7.276 s, Carol requests and does not push.** Her push phase is 0 ms, so she pushes nothing. Her request
    delay is 0 ms, so she asks Alice at once for one chunk she lacks, rarest first: one request per peer and
    aggregate. Under the draft of 23 November she would have pushed her four chunks to 2 peers each during 250 ms,
-   with the header to each new peer (8 × 6,387 = 51,096 bytes at the old size), and waited 100 ms before asking.
+   with the header to each new peer (8 × 6,935 = 55,480 bytes), and waited 100 ms before asking.
 5. **t = 7.300 s, Carol announces.** Within `ANNOUNCE_INTERVAL` of her first valid chunk she sends
    `have = {5, 6, 7, 8}` to every peer, 69 bytes each, about 2.3 kB in all.
 6. **t = 7.375 s, Bob.** Carol's announcement arrives. The `AggregateID` passes the checks, so Bob tracks the
    aggregate, but he holds no header and cannot check the `header_root` that Carol announced. With no request delay,
    he asks Carol at once for the chunk that the fewest of his peers announced, say chunk 7, with `have` empty.
 7. **t = 7.450 s, Carol serves.** She MUST serve at once. Bob's `have` is empty and she never sent him the header,
-   so the piece carries it: 5,539 bytes, 2.2 ms on her uplink if nothing waits ahead of it.
+   so the piece carries it: 6,935 bytes, 2.8 ms on her uplink if nothing waits ahead of it.
 8. **t ≈ 7.528 s, Bob.** He checks the header and the chunk and keeps both. He pushes nothing and announces
    `have = {7}` within 50 ms. Under the November draft the same step came 100 ms later, at 7.628 s, because of the
    request delay, and Bob would then have pushed chunk 7 to 2 peers.
 9. **Later, Bob.** He requests further chunks, rarest first, from every peer that announced them, one per peer. From
-   Carol they now come without the header, because his `have` is not empty. A request not answered within 553.5 ms
+   Carol they now come without the header, because his `have` is not empty. A request not answered within 564.5 ms
    goes to another announcer.
 10. **When Bob holds 64 chunks.** He concatenates them, deserialises the proof, checks its root against the header,
     and runs the PQ fork's checks, including `stark_verify_aggregates`. He then processes the aggregate and announces
@@ -1975,26 +1972,26 @@ Two pieces of arithmetic explain why this schedule behaves differently from the 
 
 **Pulling is cheap for small chunks.** Since 3 December almost every chunk travels by request, so the cost of a
 request sets the pace. A request costs a round trip plus the chunk's transfer on the server's uplink:
-2 × 75 ms + 3,604 × 8 / (20 × 10⁶) ≈ 150 + 1.4 ≈ 151 ms from a home server. With one request per peer and aggregate:
+2 × 75 ms + 4,292 × 8 / (20 × 10⁶) ≈ 150 + 1.7 ≈ 152 ms from a home server. With one request per peer and aggregate:
 
 ```text
-33 announcing peers:  64 / 33 = 2 rounds  x 151 ms = 0.30 s
- 8 announcing peers:  64 /  8 = 8 rounds  x 151 ms = 1.21 s
+33 announcing peers:  64 / 33 = 2 rounds  x 152 ms = 0.30 s
+ 8 announcing peers:  64 /  8 = 8 rounds  x 152 ms = 1.22 s
 ```
 
 For a payload chunk of 16,581 bytes the same round took 157 ms (Section 34.4.5). For proofs the round trip, not the
 transfer, sets the pace, which is one reason why a pull of small pieces can keep up with pushes (Section 34.6.7).
 
-**The bytes add up over the slot.** One copy of every proof of a full slot is 64 × 214,016 = 13.7 MB per node. The
+**The bytes add up over the slot.** One copy of every proof of a full slot is 64 × 258,048 = 16.5 MB per node. The
 runs of the November draft in Section 34.6.7, with relays pushing for 250 ms, measured WOOF at 1.76 to 1.86 times one
-copy: a node that sent the average, 1.86 × 13.7 ≈ 25.5 MB, would need 25.5 × 8 / 20 ≈ 10.2 s of Carol's 20 Mbit/s
-uplink. Without relay pushes the copies fall. In Csaba Kiraly's runs of 3 December (Section 34.6.7) the variant with
-EIP-8529's settings sent 15.37 MB per host for 64 proofs of 200,000 bytes, that is 15.37 / 12.8 ≈ 1.20 times one copy
-(our arithmetic). At that rate a node sends 1.20 × 13.7 ≈ 16.4 MB, which takes 16.4 × 8 / 20 ≈ 6.6 s of Carol's
-uplink: less, but still more than the 4.8 s to the next slot. Both figures are averages over hosts; Kamil's report
-adds that "the 1 Gbit/s hosts likely send more", so a home node may send less than the average. In the chat of
-2 December Sukun Tarachandani wrote: "22MB in 4s is pretty much full bw utilisation of that node which will
-interfere with other messages."
+copy: a node that sent the average, 1.86 × 16.5 ≈ 30.7 MB, would need 30.7 × 8 / 20 ≈ 12.3 s of Carol's 20 Mbit/s
+uplink, a whole slot. Without relay pushes the copies fall. In Csaba Kiraly's runs of 3 December (Section 34.6.7) the
+variant with EIP-8529's settings sent 15.37 MB per host for 64 proofs of 200,000 bytes, that is 15.37 / 12.8 ≈ 1.20
+times one copy (our arithmetic). At that rate a node sends 1.20 × 16.5 ≈ 19.8 MB, which takes 19.8 × 8 / 20 ≈ 7.9 s of
+Carol's uplink: less, but still more than the 4.8 s to the next slot. Both figures are averages over hosts; Kamil's
+report adds that "the 1 Gbit/s hosts likely send more", so a home node may send less than the average. In the chat of 2
+December Sukun Tarachandani wrote: "22MB in 4s is pretty much full bw utilisation of that node which will interfere
+with other messages."
 
 ### 34.6.7 What the measurements show
 
@@ -2098,9 +2095,10 @@ and handles adversaries much better. That is why we recommend it." That is the r
    20 Mbit/s of the book's home node. vlad pointed the other way in his pull request: "53% of node ips are in data
    centres", according to a presentation he cites. In Csaba's runs SW-Pull+2 runs in a Go host and KW4 in `leansim`'s
    Rust host; his control shows Go gossipsub 65 % slower at the 95th percentile than Rust gossipsub.
-5. **Not the sizes of 7 December.** The proofs are 200,000 bytes, not the 204.4 KiB that the leanVM README gives for
-   1,300 signatures. Kamil's `leansim` used a 2,400-byte signature, close to the November 2,404, not today's 1,556
-   (Section 34.6.3). The runs used about 33 connections per host, while Kamil said on the call "I did 50 connections".
+5. **Not today's sizes.** The proofs are 200,000 bytes. The leanVM README of 22 December gives 252.2 KiB (258,253
+   bytes) for 1,300 signatures, 29 % more, so every time and byte count would be larger today. Kamil's `leansim` used
+   a 2,400-byte signature, close to today's 2,264. The runs used about 33 connections per host, while Kamil said on the
+   call "I did 50 connections".
 6. **Averages and seeds.** "we recorded neither queues nor per-host bytes, and the 1 Gbit/s hosts likely send more"
    (Kamil). Csaba's report is "mostly one seed"; at seed 43 KW4 took 3,112 ms with four staggered proofs, so the tie
    with SW-Pull+2 "lies within the seed's spread".
@@ -2458,20 +2456,22 @@ that "Waggle does not require pieces to be slices of the object, so it can carry
 PR #12674 uses.
 
 The **vote binding** is in a weak position. Its saving comes from deduplicating 128 bytes of `AttestationData`
-next to 96-byte signatures. With 1,556-byte leanXMSS signatures, the size since 7 December 2026, the same layout saves
-7.6 to 7.8 % of the bytes for 20 to 50 votes (Table 34.8; about 5 % at the November 2,404 bytes), and a bundle of
-50 votes grows to 78,344 bytes. What remains is the per-message saving: fewer messages, fewer
-announcements, one 8-byte index per vote in metadata instead of a message ID. Whether a random-push broadcast of
-kilobyte votes fits a subnet's deadline on home uplinks is Chapter 36's question. Yann Vonlanthen's list of avenues
-calls such a broadcast "not clear if enough on its own"; his overview slides dated 17 November 2026 nevertheless
-file "New vote broadcast (waggle)" among the ideas to keep for PQ-DC.
+next to 96-byte signatures. With 2,264-byte leanXMSS signatures the same layout saves 5.3 to 5.5 % of the bytes for 20
+to 50 votes (Table 34.8), and a bundle of 50 votes grows to 113,744 bytes. What remains is the per-message saving:
+fewer messages, fewer announcements, one 8-byte index per vote in metadata instead of a message ID. Whether a
+random-push broadcast of kilobyte votes fits a subnet's deadline on home uplinks is Chapter 36's question. Yann
+Vonlanthen's list of avenues calls such a broadcast "not clear if enough on its own"; his overview slides dated 17
+November 2026 nevertheless file "New vote broadcast (waggle)" among the ideas to keep for PQ-DC.
 
-**Packets.** At 1,556 bytes no vote fits one packet. Csaba Kiraly's budget of 7 December puts every vote at two
-packets on 1,500-byte paths, and the one-packet edge at a signature of about 1,204 bytes. Kamil Salakhiev's QUICHE
-runs found "no cliff at the MTU": 1,731 ms at the 95th percentile with 1,500-byte messages against 1,698 ms with
-1,400-byte messages, in QUIC packets of up to 1,452 bytes. For a binding this means that a vote is a two-packet message
-either way. On a stream that is busy, Csaba notes, there is no step at the MTU at all. A whole aggregate proof of 1,300
-signatures is about 148 packets.
+**Packets.** At 2,264 bytes no vote fits one packet. Csaba Kiraly's budget of 7 December gives the largest signature
+that lets a PQ-Gasper vote travel in two packets: 2,499 bytes on 1,500-byte paths and 2,079 bytes on 1,280-byte paths.
+So a vote takes two packets on an ordinary path, with 235 bytes to spare, and three on the narrowest one (our reading
+of his table; he counted with 1,556 and 2,404 bytes). One packet would need a signature of at most 1,071 bytes, or
+about 1,200 in the best case. Kamil Salakhiev's QUICHE runs found "no cliff at the MTU": 1,731 ms at the 95th
+percentile with 1,500-byte messages against 1,698 ms with 1,400-byte messages, in QUIC packets of up to 1,452 bytes.
+For a binding this means that a vote is a message of two packets, and that little would be gained by forcing it into
+one. On a stream that is busy, Csaba notes, there is no step at the MTU at all. A whole aggregate proof of 1,300
+signatures is about 183 packets (258,253 / 1,412).
 
 **Aggregate proofs** of a few hundred kilobytes (Chapter 27) cannot be checked in parts as they are. A carrier for
 pieces helps only if the producer commits to its pieces, as the builder does for payload chunks. Since 23 November a
@@ -2481,8 +2481,8 @@ post-quantum point: "The commitment thus relies on hash functions only, like the
 defines an `AggregateHeader` with a `proof_chunks_root` over 64 chunks as well, and a branch of the SEACAST
 specification drafts a commitment of the same kind for the block's proof (30 November). None of them is merged, and no
 consensus specification contains such a commitment as of 2 December 2026. The same drafts show the cost that remains: a
-hash-based signature is too large to travel with every chunk. At 1,556 bytes it would add 50 % to a 3,125-byte chunk
-(our arithmetic; EIP-8529 still says 77 %, for 2,404 bytes), so the rule that decides when it travels becomes part of
+hash-based signature is too large to travel with every chunk. At 2,264 bytes it would add 72 % to a 3,125-byte chunk
+(our arithmetic; EIP-8529 says 77 %, for 2,404 bytes), so the rule that decides when it travels becomes part of
 the protocol (Section 34.6.3).
 
 Finally, timing. The post-quantum loads of Chapters 28 and 31 arrive in the same years in which Waggle would have to
@@ -2542,14 +2542,13 @@ by side.
   through `payload_chunks_root` and is no longer signed itself.
 - EIP-8334 over Waggle (PR #11905) defines a different policy for votes: bundles that share one `AttestationData`,
   pushed to 8 random peers every 20 ms, with validator-index lists advertised to 2 random peers every 100 ms; bundling
-  saves about half the bytes with BLS but only 7.6 % for 20 votes with 1,556-byte post-quantum signatures (about 5 %
-  at the November 2,404 bytes).
+  saves about half the bytes with BLS but only 5.3 % for 20 votes with 2,264-byte post-quantum signatures.
 - WOOF (a draft of 23 November 2026, EIP-8529 since 3 December, an open pull request) is the third binding: it removes
   the gossipsub topic `beacon_aggregate_and_proof` and sends each aggregate proof as 64 chunks under a Merkle root,
   which the aggregator signs with its one leanXMSS signature in place of the proof.
-- The signature travels in a `SignedAggregateHeader` of 1,931 bytes (at 1,556 bytes per signature) with the first
-  chunk a peer gets, and only while the peer is not known to hold it; a header in every piece would add about 58 % to
-  the reference proof (83 % at the November 2,404 bytes).
+- The signature travels in a `SignedAggregateHeader` of 2,639 bytes (at 2,264 bytes per signature) with the first
+  chunk a peer gets, and only while the peer is not known to hold it; a header in every piece would add about 66 % to
+  the reference proof.
 - A relay checks the header once and each chunk's 6-hash branch, then forwards; it cannot check the proof, so an
   invalid proof reaches most nodes and the aggregator "is not penalized for it".
 - WOOF started from EIP-8411's seven dissemination values, which "were not tuned for proofs". Since 3 December
@@ -2586,7 +2585,7 @@ by side.
    receiver and for the sender.
 6. EIP-8411's gossipsub text lets a relay check a chunk against a bid seen before the block; the Waggle text does not.
    Give one advantage of each choice.
-7. Compute the size of an `AttestationBundle` of 20 votes with BLS signatures and with 1,556-byte signatures, and the
+7. Compute the size of an `AttestationBundle` of 20 votes with BLS signatures and with 2,264-byte signatures, and the
    saving against single attestations in each case.
 8. A colleague says: "Waggle reached its p99 in 985 ms, SEACAST in 556 ms, so Waggle is slower." Correct the sentence.
 9. EIP-8334 over Waggle requires upgraded nodes to bridge votes between Waggle and gossipsub; EIP-8411 over Waggle
@@ -2595,12 +2594,12 @@ by side.
     have to change?
 11. Compute the largest Waggle message that WOOF allows. Does a node have to raise or lower the reference Rust
     crate's default limit for the topic?
-12. Take the reference proof of 214,016 bytes and a committee of 1,537. How many bytes would a header in every piece
+12. Take the reference proof of 258,048 bytes and a committee of 1,537. How many bytes would a header in every piece
     add to one copy of the proof? What does WOOF's rule for the header cost instead, and what does that rule assume
     about the stream?
 13. EIP-8411 over Waggle pushes chunks only to peers that announced the payload; WOOF's aggregator pushes to peers
     that announced nothing. Why can WOOF do this, and why can the payload binding not?
-14. In Section 34.6.6, Bob requests a chunk of 3,344 bytes from Carol at t = 7.375 s, and nothing arrives. From when
+14. In Section 34.6.6, Bob requests a chunk of 4,032 bytes from Carol at t = 7.375 s, and nothing arrives. From when
     should he ask another peer that announced the chunk? Which part of the timeout dominates, and why?
 15. An aggregator signs a valid header whose `proof_chunks_root` commits to 64 chunks of random bytes. Follow them
     through the network: what do relays check, where is the fraud found, and who is penalised?
@@ -2629,9 +2628,8 @@ by side.
 6. Gossipsub text: chunks can flow before a relay has validated the block, which saves the block validation and the
    announcement round on every hop. Waggle text: no node ever buffers unverified chunks, so there is no buffer to bound
    and no rule to punish chunks of blocks that never arrive.
-7. BLS: 144 + 20 × 104 = 2,224 bytes against 20 × 240 = 4,800 bytes, a saving of about 54 %. With 1,556-byte
-   signatures: 144 + 20 × (8 + 1,556) = 31,424 bytes against 20 × 1,700 = 34,000 bytes, a saving of about 7.6 %. At
-   the November 2,404 bytes it was 48,384 against 50,960 bytes, about 5 %.
+7. BLS: 144 + 20 × 104 = 2,224 bytes against 20 × 240 = 4,800 bytes, a saving of about 54 %. With 2,264-byte
+   signatures: 144 + 20 × (8 + 2,264) = 45,584 bytes against 20 × 2,408 = 48,160 bytes, a saving of about 5.3 %.
 8. Both numbers are for policies running on the same Waggle implementation (go-waggle, 16 connections): 985 ms for
    PR #12671's rules, 556 ms for SEACAST's tier 4, in a preliminary, non-public run by SEACAST's author. The sentence
    should compare the two schedules, with the caveats, and say nothing about "Waggle" as such. A second same-carrier
@@ -2650,12 +2648,12 @@ by side.
     3,879 = 27,187 bytes; the limit is 27,187 + 1,024 = 28,211 bytes. The crate's default of 65,536 bytes is larger,
     so the node lowers the limit for the topic ("Nodes MUST set the maximum message size of Waggle for the topic to
     this limit"). EIP-8411 over Waggle has to raise it to 192,432 bytes. These are EIP-8529's figures, derived for the
-    November 2,404-byte signature. Re-derived for 1,556 bytes, the header bound is 5,835 bytes and the limit
-    27,222 bytes (our arithmetic, Section 34.6.3); the answer to the question stays the same.
-12. At 1,556 bytes per signature the header is 1,931 bytes, 1,935 with its list offset. In every one of 64 pieces:
-    64 × 1,935 = 123,840 bytes, 58 % of the 214,016-byte proof (83 % at the November 2,404 bytes). Under WOOF's rule
-    the header goes once to each peer that is not known to hold it, so Alice's push to 32 peers costs 32 × 1,935 =
-    61,920 bytes. Duplicates remain, because a peer can get first chunks from several nodes before its announcement
+    November 2,404-byte signature. Re-derived for 2,264 bytes, the header bound is 6,543 bytes and the limit
+    28,048 bytes (our arithmetic, Section 34.6.3); the answer to the question stays the same.
+12. At 2,264 bytes per signature the header is 2,639 bytes, 2,643 with its list offset. In every one of 64 pieces:
+    64 × 2,643 = 169,152 bytes, 66 % of the 258,048-byte proof. Under WOOF's rule
+    the header goes once to each peer that is not known to hold it, so Alice's push to 32 peers costs 32 × 2,643 =
+    84,576 bytes. Duplicates remain, because a peer can get first chunks from several nodes before its announcement
     reaches them (`leansim`, with relay pushes and a 2,400-byte signature: 7.6 to 9.1 % of the bytes). Without relay
     pushes, only requests can duplicate a header (our reading). The rule
     assumes that the stream delivers messages in order, so that a chunk without the header never overtakes the chunk
@@ -2665,9 +2663,9 @@ by side.
     commitment is the root in the builder's bid, which a node trusts only after it validated the block. A chunk that
     arrives earlier cannot be checked, and the binding does not buffer it, so a push to a peer that is not tracking
     is wasted.
-14. 500 ms + 3,344 × 16 µs = 553.5 ms, so from about 7.375 + 0.554 ≈ 7.93 s. The fixed 500 ms is 90 % of the timeout:
+14. 500 ms + 4,032 × 16 µs = 564.5 ms, so from about 7.375 + 0.565 ≈ 7.94 s. The fixed 500 ms is 89 % of the timeout:
     the per-byte part assumes 0.5 Mbit/s and was set for payload chunks of up to 163,840 bytes, where it adds 2.6 s.
-    For small proof chunks it adds only 53.5 ms.
+    For small proof chunks it adds only 64.5 ms.
 15. The header passes every check, and every chunk passes its branch check against the signed root, so relays forward
     the chunks. Each node finds the fraud only when it holds all 64 chunks and `stark_verify_aggregates` fails; by then
     its peers hold most of them. The node SHOULD stop pushing and requesting the chunks and does not penalise its
@@ -2682,7 +2680,7 @@ by side.
     "fastest at the 95th percentile with one or two proofs per committee in one simulator, in its author's runs".
 17. A relay pushes nothing: it announces the chunk within 50 ms, asks at once for chunks it lacks (one request per peer
     and aggregate, rarest first) and serves requests. Only the aggregator pushes. A withholder holds a request until
-    the timeout of 553.5 ms, and only then does the node ask another announcer. In Csaba Kiraly's runs (928 hosts, one
+    the timeout of 564.5 ms, and only then does the node ask another announcer. In Csaba Kiraly's runs (928 hosts, one
     proof per committee), 20 % withholders slowed KW4 from 1,238 to 3,400 ms at the 95th percentile, and 40 % to
     6,525 ms. SW-Pull+2, with two spare asks, took 1,502 ms with 20 % withholders. These are one author's runs
     across two stacks, without CPU costs.
@@ -2730,8 +2728,8 @@ by side.
   3 December, which carries post-quantum aggregate proofs over Waggle as 64 chunks under a signed Merkle root; since
   P2P call #12 also the name of the proof broadcast protocol, whatever techniques it ends up using.
 - **`AggregateHeader` / `SignedAggregateHeader`** - WOOF's version of `AggregateAndProof` with `proof_chunks_root` in
-  place of the proof, and the same with the aggregator's leanXMSS signature; 1,931 bytes for a committee of 1,537 at
-  1,556 bytes per signature (2,779 bytes at the November 2,404).
+  place of the proof, and the same with the aggregator's leanXMSS signature; 2,639 bytes for a committee of 1,537 at
+  2,264 bytes per signature.
 - **`proof_chunks_root`** - the root of a Merkle tree whose leaves are the SHA-256 hashes of the 64 chunks of a proof.
 - **`AggregateID`** - WOOF's object ID: slot, aggregator index and the root of the `AggregateHeader`, 48 bytes.
 - **`ProofChunkMetadata`** - WOOF's metadata: the 64-bit vectors `have` and `request`, 16 bytes, with no slot.
@@ -2814,8 +2812,8 @@ The proof binding (WOOF):
   liars and the reproduction of Kamil's rows.
 - https://github.com/sukunrt/go-waggle/tree/woof - a Go implementation of WOOF, still with the November delays.
 - Kamil Salakhiev, "Crossing the MTU Is Not the Goal", https://notes.ethereum.org/@kamilsa/r1dqD6wqMg, and Csaba Kiraly,
-  "The MTU budget for post-quantum votes", https://notes.ethereum.org/@cskiraly/pq-vote-mtu - packets for 1,556-byte
-  votes.
+  "The MTU budget for post-quantum votes", https://notes.ethereum.org/@cskiraly/pq-vote-mtu - how many packets a
+  vote takes for each signature size.
 - PQ-CL breakout #7 of 4 December 2026, transcript (`transcript.vtt`), chat and machine summary in ethereum/pm,
   `.github/ACDbot/artifacts/pqcl/2026-12-04_007/` - the freeze, the devnets of 8 December and the devnet 3 list.
 - `leansim` report "Propagating committee proofs: three strategies", current version

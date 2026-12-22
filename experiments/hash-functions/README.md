@@ -21,7 +21,8 @@ Standard-library Python 3, no dependencies. The code is a teaching tool: slow, a
   naive bit-level reference permutation.
 - `hmac_hkdf.py`: HMAC (RFC 2104) and HKDF (RFC 5869) over the SHA-2 functions.
 - `length_extension.py`: the length-extension forgery against SHA-256(k || m), and a table of constructions.
-- `call_counts.py`: compressions and permutations per input size, the leanXMSS verification count, Merkle trees.
+- `call_counts.py`: compressions and permutations per input size, the SHAKE256 reads of the secrets, the leanXMSS and
+  leanSPHINCS verification counts (160 bits, state of 22 December 2026), Merkle trees.
 - `speed.py`: pure-Python and `hashlib` timings on the local machine.
 - `selftest.py`: every check in one run.
 
@@ -30,7 +31,7 @@ Standard-library Python 3, no dependencies. The code is a teaching tool: slow, a
 From this folder (times measured on 10 December 2026 on one AMD desktop):
 
 ```text
-python selftest.py           # all checks, about 5 s; ends with "all selftests: OK"
+python selftest.py           # all checks, about 6 s; ends with "all selftests: OK"
 python constants.py          # derivations, 0.1 s
 python sha2.py               # SHA-256 and SHA-512 traces, padding, 0.1 s
 python keccak.py             # Keccak-256 traces, padding, widths, 0.1 s
@@ -47,7 +48,9 @@ Each script prints its output and saves it under `results/`.
 - `selftest.txt`: SHA-2 matches `hashlib` in 2,046 comparisons, SHA-3 and SHAKE in 2,466; Keccak-256("") =
   `c5d24601...5d85a470`, Keccak-256("abc") = `4e03657a...a12d6c45`, selector of `transfer(address,uint256)` =
   `a9059cbb`; all seven Keccak-p widths equal the bit-level reference; HMAC equals Python's `hmac`; HKDF equals
-  RFC 5869 test case 1; the forgery works; the call-count formulas equal counted calls.
+  RFC 5869 test case 1; the forgery works; the call-count formulas equal counted calls; and the batched Keccak of
+  `../hash-sigs/lean160.py` equals this folder's Keccak-256 and SHAKE256, and verifies the official leanXMSS and
+  leanSPHINCS signatures with 126 and 920 permutations.
 - `constants.txt`: every derived constant equals the tables of FIPS 180-4 and FIPS 202.
 - `sha256_abc.txt`: SHA-256("abc") = `ba7816bf...f20015ad`, with round 0 in detail (T1 = `54da50e8`, T2 =
   `08909ae5`) and W[16..18] = `61626380 000f0000 7da86405`.
@@ -59,7 +62,9 @@ Each script prints its output and saves it under `results/`.
   Keccak-f[200] and Keccak-f[1600] on the zero state.
 - `hmac.txt`, `length_extension.txt`: the HMAC trace; the forged tag `e131036e...` accepted by Bob.
 - `call_counts.txt`: e.g. 64 bytes take 2 SHA-256 compressions and 1 Keccak permutation; a leanXMSS verification
-  takes 100 permutations (201 compressions with SHA-256).
+  takes 126 permutations in 114 Keccak-256 calls (253 compressions with SHA-256), a leanSPHINCS verification 920
+  permutations in 900 calls (1,842 compressions); one-time keys read 1,600 bytes (leanXMSS, 12 permutations) or 800
+  bytes (leanSPHINCS, 6) of SHAKE256, a FORS tree 20,480 bytes (151).
 - `speed.txt`: one machine, one OpenSSL build; quote only with its date and machine.
 
 ## What to try next

@@ -620,7 +620,7 @@ does not help here: the go-libp2p implementation does not send it for messages u
 >   the per-message processing.
 > - **Status.** Rejected for the BLS design (2024). Bundling of attestations came back on the P2P call agenda in July
 >   2026 (a "Bundling attestations EIP" item), with no decision found in the sources. With post-quantum signatures
->   of several kilobytes the question returns in a different form (Chapter 28).
+>   of 2,264 bytes the question returns in a different form (Chapter 28).
 
 ## 21.9 Stage 4: into the block
 
@@ -919,27 +919,27 @@ these numbers. Section 21.3 showed that a factor of about 10, one global topic, 
 
 BLS signatures rest on pairings over an elliptic curve. A large quantum computer running Shor's algorithm would
 recover private keys from public keys, so every BLS signature in this chapter could be forged (Chapter 25). The
-replacements that the post-quantum work uses, hash-based signatures of the XMSS family (Chapter 26), are 1,556 bytes
-in the `pq` specification branch since 7 December 2026 (2,404 bytes in the November drafts) instead of 96, and they
-**cannot be added together**: aggregation becomes a zero-knowledge proof that takes seconds to compute and hundreds of
-kilobytes to send (Chapter 27).
+replacements that the post-quantum work uses, hash-based signatures of the XMSS family (Chapter 26), are 2,264 bytes
+in the `pq` specification branch (15 December 2026; the scheme is under audit) instead of 96, and they
+**cannot be added together**: aggregation becomes a zero-knowledge proof that takes about a second to compute on a good
+machine and about 250 kilobytes to send (Chapter 27).
 
 This is the list that Chapter 28 takes up. Every item is a place where today's design depends on BLS aggregation
 being cheap, small or unique:
 
-1. **Small votes.** A `SingleAttestation` is 240 bytes because its signature is 96 bytes. With a 1,556-byte signature
-   (since 7 December 2026; the parameters are not final) it is 240 - 96 + 1,556 = 1,700 bytes in SSZ: the 5.9 MB of
-   unique vote bytes per slot becomes 24,587 × 1,700 B = about 41.8 MB. The
+1. **Small votes.** A `SingleAttestation` is 240 bytes because its signature is 96 bytes. With a 2,264-byte signature
+   it is 240 - 96 + 2,264 = 2,408 bytes in SSZ, ten times as much: the 5.9 MB of
+   unique vote bytes per slot becomes 24,587 × 2,408 B = about 59.2 MB. The
    PQ-Gasper draft also cuts the subnets from 64 to 16, so each subnet carries about 1,537 votes instead of 384. The
-   home node's two backbone subnets then bring about 20.9 MB per slot with four copies (2 × 1,537 × 1,700 bytes × 4,
-   Chapters 28 and 31) instead of 0.9 MB, about 14 Mbit/s on average (20.9 MB × 8 / 12 s), 70 % of its 20 Mbit/s
-   uplink. With the 2,404-byte signature of the November drafts it was 31.3 MB and 21 Mbit/s, more than the whole
-   uplink.
+   home node's two backbone subnets then bring about 29.6 MB per slot with four copies (2 × 1,537 × 2,408 bytes × 4,
+   Chapters 28 and 31) instead of 0.9 MB. That is about 19.7 Mbit/s on average (29.6 MB × 8 / 12 s), practically the
+   whole 20 Mbit/s uplink, before any block, aggregate or blob data.
 2. **Size that does not grow.** One aggregate signature stands for any number of votes, so an aggregate is 493 bytes
-   and the on-chain attestation for a whole slot is 3,310 bytes. A proof of hundreds of kilobytes per committee
+   and the on-chain attestation for a whole slot is 3,310 bytes. A proof of about 250 kilobytes per committee
    changes both the global topic and the block.
 3. **Aggregation as a free step.** Stage 2 adds 384 signatures in a negligible time and leaves the 4 seconds between
-   deadlines to the network. A proof that needs seconds to compute takes those seconds away from the network.
+   deadlines to the network. A proof that needs one to two and a half seconds to compute takes that time away from the
+   network.
 4. **Anyone can aggregate, at any time.** BLS aggregation needs no special hardware, so 16 aggregators per committee
    and 1,024 aggregates per slot are affordable. Proof generation needs strong machines, which is why the `pq` branch
    cuts to 4 aggregators per committee (64 per slot).

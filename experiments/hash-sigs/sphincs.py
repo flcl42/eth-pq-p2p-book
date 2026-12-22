@@ -11,7 +11,8 @@ Five parts, each printing titled tables:
      seed, no state.  Run with a TOY shape and with the shape of SLH-DSA-128s.
   4. Where the bytes of SLH-DSA come from: a size calculator, checked against all 12 FIPS 205 sets and other
      published sets.
-  5. Security against the number of signatures q: the formula of SPHINCS+ v3.1 Section 9, evaluated in log space.
+  5. Security against the number of signatures q: the formula of SPHINCS+ v3.1 Section 9, evaluated in log space,
+     also for leanSPHINCS at 160 bits (5h, 5i: its real load, 2^20 or 2^30 FORS instances, and the landing condition).
 
 Model and simplifications against FIPS 205 (SLH-DSA), on purpose:
   * One primitive: SHA-256 (hashlib) truncated to n bytes, counted by common.H.  FIPS 205 instantiates F, H, T_l,
@@ -667,7 +668,12 @@ OTHER_SETS = [
     SizeSet("SHRINCS = BS cand. 1", 16, 45, 5, 13, 10, 4, 24, 5776, source="shrincs-bip ab78e53e; bs-report"),
     # Blockstream report candidate 2 (45, 5, 8, 16, 16): n = 16 because hash and sub-algorithms are those of 128s
     SizeSet("Blockstream cand. 2", 16, 45, 5, 16, 8, 4, None, 5712, source="bs-report b84af7a"),
-    SizeSet("leanSPHINCS", 16, 26, 3, 10, 24, 2, 34, 7740, "wots+c", h0=8, source="leanVM 3af32c76 spec"),
+    # leanSPHINCS at 160 bits: n = 20, FORS 17 x 2^10, hypertree 5 + 5 + 20, WOTS+C 40 chains of 16 (lg_w = 4); m = 27 is
+    # the 27 digest bytes of Spec.lean's `digest` (22 for the FORS indices, 4 + 1 for the 30-bit leaf index)
+    SizeSet("leanSPHINCS", 20, 30, 3, 10, 17, 4, 27, 6772, "wots+c", h0=5, source="lean-sphincs c0a5af0 Spec.lean"),
+    # the 7 December draft that it replaced (kept to show what changed): n = 16, FORS 24 x 2^10, layers 8 + 8 + 10, 64 chains of 4
+    SizeSet("leanSPHINCS 7 Dec (replaced)", 16, 26, 3, 10, 24, 2, 34, 7740, "wots+c", h0=8,
+            source="leanVM 3af32c76 spec"),
     SizeSet("SPHINCS-256 (2015)", 32, 60, 12, 16, 32, 4, None, 41000, "horst", source="EUROCRYPT 2015 Table 1"),
 ]
 ALL_SETS = FIPS205 + SP800_230 + OTHER_SETS
@@ -803,20 +809,20 @@ NOTE_WHOLE = [
     ("256s", (64, 14, 22), [352, 348, 342, 332, 282.6, 256.0, 207.3, 131.0]),
     ("SP800-230 128-24", (22, 24, 6), [142.1, 128.6, 95.9, 36.1, 0, 0, 0, 0]),
     ("SHRINCS stateless", (45, 13, 10), [155, 151, 145, 130.2, 0.3, 0, 0, 0]),
-    ("leanSPHINCS FORS", (26, 10, 24), [219.6, 197.7, 129.8, 0, 0, 0, 0, 0]),
+    ("leanSPHINCS 7 Dec FORS", (26, 10, 24), [219.6, 197.7, 129.8, 0, 0, 0, 0, 0]),
 ]
 NOTE_GAMMAS = [1, 2, 4, 8, 16, 32, 64]
 NOTE_SINGLE = [
     ("128s FORS", (12, 14), [168.0, 154.0, 140.0, 126.0, 112.0, 98.1, 84.2]),
     ("128-24 FORS", (24, 6), [144.0, 138.0, 132.0, 126.0, 120.0, None, 108.0]),
-    ("leanSPHINCS FORS", (10, 24), [240.0, 216.0, 192.1, 168.1, 144.3, 120.5, None]),
+    ("leanSPHINCS 7 Dec FORS", (10, 24), [240.0, 216.0, 192.1, 168.1, 144.3, 120.5, None]),
 ]
 # SPHINCS+ v3.1 Table 3 'bitsec' at q = 2^64: (name, n, h, a, k, published)
 SPX_BITSEC = [("128s", 16, 63, 12, 14, 133), ("128f", 16, 66, 6, 33, 128), ("192s", 24, 63, 14, 17, 193),
               ("192f", 24, 66, 8, 33, 194), ("256s", 32, 64, 14, 22, 255), ("256f", 32, 68, 9, 35, 255)]
 # Stated signature limits (log2): (name, limit, h, a, k); leanSPHINCS: FORS/hypertree term only
 PAST_LIMIT = [("128s", 64, 63, 12, 14), ("128-24", 24, 22, 24, 6),
-              ("SHRINCS", 40, 45, 13, 10), ("leanSPHINCS", 30, 26, 10, 24)]
+              ("SHRINCS", 40, 45, 13, 10), ("leanSPHINCS 7 Dec", 30, 26, 10, 24)]
 # Fluhrer's comment on SP 800-230: log2 q at which security falls to the given level: (name, h, a, k, level, quoted)
 FLUHRER_OVERUSE = [("128-24", 22, 24, 6, 112, 27.25), ("Cisco L1", 28, 21, 6, 112, 29.68),
                    ("192-24", 21, 25, 9, 128, 31.77), ("Cisco L3", 28, 24, 8, 128, 35.98),
@@ -827,6 +833,54 @@ def reproduces(computed: float, quoted: float) -> bool:
     """Integer quotes: within 0.5 bit; quotes with one decimal: within 0.1 bit."""
     tol = 0.5 if float(quoted).is_integer() and quoted >= 100 else 0.1
     return abs(computed - quoted) <= tol
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# leanSPHINCS at 160 bits (lean-sphincs c0a5af0, 22 December 2026): security past the limit with the real load.
+#   FORS: k = 17 trees of 2^10.  A key keeps the first 2^b leaves of the top tree (standard b = 10, automated b = 20);
+#   the signer's search makes every signing request land on one of the 2^b x 2^5 x 2^5 = 2^(b+10) FORS instances
+#   that exist, uniformly.  So q signing requests are spread over 2^h instances with h = b + 10 (20 or 30).
+#   The attacker's digest is uniform over all 2^30 instances, but only a digest that lands on an instance that
+#   exists can be completed (the other top leaves hold surrogates: nobody can sign there).  Per try the success
+#   probability is therefore  2^h / 2^30 x E[(1 - (1 - 2^-a)^gamma)^k],  gamma ~ Binomial(q, 2^-h).  The
+#   expectation is exactly what security_bits() sums, so  bits = security_bits(q, h, a, k) + (30 - h):  the
+#   search is "worth" 30 - h = 20 - b bits (10 for the standard profile, 0 for the automated one).
+#   Only this term (the generic FORS-reuse attack) is modelled; the proved one-user bound is 159 bits.
+# ---------------------------------------------------------------------------------------------------------------
+LEAN160 = {"standard": (130_687, 10), "automated": (33_981_680, 20)}      # signing requests per key, b
+LEAN160_K, LEAN160_A = 17, 10
+LEAN160_PUBLIC = {"standard": 3_875_911, "automated": 1_818_003_893}       # sphincs.art data.json: 128 bits at ...
+LEAN160_X10 = 144                                                          # post of 14 December: "~144 bits" at 10x
+
+
+def lean160_bits(q: int, profile: str) -> float:
+    """Bits of the generic FORS-reuse attack after q signing requests of one leanSPHINCS key (see above)."""
+    _, b = LEAN160[profile]
+    return security_bits(q, b + 10, LEAN160_A, LEAN160_K) + (20 - b)
+
+
+def lean160_last_q_above(profile: str, level: float = 128.0) -> int:
+    """The largest q at which lean160_bits(q) >= level (bisection on integers: the bits fall as q grows)."""
+    lo, hi = LEAN160[profile][0], 1 << 40
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if lean160_bits(mid, profile) >= level:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def lean160_rows(multiples: list[int]) -> list[list]:
+    rows = []
+    for profile, (limit, b) in LEAN160.items():
+        rows.append([f"{profile}, FORS term"] + [f"{lean160_bits(limit * x, profile):.1f}" for x in multiples])
+    for profile, (limit, b) in LEAN160.items():      # with the proved one-user bound of 159 bits added as a probability
+        rows.append([f"{profile}, + 2^-159"] + [
+            f"{-logsumexp([-lean160_bits(limit * x, profile) * LN2, -159 * LN2]) / LN2:.1f}" for x in multiples])
+    rows.append(["7 Dec draft (replaced), limit 2^30"] + [f"{security_bits(2 ** 30 * x, 26, 10, 24):.1f}"
+                                                        for x in multiples])
+    return rows
 
 
 def note_check_rows() -> tuple[list[list], list[str]]:
@@ -914,6 +968,15 @@ def selftest() -> None:
     assert fors_bits(12, 14, 1) == 168.0
     # SPHINCS+ v3.1 Table 3 bitsec = floor of the 'linear' value (found with this script, see README)
     assert all(math.floor(security_bits(2 ** 64, h, a, k, linear=True)) == pub for _, _, h, a, k, pub in SPX_BITSEC)
+    # leanSPHINCS at 160 bits: the sizes of Spec.lean, and the two public statements of sphincs.art
+    cur = next(x for x in OTHER_SETS if x.name == "leanSPHINCS")
+    assert cur.sig == 6772 and cur.m == 27 and cur.len == 40 and cur.parts() == dict(R=20, fts=3740, wots=2412, paths=600)
+    assert next(x for x in OTHER_SETS if x.name.startswith("leanSPHINCS 7 Dec")).sig == 7740
+    for profile, public in LEAN160_PUBLIC.items():      # data.json: 128 bits at exactly these numbers of signatures
+        assert lean160_bits(public, profile) >= 128 > lean160_bits(public + 1, profile), profile
+        assert lean160_last_q_above(profile) == public
+    assert abs(lean160_bits(10 * 130_687, "standard") - 141.47) < 0.01       # 10 times the limit
+    assert abs(lean160_bits(10 * 33_981_680, "automated") - 144.38) < 0.01
     print("sphincs selftest: OK")
 
 
@@ -952,7 +1015,8 @@ def main() -> None:
               [fors_cost_row("TOY", toy_fors, True),
                fors_cost_row("128s", ForsParams(14, 12), True),
                fors_cost_row("SHRINCS", ForsParams(10, 13), True),
-               fors_cost_row("leanSPHINCS", ForsParams(24, 10), True),
+               fors_cost_row("leanSPHINCS", ForsParams(17, 10, n=20), True),
+               fors_cost_row("leanSPHINCS 7 Dec (replaced)", ForsParams(24, 10), True),
                fors_cost_row("128-24", ForsParams(6, 24), False)],
               "2a. FORS cost (n = 16): sig = k(a+1)n; keygen k(3t-1)+1, sign\n"
               "    D+k(3t-1)+1, verify D+k(a+1)+1 hash calls (t = 2^a, D = 1 digest)")
@@ -964,7 +1028,7 @@ def main() -> None:
         table(["FORS shape", "a", "k"] + [f"g={g}" for g in NOTE_GAMMAS],
               [[nm, aa, kk] + [f"{fors_bits(aa, kk, g):.1f}" for g in NOTE_GAMMAS]
                for nm, aa, kk in (("TOY", 4, 5), ("128s", 12, 14), ("128-24", 24, 6), ("SHRINCS", 13, 10),
-                                  ("leanSPHINCS", 10, 24))],
+                                  ("leanSPHINCS", 10, 17), ("leanSPHINCS 7 Dec (replaced)", 10, 24))],
               "2c. Same formula for real shapes: bits = -log2 P/try after g uses of one key")
         # ---- Part 3
         shapes = [TOY] if a.quick else [TOY, SHAPE_128S]
@@ -1046,6 +1110,20 @@ def main() -> None:
                 for nm, lim, h, aa, kk in PAST_LIMIT]
         table(["set", "limit"] + [f"+{x}" for x in steps], rows,
               "5g. Past the stated limit: bits after +x doublings of q (sum only)")
+        mult = [1, 2, 4, 8, 10, 16, 32, 64]
+        table(["key (limit signing requests)"] + [f"x{x}" for x in mult], lean160_rows(mult),
+              "5h. leanSPHINCS at 160 bits (k = 17, a = 10): bits after x times the stated limit\n"
+              "    standard: limit 130,687, 2^20 FORS instances, the landing condition adds 10 bits\n"
+              "    automated: limit 33,981,680, 2^30 FORS instances; '+ 2^-159': the one-user bound added")
+        rows = []
+        for profile, public in LEAN160_PUBLIC.items():
+            limit, b = LEAN160[profile]
+            q128 = lean160_last_q_above(profile)
+            rows.append([profile, f"{limit:,}", f"{public:,}", f"{q128:,}", f"{q128 / limit:.2f}",
+                         f"{lean160_bits(10 * limit, profile):.2f}", f"{LEAN160_X10}"])
+        table(["profile", "limit", "sphincs.art: 128 bits at", "ours: last q with >= 128", "x limit",
+               "ours at 10 x limit", "post: ~"], rows,
+              "5i. Our model against the two public statements (sphincs.art data.json; post of 14 December 2026)")
         print(f"Total run time {time.perf_counter() - t_start:.1f} s (wall clock; hash counts are exact)")
 
 

@@ -316,6 +316,73 @@ it would cost "of the order of 2^x, for values of x greater than a thousand", ag
 quantum attack on lattices is known as of 7 December 2026. But the result touched exactly the structured lattices of
 NIST's standards, and hash functions were not touched at all.
 
+### 25.4.4 How many bits are enough: from 128 to 160
+
+For years 128 bits was the target almost everywhere in Ethereum. On 14 December 2026 the two new signature schemes,
+leanXMSS for validators and leanSPHINCS for accounts (Section 25.7), were set to 160 bits. This subsection explains
+what such a number means, what a quantum computer does to it, and why 160 was chosen.
+
+**What "k bits" means.** A scheme has **k bits of security** if an attacker who does q units of work succeeds with
+probability at most q / 2ᵏ, for every q. For the two schemes, one unit is one call of Keccak-f, the permutation inside
+Keccak-256. An attacker who makes 2¹⁰⁰ calls against 160 bits succeeds with probability at most 2¹⁰⁰ / 2¹⁶⁰ = 2⁻⁶⁰.
+
+**Where the number comes from.** Both schemes keep only the first 20 bytes of every Keccak-256 output, and 20 bytes are
+160 bits. To forge a signature, Mallory must find an input whose shortened hash equals one given value. Each try
+succeeds with probability 2⁻¹⁶⁰. A **collision** is much easier: two inputs of her own choice with the same 160-bit
+hash take only about 2⁸⁰ tries. The schemes are therefore built so that such a collision does not help her. Every hash
+call includes a public value of the signer and the position of the call in the signature (Section 26.5.4), so an input
+that is useful in one place is useless in every other place.
+
+**What the width costs.** A signature is a list of hash values. A wider hash makes each value longer, and it also
+makes the list longer, because there are more message bits to sign. So the bytes grow with the square of the width:
+from 128 to 160 bits, a factor of about 1.25² ≈ 1.56. Table 25.5 gives the resulting sizes.
+
+**What is proved, also against a quantum computer.** Both schemes come with a security proof that the proof checker
+Lean 4 has verified. The proof works in the **random permutation model**: it replaces Keccak-f by a permutation chosen
+at random, and counts the calls. In that model both schemes have 159 bits against a classical attacker who targets
+one user. The quantum statement counts two things: P, the number of queries that run in parallel, and q, the number
+of rounds that must run one after another. For leanXMSS, if q ≤ 2⁴⁰ and P × q ≤ 2¹⁰⁹, Mallory forges with probability
+at most 1/2. For leanSPHINCS the limit on P × q is 2¹⁰⁸ for a standard key and 2¹⁰⁷ for an automated key, the variant
+for heavy signers (Section 26.11.2).
+
+> **Example.** *The quantum bound in machines.* Assume again 1 µs per sequential step, as in Section 25.4.2.
+> 2⁴⁰ steps take about 1.1 × 10⁶ s, or 12.7 days. In that time Mallory needs P = 2¹⁰⁹ / 2⁴⁰ = 2⁶⁹ ≈ 5.9 × 10²⁰ quantum
+> computers before the proof allows her a success probability above 1/2. The simple rule "Grover halves the bits" gives
+> 2⁸⁰ iterations for a 160-bit hash. But that count is for one machine that runs all of them in sequence: 2⁸⁰ µs is
+> about 38 billion years. Both numbers describe the same fact: Grover parallelises badly.
+
+**What is not proved.** Nothing in the proof concerns the real Keccak-f. That it behaves like a random permutation is
+an assumption, supported by years of public analysis (Section 45.13). NIST has not rated the two schemes, so none of
+its categories applies to them. And the proof is about forging signatures only. Other parts of Ethereum still have
+other levels on 22 December 2026:
+
+- **Proofs of many signatures** from leanVM claim 128 bits, and 64 bits against a quantum attacker who may run a long
+  sequential search (Section 27.4.6).
+- **Votes** sign a 32-byte root, and 32 bytes give 128 bits against collisions (Section 43.2.4).
+- **Addresses** have 20 bytes: 160 bits against finding a key for one given address, but only 80 bits against
+  collisions.
+
+> **Design decision: 160 bits as the long-term security level**
+>
+> - **The question.** How much work should an attack on Ethereum's new signatures cost, and so how wide should their
+>   hash values be? Decided between 7 and 14 December 2026.
+> - **The options.** 128 bits (16-byte values), the level of the earlier drafts and of most of Ethereum; 144 bits
+>   (18 bytes), agreed for a few days; 160 bits (20 bytes); 192 bits (24 bytes).
+> - **The choice and the reason.** 160 bits. Vitalik Buterin's post of 14 December 2026 gives the basic reason to go
+>   above 128: "the need to be really sure about security for a long period of time, in the face of great uncertainty
+>   about AI cryptanalysis capabilities on hashes". Some users of the chain can never be upgraded: contracts without
+>   an upgrade key, hardware wallets, bridges with a fixed proof format. The old width is built into many places, so
+>   a change is expensive and should bring a large gain: "Going to 144 bits is too small, going to 160 bits is a
+>   significant gain that is worth it."
+> - **If we had chosen differently.** At 128 bits a validator signature would be about a third smaller, and no known
+>   attack would break it. But a better attack on Keccak would have less distance to cover, and a second migration
+>   would be needed. At 192 bits the post sees "diminishing returns", and it adds that "Going above 160 bits will
+>   require changing the address format", which is 20 bytes long.
+> - **Status.** Specified in both signature schemes; an audit of each is running. For the rest of Ethereum it is a
+>   long-term goal, "not soon, but eventually". On the testing call ACDT #107 of 14 December, Kevaundray Wedderburn
+>   of the EF said: "we're moving from 144 to 160 bits of security, and this will sort of be the new standard for the
+>   Ethereum protocol".
+
 ## 25.5 Two different threats: forgery and "harvest now, decrypt later"
 
 Public-key cryptography does two jobs in Ethereum. It **authenticates**: a signature proves that the holder of a key
@@ -470,9 +537,9 @@ good news: long-dormant funds with exposed keys are "closer to 0.1%" of the ETH 
 about 5 % of Bitcoin's supply.
 
 What the network sees of this: a post-quantum account signature is much larger than 65 bytes. The candidate that
-the execution-layer community chose in 2026, leanSPHINCS, has a 7,740-byte signature in its November 2026
-parameters, about 119 times an ECDSA signature. Every transaction in the pool and in every block grows by that much,
-until signatures can be aggregated in the mempool. Chapter 39 follows this through the transaction pool.
+the execution-layer community chose in 2026, leanSPHINCS, has a 6,772-byte signature (Section 26.11.2), about 104
+times an ECDSA signature. Every transaction in the pool and in every block grows by that much, until signatures can
+be aggregated in the mempool. Chapter 39 follows this through the transaction pool.
 
 ### 25.6.2 Validators, aggregation and randomness
 
@@ -576,13 +643,12 @@ bytes. Add the public key and signature of each candidate:
 ```text
 ML-DSA-44:   1,312 B key + 2,420 B signature = 3,732 B
 Falcon-512:    897 B key +   666 B signature = 1,563 B
-leanXMSS:       32 B key + 1,556 B signature = 1,588 B
+leanXMSS:       40 B key + 2,264 B signature = 2,304 B
 ```
 
-The leanXMSS line uses the one-tree parameters of 5 December 2026, which the consensus-specs `pq` branch adopted on
-7 December (Section 26.8). The November drafts had a 2,404-byte signature, so 2,436 bytes in total. These parameters
-are not final: the leanVM README still says "This is not the definitive parameter set", and a final set was requested
-within about a week of 4 December.
+The leanXMSS line uses the 160-bit parameters of 14 December 2026, which the consensus-specs `pq` branch adopted on
+15 December (Section 26.8.4). They are specified but not final. An audit is running, and the scheme's README warns that
+it "may change for security reasons".
 
 None of the three fits in 300 bytes, and none fits in one discovery packet next to anything else. Chapter 38 covers
 the proposals, including a signature-free RLPx handshake built only from key encapsulation.
@@ -628,15 +694,15 @@ Table 25.5 - Candidate post-quantum primitives and their sizes (bytes)
 | ML-DSA-44 | lattice signature | 1,312 | 2,420 | no | account precompile (declined) | EIP-8355 |
 | Falcon-512 | lattice signature | 897 (896 without the header byte, as in EIP-8052) | 666 | no (only by a proof) | account precompile (inactive) | EIP-8052, ethresear.ch 26003 |
 | SLH-DSA-128s | stateless hash-based | 32 | 7,856 | no | - | FIPS 205, Table 2 |
-| leanSPHINCS | stateless hash-based | 32 | 7,740 | no (only by a proof) | accounts | EIPs PR #12616 |
-| leanXMSS (generation 2, one tree, since 7 December 2026) | stateful hash-based | 32 | 1,556 (2,404 in the November drafts) | no (only by a proof) | validators | consensus-specs `pq` branch `67c1688`; leanVM `2af6d8f4` |
-| leanVM aggregate of 1,300 leanXMSS (one tree) | hash-based proof | - | 204.4 KiB (7 December 2026; for 1,400 two-layer signatures in November: about 204-209 KiB) | merges recursively | validators | leanVM README and benchmarks |
+| leanSPHINCS (160 bits) | stateless hash-based | 40 | 6,772 | no (only by a proof) | accounts | `ethereum/lean-sphincs` |
+| leanXMSS (160 bits) | stateful hash-based | 40 | 2,264 | no (only by a proof) | validators | `ethereum/lean-xmss`; consensus-specs `pq` branch `4aa9b2e` |
+| leanVM aggregate of 1,300 leanXMSS | hash-based proof | - | 252 KiB | merges recursively | validators | leanVM README, 22 December 2026 |
 
-Two warnings about this table. First, the leanXMSS and leanSPHINCS parameters are not final; the leanVM README says
-"This is not the definitive parameter set". On 5 December 2026 leanXMSS changed from two layers of Merkle trees to
-one tree of height 32, which made the signature 848 bytes smaller (2,404 − 1,556 = 848; Section 26.8). Older
-numbers (a 2,536-byte leanSig signature with a 52-byte key in the lean specification, about 1.17 KiB in EIP-8292)
-belong to other parameter sets, and Part V always says which one a number belongs to. Second, "can be added up?" is
+Three warnings about this table. First, leanXMSS and leanSPHINCS are under audit and can still change. Older numbers
+(a 2,536-byte leanSig signature with a 52-byte key in the lean specification, about 1.17 KiB in EIP-8292) belong to
+other parameter sets, and Part V always says which one a number belongs to. Second, the schemes do not all offer the
+same thing. leanSPHINCS has a higher security level than SLH-DSA-128s and is still smaller. It pays for that with a
+limit: 130,687 signatures for a standard key, against 2⁶⁴ for SLH-DSA (Section 26.11.2). Third, "can be added up?" is
 the column that matters most for the network. Only BLS has it.
 
 > **Design decision: hash-based signatures as the long-term base, not lattices**
@@ -657,18 +723,17 @@ the column that matters most for the network. Only BLS has it.
 >   converging on lattices, Ethereum on hashes". On 4 December 2026 Justin Traglia, an author of EIP-8530, confirmed
 >   it for the consensus layer: "No. We will not use a lattice-based signature scheme in the consensus layer."
 > - **If we had chosen differently.** Lattices would give smaller objects. A Falcon-512 signature is 666 bytes
->   against 1,556 for leanXMSS (since 7 December 2026) and 7,740 for leanSPHINCS. So votes, transactions and
->   handshakes would be about 2 to 12 times smaller (1,556 / 666 ≈ 2.3; 7,740 / 666 ≈ 11.6). They would also match
->   the hardware security modules, cloud key services and TLS stacks that custodians already use, which is the
->   argument of the ML-DSA proposal's authors and of large signers. Against
->   that, Ethereum would rest its consensus on assumptions that are younger than hash functions, would still need a
->   proof to aggregate (and the measured one verifies too slowly for a slot), and would pay for precompiles in every
->   future zkEVM. The quantum algorithm for search Module-LWE of 30 November 2026 (Section 25.4.3) is not practical,
->   but it shows that the structured lattices under ML-DSA are still an active target of research. Even Falcon does
->   not fit an ENR: 897 + 666 = 1,563 bytes against a limit of 300.
+>   against 2,264 for leanXMSS and 6,772 for leanSPHINCS. So votes, transactions and handshakes would be about 3 to
+>   10 times smaller (2,264 / 666 ≈ 3.4; 6,772 / 666 ≈ 10.2). They would also match the hardware security modules,
+>   cloud key services and TLS stacks that custodians already use, which is the argument of the ML-DSA proposal's
+>   authors and of large signers. Against that, Ethereum would rest its consensus on assumptions that are younger
+>   than hash functions, would still need a proof to aggregate (and the measured one verifies too slowly for a slot),
+>   and would pay for precompiles in every future zkEVM. The quantum algorithm for search Module-LWE of 30 November
+>   2026 (Section 25.4.3) is not practical, but it shows that the structured lattices under ML-DSA are still an
+>   active target of research. Even Falcon does not fit an ENR: 897 + 666 = 1,563 bytes against a limit of 300.
 > - **Status.** Chosen direction: leanXMSS in the lean devnets, in both consensus-specs PQ drafts (November 2026)
 >   and in EIP-8530 (Draft, 3 December 2026). leanSPHINCS by rough consensus of the transaction-signature calls
->   (proposed for fork I* on the strawmap). The leanXMSS parameters are not final (Section 26.9). In the discussion
+>   (proposed for fork I* on the strawmap). Both schemes are specified and under audit (Section 26.9). In the discussion
 >   of the registry post, a lean specification maintainer wrote that "even the signature scheme itself is not 100%
 >   confirmed".
 
@@ -681,18 +746,20 @@ the column that matters most for the network. Only BLS has it.
 > - **The choice and the reason.** Split. A validator signs few messages per slot from one client, and signing two
 >   conflicting ones would be slashable anyway, so keeping track of used one-time keys is cheap. The November drafts
 >   even derived the one-time-key index from the slot number, so the state was free. Since 5 December 2026 the
->   `pq` branch lets the validator client keep a leaf counter instead (Section 26.6). Users have no slot clock, sign
+>   `pq` branch lets the validator client keep a leaf counter instead (Section 26.6.4). Users have no slot clock, sign
 >   from several devices, restore wallets from backups, and some sign tens of thousands of transactions per day (a
 >   stablecoin issuer reported 30,000 to 70,000 per day and rejected stateful schemes). On 4 December 2026 an author
 >   of EIP-8530 gave one more reason for the consensus layer. leanSPHINCS aggregates "were slower to produce & larger
 >   than leanXMSS", and "Dealing with a stateful signature scheme will be manageable."
-> - **If we had chosen differently.** Stateless signatures for validators would cost about 5 times the bytes:
->   7,740 against 1,556 since 7 December 2026. They would also cost about 5 times the hashing to verify: 515 against
->   100 Keccak-f permutations in the leanVM documents (186 for the two-layer November draft). Both costs multiply with
->   every vote in every slot. Stateful signatures for accounts would turn a
->   restored backup into a security failure: reusing a one-time key lets an observer forge signatures. Two schemes
+> - **If we had chosen differently.** Stateless signatures for validators would cost about 3 times the bytes (6,772
+>   against 2,264) and about 7 times the hashing to verify (920 against 126 Keccak-f permutations). Both costs multiply
+>   with every vote in every slot. A stateless key would also not last: a validator attests about 82,000 times a year,
+>   so the 130,687 signatures of a standard leanSPHINCS key would be used up in less than two years. Stateful
+>   signatures for accounts would turn a restored backup into a security failure: a restored wallet does not know
+>   which one-time keys it has used, and reusing one lets an observer forge signatures (Section 26.2.3). Two schemes
 >   cost two implementations and two audits, which a single scheme would have saved.
-> - **Status.** Agreed direction (call decision of 2026-05-13); both schemes exist only in drafts and devnets.
+> - **Status.** Agreed direction (call decision of 2026-05-13). Both schemes are Specified and under audit; neither
+>   runs on mainnet.
 
 ## 25.8 Why this is a network problem
 
@@ -704,10 +771,10 @@ Table 25.6 - Sizes before and after, and where the difference lands
 
 | Object | Today | Post-quantum candidate | Factor | Where it hurts | Chapter |
 |---|---|---|---|---|---|
-| One validator vote signature | 96 B (BLS) | 1,556 B (leanXMSS, since 7 December 2026) | about 16 | attestation subnets | 28 |
-| One committee's aggregate | 96 B | 204.4 KiB proof (1,300 signatures) | about 2,200 | aggregate topic, blocks | 27, 28 |
-| Signature bytes of all votes in one slot | about 2.4 MB | about 38.3 MB | about 16 | the whole slot | 28, 31 |
-| One account signature | 65 B (ECDSA) | 7,740 B (leanSPHINCS) | about 119 | transaction pool, blocks | 39 |
+| One validator vote signature | 96 B (BLS) | 2,264 B (leanXMSS) | about 24 | attestation subnets | 28 |
+| One committee's aggregate | 96 B | 252 KiB proof (1,300 signatures) | about 2,700 | aggregate topic, blocks | 27, 28 |
+| Signature bytes of all votes in one slot | about 2.4 MB | about 55.7 MB | about 24 | the whole slot | 28, 31 |
+| One account signature | 65 B (ECDSA) | 6,772 B (leanSPHINCS) | about 104 | transaction pool, blocks | 39 |
 | Proof of one blob cell | 48 B (KZG) | 224 B (Merkle path) | about 4.7 | data-column sidecars | 40 |
 | Key exchange in a TLS handshake | 64 B (X25519, both sides) | 2,336 B (X25519MLKEM768) | about 36 | connection set-up | 38 |
 | Node identity in an ENR: key and signature | 97 B (33 + 64) | at least 1,563 B (Falcon) | at least 16 | ENR limit of 300 B | 38 |
@@ -716,18 +783,17 @@ The per-slot row uses the reference validator set: 786,795 active validators / 3
 
 ```text
 24,600 votes × 96 B    =  2,361,600 B ≈  2.4 MB
-24,600 votes × 1,556 B = 38,277,600 B ≈ 38.3 MB
-(November drafts: 24,600 × 2,404 B = 59,138,400 B ≈ 59 MB)
-204.4 KiB = 209,306 B;  209,306 / 96 ≈ 2,180 ≈ 2,200
+24,600 votes × 2,264 B = 55,694,400 B ≈ 55.7 MB
+252 KiB = 258,048 B;  258,048 / 96 = 2,688 ≈ 2,700
 ```
 
 Today the 2.4 MB never travels as one mass: votes travel on 64 subnets and are compressed into aggregates of 96 bytes
-each, so the proposer receives a few kilobytes. After the transition the proposer would receive either the 38 MB or
+each, so the proposer receives a few kilobytes. After the transition the proposer would receive either the 56 MB or
 a proof that someone spent a large fraction of a second, or more, of computation to produce. Proving 1,000 signatures
 took between about 2.6 s on 16 cores and about 11 s on 2 cores in the measurements of EIP-8292 (an earlier parameter
-set). The newer leanVM proved 1,400 two-layer leanXMSS signatures in 0.702 s on an Apple M4 Max (README of
-23 November 2026), and 1,300 one-tree signatures in 0.382 s (README of 7 December 2026). Every one of those
-seconds comes out of a 12-second slot whose attestation deadline is at 3 s after Gloas (Chapter 16).
+set). leanVM proved 1,300 leanXMSS signatures of the current size in 0.746 s on an Apple M4 Max, with 4.8 GiB of
+memory (README of 22 December 2026; Section 27.4 has the other machines). Every one of those seconds comes out of a
+12-second slot whose attestation deadline is at 3 s after Gloas (Chapter 16).
 
 So the post-quantum transition reopens decisions that Parts III and IV treated as settled: how many validators vote
 in each slot, whether head votes and finality votes should be the same message, who aggregates, how long a slot is,
@@ -853,8 +919,8 @@ of the seed behind their keys (Chapters 39 and 41).
 >   contested on the same call, was withdrawn as Hegotá's headliner on 3 December 2026. Early choices may need to
 >   be redone. Within 2026 the hash function inside the validator signature changed from Poseidon2 to Poseidon1
 >   (after new cryptanalysis of Poseidon2) and then, by way of BLAKE2s, to Keccak-256. On 5 December the signature
->   changed shape from two layers to one tree. And the EF team itself warns that "rushed deployment of immature
->   cryptography can introduce more risk than it removes".
+>   changed shape from two layers to one tree, and on 14 December its hash values grew from 16 to 20 bytes. And the
+>   EF team itself warns that "rushed deployment of immature cryptography can introduce more risk than it removes".
 > - **Status.** Agreed as a direction (ACDC #191, 12 November 2026); accelerated since 3 December 2026 (ACDE #250).
 >   The only related change Scheduled for a fork is frame transactions (EIP-8141, Hegotá), the account-abstraction
 >   base for post-quantum accounts. The final scope of Hegotá is due at ACDE #251 on 17 December 2026.
@@ -1113,8 +1179,8 @@ decided at Devcon as an emergency-preparedness measure". Two competing drafts no
 `ethereum/consensus-specs` repository but on different branches:
 
 - **PQ-Gasper** (branch `pq`, started 2026-11-10). It keeps Gasper and replaces BLS by leanXMSS signatures with
-  STARK aggregation, 16 committees per slot with 4 sampled aggregators each, and no sync committees. The signature is
-  1,556 bytes since 7 December 2026 (2,404 bytes in November). Since 4-5 December the branch builds on Heze instead
+  STARK aggregation, 16 committees per slot with 4 sampled aggregators each, and no sync committees. The signature has
+  2,264 bytes. Since 4-5 December the branch builds on Heze instead
   of Glamsterdam, and since 3 December its EIP form is EIP-8530 (Draft). Its introduction calls it "an emergency
   fork for when elliptic curve cryptography can no longer be trusted".
 - **PQ-DC** (branch `pq-dc`, 2026-11-17). It replaces Gasper by decoupled consensus (EIP-8453): about 1,024 head
@@ -1192,7 +1258,7 @@ flowchart TD
 Each box inside a group is one chapter. All four groups start from this chapter and lead to the last one, on
 migration.
 
-- **Signatures (26, 27).** What replaces a BLS signature, why it is 1,556 bytes, why it cannot be added up, and how a
+- **Signatures (26, 27).** What replaces a BLS signature, why it is 2,264 bytes, why it cannot be added up, and how a
   proof of thousands of signatures is built. Read these first; every later chapter uses their numbers.
 - **Votes and consensus (28-31).** Chapter 28 redoes the arithmetic of Chapter 21 with post-quantum objects. Chapters
   29 and 30 describe track 1, lean consensus and its devnets. Chapter 31 describes track 2, PQ-Gasper and PQ-DC, and
@@ -1211,10 +1277,10 @@ Three reading rules apply throughout Part V.
 1. **Name the track.** Numbers from lean consensus (`leanSpec`, 4-second slots, a few hundred validators on devnets)
    and numbers from the beacon-chain drafts (`pq`, `pq-dc`, 12-second slots, about 790,000 validators) are not
    interchangeable.
-2. **Name the parameter set.** A "post-quantum validator signature" has a different size in each source: 2,536
-   bytes (leanSig in `leanSpec`), 2,404 bytes (two-layer leanXMSS in the November 2026 drafts), 1,556 bytes
-   (one-tree leanXMSS in leanVM since 5 December and in the `pq` branch since 7 December 2026), or about 1.17 KiB
-   (the instance in EIP-8292). Every number in Part V says which one it uses.
+2. **Name the parameter set.** A "post-quantum validator signature" has a different size in each source. The current
+   leanXMSS has 2,264 bytes, in the `pq` branch since 15 December 2026. The lean specification has 2,536 bytes
+   (leanSig), EIP-8292 about 1.17 KiB, and simulations of November 2026 used 2,404 bytes. Without a remark, a number
+   in Part V belongs to the 2,264-byte signature; a measurement made with another size says so.
 3. **Read the status label.** Almost nothing in Part V runs on mainnet. The one exception is hybrid key exchange on
    QUIC connections between libp2p implementations that support it, which arrived through library defaults rather
    than through any Ethereum specification.
@@ -1242,7 +1308,7 @@ doing?", has an answer with an open middle. The signature families are chosen an
 being cut to a minimal post-quantum fork, and the consensus design is still being decided.
 
 The new problem is the one that makes Part V a book about networking. The chosen replacement for BLS is a hash-based
-signature, about 16 times larger (1,556 against 96 bytes since 7 December 2026) and impossible to add up. Before we
+signature, about 24 times larger (2,264 against 96 bytes) and impossible to add up. Before we
 can redesign the vote pipeline, we must know exactly what such a signature is, why it has the size it has, and what
 rules a validator must follow to use it safely. That is Chapter 26.
 
@@ -1256,6 +1322,9 @@ rules a validator must follow to use it safely. That is Chapter 26.
 - Grover's algorithm gives only a square-root speed-up on unstructured search, runs sequentially and parallelises
   badly, so 256-bit hashes and 256-bit symmetric keys keep about 128 bits of security; this is why the replacements
   are hash-based.
+- Since 14 December 2026 the two new signature schemes aim at 160 bits, because hashes must stay safe for decades
+  against attacks that AI may improve; the level is proved in an idealised model of Keccak-f, also against quantum
+  attackers, and it does not yet cover proofs, vote messages or addresses.
 - Forgery needs a CRQC at the time of attack and leaves past signatures valid, while harvest-now-decrypt-later starts
   today but only breaks confidentiality; for the chain forgery is the threat, for encrypted peer sessions HNDL is.
 - Ethereum is exposed mainly to at-rest attacks: account keys after the first transaction, validator keys always,
@@ -1266,8 +1335,8 @@ rules a validator must follow to use it safely. That is Chapter 26.
   no post-quantum signature fits in a 300-byte ENR.
 - Ethereum chose hash-based signatures for both layers (stateful leanXMSS for validators, stateless leanSPHINCS for
   accounts) over lattices, accepting larger objects in exchange for conservative assumptions and one proof system.
-- The transition turns a cryptographic change into a network problem. Signatures grow 16 to 119 times (1,556-byte
-  leanXMSS since 7 December 2026, 7,740-byte leanSPHINCS), aggregation becomes a proof of hundreds of kilobytes, and
+- The transition turns a cryptographic change into a network problem. Signatures grow 24 to 104 times
+  (2,264-byte leanXMSS, 6,772-byte leanSPHINCS), aggregation becomes a proof of hundreds of kilobytes, and
   settled decisions about votes, slots and gossip reopen.
 - Expert views moved earlier in 2026: a reported Q-day consensus of 2029, US deadlines of 2030 and 2031, and a
   December 2028 target put forward by an EF researcher, with 2029 still the EF's internal deadline. This is why
@@ -1293,7 +1362,7 @@ rules a validator must follow to use it safely. That is Chapter 26.
 5. Why is an on-spend attack on Ethereum unlikely for the first fast-clock CRQCs, and why does that not make
    Ethereum safe?
 6. Why is the KZG trusted setup a more dangerous target than any single blob commitment?
-7. Using the reference validator set, compute the signature bytes produced per slot with 1,556-byte signatures, and
+7. Using the reference validator set, compute the signature bytes produced per slot with 2,264-byte signatures, and
    explain why today's 96-byte signatures never produce a comparable load on the proposer.
 8. An account has held ETH since 2017 and has never sent a transaction. Is it exposed? What changes if it sends one
    transaction in 2030?
@@ -1301,6 +1370,8 @@ rules a validator must follow to use it safely. That is Chapter 26.
    assumption behind this order did the statements of December 2026 put in question?
 10. A blog post says "Ethereum's post-quantum consensus is lean consensus, scheduled for L*". Correct it as of
     November 2026.
+11. leanXMSS uses 20-byte hash values. A colleague says: "Grover halves the bits, so it has only 80-bit security
+    against a quantum computer." What is missing in this sentence?
 
 ### Answers
 
@@ -1323,10 +1394,10 @@ rules a validator must follow to use it safely. That is Chapter 26.
 6. The setup's secret is a discrete logarithm of published points. Recovering it once gives a universal backdoor that
    forges any cell proof on a classical computer until a new setup replaces it; breaking one commitment would affect
    only one blob.
-7. 786,795 / 32 ≈ 24,600 votes; 24,600 × 1,556 B = 38,277,600 B ≈ 38.3 MB per slot (59 MB with the 2,404-byte
-   signature of the November drafts). Today each committee's votes are added into one 96-byte aggregate on subnets,
-   so the proposer receives aggregates of a few kilobytes in total. Hash-based signatures cannot be added, so the
-   replacement is a proof of hundreds of kilobytes that takes a large part of a second or more to compute.
+7. 786,795 / 32 ≈ 24,600 votes; 24,600 × 2,264 B = 55,694,400 B ≈ 55.7 MB per slot. Today each committee's votes are
+   added into one 96-byte aggregate on subnets, so the proposer receives aggregates of a few kilobytes in total.
+   Hash-based signatures cannot be added, so the replacement is a proof of hundreds of kilobytes that takes a large
+   part of a second or more to compute.
 8. No: only the Keccak-256 hash of its public key is known, and Shor needs the key itself. Its first transaction
    reveals the public key in the signature. If that transaction moves all funds into a post-quantum account, the key
    is visible only until inclusion, too short for an early CRQC (about 9 minutes against a 12-second slot). If the
@@ -1345,6 +1416,10 @@ rules a validator must follow to use it safely. That is Chapter 26.
     with two competing drafts (PQ-Gasper on branch `pq`, PQ-DC on branch `pq-dc`). The pqai27 proposal wants it in
     Hegotá; the strawmap of 2 November had leanXMSS attestations in J*. Nothing is scheduled yet. (Since December
     2026: PQ-Gasper is EIP-8530, a fork planned after Hegotá, with no date.)
+11. The 2⁸⁰ iterations are for one machine that runs them one after another, which takes billions of years even at
+    1 µs per step. An attacker with limited time must run machines in parallel, and Grover parallelises badly. The
+    proved bound says so: with at most 2⁴⁰ sequential steps, about 2⁶⁹ parallel queries per step are needed before
+    a forgery may succeed with probability 1/2. The bound holds for a random permutation in place of Keccak-f.
 
 ## Terms introduced
 
@@ -1379,6 +1454,9 @@ rules a validator must follow to use it safely. That is Chapter 26.
   classical backdoor.
 - **Grover's algorithm** - a quantum search that finds a marked item among N in about (π/4)·√N sequential
   iterations.
+- **k bits of security** - an attacker who does q units of work succeeds with probability at most q / 2ᵏ.
+- **Random permutation model** - a proof setting that replaces Keccak-f by a permutation chosen at random and counts
+  the attacker's calls to it; it says nothing about weaknesses of the real Keccak-f.
 - **NIST security category** - one of five post-quantum strength levels defined by reference attacks on AES and SHA
   (Category 1 = key search on AES-128).
 - **Forgery** - signing new messages with a private key computed by an attacker; needs a CRQC at the time of attack.
@@ -1406,10 +1484,10 @@ rules a validator must follow to use it safely. That is Chapter 26.
 - **SLH-DSA** - NIST's stateless hash-based signature scheme (FIPS 205, formerly SPHINCS+).
 - **Stateful / stateless hash-based signature** - a scheme whose signer must remember which one-time keys it used
   (XMSS) / a scheme that needs no such memory at the cost of larger signatures (SPHINCS+).
-- **leanXMSS** - the stateful hash-based signature chosen for Ethereum validators; since 5 December 2026 one Merkle
-  tree of height 32, with a 1,556-byte signature and a 32-byte key (November 2026 drafts: two layers, 2,404 bytes).
-- **leanSPHINCS** - the stateless hash-based signature chosen for Ethereum accounts (7,740-byte signature in its
-  November 2026 parameters).
+- **leanXMSS** - the stateful hash-based signature chosen for Ethereum validators: one Merkle tree of height 32 over
+  one-time keys, a 2,264-byte signature and a 40-byte public key.
+- **leanSPHINCS** - the stateless hash-based signature chosen for Ethereum accounts: a 6,772-byte signature, a 40-byte
+  public key, and a limit of 130,687 signatures for a standard key.
 - **leanVM** - the minimal zkVM in which Ethereum proves many hash-based signatures (and other statements) in one
   proof; formerly leanMultisig.
 - **Strawmap** - the EF's draft multi-fork roadmap drawing at strawmap.org; a coordination tool, not a commitment.
@@ -1449,8 +1527,13 @@ Primary sources:
   <https://github.com/leanEthereum/leanVM> - the lean consensus specification and the aggregation zkVM.
 - Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum",
   <https://eprint.iacr.org/2025/055.pdf> - the paper behind the validator signature scheme.
-- leanXMSS as one tree of height 32: leanVM commit `2af6d8f4` (5 December 2026), `doc/lean_xmss/main.tex`; the
-  consensus-specs `pq` branch at `67c1688` (7 December 2026) sets `XMSS_SIGNATURE_SIZE` to 1556.
+- leanXMSS, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026), and leanSPHINCS,
+  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the normative specifications in Lean 4; the security
+  statements are in `formal/Statements/`. The consensus-specs `pq` branch at `4aa9b2e` (15 December 2026) sets
+  `XMSS_SIGNATURE_SIZE` to 2264.
+- Buterin, "Why 160 bits should be Ethereum's long-term security level" (14 December 2026),
+  <https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775> - the reasons for
+  the level and its cost.
 - EIP-8530 "Post-Quantum Consensus Signatures" (Draft, 3 December 2026), discussion
   <https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592/2> - the EIP form of PQ-Gasper.
 - Heze specification on consensus-specs `master` at `02c6914` (5 December 2026), `specs/heze/beacon-chain.md` -

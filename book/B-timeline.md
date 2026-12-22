@@ -15,7 +15,8 @@ How to read the tables:
   an update to 2026-11-27 for the post-quantum consensus drafts (Chapters 28 and 31) and Chapters 34-36, and a
   second update to 2026-12-02 for the broadcast layer and votes (Chapters 33 to 37 and 43) and for the
   stateless signatures of Chapter 26. A third update, to 2026-12-07, added the events of the first week of December
-  2026 (Chapter 43 and the chapters named in the rows). Every date after
+  2026 (Chapter 43 and the chapters named in the rows). A fourth update, to 2026-12-22, added the rows of Table B.3
+  on the signature schemes leanXMSS and leanSPHINCS; these rows are facts. Every other date after
   2026-12-07 is a plan, a target or a projection, not a fact. Such cells say "expected", "target" or
   "strawmap", and their status label is Proposed or Idea. Re-check them before you rely on them.
 - **Status labels** are the labels of the preface: Mainnet, Scheduled, Specified, Devnet, Proposed, Idea, Abandoned.
@@ -340,6 +341,11 @@ The status of each mechanism is in Table B.1, Table B.2 and in the chapter named
 | 2026-12-05 | leanVM commit `2af6d8f4` (leanXMSS one tree of height 32); `pq` branch commits `60f3e77` (leaf counter) and `3105519` (payload timeliness committee of 128); consensus-specs master commits `3389435` (FOCIL out of Heze) and `02c6914` (EIP-8483 into Heze); EIPs PR #12714 merged (`PROOF` frames in EIP-8141); joint statement of Anthropic and OpenAI; Kiraly's full post-quantum slot over SEACAST | Anthropic and OpenAI: findings that "do not affect NIST's post-quantum standards" | 16, 25, 26, 28, 31, 35, 36, 39, 43 |
 | 2026-12-06 | EF blog "A security warning about the BN254 curve" (Justin Drake, Antonio Sanso); ethresear.ch 26358, "In-place account migration leaves ECDSA authority alive" | BN254 "should now be treated as insecure, including against classical, non-quantum attackers"; "Ethereum L1 is not at risk" | 2, 25, 38, 39, 41, 43 |
 | 2026-12-07 | `pq` branch commit `67c1688`: `XMSS_SIGNATURE_SIZE` 2404 to 1556; Kiraly, "The MTU budget for post-quantum votes" (eth-networking-studies `1949be1`); Obol `pqdv` commit `ea41e3d7` | The vote signature of the specification shrinks to 1,556 bytes | 26, 28, 36, 41, 43 |
+| 2026-12-09 to 2026-12-11 | The schemes move into the new repositories `ethereum/lean-sphincs` (first commits 2026-12-07) and `ethereum/lean-xmss`, with 18-byte hash values (143 bits): leanSPHINCS 5,646 bytes, leanXMSS 1,894 bytes; `pq` branch commit `764c4c7` and leanVM commit `ae8153db` adopt them | First step away from 128 bits; the Lean specification `formal/Scheme/Spec.lean` becomes the normative text | 26 |
+| 2026-12-14 | Vitalik Buterin, "Why 160 bits should be Ethereum's long-term security level" (Ethereum Magicians 30775); lean-xmss commit `5856693` and lean-sphincs commit `b8baf1b` move to 20-byte hash values; ACDT #107: 160 bits "will sort of be the new standard for the Ethereum protocol" (Kevaundray Wedderburn) | leanXMSS 2,264 bytes, leanSPHINCS 6,772 bytes, public keys of 40 bytes | 2, 26 |
+| 2026-12-15 | `pq` branch commit `4aa9b2e` (`XMSS_SIGNATURE_SIZE` 2264, 40-byte keys and VRF roots); leanVM commit `f8e8dad1`, "leanXMSS and leanSPHINCS at 160 bits" | A post-quantum vote is 2,408 bytes, about ten times a BLS vote; a proof of 1,300 votes is about 252 KiB | 26, 27, 28 |
+| 2026-12-17 and 2026-12-18 | lean-sphincs and lean-xmss add theorems about quantum attackers and replace their Solidity verifiers by EVM assembly; leanXMSS keys may be pruned only to the leaves 0 to 2^b - 1; a wallet key derivation for leanSPHINCS from a phrase of 24 words. Both repositories are under audit | The security claims cover a quantum attacker in the random permutation model; the text "may change for security reasons" | 26 |
+| 2026-12-21 | EIP-8141 takes the 40-byte leanSPHINCS key and message without padding (EIPs PR #12932, commit `4f04861`): 6,772-byte signature, 23,500 gas | The draft for post-quantum accounts uses the 160-bit scheme | 26, 39 |
 
 ## B.4 One week in November 2026
 

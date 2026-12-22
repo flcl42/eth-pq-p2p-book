@@ -16,14 +16,20 @@
 8. The length-extension forgery verifies against SHA-256 and SHA-512 and fails against HMAC, truncation,
    double hashing and Keccak-256 (length_extension.py).
 9. Call-count formulas equal the counted calls.
+10. The numpy sponge of ../hash-sigs/lean160.py (our implementation of leanXMSS and leanSPHINCS) equals this folder's
+    Keccak-256 and SHAKE256 and counts the same permutations; a leanXMSS verification (the official vector of
+    lean-xmss d0c79c5) costs 126 permutations and a leanSPHINCS verification (lean-sphincs c0a5af0) 920, the numbers
+    of call_counts.py.
 
-Run `python selftest.py` (about 5 s); output also in results/selftest.txt.
+Run `python selftest.py` (about 6 s); output also in results/selftest.txt.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac as std_hmac
 import random
+import sys
+from pathlib import Path
 
 from common import Report, utf8_stdout
 import constants
@@ -129,6 +135,29 @@ def main() -> None:
         for rate in (72, 136, 168):
             assert keccak.sponge(bytes(n), rate, 0x06, 32)[1] == keccak.permutations_needed(n, rate, 32)
     out("call-count formulas equal counted calls (0..299, 1,056 and 1,556 bytes): OK")
+
+    # the two signature schemes at 160 bits: lean160.py works on many states at once with numpy; here it is held
+    # against this folder's scalar Keccak and counted against the call-count formulas
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hash-sigs"))
+    import lean160
+    import lean160_vectors as V
+    for n in (0, 20, 62, 74, 120, 124, 135, 136, 137, 382, 842, 1642, 2264):
+        m = bytes((5 * i + n) & 0xFF for i in range(n))
+        assert lean160.keccak256(m) == keccak.keccak256(m), n
+        for o in (32, 40, 52, 200, 800, 1600):
+            assert lean160.shake256(m, o) == keccak.shake256(m, o), (n, o)
+        assert lean160.perms_of(n, 32) == keccak.permutations_needed(n, 136, 32)
+        assert lean160.perms_of(n, 1600) == keccak.permutations_needed(n, 136, 1600)
+    xm = bytes(range(0x21, 0x49))
+    lean160.PERMS[0] = 0
+    assert lean160.LeanXMSS.verify(bytes.fromhex(V.X_lowPublicKey), xm, bytes.fromhex(V.X_lowSignature))
+    assert lean160.PERMS[0] == 126
+    sm = bytes(range(0xA0, 0xC8))
+    lean160.PERMS[0] = 0
+    assert lean160.LeanSPHINCS.verify(bytes.fromhex(V.S_publicKey), sm, bytes.fromhex(V.S_signature))
+    assert lean160.PERMS[0] == 920
+    out("lean160.py: Keccak-256 and SHAKE256 = this folder's; official leanXMSS and leanSPHINCS signatures verify")
+    out("at 126 and 920 permutations, the totals of call_counts.py: OK")
     out("all selftests: OK")
     out.save()
 

@@ -208,17 +208,17 @@ six fields, or if offsets matter, use a table instead.
 
 ```mermaid
 flowchart TD
-    subgraph head["header, 20 B"]
+    subgraph head["header, 24 B"]
         direction LR
-        i["idx<br/>4 B"] ~~~ r["rho<br/>16 B"]
+        i["e<br/>4 B"] ~~~ r["R<br/>20 B"]
     end
-    subgraph chains["chain values, 1,024 B"]
+    subgraph chains["chain values, 1,600 B"]
         direction LR
-        y0["y0<br/>16 B"] ~~~ y1["y1<br/>16 B"] ~~~ yd["..."] ~~~ y63["y63<br/>16 B"]
+        y0["y0<br/>20 B"] ~~~ y1["y1<br/>20 B"] ~~~ yd["..."] ~~~ y79["y79<br/>20 B"]
     end
-    subgraph path["path, 512 B"]
+    subgraph path["path, 640 B"]
         direction LR
-        p0["pi0<br/>16 B"] ~~~ p1["pi1<br/>16 B"] ~~~ pd["..."] ~~~ p31["pi31<br/>16 B"]
+        p0["pi0<br/>20 B"] ~~~ p1["pi1<br/>20 B"] ~~~ pd["..."] ~~~ p31["pi31<br/>20 B"]
     end
     head ~~~ chains ~~~ path
 ```
@@ -305,10 +305,11 @@ Use exactly these words when describing the state of a mechanism, and give the f
 The book describes the state of the world in **November 2026**. Write "as of November 2026" for anything that is
 likely to change, so that the reader knows what to re-check.
 
-The book was checked again on **7 December 2026**. A fact that changed in that check carries its own date ("since
-7 December 2026", "on 3 December 2026"), and the value it replaced stays in the text only as dated history ("2,404
-bytes in November 2026"). A status box for such a fact reads `> **Status (7 December 2026).**`. A measurement or a
-quotation that was made with an old value keeps that value and says so.
+The book was checked again on **7 December 2026**, and the two signature schemes on **22 December 2026**. A fact that
+changed in such a check carries its own date ("since 3 December 2026", "since 15 December 2026"). A status box for such
+a fact reads `> **Status (22 December 2026).**`. The text gives one current value. The value it replaced stays only
+where the history itself is the subject, as dated history ("2,404 bytes in November 2026"); for the signature schemes
+that is Chapter 26. A measurement or a quotation that was made with an old value keeps that value and says so.
 
 ## 9. Truth rules
 

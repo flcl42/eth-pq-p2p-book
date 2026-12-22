@@ -1,10 +1,10 @@
 
 == PQ-Gasper (branch pq, Chapter 31) ==
 validators 1,000,000, voters/slot 31,250, subnets 16, per subnet 1,953, aggregators/subnet 4, slot 12 s, copies 4, node carries 2 subnet(s)
-note: superset rule, all 4 aggregates per committee forwarded (upper bound); signature 1,556 B (pq 67c1688, 2026-12-07); leaf proof 209 KiB, block proof 303 KiB (leanVM 29077b733, 2026-11-17)
+note: superset rule, all 4 aggregates per committee forwarded (upper bound); signature 2,264 B (pq 4aa9b2e, 2026-12-15); leaf proof 252 KiB, block proof 358 KiB (reference values of the 22 December 2026 note, from the leanVM benchmarks)
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         31,250     1,700       53.12       3.32    26.56     17.71      106.2     215.6
-2 aggregates        64   215,975       13.82       0.86    55.29     36.86      147.4     448.7
-3 block              1   315,504        0.32       0.00     1.26      0.84          -      10.2
-one subnet x 4 copies: 13.28 MB/slot, 8.9 Mbit/s avg, 53.1 Mbit/s in 2 s
-aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 13.06 MiB
+1 votes         31,250     2,408       75.25       4.70    37.62     25.08      150.5     305.3
+2 aggregates        64   260,715       16.69       1.04    66.74     44.50      178.0     541.6
+3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
+one subnet x 4 copies: 18.81 MB/slot, 12.5 Mbit/s avg, 75.2 Mbit/s in 2 s
+aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 15.75 MiB

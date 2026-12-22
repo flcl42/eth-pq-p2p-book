@@ -57,8 +57,14 @@ Papers, forum posts and sites
 - "Lattice or hash-based" (ethresear.ch, 2026): https://ethresear.ch/t/26003. NIST signature sizes compared.
 - "Exploring the Design Space for a Post-Quantum Public Key Registry" (ethresear.ch, 2026):
   https://ethresear.ch/t/25040. Proof of possession for post-quantum keys; why hash functions are being reconsidered.
-- leanVM repository: https://github.com/leanEthereum/leanVM. leanXMSS specification draft (one tree of height 32
-  since commit `2af6d8f4`, 5 December 2026, `doc/lean_xmss/main.tex`) and aggregation benchmarks.
+- leanXMSS and leanSPHINCS, specifications in Lean, sizes and security claims:
+  https://github.com/ethereum/lean-xmss (commit `d0c79c5`) and https://github.com/ethereum/lean-sphincs (commit
+  `c0a5af0`), both of 22 December 2026.
+- "Why 160 bits should be Ethereum's long-term security level" (Vitalik Buterin, 14 December 2026):
+  https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775. The argument for
+  20-byte hash values.
+- leanVM repository: https://github.com/leanEthereum/leanVM. The aggregation benchmarks of its README (22 December
+  2026, commit `652b0d5b`).
 - EF blog, "PQAI #1: One hash to rule them all" (24 November 2026): https://blog.ethereum.org/2026/11/24/pqai-1. The
   recommendation of Keccak-256.
 - EF blog, "A security warning about the BN254 curve" (6 December 2026):
@@ -658,8 +664,9 @@ Primary sources:
   constants), `specs/phase0/fork-choice.md` and `validator.md` (timeliness, proposer boost, attesting rule),
   `specs/gloas/` (ePBS containers, topics, fork choice), `specs/_features/eip7805/` (FOCIL, "built upon Heze",
   moved out of `specs/heze/` on 5 December 2026 by commit `3389435`; master at `02c6914` on 7 December),
-  `specs/_features/eip8198/`; branch `pq` at commit `67c1688`, `specs/_features/pq/beacon-chain.md`
-  (`PTC_SIZE_PQ`, `XMSS_SIGNATURE_SIZE`).
+  `specs/_features/eip8198/`; commit `2465d6c` (8 December 2026) for the limits in the list types; branch `pq`,
+  `specs/_features/pq/beacon-chain.md`, at commit `67c1688` (`PTC_SIZE_PQ`) and at commit `4aa9b2e` of 15 December
+  (`XMSS_SIGNATURE_SIZE`).
 - Engine API, https://github.com/ethereum/execution-apis - `src/engine/` for method versions and timeouts per fork.
 - EIP-7732, ePBS, https://eips.ethereum.org/EIPS/eip-7732 - Motivation and Rationale ("Delayed validation").
 - EIP-7928, block-level access lists, https://eips.ethereum.org/EIPS/eip-7928 - with the size analysis at 60M gas.
@@ -932,7 +939,7 @@ Primary sources (consensus-specs at commit `2ea9d96`, 17 November 2026, cloned i
 - `specs/fulu/p2p-interface.md`: `Status` v2, `MetaData` v3, `BeaconBlocksByHead`, blob deprecation; `specs/gloas/`
   and `specs/heze/p2p-interface.md`: payload envelopes, inclusion lists, the Gloas block window. Since 5 December 2026
   the inclusion-list parts are in `specs/_features/eip7805/`.
-- `specs/_features/pq/p2p-interface.md` on the branch `pq` (commit `67c1688`, 7 December 2026): `MetaData` without
+- `specs/_features/pq/p2p-interface.md` on the branch `pq` (commit `4aa9b2e`, 15 December 2026): `MetaData` without
   `syncnets` and `GetMetaData` v4. <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq>
 - `specs/phase0/weak-subjectivity.md`, `specs/electra/weak-subjectivity.md`, `specs/gloas/weak-subjectivity.md`: the
   period formulas and tables. Analyses cited there:
@@ -1089,8 +1096,13 @@ Primary sources:
   <https://github.com/leanEthereum/leanVM> - the lean consensus specification and the aggregation zkVM.
 - Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum",
   <https://eprint.iacr.org/2025/055.pdf> - the paper behind the validator signature scheme.
-- leanXMSS as one tree of height 32: leanVM commit `2af6d8f4` (5 December 2026), `doc/lean_xmss/main.tex`; the
-  consensus-specs `pq` branch at `67c1688` (7 December 2026) sets `XMSS_SIGNATURE_SIZE` to 1556.
+- leanXMSS, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026), and leanSPHINCS,
+  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the normative specifications in Lean 4; the security
+  statements are in `formal/Statements/`. The consensus-specs `pq` branch at `4aa9b2e` (15 December 2026) sets
+  `XMSS_SIGNATURE_SIZE` to 2264.
+- Buterin, "Why 160 bits should be Ethereum's long-term security level" (14 December 2026),
+  <https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775> - the reasons for
+  the level and its cost.
 - EIP-8530 "Post-Quantum Consensus Signatures" (Draft, 3 December 2026), discussion
   <https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592/2> - the EIP form of PQ-Gasper.
 - Heze specification on consensus-specs `master` at `02c6914` (5 December 2026), `specs/heze/beacon-chain.md` -
@@ -1154,17 +1166,32 @@ Roadmaps, forum posts and talks:
 
 Specifications and EIPs
 
-- leanXMSS specification draft, leanVM repository `doc/lean_xmss/main.tex` at commit `2af6d8f4` (5 December 2026;
-  copy in `sources/raw/update-2026-12/leanxmss/leanXMSS_spec_2026-12-07.tex`): the one-tree scheme, the 1,556-byte
-  layout, the 100-permutation cost, key generation, the signer's cache, pruned keys and the security theorem.
-  https://github.com/leanEthereum/leanVM
-- The same file in November 2026 (copy in `sources/raw/pq-signatures-aggregation/leanXMSS_spec_draft_2026-11.tex`):
-  the two-layer draft with its 2,404-byte layout, its 186-permutation cost and the threshold sketch.
+- ethereum/lean-xmss at commit `d0c79c5` (22 December 2026): `formal/Scheme/Spec.lean` (the normative
+  specification), `formal/SECURITYMODEL.md` (the game, the counting modes, what is not covered),
+  `formal/Statements/` (security, quantum security, costs, correctness), `formal/Tests/Spec.lean` (the official
+  test vectors), the README and the commit history used in the History box of Section 26.8.4.
+  https://github.com/ethereum/lean-xmss
+- ethereum/lean-sphincs at commit `c0a5af0` (22 December 2026): the same files for leanSPHINCS, with
+  `Statements/SeedRecovery.lean` and the wallet document `wallet/key-derivation.md` (outside the audit).
+  https://github.com/ethereum/lean-sphincs
+- The page sphincs.art and its data file (last changed on 14 December 2026): hardware-wallet rates and the estimated
+  128-bit points beyond the limits. https://sphincs.art/ and https://sphincs.art/data.json
+- Kudinov, Wagner, Wambsgans, "The Exact Bit Security of Hash-Based Signatures" (ePrint 2026/2626): Definition 5, the
+  meaning of "k bits" in both specifications (cited by the security models; not read for this chapter).
+- The BUFF paper (ePrint 2020/1525): the properties beyond unforgeability and the BUFF transform (cited by the
+  security models; not read for this chapter).
+- Conduition, "hypertree pruning", the idea behind the pruned keys and the leanSPHINCS profiles.
+  https://github.com/conduition/hypertree-pruning-paper
+- leanXMSS specification drafts in the leanVM repository, `doc/lean_xmss/main.tex` at commit `2af6d8f4` (5 December
+  2026; copy in `sources/raw/update-2026-12/leanxmss/leanXMSS_spec_2026-12-07.tex`) and in November 2026 (copy in
+  `sources/raw/pq-signatures-aggregation/leanXMSS_spec_draft_2026-11.tex`): the 1,556-byte and 2,404-byte drafts of
+  the History box and the threshold sketch. https://github.com/leanEthereum/leanVM
 - leanSpec, `src/lean_spec/spec/crypto/xmss/constants.py` (commit 0b7d33ec, 2026-09-02): the leanSig production
   parameters and the signature-length formula. https://github.com/leanEthereum/leanSpec. The repository was archived
   on 29 November 2026 (commit `657c740`); its README points to EthLib, https://github.com/ethereum/EthLib
 - consensus-specs branch `pq`, `specs/_features/pq/beacon-chain.md`, `validator.md` and `builder.md`, read at commit
-  `67c1688` (7 December 2026): `XMSS_SIGNATURE_SIZE`, the leaf counter and the "Protection best practices" rules.
+  `4aa9b2e` (15 December 2026) and at `67c1688` (7 December 2026): `XMSS_SIGNATURE_SIZE`, `XMSSPubkey`, the leaf
+  counter and the "Protection best practices" rules.
   Commits `9e6a7e4` and `0e087ac` (4 December) and `60f3e77` (5 December) removed the leaf layout; commit `b73c695`
   (26 November) is the state with the layout. https://github.com/ethereum/consensus-specs/tree/pq (and `pq-dc` for
   rounds: https://github.com/ethereum/consensus-specs/tree/pq-dc)
@@ -1177,6 +1204,11 @@ Specifications and EIPs
 - ERC-8517, "Post-Quantum Validator Seed Derivation", and ERC-8519, "Post-Quantum Validator and Builder Keystore"
   (drafts, November 2026), with their review threads on Ethereum Magicians (topics 30516 and 30525; copies in
   `sources/raw/update-2026-12/forums/`): the derivation path, and the missing format of the signing history.
+- EIP-8559, "leanXMSS Signing Protection Interchange" (draft, created 2026-12-14), in the EIPs repository
+  (`EIPS/eip-8559.md`), and its discussion thread: the file that moves used leaves with the slashing-protection
+  history. https://ethereum-magicians.org/t/eip-8559-leanxmss-signing-protection-interchange/30778
+- ERC-8570, "leanXMSS Leaf Management" (forum thread of 21 December 2026).
+  https://ethereum-magicians.org/t/erc-8570-leanxmss-leaf-management-2401/30878
 - EIP-8292, "Post-Quantum Attestation Aggregators" (draft): why hash-based signatures do not aggregate; the
   "about 1.17 KiB" instance. https://eips.ethereum.org/EIPS/eip-8292
 
@@ -1203,13 +1235,13 @@ Stateless and stateful standards (Sections 26.10 and 26.11; summarised in `sourc
   LMS and XMSS allowed, HSS, XMSS^MT and SLH-DSA not; dates.
   https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0_FAQ_.PDF (read through a web.archive.org
   copy, because the direct address refused the download)
-- leanSPHINCS specification, leanVM `doc/lean_sphincs/main.tex` at commit `3af32c76` (copy in
-  `sources/raw/hash-signatures/leanSPHINCS_spec_3af32c7.tex`): parameters, the 7,740-byte layout, the 515-permutation
-  cost, the security target.
+- The 16-byte leanSPHINCS draft, leanVM `doc/lean_sphincs/main.tex` at commit `3af32c76` (copy in
+  `sources/raw/hash-signatures/leanSPHINCS_spec_3af32c7.tex`): the 7,740-byte set of the History box.
   https://github.com/leanEthereum/leanVM/blob/3af32c76ee3ac16e91212876dc48ff6d2e9bd28c/doc/lean_sphincs/main.tex
-- EIP-8141 in its draft text of 7 December 2026, after EIPs pull request #12714 was merged on 5 December (copy in
-  `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`): `LEANSPHINCS_VERIFIER`, its gas price and the
-  signature limit. https://eips.ethereum.org/EIPS/eip-8141 and https://github.com/ethereum/EIPs/pull/12714
+- EIP-8141 in its draft text of 22 December 2026 (read at the EIPs commit of that day; the text of 7 December is
+  copied in `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`): `LEANSPHINCS_VERIFIER`, the pinned commit
+  `27c690a`, the gas price of 23,500 and the duty to count signing requests. https://eips.ethereum.org/EIPS/eip-8141
+  and https://github.com/ethereum/EIPs/pull/12714
 - EIPs pull requests #12616 ("Update EIP-8141: add lean sphincs") and #12644 ("raise MAX_VERIFY_GAS to 300_000"),
   both open on 2 December 2026: the earlier gas pricing and EVM verifier measurements.
   https://github.com/ethereum/EIPs/pull/12616 and https://github.com/ethereum/EIPs/pull/12644
@@ -1271,10 +1303,14 @@ Code
 - leansig-test-keys: production-parameter test keys (52-byte public keys, about 8.39 MB of key material).
   https://github.com/leanEthereum/leansig-test-keys
 - The book's experiment `experiments/hash-sigs/` (README and `results/`): every toy table quoted in this chapter;
-  `sphincs.py` for the birthday bound, FORS, the SPHINCS-like scheme, the size calculator and the security tables.
-- leanVM repository: the history of `doc/lean_sphincs` (commits `990b935`, `1753fde3`, `5e3ade21`) and the README
-  benchmarks of commit `f9182f4f` (23 November 2026) and of commit `b813e679` (7 December 2026; copy in
-  `sources/raw/update-2026-12/leanxmss/leanvm_README_benchmarks_2026-12-07.md`). https://github.com/leanEthereum/leanVM
+  `sphincs.py` for the birthday bound, FORS, the SPHINCS-like scheme, the size calculator and the security tables
+  (5h and 5i for leanSPHINCS); `lean160.py`, our own implementation of leanXMSS and leanSPHINCS, checked against the
+  official vectors (`--trace` for `results/lean160.txt`, `--sizes` for `results/lean160_sizes.txt`).
+- leanVM repository: the history of `doc/lean_sphincs` (commits `990b935`, `1753fde3`, `5e3ade21`), the adoption of
+  the 160-bit schemes (commits `f8e8dad1` and `17e7af99`) and the README benchmarks of commit `f9182f4f`
+  (23 November 2026), of commit `b813e679` (7 December 2026; copy in
+  `sources/raw/update-2026-12/leanxmss/leanvm_README_benchmarks_2026-12-07.md`) and of commit `652b0d5b`
+  (22 December 2026). https://github.com/leanEthereum/leanVM
 - Obol, `pqdv`, "post-quantum distributed validators" (README at commit `ea41e3d7`, 7 December 2026): threshold
   signing with PRAWNS, key generation in a multi-party computation and its traffic, and what distributed validators
   ask of the protocol. These are statements of one company; this chapter did not check its numbers.
@@ -1289,6 +1325,14 @@ Code
 
 Forum posts and notes
 
+- Buterin, "Why 160 bits should be Ethereum's long-term security level" (Ethereum Magicians, 14 December 2026), with
+  replies. https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775
+- Buterin, "Notes on comparison between leanSPHINCS vs Bonsai vs SHRINCS" (Ethereum Magicians, 14 December 2026),
+  with replies on 18 FORS trees: the reasons for the layers 20 + 5 + 5, 17 trees and the profiles.
+  https://ethereum-magicians.org/t/notes-on-comparison-between-leansphincs-vs-bonsai-vs-shrincs/30776
+- CruzMolina, "160-Bit leanSPHINCS Parameter Cliffs: 17 vs. 18 FORS Trees, 16+6+6 Hypertrees, and the 5x
+  Calldata-Floor Overhang" (ethresear.ch, 16 December 2026): the measured alternative; not checked by us.
+  https://ethresear.ch/t/160-bit-leansphincs-parameter-cliffs-17-vs-18-fors-trees-16-6-6-hypertrees-and-the-5x-calldata-floor-overhang/26451
 - Coratger et al., "Exploring the Design Space for a Post-Quantum Public Key Registry for Ethereum Validators"
   (ethresear.ch, June 2026, replies to September): parameters, the top-bottom split, key storage, hash agility,
   open questions. https://ethresear.ch/t/exploring-the-design-space-for-a-post-quantum-public-key-registry-for-ethereum-validators/25040
@@ -1372,20 +1416,23 @@ Primary sources
 - EIP-8292, "Post-Quantum Attestation Aggregators" (Draft, 2026-06-07), https://eips.ethereum.org/EIPS/eip-8292 -
   the aggregator role, the three levels, size and time targets, open questions. Discussion:
   https://ethereum-magicians.org/t/eip-8292-pq-attestation-aggregators/28778
-- leanVM repository and README (read 2026-11-18 at `fa4b4393` and 2026-12-07 at `b813e679`),
+- leanVM repository and README (read 2026-11-18 at `fa4b4393`, 2026-12-07 at `b813e679` and 2026-12-22 at `652b0d5b`),
   https://github.com/leanEthereum/leanVM - the November and December 2026 benchmarks (Tables 27.2, 27.3, 27.5 and 27.8),
-  security claims, the two provers. Documentation: https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanVM.pdf
+  security claims; `formal/Security/LeanVmSoundness.lean` for the bound in section 27.4.6. Documentation: https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanVM.pdf
   (section "Ethereum use cases": claims, coverage, deferred evaluation).
-- leanVM website benchmarks (<https://leanvm.org/benchmarks.json>; file `doc/site/benchmarks.json` at commit
-  `25c1c68b`, 5 December 2026, measured at `2af6d8f49`) - the one-tree measurements on four machines in Table 27.9.
-- leanXMSS specification draft, https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanXMSS.pdf -
-  since 5 December 2026 (`2af6d8f4`) the one-tree instance: 1,556 bytes, 100 Keccak permutations per verification.
-  The November draft described the two-layer instance behind the 2,404-byte figure.
+- leanVM website benchmarks (<https://leanvm.org/benchmarks.json>; file `doc/site/benchmarks.json`, measured at
+  `f8e8dad18`, 15 December 2026) - the measurements on four machines in Table 27.9.
+- leanXMSS specification, https://github.com/ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) - 2,264 bytes, 126
+  Keccak permutations per verification, the 159-bit security statement. leanSPHINCS:
+  https://github.com/ethereum/lean-sphincs (commit `c0a5af0`, 22 December 2026).
+- "Why 160 bits should be Ethereum's long-term security level" (Vitalik Buterin, 14 December 2026),
+  https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 - why the signatures
+  became wider, why leanVM needed a larger field, and how costs grow with the level.
 - leanSpec, https://github.com/leanEthereum/leanSpec (commit of 2026-09-02) - `spec/forks/lstar/containers/aggregation.py`
   (`SingleMessageAggregate`, `MultiMessageAggregate`, `LOG_INVERSE_RATE`) and `spec/forks/lstar/aggregation.py`.
 - consensus-specs branch `pq` (PQ-Gasper), https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq -
   `XMSSAggregateStatement`, the `stark` functions, `MAX_STARK_PROOF_SIZE`, aggregation committees; read at commit
-  `67c1688` (7 December 2026), with the leaf removal in `9e6a7e4` (4 December). EIP-8530 (Draft, 3 December 2026) is
+  `4aa9b2e` (15 December 2026), with the leaf removal in `9e6a7e4` (4 December). EIP-8530 (Draft, 3 December 2026) is
   the EIP form of this branch. PQ-DC on the same branch (EIP-8453):
   https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453 - the private lottery and the
   aggregation committees for finality votes. Branch `pq-dc` (the 17 November 2026 version):
@@ -1432,9 +1479,11 @@ Discussions
 ## Chapter 28. The attestation pipeline, redesigned
 
 - PQ-Gasper specification (branch `pq`): <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> -
-  read `p2p-interface.md` (size bounds, the superset rule, subnet validation), `validator.md` (staggered aggregators,
+  read `p2p-interface.md` (the superset rule, subnet validation), `validator.md` (staggered aggregators,
   `should_broadcast_aggregate`) and `beacon-chain.md` (aggregation committee, `MIN_ATTESTATION_INCLUSION_DELAY_PQ`).
-  State described: commit `67c1688` of 7 December 2026 (copies in `sources/raw/update-2026-12/pq-spec/pq/`); the
+  State described: the rules at commit `67c1688` of 7 December 2026 (copies in
+  `sources/raw/update-2026-12/pq-spec/pq/`), the sizes at commit `4aa9b2e` of 15 December ("Use the leanVM 0.24 sizes
+  for keys, roots and signatures"); the size limits of the SSZ lists come from commit `2465d6c` of 8 December. The
   aggregate stage is that of commit `b73c695` of 26 November 2026 (copies of `validator.md` and `p2p-interface.md`
   in `sources/raw/dc-networking/specs/`, earlier copy in `sources/raw/consensus-evolution/spec-pq-gasper/`). The
   commit messages of `2c5edd4` and `ee867e9` (17 November; the abandoned balance rule), `98814e4` and `ec4e216`
@@ -1451,11 +1500,11 @@ Discussions
   aggregation, targets, hardware envelopes, open questions. Copy in `sources/raw/pq-signatures-aggregation/eip-8292.md`.
 - leanSpec: <https://github.com/leanEthereum/leanSpec> - `timeline.py` for the five intervals, the aggregation
   containers and the gossip topics.
-- leanVM: <https://github.com/leanEthereum/leanVM> - README and website benchmarks for proof sizes and proving times
-  (<https://leanvm.org/benchmarks.json>; commit `be190e90a` of 24 November 2026, read on 27 November, copy in
-  `sources/raw/dc-networking/`). The one-tree benchmarks: commit `2af6d8f49` of 5 December 2026 and README at
-  `b813e679`, copies in `sources/raw/update-2026-12/leanxmss/`. leanBench: <https://github.com/leanEthereum/leanBench>
-  for the June 2026 measurements.
+- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature of the votes:
+  specification, costs and the notice that it is under audit.
+- leanVM: <https://github.com/leanEthereum/leanVM> - README (22 December 2026) and `doc/site/benchmarks.json` (commit
+  `f8e8dad18`, 15 December 2026) for the proof sizes and proving times of this chapter. leanBench:
+  <https://github.com/leanEthereum/leanBench> for the June 2026 measurements.
 - Csaba Kiraly, "MTU budget" (7 December 2026): <https://notes.ethereum.org/@cskiraly/pq-vote-mtu> - the largest
   signature for one and two packets, per vote type and transport. Copy in `sources/raw/update-2026-12/networking/`.
 - Kamil Salakhiev, "Crossing the MTU Is Not the Goal": <https://notes.ethereum.org/@kamilsa/r1dqD6wqMg> - the
@@ -1507,6 +1556,8 @@ Primary sources
 - EIP-8292, Post-Quantum Attestation Aggregators (Draft), https://eips.ethereum.org/EIPS/eip-8292 - the aggregator role
   and the proving benchmarks quoted in section 29.8.3.
 - leanEthereum/pm, https://github.com/leanEthereum/pm - devnet plans and interop-call notes.
+- leanXMSS, https://github.com/ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) - the signature that the
+  beacon-chain drafts took over from the lean track, in its present form.
 
 Forum posts, blogs and talks
 
@@ -1552,19 +1603,21 @@ Background
 ## Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives
 
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
-  (introduction, constants), then `validator.md` (leaf counter, "Protection best practices") and
-  `p2p-interface.md`. State described here: commit `67c1688` of 7 December 2026 (copies in
+  (types, constants), then `validator.md` (leaf counter, "Protection best practices") and
+  `p2p-interface.md`. State described here: rules at commit `67c1688` of 7 December 2026 (copies in
   `sources/raw/update-2026-12/pq-spec/`). The chapter was first written from commit `b73c695` of 26 November 2026
   (copies of `validator.md` and `p2p-interface.md` in `sources/raw/dc-networking/specs/`); the first state, commit
   `ee867e91` of 17 November 2026, is in `sources/raw/consensus-evolution/spec-pq-gasper/`. The commits `98814e4`
   and `ec4e216` (18 November) and `4595f0f` (19 November) changed the aggregate rules; `9e6a7e4` (4 December) and
   `60f3e77` (5 December) removed the leaf checks and the leaf layout; `3105519` (5 December) set `PTC_SIZE_PQ`;
-  `2f2bf71` and `02c6914` (4 and 5 December) put the branch on Heze; `67c1688` (7 December) set the 1,556-byte
-  signature. Read their messages.
+  `2f2bf71` and `02c6914` (4 and 5 December) put the branch on Heze; `4aa9b2e` (15 December) set the 2,264-byte
+  signature, the 40-byte keys and the 1,320-byte VRF proof. Read their messages.
+- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme of both
+  drafts, with its costs and its security claims; under audit.
 - EIP-8530, "Post-Quantum Consensus Signatures" (Draft, created 3 December 2026): `EIPS/eip-8530.md` in the EIPs
   repository at commit `b7d5b74`; discussion <https://ethereum-magicians.org/t/30592>. Read the rationale ("Why keep
   the existing consensus mechanism?") and compare its leaf text with the branch.
-- PQ-DC: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> - commit `67c1688` of
+- PQ-DC: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> - rules at commit `67c1688` of
   7 December 2026; added by `241e84f` (29 November), incentives by `4619847` (30 November). Read the introduction
   of `beacon-chain.md`, the head-vote presets and `fork-choice/available-chain.md` (locks). Copies in
   `sources/raw/update-2026-12/pq-spec/eip8453/`.
@@ -1758,8 +1811,8 @@ The proof binding (WOOF):
   liars and the reproduction of Kamil's rows.
 - https://github.com/sukunrt/go-waggle/tree/woof - a Go implementation of WOOF, still with the November delays.
 - Kamil Salakhiev, "Crossing the MTU Is Not the Goal", https://notes.ethereum.org/@kamilsa/r1dqD6wqMg, and Csaba Kiraly,
-  "The MTU budget for post-quantum votes", https://notes.ethereum.org/@cskiraly/pq-vote-mtu - packets for 1,556-byte
-  votes.
+  "The MTU budget for post-quantum votes", https://notes.ethereum.org/@cskiraly/pq-vote-mtu - how many packets a
+  vote takes for each signature size.
 - PQ-CL breakout #7 of 4 December 2026, transcript (`transcript.vtt`), chat and machine summary in ethereum/pm,
   `.github/ACDbot/artifacts/pqcl/2026-12-04_007/` - the freeze, the devnets of 8 December and the devnet 3 list.
 - `leansim` report "Propagating committee proofs: three strategies", current version
@@ -1887,9 +1940,10 @@ Lineage (cited by the SEACAST post; not opened for this chapter):
 - PQ-Gasper specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - state described
   here: commit `b73c695` of 26 November 2026; `validator.md`, section "Construct aggregate", has the staggered timing
   table; `p2p-interface.md` has the subnet and aggregate rules. Copies in `sources/raw/dc-networking/specs/`. The
-  branch head on 2 December 2026 was `66f143ec8` (1 December); on 7 December 2026 it is `67c1688`, with
-  `XMSS_SIGNATURE_SIZE` 1556, `PTC_SIZE_PQ` 128, `X_COMMITTEE_COUNTS` for devnets in `pq/`, and, in `eip8453/`, the
-  current PQ-DC text (512 expected head-vote tickets).
+  branch head on 2 December 2026 was `66f143ec8` (1 December); on 7 December 2026 it was `67c1688`, with
+  `PTC_SIZE_PQ` 128, `X_COMMITTEE_COUNTS` for devnets in `pq/`, and, in `eip8453/`, the
+  current PQ-DC text (512 expected head-vote tickets). The sizes of signatures, keys and VRF proofs are those of commit
+  `4aa9b2e` (15 December 2026).
 - PQ-DC specification: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit
   `bde2349`, unchanged from 17 November to 2 December 2026; head votes and the aggregation topics still to be
   specified.
@@ -1962,7 +2016,8 @@ Added for the update of 7 December 2026:
 - Post-quantum consensus-layer breakout #7 (4 December 2026): chat, transcript and machine summary in the ethereum/pm
   repository, folder `pqcl/2026-12-04_007/`. Quote the raw transcript for WOOF: the corrected transcript and the
   summary turn "Woolf" into "Waggle".
-- Chapter 26, Section 26.8, for the single-tree leanXMSS of 7 December 2026.
+- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
+  the 2,264 bytes, under audit; explained in Chapter 26, Section 26.8.4.
 
 ## Chapter 37. Choosing the broadcast layer
 
@@ -2064,6 +2119,11 @@ Added for the update of 7 December 2026 (research note: `sources/notes/update-20
   transcript.
 - Chapter 36, Sections 36.8.9 and 36.8.10, for the WOOF and vote runs in full.
 
+Added for the update of 22 December 2026 (research note: `sources/notes/update-2026-12-22-signatures.md`):
+
+- consensus-specs, branch `pq` at `4aa9b2e` (15 December 2026): `XMSS_SIGNATURE_SIZE` = 2,264, `Bytes40` keys.
+- leanVM README at `652b0d5b` (22 December 2026): 252.2 KiB for 1,300 leanXMSS signatures.
+
 ## Chapter 38. Secure channels and node identity after elliptic curves
 
 Specifications and standards
@@ -2131,10 +2191,18 @@ The statements of December 2026 (Chapter 25 gives the full account)
 
 Primary sources:
 
-- EIP-8141, Frame Transaction - https://eips.ethereum.org/EIPS/eip-8141 - transaction format, proof frames,
-  protocol verifiers, gas formulas, transaction hash, mempool validation rules (copy of 7 December 2026, EIPs commit
-  `b7d5b74`: `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`; the November text with the signature
-  list: `sources/raw/pq-transport/eips/eip-8141.md`).
+- EIP-8141, Frame Transaction - https://eips.ethereum.org/EIPS/eip-8141 - transaction format, claims, signature hash,
+  protocol verifiers, default code, gas formulas, signing limit, mempool rules. We used the text of 22 December 2026
+  (commit `19ca3ab`; in the EIPs clone: `git -C sources/_clones/EIPs show upd-1222:EIPS/eip-8141.md`). Older states: 7
+  December 2026 in `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`, and the November text with the
+  signature list in `sources/raw/pq-transport/eips/eip-8141.md`.
+- The leanSPHINCS repository - https://github.com/ethereum/lean-sphincs (commit `c0a5af0`) - the scheme as a Lean
+  program, the security theorem, the two profiles; `audit/` on what the proof does not cover, and
+  `wallet/key-derivation.md` for the path from the phrase to the key, with test vectors.
+- sphincs.art - https://sphincs.art/ and https://sphincs.art/data.json - the parameter page: costs per profile, speeds
+  of hardware wallets, estimates above the limit.
+- leanVM - https://github.com/leanEthereum/leanVM - the README's benchmark table behind Table 39.5 (states of 7 and 22
+  December 2026).
 - EIPs pull request #12714 (proof frames, merged 2026-12-05 as commit `7188434`) -
   https://github.com/ethereum/EIPs/pull/12714 - the change from the signature list to proof frames.
 - EIP-8288, In-mempool signature and proof aggregation - https://eips.ethereum.org/EIPS/eip-8288 - dependency frames,
@@ -2144,22 +2212,28 @@ Primary sources:
   - the earlier 12,600-gas derivation.
 - EIPs pull request #12672 (EIP-8504, proof frames for leanSPHINCS signatures, open) -
   https://github.com/ethereum/EIPs/pull/12672 - the segregated-witness alternative (A1).
-- EIPs pull request #12803 (set-key, open) - https://github.com/ethereum/EIPs/pull/12803 - key replacement inside
-  EIP-8141.
+- EIPs pull request #12803 (set-key, open) - https://github.com/ethereum/EIPs/pull/12803 - the first proposal of key
+  replacement inside EIP-8141.
+- EIPs pull requests #12975 (keyed accounts) and #12991 (self-paying senders), both merged 2026-12-21, and #12919
+  (floor price of proofs, merged 2026-12-19) - https://github.com/ethereum/EIPs/pull/12975,
+  https://github.com/ethereum/EIPs/pull/12991, https://github.com/ethereum/EIPs/pull/12919 - the late changes with
+  their discussions.
 - EIPs pull request #12423 (EIP-8437, eth/75 proof wrapper propagation; opened as eth/73, merged 2026-11-23) -
   https://github.com/ethereum/EIPs/pull/12423 - the proposed wire messages.
 - EIPs pull request #12551 (EIP-8512, eth/74 dependency proof exchange; opened as EIP-8498, merged 2026-11-23) -
   https://github.com/ethereum/EIPs/pull/12551 - the block-proof messages.
-- EIPs pull requests #12590 and #12595 (EIP-8288 updates) - https://github.com/ethereum/EIPs/pull/12590 and
-  https://github.com/ethereum/EIPs/pull/12595 - wrapper splitting, dependency caps, proof reuse.
+- EIPs pull requests #12590 and #12595 (EIP-8288 updates, both closed without a merge) -
+  https://github.com/ethereum/EIPs/pull/12590 and https://github.com/ethereum/EIPs/pull/12595 - wrapper splitting,
+  dependency caps, proof reuse.
 - EIP-8355, Precompiles for ML-DSA Verification - `sources/raw/pq-transport/eips/eip-8355.md` - ML-DSA sizes and the
   case for lattice verification.
 - EIP-8052 (Falcon) and EIP-8051 (ML-DSA) precompile drafts - `sources/raw/pq-transport/eips/` - earlier lattice
   proposals and their sizes.
-- EIP-8425, Quantum Freeze and Account Recovery - EIPs clone, `git -C sources/_clones/EIPs show
-  upd-new:EIPS/eip-8425.md` (state of 29 November 2026: seed-proof recovery only; the September text:
-  `sources/raw/pq-transport/eips/eip-8425.md`).
-- EIP-8151 and EIP-7702 - `sources/raw/pq-transport/eips/` - the EOA migration path.
+- EIP-8425, secp256k1 Retirement and Account Recovery - EIPs clone, `git -C sources/_clones/EIPs show
+  upd-1222:EIPS/eip-8425.md` (the September text: `sources/raw/pq-transport/eips/eip-8425.md`).
+- EIP-7851 (turning off ECDSA), EIP-8151 (`ecRecover` obeys it), EIP-8565 (`VOUCH`) and EIP-8538 (SLH-DSA
+  precompiles) - EIPs clone at `upd-1222`, `EIPS/eip-7851.md` and so on - the migration path and the NIST alternative.
+  EIP-7702: `sources/raw/pq-transport/eips/`.
 - leanEthereum `sig.golf-dev` README - `sources/_clones/lean/sig.golf-dev/README.md` - competition rules and status.
 
 Forum posts and calls:
@@ -2169,6 +2243,30 @@ Forum posts and calls:
   designs for leanSPHINCS in frame transactions, measured in one client: bytes, block capacity, proving time.
 - Jihoon Song, "FOCIL and Ethereum's PQ transition" - https://ethresear.ch/t/26292 (2026-11-25) - inclusion-list
   bandwidth with post-quantum signatures and proofs.
+- Vitalik Buterin, "Why 160 bits should be Ethereum's long-term security level" -
+  https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 (2026-12-14) - the
+  reasons of Section 39.8.1.
+- Vitalik Buterin, "Notes on comparison between leanSPHINCS vs Bonsai vs SHRINCS" -
+  https://ethereum-magicians.org/t/notes-on-comparison-between-leansphincs-vs-bonsai-vs-shrincs/30776 (2026-12-14) -
+  why the sets of Ethereum, Zcash and Bitcoin differ, and what exceeding the limit costs.
+- CruzMolina, on 160-bit leanSPHINCS parameters -
+  https://ethresear.ch/t/160-bit-leansphincs-parameter-cliffs-17-vs-18-fors-trees-16-6-6-hypertrees-and-the-5x-calldata-floor-overhang/26451
+  (2026-12-16) - the proposal with 18 trees, laptop timings, security at ten times the limit.
+- andreolf, "What does a post-quantum transfer cost under EIP-8141, and how much of it is verification?" -
+  https://ethresear.ch/t/what-does-a-post-quantum-transfer-cost-under-eip-8141-and-how-much-of-it-is-verification/26501
+  (2026-12-21) - floor against standard cost for each scheme.
+- jcp, "E-SHRINCS: Ephemeral-Key Post-Quantum Accounts for Ethereum" -
+  https://ethereum-magicians.org/t/e-shrincs-ephemeral-key-post-quantum-accounts-for-ethereum/30740 (2026-12-12) -
+  one-time keys with a leanSPHINCS backup.
+- mortezashojaei, "Relayed token signatures after migration to post-quantum accounts" -
+  https://ethereum-magicians.org/t/relayed-token-signatures-after-migration-to-post-quantum-accounts-results-from-hegota-devnet-0/30787
+  (2026-12-15) - which permits break.
+- Babel and Camenisch, "Post-quantum codeless EOAs and a simple, clean migration path for existing accounts" -
+  https://ethresear.ch/t/post-quantum-codeless-eoas-and-a-simple-clean-migration-path-for-existing-accounts/26508
+  (2026-12-21) - the keystore design.
+- bernalli, "Same-address post-quantum migration on Hegotá" -
+  https://ethresear.ch/t/same-address-post-quantum-migration-on-hegota-eip-7851-eip-8151-eip-8565-eip-8141-and-eip-8563/26490
+  (2026-12-21) - a migration with SLH-DSA.
 - CPerezz, "A plausible, much faster path towards PQ-EL key rotation exists" - https://ethresear.ch/t/26356
   (2026-12-06) - set-key against `SETCODEFROM`.
 - VanshSahay, "In-place account migration leaves ECDSA authority alive" - https://ethresear.ch/t/26358 (2026-12-06)
@@ -2191,6 +2289,13 @@ Forum posts and calls:
   artifacts/acde/` - the scheduling of EIP-8141 and the decline of EIP-8355.
 - ACDE #250 (2026-12-03), call record `acde/2026-12-03_250` in `sources/_clones/pm` (`.github/ACDbot/artifacts/`) -
   FOCIL withdrawn as headliner, the minimal Hegotá scope, EIP-8151 and `SETCODEFROM`, leanSPHINCS parameters.
+- PQ-EL call #1 (2026-12-08), ACDT #107 (2026-12-14), ACDE #251 (2026-12-17) and ACDT #108 (2026-12-21), records
+  `pqel/2026-12-08_001`, `acdt/2026-12-14_107`, `acde/2026-12-17_251` and `acdt/2026-12-21_108` in the same folder at
+  `upd-1222` - limits of validation gas, times on hardware wallets, EIP-7851 and EIP-8151 scheduled, the scope of
+  hegota-devnet-1.
+- PQAI community call (2026-12-15) -
+  https://ethereum-magicians.org/t/pqai-community-call-app-and-wallet-impact-december-15-2026/30723 - effects on
+  applications and wallets.
 
 ## Chapter 40. Data availability after KZG
 
@@ -2222,8 +2327,8 @@ Research posts and code:
 - Wagner, tighter code-binding for LeanDA, https://ethresear.ch/t/26285 (2026-11-24) - the 2^85.3 limit of the
   proved bound and the two-SNARK variant (Lean proof on branch `tighterscheme` of `b-wagn/fv-pq-da`).
 - leanVM, README and specification, section "Data availability: LeanDA" (`doc/leanvm/body/10-ethereum.tex`); copy in
-  `sources/_clones/lean/leanVM`, commits `fa4b4393` (18 November 2026) and `b813e679` (6 December 2026) - the
-  Keccak-256 LeanDA circuit and its 32-blob benchmark.
+  `sources/_clones/lean/leanVM`, commits `fa4b4393` (18 November 2026), `b813e679` (6 December) and `652b0d5b` (22
+  December) - the Keccak-256 LeanDA circuit and its 32-blob benchmark.
 - Kiraly, "EIP-8288: the networking side of recursive aggregation", https://ethresear.ch/t/26263 - simulated proof
   traffic in an aggregating mempool.
 - Kiraly, RowDAS (EIP-8371), https://ethresear.ch/t/25897 - distributed reconstruction and the KZG recovery cost.
@@ -2240,15 +2345,19 @@ Research posts and code:
   <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - read `fork.md` first: the transition
   rules for registered and unregistered validators, deposits and builders. Copies in
   `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`.
-- EIP-8483, "Post-Quantum Material Registration" (Draft, merged 3 December 2026 as `EIPS/eip-8483.md`, version
-  `edba685`; discussion <https://ethereum-magicians.org/t/eip-8483-post-quantum-material-registration/30186>) - the
-  contract, the proof of possession, the calldata layout, and the rationale and security sections. Copy in
-  `sources/raw/update-2026-12/pq-spec/eips/`. The November pull-request version (#12609) and its consensus-side
-  feature are in `sources/raw/consensus-evolution/spec-eip8483/`.
-- Heze specification, `specs/heze/beacon-chain.md` on consensus-specs `master` at commit `02c6914` (5 December 2026;
-  copy in `sources/raw/update-2026-12/pq-spec/heze/`) - the five checks, the request types and limits, removal at
-  exit. The `pq` branch at commit `67c1688` (7 December 2026) holds the PQ fork on top of Heze, with EIP-8453 in
-  `specs/_features/eip8453/`.
+- EIP-8483, "Post-Quantum Material Registration" (Draft, read as of 22 December 2026;
+  <https://eips.ethereum.org/EIPS/eip-8483>; discussion
+  <https://ethereum-magicians.org/t/eip-8483-post-quantum-material-registration/30186>) - the contracts, the proof of
+  possession, the calldata layout, the gas figures, the fee analysis and the rules for leaves.
+- Heze specification, `specs/heze/beacon-chain.md` on consensus-specs `master` at commit `ebb848c` (December 2026) - the
+  checks of the consensus layer, the 106-byte entry, consolidations, removal at exit. The `pq` branch at commit
+  `4aa9b2e` (15 December 2026) holds the PQ fork on top of Heze, with EIP-8453 in `specs/_features/eip8453/`.
+- leanXMSS, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the scheme that the contract
+  verifies, the rule of one key per seed, and pruned keys. leanSPHINCS:
+  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`).
+- EIP-8394, "Post-quantum-ready deposit contract" (Draft): <https://ethereum-magicians.org/t/pq-deposit/30728>. EIP-8559,
+  "leanXMSS Signing Protection Interchange" (Draft):
+  <https://ethereum-magicians.org/t/leanxmss-signing-protection-interchange/30778>.
 - EIP-8530, "Post-Quantum Consensus Signatures" (Draft, 3 December 2026): <https://eips.ethereum.org/EIPS/eip-8530>;
   discussion <https://ethereum-magicians.org/t/30592> - the EIP form of PQ-Gasper, and the review questions on
   deposit front-running, the fork boundary and the withdrawability floor.
@@ -2258,7 +2367,8 @@ Research posts and code:
   7 December 2026) - the registration window and the five requests of distributed-validator operators.
 - All Core Devs execution call #250 (3 December 2026) and the post-quantum consensus breakout #7 (4 December 2026),
   records `acde/2026-12-03_250` and `pqcl/2026-12-04_007` in the `ethereum/pm` clone (`sources/_clones/pm`) - FOCIL's
-  withdrawal, the account-key debate, EIP-8483 over EIP-8450 and the signature freeze for the contract audit.
+  withdrawal, the account-key debate, EIP-8483 over EIP-8450 and the signature freeze for the contract audit. Breakouts
+  #9 and #11 (11 and 18 December) - the free choice of the leaf, the sweep threshold, the fixed fee.
 - C. Pérez, "A plausible, much faster path towards PQ-EL key rotation exists" (6 December 2026):
   <https://ethresear.ch/t/26356> - set-key against SETCODEFROM, and the count of copied contracts.
 - V. Sahay, "In-place account migration leaves ECDSA authority alive" (6 December 2026):
@@ -2293,8 +2403,15 @@ Specifications and EIPs
 
 - EIP-7723, Network Upgrade Inclusion Stages (`EIPS/eip-7723.md` in https://github.com/ethereum/EIPs; discussion
   https://ethereum-magicians.org/t/eip-7723-network-upgrade-inclusion-stages/20281) - the PFI, CFI, SFI, DFI stages.
-- https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq - the PQ-Gasper draft; at commit `67c1688`
-  (7 December 2026) with the 1,556-byte signature and the leaf counter of the validator guide.
+- https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq - the PQ-Gasper draft; at commit `4aa9b2e`
+  (15 December 2026) with the 2,264-byte signature, the padded signing root and the leaf counter of the validator guide.
+- https://github.com/ethereum/lean-xmss (commit `d0c79c5`) and https://github.com/ethereum/lean-sphincs (commit
+  `c0a5af0`), both of 22 December 2026 - the normative specifications, the security theorems and the audit notes.
+- https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 - the reasons for
+  the level.
+- https://ethereum-magicians.org/t/notes-on-comparison-between-leansphincs-vs-bonsai-vs-shrincs/30776 and
+  https://ethresear.ch/t/160-bit-leansphincs-parameter-cliffs-17-vs-18-fors-trees-16-6-6-hypertrees-and-the-5x-calldata-floor-overhang/26451 -
+  the debate about 17 or 18 FORS trees.
 - https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq - the PQ-DC draft of 17 November 2026,
   unchanged since; the current version is EIP-8453 on the `pq` branch (next line).
 - https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453 - EIP-8453, decoupled consensus, on the
@@ -2302,8 +2419,9 @@ Specifications and EIPs
 - EIP-8530, "Post-Quantum Consensus Signatures" (`EIPS/eip-8530.md` in https://github.com/ethereum/EIPs, Draft of
   3 December 2026; discussion https://ethereum-magicians.org/t/30592) - the EIP form of the `pq` branch; read the
   thread for front-running and the decision against lattices.
-- `specs/heze/beacon-chain.md` in https://github.com/ethereum/consensus-specs (commit `02c6914`, 5 December 2026) -
-  EIP-8483 inside Heze.
+- `specs/heze/beacon-chain.md` in https://github.com/ethereum/consensus-specs (commit `ebb848c`, 21 December 2026) -
+  EIP-8483 inside Heze. EIP-8394, the new deposit contract: https://ethereum-magicians.org/t/pq-deposit/30728. EIP-8559,
+  the file of used leaves: https://ethereum-magicians.org/t/leanxmss-signing-protection-interchange/30778.
 - https://notes.ethereum.org/@kamilsa/rk_I4TMJme - "Fast leanVM Proof Broadcast" (WOOF), draft EIP of 23 November
   2026: aggregate proofs in pieces on Waggle (Chapter 34, Section 34.6).
 - https://github.com/ethereum/EIPs/pull/12792 - EIP-8529, the same design in the EIPs repository, with a push window
@@ -2319,8 +2437,8 @@ Specifications and EIPs
 - https://eips.ethereum.org/EIPS/eip-8070 - sparse blobpool, with its "Open points".
 - https://github.com/ethereum/EIPs/pull/12604 - EIP-8479, post-quantum PeerDAS (draft).
 - https://github.com/leanEthereum/leanSpec and https://github.com/leanEthereum/leanVM - lean consensus (archived on
-  29 November 2026) and the proving system; read the leanVM README and `doc/lean_xmss/main.tex` for current
-  parameters and benchmarks (one tree since commit `2af6d8f4`, 5 December 2026).
+  29 November 2026) and the proving system; read the leanVM README for current benchmarks (commit `652b0d5b`,
+  22 December 2026).
 - https://github.com/ethereum/EthLib - the Lean 4 library that the leanSpec README names as its successor.
 - https://github.com/ObolNetwork/pqdv - Obol's analysis of distributed validators with leanXMSS ("What we ask of
   Ethereum").
@@ -2428,11 +2546,15 @@ The experiments themselves are the primary sources for this chapter:
   they come from, the results, and the validation against the published figures of SEACAST, Kiraly's go-waggle runs,
   leansim and ethp2p.
 - `experiments/erasure-coding/README.md` - Reed-Solomon, coupon collector, RLNC and sampling, with exact formulas.
-- `experiments/hash-sigs/README.md` - the toy schemes and the size table of real leanSig and leanXMSS instances.
+- `experiments/hash-sigs/README.md` - the toy schemes, the size table of real leanSig and leanXMSS instances, and
+  `lean160.py`, our implementation of the current leanXMSS and leanSPHINCS with the official vectors.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
 
 Real tools and measurements:
 
+- lean-xmss, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`), and lean-sphincs,
+  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the specifications (`formal/Scheme/Spec.lean`) and test
+  vectors behind `lean160.py` (22 December 2026; both schemes under audit).
 - lean-quickstart, <https://github.com/blockblaz/lean-quickstart> - local multi-client lean devnets.
 - Kurtosis, <https://github.com/kurtosis-tech/kurtosis>, and the ethereum-package,
   <https://github.com/ethpandaops/ethereum-package> - private devnets of current clients.

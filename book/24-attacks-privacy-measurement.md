@@ -863,11 +863,13 @@ each handshake. For the four goals of this chapter, the result is uneven:
   On 3 December 2026 Justin Drake of the Ethereum Foundation wrote that secp256k1 "can no longer be considered
   unconditionally safe"; no attack is published (Section 25.9.3). With a quantum computer, Mallory could sign a false
   list herself.
-- **Silence and exhaust.** Post-quantum signatures are larger and slower to check. A leanXMSS signature is 1,556
-  bytes since 7 December 2026 (2,404 bytes in the November drafts; the parameters are not final), against 96 bytes for
-  BLS: about 16 times as much (1,556 / 96 ≈ 16.2). Aggregate proofs are a few hundred kilobytes
-  (Chapters 26 and 27). Each guard of Table 24.3 that checks a signature becomes more expensive for the victim, and
-  the cost ratio of section 24.4.1 moves towards Mallory unless penalties act faster.
+- **Silence and exhaust.** Post-quantum messages are larger, and the proofs among them are slower to check. A leanXMSS
+  signature is 2,264 bytes since 15 December 2026 (the scheme is under audit, so the size is not final), against 96
+  bytes for BLS: about 24 times as much (2,264 / 96 ≈ 23.6). Checking one such signature is cheap, 126 calls of the
+  Keccak permutation. Aggregate proofs are a few hundred kilobytes, and checking one takes about 8 ms on a fast laptop
+  (leanVM, 22 December 2026), against about 1 ms for one BLS check (Chapters 26 and 27). Each guard of Table 24.3 that
+  checks a proof becomes more expensive for the victim, and the cost ratio of section 24.4.1 moves towards Mallory
+  unless penalties act faster.
 - **Learn who a validator is.** This goal barely changes. The 2024 deanonymisation used timing and subscriptions, not
   cryptography. A decrypted recording adds metadata that a peer already sees in plaintext.
 - **Hide the proposer.** Whisk is built on BLS12-381 points and an elliptic-curve shuffle argument, so it would not

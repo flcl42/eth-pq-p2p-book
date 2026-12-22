@@ -778,9 +778,11 @@ the type bound or `MAX_PAYLOAD_SIZE`, and the reader stops after `max_compressed
 
 The type bound is the sharper tool. An attestation cannot be larger than a few hundred bytes, so a client can drop a
 megabyte that claims to be one after reading its length, without decompressing. Blocks are the exception: the phase0
-rationale calls them "currently the only message type without a practical SSZ-derived upper bound on size". The Gloas
-specification adds explicit per-type maximum sizes as constants (for example `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE` =
-16,829 bytes), because the new progressive SSZ types of section 3.9 have no static bound.
+rationale calls them "currently the only message type without a practical SSZ-derived upper bound on size". The new
+progressive SSZ types of section 3.9 have no static bound, so Gloas needs another source for the limit. Until 8 December
+2026 it named maximum sizes as constants. Since then each progressive list type declares a `LIMIT`, and the decoder
+rejects a longer list while it reads (consensus-specs pull request #5642). The largest `SignedAggregateAndProof` of
+Gloas, for example, has 16,829 bytes.
 
 On the execution layer, an RLPx frame length has 24 bits, so a message is at most 16 MiB. Because Snappy (EIP-706)
 lets a small frame expand, the RLPx specification adds: "Messages carrying uncompressed data larger than 16 MiB
@@ -862,7 +864,7 @@ proofs - then survive forks.
 
 The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is
 part of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and
-it adds explicit message size constants because progressive lists have no static limit (section 3.8). Gloas is
+because progressive lists have no static limit, each of these list types declares its own `LIMIT` (section 3.8). Gloas is
 scheduled for the Glamsterdam fork, which runs on Sepolia since 2026-10-06; mainnet is targeted for January 2027
 (pencilled in for 26 January 2027 on 3 December 2026; not locked).
 
@@ -900,17 +902,17 @@ same SSZ types (Chapters 29 and 31).
 
 What changes is the size of what the encodings carry, and three points of this chapter feel it:
 
-1. **Fixed-size signature fields.** A BLS signature is a `Bytes96`. A leanXMSS signature is 1,556 bytes since
-   7 December 2026 (2,404 bytes in the drafts of November 2026; Chapter 26). If only that field changed, a 240-byte
-   `SingleAttestation` would become 240 - 96 + 1,556 = 1,700 bytes (2,548 bytes with the November size), about seven
-   times larger. The PQ-Gasper branch changes more than this field, so take the number as an order of magnitude. The
-   leanXMSS parameters are not final.
+1. **Fixed-size signature fields.** A BLS signature is a `Bytes96`. A leanXMSS signature is 2,264 bytes in the
+   PQ-Gasper branch since 15 December 2026 (Chapter 26). If only that field changed, a 240-byte `SingleAttestation`
+   would become 240 - 96 + 2,264 = 2,408 bytes, about ten times larger. Public keys change too: a leanXMSS key is a
+   `Bytes40`, where a BLS key is a `Bytes48`. The branch changes more than these fields, so take the number as an
+   order of magnitude. The scheme is under audit, so its sizes are not final.
 2. **Compression does not help.** Signatures and proofs look random, so Snappy leaves them as literals (Table 3.4).
    Every added kilobyte of signature is a kilobyte on the wire, in every copy that gossip makes.
 3. **Size bounds.** Aggregate proofs are a few hundred kibibytes (leanSpec, archived on 29 November 2026 in favour of
    EthLib, has a hard bound of 512 KiB, Chapter 27).
    They fit under `MAX_PAYLOAD_SIZE` (10 MiB), but every new message type needs a type bound that is tight enough to
-   stop abuse and loose enough for honest proofs. The explicit size constants of Gloas show the pattern.
+   stop abuse and loose enough for honest proofs. The list limits of Gloas show the pattern (section 3.8).
 
 One record does not survive the change in size at all: the Ethereum Node Record. Its RLP encoding is limited to 300
 bytes; the experiment's `enr.py` shows that real mainnet records are 134-185 bytes today and would grow to about 1.6

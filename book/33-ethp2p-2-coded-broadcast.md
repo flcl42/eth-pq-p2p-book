@@ -946,17 +946,16 @@ Table 33.7 - Where coded broadcast helps, from the simulations and arithmetic of
 | 1-3 kB (a single vote, a post-quantum signature) | slower: 0.70-0.90 s vs 0.31 s to reach everyone | gossip-sim, 1 kB rows |
 
 **Small messages.** A single attestation is about 190 bytes today; a post-quantum vote with a leanXMSS signature is
-about 1.7 kB with the 1,556-byte signature of 7 December 2026 (Chapter 28; about 2.5 kB with the 2,404-byte signature
-of the November drafts). Cutting such a message into 16 chunks of about 106 bytes makes no sense: each chunk would
-carry more framing and stream overhead than data, and each round trip adds 20-200 ms while transfer time is
-negligible. A 1.7 kB message leaves a 20 Mbit/s uplink in 1,700 × 8 / 20,000,000 = 0.68 ms, so there is nothing to
-pipeline. The problem of
-small messages is a different one: their *number* (about 24,600 attestations per slot today; Chapter 21) and the
-per-message overhead of topics, IDs and `IHAVE`/`IWANT`. The ethp2p design text answers it with different tools:
-batching by committee, bitmaps instead of message IDs, and QUIC datagrams, all unimplemented. The attestation draft
-on the ethp2p repository does not use coded chunks at all: it batches attestations through gossipsub partial
-messages "simply [for] code reuse", and reports "1/2 the bandwidth usage with almost 30% latency reduction" in a
-512-node simulation.
+about 2.4 kB: 144 bytes of data and a signature of 2,264 bytes, the size since 15 December 2026 (Chapter 28; the
+scheme is under audit, so the size is not final). Cutting such a message into 16 chunks of about 150 bytes makes no
+sense: each chunk would carry about as much framing and stream overhead as data, and each round trip adds 20-200 ms
+while transfer time is negligible. A 2.4 kB message leaves a 20 Mbit/s uplink in 2,408 × 8 / 20,000,000 = 0.96 ms, so
+there is nothing to pipeline. The problem of small messages is a different one: their *number* (about 24,600
+attestations per slot today; Chapter 21) and the per-message overhead of topics, IDs and `IHAVE`/`IWANT`. The ethp2p
+design text answers it with different tools: batching by committee, bitmaps instead of message IDs, and QUIC datagrams,
+all unimplemented. The attestation draft on the ethp2p repository does not use coded chunks at all: it batches
+attestations through gossipsub partial messages "simply [for] code reuse", and reports "1/2 the bandwidth usage with
+almost 30% latency reduction" in a 512-node simulation.
 
 **Large post-quantum objects** are another matter. Aggregate signature proofs of a few hundred kilobytes (Chapter 27)
 sit at the lower edge of the range where coding begins to pay. In our model the break-even lies near 100 kB for a
@@ -1147,12 +1146,13 @@ also what EIP-8411 uses.
 a commitment:
 
 - *Builder signatures per chunk.* Builder keys are BLS keys today, which Shor's algorithm breaks. A post-quantum
-  signature is much larger: 1,556 bytes for the one-tree leanXMSS instance that the `pq` branch uses since
-  7 December 2026 (Chapter 26, Section 26.8). On a 2 KiB chunk (k = 128, a 256 KiB payload) that is 1,556 / 2,048 =
-  76 % overhead; on a 16 KiB chunk, 1,556 / 16,384 = 9.5 %. With the 2,404 bytes of the November drafts it was 117 %
-  and 14.7 %. A stateful hash-based key also has a limited number of one-time leaves, so signing hundreds of chunks per
-  slot would not fit a scheme sized for one signature per slot. This last point is our inference from Chapter 26, not
-  a statement of the ethp2p authors.
+  signature is much larger: 2,264 bytes for leanXMSS on the `pq` branch (Chapter 26, Section 26.8.4). On a 2 KiB chunk
+  (k = 128, a 256 KiB payload) the signature would be larger than the chunk that it protects: 2,264 / 2,048 = 110.5 %
+  overhead, so authentication alone would more than double the traffic. On a 16 KiB chunk it is 2,264 / 16,384 =
+  13.8 %. A stateful hash-based key also spends one one-time key per signature. At 128 chunks per slot, a key with
+  2^20 one-time keys would be used up after 8,192 slots, about 27 hours. A full key with 2^32 would last about 12.8
+  years, but generating it takes hours of computation on one machine. This last point is our inference from
+  Chapter 26, not a statement of the ethp2p authors.
 - *One signature over a Merkle root.* One post-quantum signature per object, in the preamble or the bid, plus 192-256
   bytes of hash-based proof per chunk. This combination of modes (b) and (c) of Section 33.5 survives the transition
   with small per-chunk cost. It is the obvious post-quantum design, but no ethp2p document proposes it yet.
@@ -1160,13 +1160,13 @@ a commitment:
   posts all rest on discrete logarithms or pairings, which Shor's algorithm breaks. The sources of this book name no
   post-quantum replacement. This adds a third argument against RLNC, beside patents and per-chunk verification.
 
-**Object sizes move towards coding.** A post-quantum vote of about 1.7 kB is still far too small for coding
-(Section 33.9). But aggregate proofs of about 204-303 KiB (Chapter 27), blocks that carry post-quantum transaction
-signatures (Chapter 39), and execution proofs of up to hundreds of kilobytes are in the size range where the
-simulations show coding or segmentation paying off. The time budget makes this sharper: the quick-slots proposal
-(EIP-8198) was declined for Hegotá in November 2026, when its champion withdrew it to focus the fork on post-quantum
-work and a client developer said that Gasper with post-quantum signatures would not work with 10-second slots. The sources on
-shorter slots that Chapter 16 reviews tie them to faster, chunked or coded propagation.
+**Object sizes move towards coding.** A post-quantum vote of about 2.4 kB is still far too small for coding
+(Section 33.9). But aggregate proofs of about 252-358 KiB (leanVM, December 2026, Chapter 27), blocks that carry
+post-quantum transaction signatures (Chapter 39), and execution proofs of up to hundreds of kilobytes are in the size
+range where the simulations show coding or segmentation paying off. The time budget makes this sharper: the quick-slots
+proposal (EIP-8198) was declined for Hegotá in November 2026, when its champion withdrew it to focus the fork on
+post-quantum work and a client developer said that Gasper with post-quantum signatures would not work with 10-second
+slots. The sources on shorter slots that Chapter 16 reviews tie them to faster, chunked or coded propagation.
 
 **The stack below is classical.** ethp2p's identity key is secp256k1 and its TLS certificate key is P-256; its key
 exchange is probably already hybrid with ML-KEM through Go's TLS defaults, an inference that the repository does not
@@ -1217,7 +1217,7 @@ test. Chapter 38 treats both.
    object for this node, and why did the designers accept that?
 7. In a network where every node has 1 Gbit/s, should Ethereum switch large-object propagation to RS chunks? Use the
    simulation results.
-8. Why would coded broadcast not help a stream of 1.7 kB post-quantum votes, and what would?
+8. Why would coded broadcast not help a stream of 2.4 kB post-quantum votes, and what would?
 9. Builder signatures per chunk work with BLS today. What breaks after the post-quantum transition, and what design
    survives?
 
@@ -1242,12 +1242,12 @@ test. Chapter 38 treats both.
    decoding; the real fix is an authenticated preamble.
 7. No. In the all-data-centre setting the plain mesh reached every node in 0.78 s, against 0.87 s for RLNC and 1.11 s
    for RS; duplicates cost almost no time on 1 Gbit/s links. The gain of coding comes from slow uplinks.
-8. A 1.7 kB message leaves a 20 Mbit/s uplink in 0.68 ms, under 1 ms, so there is nothing to pipeline, and 16 chunks
+8. A 2.4 kB message leaves a 20 Mbit/s uplink in 0.96 ms, under 1 ms, so there is nothing to pipeline, and 16 chunks
    would add round trips and per-chunk overhead (our 1 kB runs: 0.70-0.90 s against 0.31 s). The problem of votes is
    their number and per-message overhead: batching, bitmaps instead of message IDs, aggregation, datagrams.
-9. BLS is broken by Shor's algorithm, and a post-quantum signature of 1,556 bytes per chunk costs 9.5-76 % of a chunk
-   and would use up one-time leaves of a stateful key. One post-quantum signature over a Merkle root per object, with
-   hash-based proofs of 192-256 bytes per chunk, survives.
+9. BLS is broken by Shor's algorithm, and a post-quantum signature of 2,264 bytes per chunk costs 13.8 % of a 16 KiB
+   chunk and 110.5 % of a 2 KiB chunk, and it would use up the one-time keys of a stateful key. One post-quantum
+   signature over a Merkle root per object, with hash-based proofs of 192-256 bytes per chunk, survives.
 
 ## Terms introduced
 

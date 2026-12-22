@@ -960,12 +960,12 @@ votes, with the weight of other people's stake, for any branch. LMD-GHOST would 
 
 The structures themselves (slots, epochs, committees, the fork-choice walk) do not depend on elliptic curves. What
 depends on them is the arithmetic of section 14.11. The post-quantum signatures in the specification drafts are
-leanXMSS signatures. They were 2,404 bytes in November 2026; since 7 December 2026 the `pq` branch uses 1,556 bytes
-(`XMSS_SIGNATURE_SIZE`), a parameter set that is not yet final (Chapter 26, Section 26.8). They cannot be added
-together; they are compressed by proofs of several hundred kilobytes (Chapter 27). With today's validator set, the
-single votes of one slot would carry 24,587 × 1,556 B = 38,257,372 bytes, about 38.3 MB of signatures (59 MB with
-the November size), against 2.36 MB with BLS. leanXMSS is also stateful: each key leaf may sign only one message,
-so the number and timing of a validator's votes become part of key management.
+leanXMSS signatures of 2,264 bytes (`XMSS_SIGNATURE_SIZE` in the `pq` branch, 15 December 2026; the scheme is under
+audit; Chapter 26, Section 26.8.4). They cannot be added
+together; they are compressed by proofs of about 250 kilobytes per committee (Chapter 27). With today's validator set,
+the single votes of one slot would carry 24,587 × 2,264 B = 55,664,968 bytes, about 55.7 MB of signatures, against
+2.36 MB with BLS. leanXMSS is also stateful: each key leaf may sign only one message,
+so the number of a validator's votes and the record of its used leaves become part of key management.
 
 Two specification branches of `ethereum/consensus-specs`, both unmerged drafts as of 18 November 2026, answer this
 differently (Chapter 31):
