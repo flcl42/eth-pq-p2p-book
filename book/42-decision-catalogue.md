@@ -282,7 +282,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should Ethereum nodes that reconnect to a known peer use TLS 1.3 session resumption and 0-RTT data, to send a message before the handshake completes? Raised in libp2p and ethp2p discussions in 2025-2026.
 - *Choice.* No consensus-specs text addresses resumption, so libp2p clients follow their libraries. The ethp2p transport specification (Chapter 32) chose (a) explicitly: an endpoint "MUST NOT enable session tickets, resumption or 0-RTT, so every connection runs the full certificate check." The identity of the peer is the reason: in these stacks the peer's identity is proven by its certificate in each handshake (Section 6.6.4), ...
 - *Otherwise.* With (c), a reconnecting node would save one RTT: about 100 ms within Europe and 300-400 ms between continents, on every reconnection. The cost would be replayable first messages without forward secrecy, a resumption secret to store per peer, and a second authentication path that every client must implement correctly.
-- *Status.* Under debate. ethp2p: Specified as forbidden (2026). libp2p consensus clients: no Ethereum rule; not required by any specification as of November 2026.
+- *Status.* Under debate. ethp2p: Specified as forbidden (2026). libp2p consensus clients: no Ethereum rule; not required by any specification as of December 2026.
 
 **27. Streams or datagrams for small urgent gossip** ([Chapter 6](06-transports-and-secure-channels.md))
 
@@ -324,7 +324,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should nodes behind NAT take part: by making themselves reachable, or with help from the network (relays, coordinated hole punching, dial-back tests)? Decided in the consensus specification of 2019-2020; unchanged since.
 - *Choice.* (a). A relay is a third party on the path of time-critical messages: it adds a hop and its latency, it must be trusted to forward, it concentrates traffic, and someone must pay for its bandwidth.
 - *Otherwise.* With (b), the home node in Lisbon could accept peers through a relay and often upgrade them to direct connections, so the inbound load of Section 6.9.1 would spread more evenly. But each relayed gossip message would take an extra hop, relays would see the traffic pattern of every node behind them, and an attacker who runs many cheap relays would gain a position on many paths, which is the start of an eclipse attack ...
-- *Status.* Mainnet rule since genesis (December 2020); "will be specifically re-examined soon" in the text; discv5 hole punching Proposed (discv5 v5.2 branch) as of November 2026.
+- *Status.* Mainnet rule since genesis (December 2020); "will be specifically re-examined soon" in the text; discv5 hole punching Proposed (discv5 v5.2 branch) as of December 2026.
 
 
 ### Chapter 7. Consensus basics for network engineers
@@ -462,7 +462,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How to encrypt and authenticate each message after the handshake (2014).
 - *Choice.* Option (c). The sources record no rationale.
 - *Otherwise.* With (a), each frame would carry one 16-byte tag instead of two (16 bytes saved per frame), implementations could use audited library code, and the keystream reuse of 9.7.3 could not happen, because GCM requires a unique nonce per key. With (b), the design would also be standard and the two-direction flaw easy to avoid.
-- *Status.* Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream reuse; unchanged as of November 2026.
+- *Status.* Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream reuse; unchanged as of December 2026.
 
 **51. Multiplex capabilities by message-ID offsets** ([Chapter 9](09-rlpx.md))
 
@@ -989,7 +989,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should peers agree on protocols, at connection level and per stream, given that multistream-select 1.0 costs a round trip each time? Decided in 2019 (consensus-specs PR #1281 and #1328).
 - *Choice.* (a) now, with (b) allowed later: "Clients MUST support multistream-select 1.0 and MAY support multiselect 2.0 when the specification solidifies." A libp2p developer warned in July 2019 that multistream-select 1.0 is "chatty and stateless" and that multiselect 2.0 "will introduce 0-RTT negotiation"; the specification authors "opted for a forward-looking design, where we assume that multistream-select2 is adopted". ...
 - *Otherwise.* multiselect 2.0 never shipped. At networking call #6 (9 September 2020) the participants judged that it "has limited benefits for Eth2, since we can optimistically open streams with the assumed protocol", and agreed to remove it from the specification; the text was never removed.
-- *Status.* multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of November 2026).
+- *Status.* multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of December 2026).
 
 **122. Noise XX on TCP, instead of SecIO or TLS** ([Chapter 17](17-libp2p.md))
 
@@ -1048,7 +1048,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How does a node find peers that serve a particular subnet? Decided in December 2019 (PR #1534, `attnets` bitfield, merged 2019-12-18) for phase0; extended by `syncnets` (Altair, 2021) and `cgc` (Fulu, 2025).
 - *Choice.* (b), as a stopgap that became permanent. Topic advertisement did not work: its author wrote in August 2020, "The algo in the spec doesn't really work, which is why we're not using it (in eth2)"; it was removed from the draft in 2023 as "not ready yet", and a Lighthouse developer called it "harder than you might think".
 - *Otherwise.* With working topics (a), a node could ask directly for subnet 17 instead of filtering random records, and records would not need to change when subscriptions rotate. But topic registries are themselves a target: the discv5 author's view is that "there is no general solution to the sybil problem", and an attacker who fills the registrations for one topic controls whom searchers meet.
-- *Status.* ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery: a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5 specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of November 2026.
+- *Status.* ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery: a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5 specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of December 2026.
 
 **130. Custody advertisement as a count in the record, never lowered** ([Chapter 18](18-cl-discovery-and-peers.md))
 
@@ -1093,7 +1093,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How often should a node repair its mesh and announce what it has, and how long should it keep full messages for requests (2020)?
 - *Choice.* Option (b): `heartbeat_interval` 0.7 s, "recommended for the beacon chain in the GossipSub evaluation report by Protocol Labs", and `mcache_len` raised from 5 to 6 "to ensure that mcache is around for long enough for `IWANT`s to respond to `IHAVE`s in the context of the shorter `heartbeat_interval`" (phase0 rationale). The idea: a 12-second slot with a 4-second deadline needs repair within a fraction of a second, ...
 - *Otherwise.* A faster heartbeat has a price that was measured later. ProbeLab found on Holesky that sent IHAVE messages used 23.4 % of a node's total bandwidth, and that for `beacon_block` only about one IHAVE in 100 led to an IWANT (ethresear.ch 19952 and 19686, 2024; a node with about 250 peers).
-- *Status.* Mainnet since genesis (2020-12-01); unchanged as of November 2026, despite the 2024 recommendation.
+- *Status.* Mainnet since genesis (2020-12-01); unchanged as of December 2026, despite the 2024 recommendation.
 
 **136. Full messages in the mesh, not announcements** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
@@ -1145,7 +1145,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should the consensus specification fix the v1.1 score weights, thresholds and decay factors, or leave them to client teams (2020, revisited in 2021 and 2025)?
 - *Choice.* Option (c), by default rather than by a recorded decision. In 2019 a Nimbus developer argued that scoring "is a client implementation detail that has no network-level implications".
 - *Otherwise.* With (a), all clients would punish the same behaviour in the same way, and an honest client's bug, such as GRAFTs inside the backoff, would be detected the same way everywhere; but one wrong constant would then be wrong in every node at once, and a change of message rates (Electra's `SingleAttestation`, Fulu's 128 column topics) would need a coordinated update. With (c), what we have, a node's protection depends on ...
-- *Status.* Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of November 2026. Issue #2009 was closed in 2025 without values.
+- *Status.* Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of December 2026. Issue #2009 was closed in 2025 without values.
 
 **143. IDONTWANT instead of announce-first** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
@@ -2685,7 +2685,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 - *Question.* Which capacity c should each fixed-length SHA-3 function have? Debated between February and November 2013.
 - *Choice.* First (b): it was, in the Keccak team's words, "the result of discussions between the NIST hash team and us, when we visited them in February", and John Kelsey of NIST presented it at CT-RSA, Eurocrypt and CHES 2013. The Keccak team's argument for it: c = 2d had been set only to meet the competition's preimage requirement and "is also a waste of resources", and "claiming or relying on security strength levels above ...
-- *Otherwise.* With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136: about 24 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would have given it 136.
+- *Otherwise.* With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136: about 19 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would have given it 136.
 - *Status.* FIPS 202 (August 2015): c = 2d for SHA3-224 to SHA3-512; c = 256 and 512 for SHAKE128 and SHAKE256.
 
 **353. Keccak-256, in the version submitted to the SHA-3 competition, as the execution layer's hash** ([Chapter 45](45-hash-functions-in-full.md))

@@ -698,7 +698,7 @@ would have to deploy it, with a new version negotiated in `Hello`. It has never 
 >   easy to avoid. The one real advantage of the custom design, binding every MAC to the handshake, is also available in
 >   standard designs: TLS 1.3 and Noise hash the handshake transcript into their keys (Chapter 6).
 > - **Status.** Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream
->   reuse; unchanged as of November 2026.
+>   reuse; unchanged as of December 2026.
 
 ## 9.8 Capabilities and the `Hello` message
 

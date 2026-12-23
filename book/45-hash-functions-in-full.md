@@ -1,6 +1,6 @@
 # Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3
 
-> **In one paragraph.** Ethereum calls two hash functions millions of times per second: Keccak-256 on the execution
+> **In one paragraph.** Ethereum uses two hash functions almost everywhere: Keccak-256 on the execution
 > layer and SHA-256 on the consensus layer. Chapter 2 treated them as black boxes, and Chapter 26 built post-quantum
 > signatures on top of them. This chapter opens the boxes. It explains every bit operation of SHA-256 and SHA-512,
 > every step of the Keccak-f[1600] permutation, the sponge and the padding rules of Keccak, SHA-3 and SHAKE, with
@@ -8,7 +8,8 @@
 > compute their first rounds by hand, and say why each design choice was made and what it costs.
 
 **You need:** Chapter 2 (Section 2.2), and for the Ethereum parts Chapters 3, 9 and 26.  **You will meet again:** the
-places listed in Section 45.15; the costs return in Chapters 26 and 27.
+places listed in Section 45.15; the costs return in Chapters 26 and 27; the exercises of Section 44.8 use
+its experiment.
 
 ## 45.1 The problem: two functions everybody calls and few can rebuild
 
@@ -132,8 +133,8 @@ Four bit operations act on each bit position separately. For words, they act on 
 
 We write XOR as ⊕ in formulas and `^` in code, AND as ∧ or `&`, NOT as ¬ or `~`. Two properties matter later:
 
-- **XOR is its own inverse.** (x ⊕ y) ⊕ y = x. So XOR mixes data in a way that the holder of one input can undo.
-  It is also **linear**: if you flip one input bit, exactly one output bit flips, always the same one. A function
+- **XOR is its own inverse.** (x ⊕ y) ⊕ y = x. So XOR mixes data in a way that the holder of one input can undo. It is
+  also **linear**: flipping one input bit always flips the same output bits, whatever the other bits are. A function
   built only from XOR and rotations is linear, and linear functions are easy to invert and to attack with linear
   algebra.
 - **AND is not linear.** Whether flipping x changes x ∧ y depends on y. This dependence is what cryptographers call
@@ -172,12 +173,12 @@ the same way. In code it is `(x + y) & 0xffffffff`.
   modulo 2^32             = 0x050f4ef3    (the leading 1 is dropped)
 ```
 
-Why add at all, when XOR exists? Because addition mixes bit positions. A carry moves information from bit i to bit
-i + 1, and a long carry chain moves it further. So the lower bits of the inputs influence the higher bits of the
-output, and the influence depends on the values. Over the bits, addition is non-linear; over the integers, XOR is
-non-linear. A function that uses both is hard to describe with either algebra. SHA-2 uses this mix, often called
-**ARX** (addition, rotation, XOR) together with its Boolean functions. Keccak uses no addition at all. Section 45.14
-explains why that difference matters inside proof systems.
+Why add at all, when XOR exists? Because addition mixes bit positions. A carry moves information from bit i to bit i +
+1, and a long carry chain moves it further. So the lower bits of the inputs influence the higher bits of the output, and
+the influence depends on the values. Over the bits, addition is non-linear; over the integers, XOR is non-linear. A
+function that uses both is hard to describe with either algebra. SHA-2 uses this mix, often called **ARX** (addition,
+rotation, XOR), together with shifts and two Boolean functions. Keccak uses no addition at all. Section 45.14 explains
+why that difference matters inside proof systems.
 
 ### 45.2.6 The parts of a hash function
 
@@ -206,8 +207,9 @@ Every function in this chapter is built from the same few parts. Their names are
 - The **digest** is the output. In SHA-2 it is the last chaining value, or a part of it. In a sponge it is read from
   the state, as many bytes as the caller asks for.
 - **Domain separation** means making two uses of one function behave like two unrelated functions, by giving each use
-  its own fixed input bits, its own initial value or its own padding. SHA-224 and SHA-256 differ in their initial
-  value; SHA3-256 and SHAKE256 differ in two padding bits. Chapter 26 used the same idea for tweakable hashes.
+  its own fixed input bits, its own initial value or its own padding. SHA-224 and SHA-256 differ in their initial value;
+  SHA3-256 and SHAKE256 differ only in the suffix bits before the padding (`01` against `1111`). Chapter 26 used the
+  same idea for tweakable hashes.
 - The **security strength** of a function against an attack is the base-2 logarithm of the work the attack needs: a
   strength of 128 bits means about 2^128 evaluations of the function. FIPS 202 states the strengths of each SHA-3
   instance in a table (Section 45.13). Chapter 2 calls the same idea the security level.
@@ -294,8 +296,8 @@ NIST announced on 15 December 2022 that it "will stop using SHA-1 in its last re
 
 **SHA-2** is the name of the family that FIPS 180-2 introduced on 1 August 2002 with SHA-256, SHA-384 and SHA-512,
 alongside SHA-1. A change notice of 25 February 2004 followed, and FIPS 180-4 now also defines SHA-224, SHA-512/224
-and SHA-512/256 (Section 45.6). FIPS 180-3 replaced FIPS 180-2 on 31 October 2008, and the current text of FIPS 180-4
-is dated August 2015. (When FIPS 180-4 first replaced FIPS 180-3 is not stated in the sources we read.)
+and SHA-512/256 (Section 45.6). FIPS 180-3 replaced FIPS 180-2 on 31 October 2008, FIPS 180-4
+replaced that in March 2012 (NIST IR 7896), and its current text is dated August 2015.
 
 SHA-2 keeps the structure of the MD4 line with larger words or more of them, more rounds, and a stronger message
 schedule. When the SHA-1 attacks appeared, NIST feared that SHA-2 might follow. That fear started the SHA-3
@@ -372,7 +374,7 @@ Table 45.2 - The family at a glance (status as of December 2026)
 | MD5 | 1992 | Merkle-Damgård, 32-bit words | 128 bits | broken in practice (collisions in about a minute, RFC 6151); not for new designs |
 | SHA-0 | 1993 | Merkle-Damgård | 160 bits | withdrawn 1996; collisions with 2^36 work |
 | SHA-1 | 1995 | Merkle-Damgård | 160 bits | collisions in practice (2017), chosen-prefix (2020); NIST retires it by 2030 |
-| SHA-256, SHA-224 | 2002, change notice 2004 | Merkle-Damgård, 32-bit words, 64 rounds | 256, 224 bits | unbroken; collisions up to 38 of 64 steps (theoretical), 35 in practice |
+| SHA-256, SHA-224 | 2002, change notice 2004 | Merkle-Damgård, 32-bit words, 64 rounds | 256, 224 bits | unbroken; collisions up to 38 of 64 steps (theoretical), 36 in practice |
 | SHA-512, SHA-384, SHA-512/t | 2002; SHA-512/t in FIPS 180-4 | Merkle-Damgård, 64-bit words, 80 rounds | 512, 384, 224, 256 bits | unbroken; collisions up to 39 of 80 steps (theoretical), 35 in practice |
 | Keccak-256 (Ethereum) | submitted 2008, version 3 of 2011 | sponge, Keccak-f[1600], 24 rounds | 256 bits | unbroken; collisions up to 6 of 24 rounds (theoretical), 5 in practice |
 | SHA3-224 to SHA3-512, SHAKE | 2015 | sponge, Keccak-f[1600], 24 rounds | 224 to 512 bits, or any | unbroken; same analysis as Keccak |
@@ -538,12 +540,13 @@ byte followed by the 8-byte length `00 00 00 00 00 00 01 b8`: no zero bytes at a
 exactly 64 bytes also needs two blocks: one for the message and one for `0x80`, 55 zero bytes and the length. The
 empty message needs one block: `0x80`, 55 zero bytes and a length of zero.
 
-> **Common mistake.** "The length field counts bytes." It counts **bits**. A 3-byte message has the length field
-> `00 00 00 00 00 00 00 18` (24), not `...03`. An implementation that writes bytes will agree with the standard on no
-> input at all, and it is found by the first test vector. Less obvious is the error at exactly 56 bytes: an
-> implementation that checks "is there room for the length" with `<` instead of `<=` passes the test vectors "abc"
-> and the empty string but fails on every message whose length is 56 modulo 64. The experiment's self-test runs
-> every length from 0 to 300 bytes for this reason.
+> **Common mistake.** "The length field counts bytes." It counts **bits**. A 3-byte message has the length field `00 00
+> 00 00 00 00 00 18` (24), not `...03`. An implementation that writes bytes will agree with the standard on no input
+> except the empty message, and it is found by the first test vector. Less obvious is the error at exactly 55 bytes, the
+> longest message that fits into one block: an implementation that checks "is there room for the length" with `<`
+> instead of `<=` passes the test vectors "abc" and the empty string but fails on every message whose length is 55
+> modulo 64: it adds a block that should not be there. The experiment's self-test runs every length from 0 to 300 bytes
+> for this reason.
 
 ### 45.5.3 Parsing and the message schedule
 
@@ -578,12 +581,14 @@ The picture shows how each new schedule word (thick box) is made from four earli
 σ0 or σ1 first. The four distances 16, 15, 7 and 2 mean that every word of the block influences many later words,
 and after a few steps every later word depends on all 16 words of the block.
 
-Why a schedule at all? If round t used only W[t mod 16], an attacker who changes one message word would change only
-4 of the 64 rounds, and could try to cancel that change in the rounds in between. That was close to the situation in
-MD5 and SHA-0. The schedule spreads every message bit over many rounds, so that a change in the message enters the
-state again and again. The shifts in σ0 and σ1 (SHR^3 and SHR^10) make the schedule lose a little information per
-step, so that it cannot be run backwards as a pure rotation could; the rotations move each bit to several
-positions.
+Why a schedule at all? If round t used only W[t mod 16], an attacker who changes one message word would change only 4 of
+the 64 rounds, and could try to cancel that change in the rounds in between. That is the situation in MD5: each message
+word enters 4 of its 64 steps. The schedule spreads every message bit over many rounds, so that a change in the message
+enters the state again and again. The rotations in σ0 and σ1 move each bit to several positions. The shifts (SHR^3 and
+SHR^10) break the symmetry that three pure rotations would have: without them, σ of a rotated word would be the rotated
+σ. The schedule does not lose information. From any 16 consecutive words you can compute the word before them, since
+W[t−16] = W[t] − σ1(W[t−2]) − W[t−7] − σ0(W[t−15]), and so recover the whole block. What makes the function one-way is
+the feed-forward of Section 45.5.6, not the schedule.
 
 > **Example. Three schedule words of "abc", by hand.** W[1] to W[14] are zero for "abc", so most terms vanish.
 >
@@ -645,9 +650,10 @@ that they differ from round to round and have no simple pattern, so that the rou
 >    fraction, 32 bits     = 0x6a09e667  = H0[0] of SHA-256 (sqrt 2 = 1.4142...)
 > ```
 >
-> The leading hex digit 1 of `0x1428a2f98` is the integer part of the root, and the eight digits after it are K[0].
-> The same method with p = 3, 5, 7, ... gives every other value. The experiment derives all 64 constants this way and
-> asserts that they equal the table of FIPS 180-4; floating point would round some of them wrongly.
+> The leading hex digit 1 of `0x1428a2f98` is the integer part of the root, and the eight digits after it are K[0]. The
+> same method with p = 3, 5, 7, ... gives every other value. The experiment derives all 64 constants this way and
+> asserts that they equal the table of FIPS 180-4; ordinary 64-bit floating point happens to give these 64 correctly
+> too, but it has too few digits for the 64-bit constants of SHA-512 (Section 45.6).
 
 Table 45.3 - The 64 round constants K[0..63] of SHA-224 and SHA-256 (FIPS 180-4, Section 4.2.2), eight per row,
 as derived by the experiment (`results/constants.txt`); each row starts with the index of its first constant
@@ -728,8 +734,9 @@ flowchart TD
 
 The picture shows one round. Only two of the eight variables get a new value: a and e. The other six move one place
 along, so b, c and d are the old a, b and c, and f, g and h are the old e, f and g. T1 (thick box) is the only place
-where the message word W[t] and the round constant K[t] enter. Because each variable moves one place per round,
-every value computed in a round reaches all eight positions within four rounds.
+where the message word W[t] and the round constant K[t] enter. A message word changes a
+and e in the same round, and three rounds later all eight variables depend on it. (A change that sits only in a needs
+seven rounds to reach all eight, one that sits only in e needs four.)
 
 **What each part contributes.** No source from the designers explains the choices; the reasons below are the
 standard reading of the structure, and the analyses we cite in Section 45.13 test them.
@@ -740,8 +747,8 @@ standard reading of the structure, and the analyses we cite in Section 45.13 tes
 - **Diffusion within a word.** Σ0 and Σ1 make every output bit depend on three distant input bits. Additions carry
   information from low bits to high bits. Rotations by different amounts in different places stop patterns that are
   aligned to a bit position from surviving.
-- **Diffusion between words.** The shift of the eight variables, with new values only at a and e, spreads each new
-  value through the whole state in four rounds.
+- **Diffusion between words.** The shift of the eight variables, with new values only at a and e, spreads the two
+  new values through the whole state in four rounds.
 - **Different rounds.** K[t] differs in every round. Without it, the 64 rounds would be the same function applied
   again and again, apart from W[t], and some attacks exploit such self-similarity.
 
@@ -811,7 +818,7 @@ lines.
 ### 45.5.8 Worked example: SHA-256("abc")
 
 The message is the three bytes `61 62 63`, 24 bits. It fits into one block. Here is the full computation, as the
-experiment prints it (`python sha2.py`, `results/sha256_abc.txt`; we leave out rounds 24 to 59, which the file
+experiment prints it (`python sha2.py`, `results/sha256_abc.txt`; we leave out most of the rounds, which the file
 contains).
 
 **The padded block.** `0x80` follows the message at byte 3. The length 24 = `0x18` stands in the last byte.
@@ -861,8 +868,8 @@ block 0: working variables after round t (a b c d e f g h)
   t=63 506e3058 d39a2165 04d24d6c b85e2ce9 5ef50f24 fb121210 948d25b6 961f4894
 ```
 
-After round 3, the last of the initial words (`1f83d9ab`, the old g) has left the state. From round 4 on, every
-word is a computed value.
+After round 3, the last two of the initial words (`6a09e667`, the old a, and `510e527f`, the old e) have left the state.
+From round 4 on, every word is a computed value.
 
 **The feed-forward and the digest.**
 
@@ -881,10 +888,11 @@ digest (32 bytes):
   ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 ```
 
-This is the value that FIPS 180-4's example and RFC 6234 give for "abc", and that `hashlib.sha256(b"abc")` returns.
+This is the value that RFC 6234 gives for "abc", and that `hashlib.sha256(b"abc")` returns.
 
-**Two blocks.** A message of 56 bytes needs a second block (Section 45.5.2). The experiment hashes the 56-byte
-test message of RFC 6234 and prints only the chaining values (`results/sha256_two_blocks.txt`):
+**Two blocks.** A message of 56 bytes needs a second block (Section 45.5.2). The experiment hashes the 56-byte test
+message of RFC 6234, `abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq`, and prints only the chaining values
+(`results/sha256_two_blocks.txt`):
 
 ```text
 H0 (initial value):
@@ -900,7 +908,7 @@ H1 is a complete SHA-256 state, but it is not the digest of anything: the first 
 
 > **Try it.** Change one letter and watch the digest change completely. In the experiment folder,
 > `python -c "import sha2; print(sha2.sha256(b'abd').hex())"` prints `a52d159f262b2c6d...`, which shares nothing
-> visible with `ba7816bf...` for "abc". The two messages differ in two bits of one byte (`0x63` against `0x64`).
+> visible with `ba7816bf...` for "abc". The two messages differ in three bits of one byte (`0x63` against `0x64`).
 
 ### 45.5.9 Why each part is there, in one table
 
@@ -915,7 +923,7 @@ Table 45.5 - The parts of SHA-256 and what each one contributes (our summary; th
 | Σ0 and Σ1 | diffusion across bit positions | patterns aligned to a bit position would survive many rounds |
 | Addition modulo 2^32 | non-linearity across bit positions (carries) | the round would be nearly linear over XOR |
 | K[t] | makes each round different | self-similar rounds, open to slide-type attacks |
-| 64 rounds | security margin | the best collision attacks reach 35 steps in practice and 38 in theory (Section 45.13.3) |
+| 64 rounds | security margin | the best collision attacks reach 36 steps in practice and 38 in theory (Section 45.13.3) |
 | Feed-forward | makes the compression function one-way | free-start preimages by running the rounds backwards |
 
 ## 45.6 SHA-224, SHA-512, SHA-384 and SHA-512/t
@@ -1203,7 +1211,7 @@ Only a hash with a secret inside can be attacked this way. We checked each SHA-2
   forge with.
 - The discv5 handshake and libp2p Noise derive keys with HKDF, which is HMAC (Section 45.8).
 - The ECIES encryption of the RLPx handshake authenticates with "HMAC using the SHA-256 hash function"
-  (`devp2p/rlpx.md`), and the RLPx frame MAC uses Keccak-256 states (Chapter 9), which are sponges.
+  (`transport/rlpx.md`), and the RLPx frame MAC uses Keccak-256 states (Chapter 9), which are sponges.
 - The Engine API authenticates with a JSON Web Token signed with `HS256`, which is HMAC-SHA256 (Chapter 13).
 
 In the protocols of this book we found no place where `SHA-256(secret || message)` serves as a MAC. A smart contract
@@ -1268,10 +1276,11 @@ lies, so that the time does not leak how many bytes of a forged tag were right).
 > The selftest compares the experiment's HMAC with Python's `hmac` module for eight key lengths, including keys
 > longer than 64 bytes.
 
-**The cost.** HMAC costs two compressions more than a plain hash, but the first compression of each hash depends only
-on the key: it processes the 64-byte block K0 ⊕ ipad or K0 ⊕ opad. An implementation that authenticates many
-messages under one key computes these two chaining values once and stores them. Then a short message costs two
-compressions, one inner and one outer.
+**The cost.** HMAC costs three compressions more than a plain hash of the same message: one for the block K0 ⊕ ipad and
+two for the outer hash. (The 43-byte message above takes 1 compression alone and 4 with HMAC.) But the first compression
+of each hash depends only on the key: it processes the 64-byte block K0 ⊕ ipad or K0 ⊕ opad. An implementation that
+authenticates many messages under one key computes these two chaining values once and stores them. Then a short message
+costs two compressions, one inner and one outer.
 
 **Why it is considered secure.** HMAC was designed with a security analysis by its authors (Bellare, Canetti and
 Krawczyk, the authors of RFC 2104), which relates the security of HMAC to properties of the compression function used
@@ -1316,7 +1325,7 @@ HKDF-Expand(PRK, info, L):
 > derivation costs one HMAC for Extract and two for Expand.
 
 Where the book meets HKDF-SHA256: the discv5 handshake derives its session keys with `HKDF-Extract` and `HKDF-Expand`
-"defined in [RFC 5869] using HMAC-SHA-256" (`devp2p/discv5/discv5-theory.md`; Chapter 8). The Noise handshake of
+"defined in [RFC 5869] using HMAC-SHA-256" (`discovery/discv5/discv5-theory.md`; Chapter 8). The Noise handshake of
 libp2p, `Noise_XX_25519_ChaChaPoly_SHA256`, derives its keys with an HKDF built on HMAC-SHA256 (Chapters 6 and 17).
 
 ## 45.9 The sponge: a hash function from a permutation
@@ -1398,7 +1407,8 @@ bytes for b = 1600:
    bytes of S to Z.
 5. **Output** the first d/8 bytes of Z.
 
-The cost is n calls of f to absorb plus ⌈d / r⌉ − 1 calls to squeeze. Section 45.14 does the arithmetic.
+The cost is n calls of f to absorb plus ⌈(d/8) / r⌉ − 1 calls to squeeze (d/8 because d counts bits and r counts
+bytes here). Section 45.14 does the arithmetic.
 
 > **Design decision: a sponge, and Keccak, for SHA-3**
 >
@@ -1600,7 +1610,8 @@ of the column to the right one position lower.
 
 **What it contributes: diffusion.** Without θ, the other steps would never move information between rows of
 different y, except through π's lane moves. θ makes every bit depend on 11 bits of the input state (itself and the
-10 bits of two columns). It is linear and cheap: 5 XORs of 5 lanes, 5 rotations and 25 more XORs. A property of θ
+10 bits of two columns). It is linear and cheap: 20 XORs form the five
+column parities, 5 rotations and 5 XORs form the five words D, and 25 XORs add them to the lanes. A property of θ
 matters for its security: if every column has even parity, θ changes nothing. The other steps are chosen so that such
 states do not stay that way from round to round.
 
@@ -1699,8 +1710,9 @@ The picture shows four of the 25 moves of π. A lane at (x, y) goes to (y, 2x + 
 the only lane that does not move.
 
 **What it contributes: diffusion between rows.** The next step, χ, works on rows: on the five lanes with the same
-y. π sends the five lanes of one row to five different rows, and the lanes of one column to the main diagonal, so
-that the χ of the next round combines lanes that χ has not combined before.
+y. π sends the five lanes of one row to five different rows, and the five
+lanes of one column to five different rows and five different columns, so that the χ that follows combines lanes from
+five different columns and rows.
 
 ### 45.10.7 χ (chi): the only non-linear step
 
@@ -1745,11 +1757,11 @@ unchanged.
 **In words.** Round i XORs a 64-bit constant RC[i] into the lane (0, 0). At most 7 bits of RC[i] are 1: the bits at
 positions 0, 1, 3, 7, 15, 31 and 63.
 
-**What it contributes: breaking symmetry.** θ, ρ, π and χ treat all slices in the same way, except for the rotation
-offsets, and every round is the same. Without ι, a state whose 64 slices are all equal would keep that property
-(apart from the rotations), and every round would be the same function, which invites slide attacks that exploit
-self-similarity. ι gives each round a different, irregular constant, and so makes the rounds different from each
-other.
+**What it contributes: breaking symmetry.** θ, ρ, π and χ treat all slices in the same way, and every round is the same.
+Without ι, a state whose 64 slices are all equal would keep that property through all 24 rounds (each of its lanes is
+all zeros or all ones, so a rotation does not change it), and every round would be the same function, which invites
+slide attacks that exploit self-similarity. ι gives each round a different, irregular constant, and so makes the rounds
+different from each other.
 
 **Where the constants come from.** Bit 2^j − 1 of RC[i], for j = 0 to 6, is the output bit rc(j + 7i) of a **linear
 feedback shift register (LFSR)**: an 8-bit register that shifts one place per step and feeds back an XOR of some of
@@ -2029,7 +2041,7 @@ history of the standard.
 >   give identical or superior security guarantees to the SHA2 hashes", and that "many people have objected to
 >   changing the security requirements". The draft FIPS 202 of May 2014 fixed c = 2d.
 > - **If we had chosen differently.** With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136:
->   about 24 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead
+>   about 19 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead
 >   of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would
 >   have given it 136. The variable-length functions kept the levels approach: SHAKE128 has c = 256 and SHAKE256
 >   c = 512, exactly as Kelsey's message of November 2013 planned.
@@ -2124,8 +2136,8 @@ round 0, after theta:
 Check θ by hand. D[0] = C[4] ⊕ ROTL^1(C[1]) = 0 ⊕ ROTL^1(`8000000000000000`) = `0000000000000001`: the top bit
 wraps around to bit 0. D[1] = C[0] ⊕ ROTL^1(C[2]) = `...01`. D[2] = C[1] ⊕ ROTL^1(C[3]) = `8000...`. D[4] = C[3] ⊕
 ROTL^1(C[0]) = `...02`. Each column x then gets D[x] in all five lanes. Lane (0, 0) was `...01` and becomes
-`...01` ⊕ `...01` = 0. Lane (1, 3) was `8000...00` and becomes `8000...01`. Two non-zero lanes became 20 non-zero
-lanes: that is the diffusion of θ.
+`...01` ⊕ `...01` = 0. Lane (1, 3) was `8000...00` and becomes `8000...01`. Two non-zero lanes became 19 non-zero
+lanes, and three set bits became 20: that is the diffusion of θ.
 
 ```text
 round 0, after rho:
@@ -2142,8 +2154,9 @@ round 0, after rho:
 ```
 
 Check ρ. Lane (1, 0) has offset 1: `...01` becomes `...02`. Lane (4, 0) has offset 27: `...02` = 2^1 becomes 2^28 =
-`0000000010000000`. Lane (1, 3) has offset 45: its bit 0 moves to bit 45 and its bit 63 to bit (63 + 45) mod 64 =
-44, so it becomes 2^45 + 2^44 = `0000300000000000`. Now the 20 single bits sit at 20 different positions.
+`0000000010000000`. Lane (1, 3) has offset 45: its bit 0 moves to bit 45 and its bit 63 to bit (63 + 45) mod 64 = 44, so
+it becomes 2^45 + 2^44 = `0000300000000000`. Now the 20 single bits sit at 19 different positions z (only 44 occurs
+twice).
 
 ```text
 round 0, after pi:
@@ -2355,12 +2368,15 @@ is **indifferentiable from a random oracle** up to an advantage of N(N + 1) / 2^
 In words: as long as the attacker makes far fewer than 2^(c/2) calls, the sponge behaves like an ideal hash
 function, and any attack must exploit the permutation itself. For Keccak-256 and SHA3-256, c = 512, so the bound
 protects up to about 2^256 calls. With N = 2^100 calls, the advantage is about 2^200 / 2^513 = 2^−313 (our
-arithmetic). This is why the capacity, not the output length, decides the generic security of a sponge, and why the
-2013 dispute of Section 45.11.3 was about c.
+arithmetic). The output length sets a second limit, as for any hash: a collision costs at most 2^(d/2) and a
+preimage at most 2^d. The generic security is the smaller of the two limits. For SHA3-256 the output decides about
+collisions (128 bits). In the 2013 dispute of Section 45.11.3 the capacity was the smaller limit for preimages, and so
+the dispute was about c.
 
 > **Try it.** How many SHA-256 hashes must an attacker compute to find a collision with probability about 1/2? The
-> birthday estimate gives q ≈ √(2 ln 2 · 2^256) ≈ 1.18 · 2^128 ≈ 4 · 10^38. At 10^20 hashes per second, far more
-> than any present-day deployment, that is about 4 · 10^18 seconds, about 1.3 · 10^11 years (our arithmetic).
+> birthday estimate gives q ≈ √(2 ln 2 · 2^256) ≈ 1.18 · 2^128 ≈ 4 · 10^38. At 10^21 hashes per second,
+> about the rate of the whole Bitcoin network in December 2026, that is about 4 · 10^17 seconds, about 1.3 · 10^10 years
+> (our arithmetic), roughly the age of the universe.
 
 ### 45.13.2 Generic attacks on the Merkle-Damgård chain
 
@@ -2400,13 +2416,14 @@ Attacks come in kinds that must not be mixed:
 - A **distinguisher** shows a property that a random permutation would not have, without finding collisions or
   preimages.
 
-Table 45.13 - The best published attacks on SHA-2 and on Keccak / SHA-3, as of December 2026. Peer-reviewed results
-and preprints are marked; costs are as stated in the sources
+Table 45.13 - The best published attacks on SHA-2 and on Keccak / SHA-3, as of December 2026. The last column
+names the journal or conference where our sources name one; costs are as stated in the sources
 
 | Target (full rounds) | Attack | Rounds reached | Cost | Source, year |
 |---|---|---|---|---|
 | SHA-256 (64 steps) | collision | 31 | not stated in the source we read | Mendel et al., EUROCRYPT 2013 (as cited by ePrint 2026/232) |
 | SHA-256 | collision, practical | 35 | practical | ePrint 2026/1080, 2026 |
+| SHA-256 | collision, practical | 36 | 2^57, a colliding pair is shown | ePrint 2026/1120, 2026 |
 | SHA-256 | collision, theoretical | 37 | below the birthday bound | ePrint 2026/232, 2026 |
 | SHA-256 | collision, theoretical | 38 | 2^104.3 | ePrint 2026/1120, 2026 |
 | SHA-256 | semi-free-start collision, practical | 39 | practical | ePrint 2024/349, 2024 |
@@ -2420,9 +2437,9 @@ and preprints are marked; costs are as stated in the sources
 | SHA3-384 | collision, theoretical | 5 | 2^164.11 | ePrint 2026/2090; SAC 2026 |
 | SHAKE128 truncated to 160 bits | collision, practical | 6 | about 2^47.8 | ePrint 2026/2107, 2026 (preprint) |
 | SHAKE128 to SHAKE256 | preimage, theoretical | 5 | 2^100.5 to 2^254.33 | Zhang, Hou and Liu, ePrint 2025/439; Eurocrypt 2025 |
-| Keccak-f[1600] | zero-sum distinguisher | 24 | about 2^1575 queries | Keccak reference 3.0; later papers |
+| Keccak-f[1600] | zero-sum distinguisher | 24 | about 2^1575 queries, later 2^1573 | Keccak reference 3.0; Yan et al., IET Inf. Secur. 2019 |
 
-Read the table as margins. For SHA-256, practical collisions reach 35 of 64 steps and theoretical ones 38: 26 steps,
+Read the table as margins. For SHA-256, practical collisions reach 36 of 64 steps and theoretical ones 38: 26 steps,
 41 %, are untouched by any collision attack (our arithmetic). The record moved fast in 2026: 31 steps had stood since
 2013, and ePrint 2026/232 calls its 37-step attack "the first such advancement in 12 years". For Keccak, practical
 collisions reach 5 of 24 rounds on the standard instances and theoretical ones 6: 18 rounds, 75 %, are untouched. The
@@ -2449,18 +2466,17 @@ work the published attacks support both statements.
 
 ### 45.13.4 Many targets
 
-The bounds above are for one target. A protocol that publishes many digests offers many targets at once. If an
-attacker wants a preimage for any one of T digests, each try hits one of them with probability T / 2^d, so the work
-falls to about 2^d / T. With 2^30 targets and d = 256, that is 2^226. For a 128-bit truncated hash it would be 2^98,
-which matters. Hash-based signatures publish millions of hash values, and this is the reason for the **tweaks** of
-Chapter 26: Section 26.5.4 shows how a different tweak in every call turns T targets back into one. The Keccak team
-argued in 2013, about a sponge with c = 256, that "the 128 bits of security do not degrade for multi-target
-pre-image attacks"; the output length d still limits a preimage search as above (our remark). The
-two Ethereum schemes of December 2026
-(Chapter 26) keep only 20 bytes, 160 bits, of each Keccak-256 output. A 20-byte value has a generic collision
-resistance of 2^80 by the birthday bound (our arithmetic). The signature hash of EIP-8141, in contrast, is read to
-40 bytes of SHAKE256 "for 160 bits of collision resistance" (Section 45.15); a hash of 32 bytes would give 128.
-Both schemes are specified and under audit, and their parameters may change.
+The bounds above are for one target. A protocol that publishes many digests offers many targets at once. If an attacker
+wants a preimage for any one of T digests, each try hits one of them with probability T / 2^d, so the work falls to
+about 2^d / T. With 2^30 targets and d = 256, that is 2^226. For a 128-bit truncated hash it would be 2^98, which
+matters. Hash-based signatures publish millions of hash values, and this is the reason for the **tweaks** of Chapter 26:
+Section 26.5.4 shows how a different tweak in every call turns T targets back into one. The Keccak team argued in 2013,
+about a sponge with c = 256, that "the 128 bits of security do not degrade for multi-target pre-image attacks"; the
+output length d still limits a preimage search as above (our remark). The two Ethereum schemes of December 2026 (Chapter
+26) keep only 20 bytes, 160 bits, of each Keccak-256 output. A 20-byte value has a generic collision resistance of 2^80
+by the birthday bound (our arithmetic). The signature hash of EIP-8141, in contrast, is read to 40 bytes of SHAKE256,
+because it "targets 160 bits of classical collision resistance" (Section 45.15); a hash of 32 bytes would give 128. Both
+schemes are specified and under audit, and their parameters may change.
 
 ### 45.13.5 Quantum computers
 
@@ -2642,10 +2658,11 @@ short inputs through hashlib: 100,000 hashes of 64 bytes
   sha3_256         0.517
 ```
 
-This is one machine and one library, labelled as such; it agrees with eBASH in order. For 64-byte inputs the gap
-narrows: SHA-256 needs two compressions there and SHA3-256 one permutation, so SHA3-256 is only 1.6 times slower per
-hash. The experiment's pure-Python implementations, at 136.1 µs per SHA-256 call and 302.7 µs per Keccak-256 call,
-are thousands of times slower and say nothing about real speed.
+This is one machine and one library, labelled as such; it agrees with eBASH in order. The short-input numbers mostly
+measure Python: at the speeds above, the two compressions of a 64-byte SHA-256 take about 47 ns and the one permutation
+of SHA3-256 about 175 ns (our arithmetic), so the hashing itself differs by a factor of about 3.7, and the rest of the
+320 and 517 ns is the cost of a Python call. The experiment's pure-Python implementations, at 136.1 µs per SHA-256 call
+and 302.7 µs per Keccak-256 call, are thousands of times slower and say nothing about real speed.
 
 ### 45.14.3 Hardware instructions
 
@@ -2660,7 +2677,9 @@ Both families now have dedicated processor instructions.
   feature table marks them as part of Armv8.4-A and optional in Armv8.2-A and Armv8.3-A. The SHA-3 instructions are
   general bit operations that Keccak needs: `EOR3` (XOR of three registers, for θ), `RAX1` (rotate by one and XOR,
   for θ's D), `XAR` (XOR and rotate, for θ with ρ) and `BCAX` (bit clear and XOR, which is exactly χ).
-- **x86.** The Intel white paper covers SHA-1 and SHA-256 only. We found no Keccak or SHA-3 instruction for x86 in
+- **x86, SHA-512.** Intel's manual now also lists `VSHA512RNDS2` (two rounds of SHA-512), `VSHA512MSG1` and
+  `VSHA512MSG2`. According to Wikipedia they came with the Arrow Lake and Lunar Lake processors (2024).
+- **x86, Keccak.** We found no Keccak or SHA-3 instruction for x86 in
   the sources we read.
 
 Dedicated SHA-256 instructions are the likely reason for the eBASH numbers of Table 45.14 (our inference, see above).
@@ -2694,9 +2713,10 @@ BLAKE2F precompile (0x09):   1 per round of the BLAKE2b compression (EIP-152)
 
 The SHA256 precompile costs exactly twice the Keccak opcode for every input length. Issue 612 of the consensus
 specifications, in 2019, called this "arguably a mispricing because SHA256 is faster than Keccak256". EIP-7904
-(status Last Call in our snapshot) proposes to lower KECCAK256 to 12 + 3 per word, in a general repricing of compute
-operations. Note what the word count means: a word is 32 bytes of input, not a permutation. A 136-byte input costs 30
-+ 6 × 5 = 60 gas but one permutation; a 137-byte input costs the same 60 gas and two permutations (our arithmetic).
+(Informational, status Last Call in our snapshot) measured the clients and found that 12 + 3 per word would be enough
+for KECCAK256 at 100 million gas per second; it "specifies **no changes**" to the prices. Note what the word count
+means: a word is 32 bytes of input, not a permutation. A 136-byte input costs 30 + 6 × 5 = 60 gas but one permutation; a
+137-byte input costs the same 60 gas and two permutations (our arithmetic).
 
 ## 45.15 Where Ethereum uses each function
 
@@ -2715,6 +2735,7 @@ Table 45.15 - Hash functions in Ethereum's protocols, December 2026
 | Block hash | Keccak-256 of the RLP-encoded header | go-ethereum `core/types/block.go` (`Header.Hash`) |
 | Transaction hash | Keccak-256 of the encoded transaction (typed or legacy) | go-ethereum `core/types/transaction.go` |
 | State, transaction and receipt tries | Keccak-256 of each trie node; the secure trie hashes keys too | Yellow Paper; go-ethereum `trie` |
+| Requests hash in the header (since Pectra) | SHA-256 over the SHA-256 digests of the request lists (EIP-7685) | go-ethereum `core/types/block.go` (`CalcRequestsHash`) |
 | Code hash of an account | Keccak-256 of the code; `c5d24601...` for no code | EIP-1052 |
 | EVM opcode `KECCAK256` (`0x20`) | Keccak-256 of memory, 30 + 6 gas per word | go-ethereum `core/vm/opcodes.go`, `params/protocol_params.go` |
 | Function selector | first 4 bytes of Keccak-256 of the signature text, e.g. `a9059cbb` | go-ethereum `accounts/abi/method.go` |
@@ -2722,21 +2743,23 @@ Table 45.15 - Hash functions in Ethereum's protocols, December 2026
 | Precompile `0x02` | SHA-256, 60 + 12 gas per word | go-ethereum `params/protocol_params.go` |
 | Precompile `0x03` | RIPEMD-160, 600 + 120 gas per word | go-ethereum `params/protocol_params.go` |
 | Precompile `0x09` | BLAKE2b compression function F, 1 gas per round | EIP-152 (Final) |
-| RLPx handshake secrets | Keccak-256 chains: shared-secret, aes-secret, mac-secret | `devp2p/rlpx.md`; go-ethereum `p2p/rlpx/rlpx.go` |
-| RLPx frame MAC | two running Keccak-256 states, one per direction | `devp2p/rlpx.md` |
-| RLPx ECIES | "HMAC using the SHA-256 hash function"; the KDF's hash is not named in the spec | `devp2p/rlpx.md` |
-| discv4 distance and packets | Keccak-256 of the node IDs (the node ID is the public key); packet hash keccak256(signature ‖ type ‖ data) | `devp2p/discv4.md` |
-| ENR signature, discv5 node ID | Keccak-256 of the record content; node ID = Keccak-256(x ‖ y) | `devp2p/enr.md` |
-| discv5 session keys and identity proof | HKDF of RFC 5869 (with SHA-256); id-signature over sha256(...) | `devp2p/discv5/discv5-theory.md` |
+| RLPx handshake secrets | Keccak-256 chains: shared-secret, aes-secret, mac-secret | `transport/rlpx.md`; go-ethereum `p2p/rlpx/rlpx.go` |
+| RLPx frame MAC | two running Keccak-256 states, one per direction | `transport/rlpx.md` |
+| RLPx ECIES | "HMAC using the SHA-256 hash function"; the KDF's hash is not named in the spec | `transport/rlpx.md` |
+| discv4 distance and packets | Keccak-256 of the node IDs (the node ID is the public key); packet hash keccak256(signature ‖ type ‖ data) | `discovery/discv4.md` |
+| ENR signature, discv5 node ID | Keccak-256 of the record content; node ID = Keccak-256(x ‖ y) | `discovery/enr.md` |
+| discv5 session keys and identity proof | HKDF of RFC 5869 (with SHA-256); id-signature over sha256(...) | `discovery/discv5/discv5-theory.md` |
 | SSZ `hash_tree_root`, Merkle proofs, deposit proofs | SHA-256 (`sha256`, called `hash` until August 2026) | consensus-specs `specs/phase0/beacon-chain.md` |
 | Shuffling and seeds | SHA-256 | consensus-specs `specs/phase0/beacon-chain.md` |
+| Execution block hash, computed by a consensus client (Gloas) | Keccak-256 of the rebuilt RLP header, so that the client can check a payload's block hash itself | consensus-specs `specs/gloas/p2p-interface.md` (`compute_execution_block_hash`) |
+| Messages for leanXMSS and the VRF tree (Izar, draft) | SHAKE256 read to 40 bytes; Keccak-256 for the placeholder keys of old validators | consensus-specs `specs/izar/beacon-chain.md`, `validator.md` |
 | Withdrawal credentials (`0x00`) | sha256(BLS withdrawal public key)[1:] | consensus-specs `specs/phase0/validator.md` |
 | Blob versioned hash | `0x01` ‖ sha256(KZG commitment)[1:] | consensus-specs `specs/deneb/beacon-chain.md` |
 | BLS signatures | hash-to-curve with expand_message_xmd over SHA-256 (`BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_`) | consensus-specs `specs/phase0/beacon-chain.md` |
 | Gossipsub message ID (Altair and later) | first 20 bytes of SHA-256(domain ‖ topic length ‖ topic ‖ decompressed data) | consensus-specs `specs/altair/p2p-interface.md` |
 | libp2p Noise handshake | `Noise_XX_25519_ChaChaPoly_SHA256`: SHA-256, HMAC and HKDF | libp2p-specs `noise/README.md` |
 | libp2p peer ID | identity multihash of the key (no hash) for keys of at most 42 bytes, which includes secp256k1 | libp2p-specs `peer-ids/peer-ids.md` |
-| SSZ with Keccak-256 (proposal) | a `hash` keyword that lets a type choose Keccak-256 | EIP-8526 (Draft, 30 November 2026) |
+| SSZ with 40-byte nodes (proposal) | a `hash` keyword that lets a type choose SHAKE256 read to 40 bytes (Keccak-256 until 18 December 2026) | EIP-8526 (Draft) |
 | leanXMSS signatures (specified, under audit) | Keccak-256 truncated to 20 bytes for every node and chain step; SHAKE256 for the secrets and the keys; 126 permutations per verification | `ethereum/lean-xmss` `formal/Scheme/Spec.lean` (commit `d0c79c5`); Chapter 26, Section 26.8.4 |
 | leanSPHINCS signatures (specified, under audit) | the same two functions; 920 permutations per verification | `ethereum/lean-sphincs` `formal/Scheme/Spec.lean` (commit `c0a5af0`); Chapter 26, Section 26.11.2 |
 | Signature hash of a frame transaction (EIP-8141) | SHAKE256(`FRAME_TX_TYPE` ‖ rlp(transaction with its proofs elided)) read to 40 bytes; its first 32 bytes are the transaction hash | EIP-8141 (Draft), "Canonical signature hash", at the `upd-1222` copy of the EIPs repository |
@@ -2748,9 +2771,11 @@ key; Keccak-256 enters only in the distance metric, "distance(n₁, n₂) = kecc
 **length extension** (Section 45.7.4) does not apply to any row: the SHA-256 rows hash public data or use HMAC and
 HKDF, and the Keccak rows use a sponge.
 
-The pattern is the history of Ethereum's two layers. Everything that existed in 2015 uses Keccak-256: the execution
-layer and devp2p. Everything designed for the beacon chain from 2019 uses SHA-256, together with the libp2p stack,
-which uses SHA-256 through Noise. The two decisions that made the pattern follow.
+The pattern is the history of Ethereum's two layers. Almost everything that existed in 2015 uses Keccak-256: the
+execution layer and devp2p. (The exceptions are two precompiles and the ECIES encryption of RLPx, which uses SHA-256.)
+Almost everything designed for the beacon chain from 2019 uses SHA-256, together with the libp2p stack, which uses
+SHA-256 through Noise. The border is getting softer: the execution header has contained a SHA-256 value since Pectra,
+and the consensus specification calls Keccak-256 from Gloas on. The two decisions that made the pattern follow.
 
 ### 45.15.1 The execution layer: Keccak-256 with the submitted padding
 
@@ -2816,10 +2841,10 @@ issues and pull requests of the consensus specifications (then called eth2.0-spe
 >   function when we make the cryptographic primitives quantum-secure with STARKs."
 > - **If we had chosen differently.** With (b), Ethereum would have one hash function on both layers. Each SSZ Merkle
 >   node of 64 bytes would cost one Keccak permutation instead of two SHA-256 compressions, but on processors with
->   SHA-256 instructions each of those compressions is cheaper (Table 45.14). EIP-8526, which in November 2026
->   proposes to let SSZ types use Keccak-256 so that execution-layer data can adopt SSZ, would not be needed. With (a),
->   the beacon chain would depend on a function that the execution layer offers only as a compression-function
->   precompile (EIP-152).
+>   SHA-256 instructions each of those compressions is cheaper (Table 45.14). The first draft of EIP-8526, which in
+>   November 2026 proposed to let SSZ types use Keccak-256 so that execution-layer data can adopt SSZ, would not have
+>   been needed. With (a), the beacon chain would depend on a function that the execution layer offers only as a
+>   compression-function precompile (EIP-152).
 > - **Status.** Mainnet since the beacon chain's genesis on 1 December 2020; called `sha256` in the specification
 >   since August 2026. The planned migration to a "STARK-friendly hash" took another path: Section 45.16.
 
@@ -2840,13 +2865,16 @@ changes is their role and their volume.
   field-friendly hashes are cheap to prove. In 2026 binary-field proof systems made bit-oriented hashes cheap enough,
   and the designs moved to Keccak (Section 26.9). The decision of Section 45.15.1 thereby gained an argument that
   nobody could have made in 2015: Keccak has no additions, only bit operations.
-- **One function for both layers again?** EIP-8526 (Draft, 30 November 2026) would let SSZ types choose Keccak-256,
-  so that execution-layer structures and post-quantum consensus objects could share it. It refers to "the `hash`
-  function of the consensus specifications"; since August 2026 that helper is called `sha256` (Section 45.15.2).
-- **Security levels stay.** Grover's algorithm halves the preimage exponent; a 256-bit output keeps 128 bits of
-  quantum preimage resistance, which NIST counts as enough (Section 25.4.2). Collision resistance is not weakened in
-  a way that matters, so 256-bit digests remain the right size. Multi-target attacks matter more, because hash-based
-  signatures publish many hash values; tweaks (Section 26.5.4) handle them.
+- **One function for both layers again?** EIP-8526 (Draft of 30 November 2026) would let an SSZ type choose its hash.
+  The first version offered Keccak-256. Since 18 December it offers SHAKE256 with nodes of 40 bytes, because a 32-byte
+  root gives at most 128 bits of security against collisions, and the Ethereum Foundation now aims at 160 bits in the
+  long term (Section 25.4.4). It refers to "the `hash` function of the consensus specifications"; since August 2026 that
+  helper is called `sha256` (Section 45.15.2).
+- **Security levels stay.** Grover's algorithm halves the preimage exponent; a 256-bit output keeps 128 bits of quantum
+  preimage resistance, which NIST counts as enough (Section 25.4.2). Collision resistance is not weakened in a way that
+  matters, so 256-bit digests stay safe against quantum attacks. Where a design aims at 160 bits against collisions, a
+  digest needs 320 bits: this is why EIP-8141, Izar and EIP-8526 read 40 bytes of SHAKE256. Multi-target attacks matter
+  more, because hash-based signatures publish many hash values; tweaks (Section 26.5.4) handle them.
 - **Cost becomes a network question.** To hash a 2,264-byte leanXMSS signature once, for example as part of a
   message ID, takes 17 Keccak permutations or 36 SHA-256 compressions; a 96-byte BLS signature takes one permutation
   or two compressions (Section 45.14.1; our count for 96 bytes). Signature sizes and the hashing they cause shape the
@@ -2873,16 +2901,17 @@ changes is their role and their volume.
 - Keccak-256 and SHA3-256 use the same permutation, rate (136 bytes) and capacity (512 bits). They differ only in
   the byte that follows the message: `0x01` for Keccak-256, `0x06` for SHA3-256. Every digest differs, and the
   confusion has renamed an opcode and a Solidity function.
-- A sponge hides its capacity, so it has no length extension; its generic security is c/2 bits, which is why the
-  2013 dispute over SHA-3 was about c.
-- Best attacks as of December 2026: SHA-256 collisions on 35 of 64 steps in practice and 38 in theory; Keccak
+- A sponge hides its capacity, so it has no length extension; its generic security is c/2 bits, or less if the
+  output is short; this is why the 2013 dispute over SHA-3 was about c.
+- Best attacks as of December 2026: SHA-256 collisions on 36 of 64 steps in practice and 38 in theory; Keccak
   collisions on 5 of 24 rounds in practice and 6 in theory. Quantum computers halve preimage exponents and leave
   256-bit hashes secure.
 - Cost: a 64-byte input takes two SHA-256 compressions or one Keccak permutation. Per byte in software, SHA-256
   with dedicated instructions is 2.5 to 3.7 times faster than SHA3-256 on the machines measured by eBASH. Proof
   systems and gas prices see different costs again.
-- The consensus layer moved from BLAKE2b to Keccak-256 to SHA-256 between 2018 and 2019, for interoperability and
-  speed. Ethereum's post-quantum designs of 2026 bring Keccak back, as the hash of leanXMSS and leanSPHINCS and as an option for SSZ.
+- The consensus layer moved from BLAKE2b to Keccak-256 to SHA-256 between 2018 and 2019, for interoperability and speed.
+  Ethereum's post-quantum designs of 2026 bring Keccak back, as the hash of leanXMSS and leanSPHINCS and as an option
+  for SSZ.
 
 ## Check yourself
 
@@ -2964,7 +2993,8 @@ changes is their role and their volume.
 - **Big-endian / little-endian** - the byte orders that put the most / least significant byte of a word first; SHA-2
   reads words big-endian, Keccak reads lanes little-endian.
 - **Rotation (ROTR, ROTL)** - a cyclic shift of a word, in which the bits that leave one end re-enter at the other.
-- **ARX** - a design built only from additions modulo 2^w, rotations and XOR, such as SHA-2, BLAKE and Skein.
+- **ARX** - a design built only from additions modulo 2^w, rotations and XOR, such as BLAKE and Skein;
+  SHA-2 adds shifts and Boolean functions to it.
 - **Nothing-up-my-sleeve numbers** - constants fixed by a short public rule, such as the roots of primes, so that the
   designer cannot have chosen them to hide a weakness.
 - **Compression function** - a function that maps a chaining value and one message block to a new chaining value of
@@ -3101,6 +3131,11 @@ Implementation and cost
   https://www.intel.com/content/dam/develop/external/us/en/documents/intel-sha-extensions-white-paper-402097.pdf
 - Arm C Language Extensions: feature macros https://arm-software.github.io/acle/main/acle.html and Neon intrinsics
   https://arm-software.github.io/acle/neon_intrinsics/advsimd.html
+- Intel's SHA-512 instructions: the manual's entry for `VSHA512RNDS2`, as copied at
+  https://github.com/HJLebbink/asm-dude/wiki/VSHA512RNDS2; the processors, from
+  https://en.wikipedia.org/wiki/SHA_instruction_set
+- The hash rate of the Bitcoin network, 915 EH/s on average over seven days (21 December 2026).
+  https://hashrateindex.com/blog/hashrate-index-roundup-december-21-2026/
 - eBASH, cycles per byte, page version 3 December 2026. https://bench.cr.yp.to/results-hash.html
 
 Ethereum
@@ -3116,10 +3151,12 @@ Ethereum
   https://github.com/ethereum/consensus-specs/pull/11, pull request 5555
   https://github.com/ethereum/consensus-specs/pull/5555
 - Specifications read in the snapshots of `sources/_clones/`: consensus-specs (`specs/phase0/beacon-chain.md`,
-  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), devp2p (`rlpx.md`, `discv4.md`,
-  `enr.md`, `discv5/discv5-theory.md`), libp2p specs (`noise/README.md`, `peer-ids/peer-ids.md`), go-ethereum
-  (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`, `params/protocol_params.go`, `accounts/abi`, `trie`,
-  `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321 and 8526.
+  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), `specs/gloas/p2p-interface.md`,
+  `specs/izar/beacon-chain.md`), network-specs, the former devp2p repository (`transport/rlpx.md`,
+  `discovery/discv4.md`, `discovery/enr.md`, `discovery/discv5/discv5-theory.md`), libp2p specs (`noise/README.md`,
+  `peer-ids/peer-ids.md`), go-ethereum (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`,
+  `params/protocol_params.go`, `accounts/abi`, `trie`, `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321
+  and 8526.
 - Solidity v0.5.0 breaking changes. https://docs.soliditylang.org/en/latest/050-breaking-changes.html
 - The Noise Protocol Framework, revision 34, Section 4.3. https://noiseprotocol.org/noise.html
 

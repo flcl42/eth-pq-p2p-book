@@ -83,8 +83,8 @@ To help you, every mechanism carries one of these status labels, with a fork or 
 | **Idea** | Discussed in calls or chat; no written design |
 | **Abandoned** | Was specified or deployed, then removed or given up |
 
-When a sentence begins "as of November 2026", it is a signal: check whether this is still true. Chapter 43 lists the
-open problems in one place and tells you where to look for news.
+When a sentence says "as of November 2026" or "as of December 2026", it is a signal: check whether this is still true.
+Chapter 43 lists the open problems in one place and tells you where to look for news.
 
 ## How the book is organised
 
@@ -111,11 +111,11 @@ availability, and migration.
 **Part VI, Synthesis (Chapters 42-44).** Every design decision of the book in one catalogue, the open problems and
 how to follow the research, and a laboratory chapter for the experiments.
 
-**Part VII, Deep dives (Chapters 45-46).** Chapters that open a black box of the main text in full depth. The first opens
-the hash functions: SHA-256 and SHA-512 bit by bit, Keccak-f[1600] and its sponge, the padding that separates
-Keccak-256 from SHA3-256, length extension and HMAC, the best attacks, the costs, and where Ethereum uses each one.
-The second opens discovery: the discv5 packet, handshake, messages, table and lookup byte by byte, and then topic
-discovery (TopDisc) in full, with its waiting times, tickets, search and open pull requests.
+**Part VII, Deep dives (Chapters 45-46).** Chapters that open a black box of the main text in full depth. The first
+opens the hash functions: SHA-256 and SHA-512 bit by bit, Keccak-f[1600] and its sponge, the padding that separates
+Keccak-256 from SHA3-256, length extension and HMAC, the best attacks, the costs, and where Ethereum uses each one. The
+second opens discovery: the discv5 packet, handshake, messages, table and lookup byte by byte, and then topic discovery
+(TopDisc) in full, with its waiting times, tickets, search and open pull requests.
 
 **Appendices.** A glossary, a timeline, message catalogues, parameters, an index of EIPs, the sources, and a guide to
 the Discord record.
@@ -155,21 +155,22 @@ collects them all.
 Other boxes are marked **Example** (a worked example with real values), **Try it** (a command or script you can run),
 **Common mistake** (a misunderstanding that engineers really have), **History** and **Status**.
 
-The same examples return in every chapter. **The home node** is a validator in a flat in Lisbon on a consumer line,
-100 Mbit/s down and 20 Mbit/s up, behind a home router. **The reference network** has about 10,000 nodes with about 100
-peers each and a gossip mesh of degree 8; it is a round number for arithmetic (a crawler counted 8,115
-consensus-layer and 9,546 execution-layer nodes on 17 November 2026). Alice sends, Bob receives, Carol relays and Mallory attacks. When we follow
-one block or one vote, the slot is called N and times are counted from its start.
+The same examples return in every chapter. **The home node** is a validator in a flat in Lisbon on a consumer line, 100
+Mbit/s down and 20 Mbit/s up, behind a home router. **The reference network** has about 10,000 nodes with about 100
+peers each and a gossip mesh of degree 8; it is a round number for arithmetic (a crawler counted 8,115 consensus-layer
+and 9,546 execution-layer nodes on 17 November 2026). Alice sends, Bob receives, Carol relays and Mallory attacks. When
+we follow one block or one vote, the slot is called N and times are counted from its start.
 
 Each chapter ends with a summary, questions with answers ("Check yourself"), the terms it introduced, and its
 sources.
 
 ## The experiments
 
-The folder `experiments/` contains six small programs in Python: wire formats, a discovery simulator, a gossip and
-coded-broadcast simulator, erasure coding and sampling, hash-based signatures, and a bandwidth calculator for the vote
-pipeline. The chapters quote their real output. Chapter 44 is a guided tour with exercises. They need Python 3.13;
-two of them also need numpy, and the wire-format tools need pycryptodome for the Keccak hash.
+The folder `experiments/` contains eight small programs in Python: wire formats, a discovery simulator, a gossip and
+coded-broadcast simulator, erasure coding and sampling, hash-based signatures, a bandwidth calculator for the vote
+pipeline, the hash functions SHA-2 and Keccak, and discv5 with topic discovery. The chapters quote their real output.
+Chapter 44 is a guided tour with exercises. They need Python 3.13; two of them also need numpy, and the wire-format
+tools need pycryptodome for the Keccak hash.
 
 A warning that the book repeats often: these are models. A number from a simulation is not a measurement of
 Ethereum. Where a real measurement exists, the text gives it next to the simulated value and explains the difference.
@@ -205,7 +206,7 @@ the book. Appendix G explains how to export it and add it to the sources.
 
 ```text
 book/          the chapters, the appendices, and BOOK.md (everything in one file)
-experiments/   the six experiments, each with a README and saved results
+experiments/   the eight experiments, each with a README and saved results
 sources/
   notes/       research notes with decision records, one file per topic
   raw/         copies of primary sources

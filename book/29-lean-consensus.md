@@ -712,7 +712,7 @@ of the next slots are filtered out as "already justified". Over one hour, "62.8%
 all". Some clients (gean and ethlambda were checked) take head votes from the votes in blocks, so each dropped vote
 is also a head vote that never reaches other nodes through a block.
 
-> **Status (November 2026).** Issue #1211 is open. Its author asks questions and proposes no fix ("The gap check is a
+> **Status (December 2026).** Issue #1211 is open. Its author asks questions and proposes no fix ("The gap check is a
 > safety condition and should not be loosened without analysis"). Earlier proposals from the interop calls aimed at
 > the same finality lag: implicit votes for ancestors of the target (call #46), cumulative "additive justification"
 > (call #47), and Zeam's "split-target votes" (call #48), for which "no safety argument" had been documented. None of

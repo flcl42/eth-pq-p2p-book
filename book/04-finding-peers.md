@@ -874,7 +874,8 @@ They used **two hosts with one IP address each** and three attacks:
 
 The paper proposed seven countermeasures. Their fate shows the design trade-offs:
 
-Table 4.6 - Countermeasures of Marcus et al. (2018) and what geth did (`sources/notes/p2p-foundations-attacks-alternatives.md`, section 3.7)
+Table 4.6 - Countermeasures of Marcus et al. (2018) and what geth did
+(`sources/notes/p2p-foundations-attacks-alternatives.md`, section 3.7)
 
 | No. | Countermeasure | Status |
 |---|---|---|
@@ -983,12 +984,12 @@ The lookup buffer was not changed. The authors also recommended subnet limits on
 trusted peers for high-value nodes.
 
 What would protect lookups themselves? Two ideas exist. **Disjoint-path lookups**, from S/Kademlia, run d parallel
-lookups that share no intermediate nodes, so that a lookup succeeds if at least one path avoids the attacker; the
-cost grows linearly with d. In a 2020 specification discussion (network-specs issue #141), the discv5 author agreed that
-implementations "should" do lookups over disjoint paths. The current discv5 theory document is weaker: it says only
-that the lookup "may be adapted" to use disjoint paths. The research notes do not record which clients do this. The second idea is discv5's FINDNODE by distance (Section 4.5.4),
-which stops a liar from returning arbitrary "close" IDs, because the asker can check each returned ID against the
-requested distance. Neither is modelled in the experiment.
+lookups that share no intermediate nodes, so that a lookup succeeds if at least one path avoids the attacker; the cost
+grows linearly with d. In a 2020 specification discussion (network-specs issue #141), the discv5 author agreed that
+implementations "should" do lookups over disjoint paths. The current discv5 theory document is weaker: it says only that
+the lookup "may be adapted" to use disjoint paths. The research notes do not record which clients do this. The second
+idea is discv5's FINDNODE by distance (Section 4.5.4), which stops a liar from returning arbitrary "close" IDs, because
+the asker can check each returned ID against the requested distance. Neither is modelled in the experiment.
 
 ### 4.9.5 The 2026 attack: discovery, DNS list and slots together
 
@@ -1099,7 +1100,7 @@ forward the port by hand. Beyond that, Ethereum's protocols do little:
   libp2p circuit relay, AutoNAT, or AutoRelay facilities". Nodes behind NAT "MUST have their infrastructure configured
   to enable inbound traffic". In practice many do not, and work outbound-only.
 - Hole punching for discv5 (a third node helps two NATed nodes open mappings to each other at the same moment) was
-  proposed and kept in the discv5 v5.2 branch, but is not in the main specification as of October 2026.
+  proposed and kept in the discv5 v5.2 branch, but is not in the main specification as of December 2026.
 
 The effect is measurable. In May 2024 Heimbach et al. crawled the consensus-layer discovery network and found an
 average of 16,500 IP addresses per day, but only about 8,100 per day that answered their pings (8,941 over three
@@ -1117,7 +1118,7 @@ This chapter used Ethereum's protocols only as examples. Each has its own chapte
 
 Table 4.8 - Where the ideas of this chapter appear in Ethereum
 
-| Idea of this chapter | Ethereum mechanism | Status (November 2026) | Full treatment |
+| Idea of this chapter | Ethereum mechanism | Status (December 2026) | Full treatment |
 |---|---|---|---|
 | Kademlia table and lookup, target in FINDNODE | discv4 (UDP, signed packets, endpoint proof) | Mainnet since 2015; being phased out on the execution layer | Chapter 8 |
 | Signed node record with address and properties | Ethereum Node Record (ENR), at most 300 bytes | Mainnet | Chapter 8 |
@@ -1149,12 +1150,12 @@ and feed new nodes a list of its choice. That is the eclipse of Section 4.2 with
 manipulation. The discv5 handshake uses elliptic-curve Diffie-Hellman and is not forward-secure, so recorded discovery
 traffic could also be decrypted later.
 
-**Why the repair is hard.** The ENR is limited to 300 bytes. Post-quantum signatures are much larger. An XMSS signature is
-2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. In the
-`pq` branch of the consensus specifications it is 2,264 bytes since 15 December 2026 (leanXMSS, under audit). A
-record signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would
-not fit in one discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets.
-The ENR identity-scheme field is the designed upgrade path. On 20 November 2026 Felix Lange proposed a way to use it
+**Why the repair is hard.** The ENR is limited to 300 bytes. Post-quantum signatures are much larger. An XMSS signature
+is 2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. In the
+`pq` branch of the consensus specifications it is 2,264 bytes since 15 December 2026 (leanXMSS, under audit). A record
+signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would not fit
+in one discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets. The ENR
+identity-scheme field is the designed upgrade path. On 20 November 2026 Felix Lange proposed a way to use it
 (network-specs issue #294): drop the signature from the record, keep only a 32-byte hash of a post-quantum public key,
 and replace discv5's transport with QUIC and TLS. It is an open proposal; Section 8.12 gives it.
 
@@ -1218,8 +1219,8 @@ Chapter 38 treats node identity and secure channels after elliptic curves.
    11 and start to empty at depth 12 (Table 4.1's run had 12 full buckets).
 4. ⌈16 / 4⌉ = 4 rounds: the stop rule requires answers from all 16 closest candidates, and only 4 are asked per round,
    even though no new node is found after the first round.
-5. Every responder returned the same 16 closest entries, a quarter of them dead, so live nodes ranked directly below were
-   in nobody's answer; without dead entries those live nodes appear in the answers and the result set is complete.
+5. Every responder returned the same 16 closest entries, a quarter of them dead, so live nodes ranked directly below
+   were in nobody's answer; without dead entries those live nodes appear in the answers and the result set is complete.
 6. Random IDs are spread over the whole key space, so they get about 5 % of table slots and results and are no closer
    to any target than honest IDs; the attack becomes strong when the attacker aims IDs at one victim's empty buckets
    or at one target, and lies in lookups.
@@ -1247,7 +1248,8 @@ Chapter 38 treats node identity and secure channels after elliptic curves.
 - **Address manager** - Bitcoin's local table of known addresses, with secret-keyed placement into buckets.
 - **Structured overlay** - an overlay in which a node's identifier determines which other nodes it must know.
 - **Distributed hash table (DHT)** - a structured overlay in which any key can be located in about log₂ n steps.
-- **Node ID** - a node's position in the key space; in Ethereum a 256-bit Keccak-256 hash of its public key (the discv4 specification calls the 64-byte public key itself the node ID and hashes it only to measure distance: Table 45.15).
+- **Node ID** - a node's position in the key space; in Ethereum a 256-bit Keccak-256 hash of its public key (the discv4
+  specification calls the 64-byte public key itself the node ID and hashes it only to measure distance: Table 45.15).
 - **XOR distance** - the distance between two IDs, their bitwise exclusive OR read as an integer.
 - **Log-distance** - the bit length of the XOR distance; it numbers the bucket a node belongs to.
 - **Depth** - 256 minus the log-distance, counting buckets from the far half of the key space.

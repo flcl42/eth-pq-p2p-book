@@ -424,7 +424,7 @@ negotiation once per connection, not per message.
 >   versioning a single message type would be harder (Chapter 22 lists the specification's seven reasons for one
 >   protocol ID per message).
 > - **Status.** multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as
->   MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of November 2026).
+>   MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of December 2026).
 
 ## 17.6 Securing a TCP connection: Noise XX
 

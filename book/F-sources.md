@@ -116,7 +116,8 @@ Discussions and history:
   DR-24) and saved in `sources/raw/discord-cl-networking/`.
 - "Binary SSZ Engine API benchmark", ethresear.ch 24324, saved in `sources/raw/el-networking/engine-api/forum/` - the
   SSZ against JSON measurement.
-- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in `sources/raw/el-networking/engine-api/`.
+- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in
+  `sources/raw/el-networking/engine-api/`.
 - The lean consensus book (`sources/raw/lean-consensus/lean_consensus_pdf.txt`), chapter 2 "Simple Serialize (SSZ)" -
   a longer introduction to SSZ and its design reasons.
 
@@ -1146,6 +1147,11 @@ Primary sources:
   Estimates and Mitigations" (Google Quantum AI, EF, Stanford; 30 March 2026),
   <https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf> - the secp256k1 estimates,
   the on-spend/at-rest/on-setup classification, and the Ethereum exposure analysis (Section V).
+- Schrottenloher, "Optimized Point Addition Circuits for Elliptic Curve Discrete Logarithms" (1 June 2026),
+  <https://arxiv.org/abs/2606.02235> - explicit circuits of about the whitepaper's size (abstract read; the sizes are
+  those that Luo et al. quote).
+- Luo et al., "Quantum Algorithm for Elliptic Curve Discrete Logarithms with Space-Efficient Point Addition" (15 July
+  2026), <https://arxiv.org/abs/2607.13816> - 835 logical qubits; its Table 2 compares the published circuits.
 - Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (May 2025),
   <https://arxiv.org/abs/2505.15917> - the RSA-2048 estimate and its assumptions.
 - Khattar, Zalcman, Ekerå, Babbush and Gidney, "Quantum attacks on elliptic curve cryptography within the block times
@@ -2715,6 +2721,8 @@ The experiments themselves are the primary sources for this chapter:
 - `experiments/hash-sigs/README.md` - the toy schemes, the size table of real leanSig and leanXMSS instances, and
   `lean160.py`, our implementation of the current leanXMSS and leanSPHINCS with the official vectors.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
+- `experiments/hash-functions/README.md` - SHA-2, Keccak, SHA-3, HMAC and HKDF, with every constant derived.
+- `experiments/discv5/README.md` - the packets of the test vectors, the topic discovery model and its choices.
 
 Real tools and measurements:
 
@@ -2816,6 +2824,11 @@ Implementation and cost
   https://www.intel.com/content/dam/develop/external/us/en/documents/intel-sha-extensions-white-paper-402097.pdf
 - Arm C Language Extensions: feature macros https://arm-software.github.io/acle/main/acle.html and Neon intrinsics
   https://arm-software.github.io/acle/neon_intrinsics/advsimd.html
+- Intel's SHA-512 instructions: the manual's entry for `VSHA512RNDS2`, as copied at
+  https://github.com/HJLebbink/asm-dude/wiki/VSHA512RNDS2; the processors, from
+  https://en.wikipedia.org/wiki/SHA_instruction_set
+- The hash rate of the Bitcoin network, 915 EH/s on average over seven days (21 December 2026).
+  https://hashrateindex.com/blog/hashrate-index-roundup-december-21-2026/
 - eBASH, cycles per byte, page version 3 December 2026. https://bench.cr.yp.to/results-hash.html
 
 Ethereum
@@ -2831,10 +2844,12 @@ Ethereum
   https://github.com/ethereum/consensus-specs/pull/11, pull request 5555
   https://github.com/ethereum/consensus-specs/pull/5555
 - Specifications read in the snapshots of `sources/_clones/`: consensus-specs (`specs/phase0/beacon-chain.md`,
-  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), devp2p (`rlpx.md`, `discv4.md`,
-  `enr.md`, `discv5/discv5-theory.md`), libp2p specs (`noise/README.md`, `peer-ids/peer-ids.md`), go-ethereum
-  (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`, `params/protocol_params.go`, `accounts/abi`, `trie`,
-  `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321 and 8526.
+  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), `specs/gloas/p2p-interface.md`,
+  `specs/izar/beacon-chain.md`), network-specs, the former devp2p repository (`transport/rlpx.md`,
+  `discovery/discv4.md`, `discovery/enr.md`, `discovery/discv5/discv5-theory.md`), libp2p specs (`noise/README.md`,
+  `peer-ids/peer-ids.md`), go-ethereum (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`,
+  `params/protocol_params.go`, `accounts/abi`, `trie`, `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321
+  and 8526.
 - Solidity v0.5.0 breaking changes. https://docs.soliditylang.org/en/latest/050-breaking-changes.html
 - The Noise Protocol Framework, revision 34, Section 4.3. https://noiseprotocol.org/noise.html
 

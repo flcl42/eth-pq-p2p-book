@@ -2180,7 +2180,8 @@ private key, the two hash tools, the public key, the tree with its path and a pr
 with the real digits of Section 26.8.7, signing, verifying, and the choice of the next leaf. Open it in full size to
 read it.
 
-[![Poster of leanXMSS: keys, tree, one-time key, signing and verifying](figures/leanxmss-keys.svg)](figures/leanxmss-keys.svg)
+[![Poster of leanXMSS: keys, tree, one-time key, signing and
+verifying](figures/leanxmss-keys.svg)](figures/leanxmss-keys.svg)
 
 **Names, and who holds what.**
 
@@ -3631,8 +3632,9 @@ purpose. Section 26.11.2 shows what changes when the limit is lowered to a numbe
 ## 26.11 The family today: standards, smaller signatures, and what goes wrong
 
 Section 26.10 followed one line, from SPHINCS to FIPS 205. Around it a family has grown: two older standards for
-stateful signatures that industry already uses, a stream of work on smaller stateless signatures, and a list of
-attacks that every implementer must know. This section surveys all three. Statuses are as of 2 December 2026.
+stateful signatures that industry already uses, a stream of work on smaller stateless signatures, and a list of attacks
+that every implementer must know. This section surveys all three. Statuses are as of 2 December 2026, except where the
+text gives a later date.
 
 ### 26.11.1 The standardised stateful schemes
 

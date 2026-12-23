@@ -612,7 +612,7 @@ had arrived from gossip. The versions record what the consensus layer needed at 
 
 Table 11.4 - `engine_getBlobs` versions
 
-| Version | Fork | Returns | Status (November 2026) |
+| Version | Fork | Returns | Status (December 2026) |
 |---|---|---|---|
 | V1 | Cancun (2024) | blob and its single KZG proof, or `null`, per hash | Mainnet |
 | V2 | Osaka (Fusaka, 2025) | blob and its 128 cell proofs; all-or-nothing: `null` if any blob is missing | Mainnet |

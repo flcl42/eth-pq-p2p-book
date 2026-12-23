@@ -379,16 +379,16 @@ def compute_fork_digest(genesis_validators_root, epoch):
 
 Check one byte by hand. The unmasked Fulu root starts with `82`, the Fulu mask with `4e`: 0x82 XOR 0x4E = 0xCC, the
 first byte of `cc2c5cdb`. Note the trap in the Fulu line. The mask applies at the Fulu fork itself, with the Electra
-blob parameters (epoch 364032, 9 blobs) that were still active. A digest computed without the mask, `82fae541`,
-appeared in a Discord summary in December 2025; the real Fulu digest is `cc2c5cdb`, as the "observed" column and a
-Prysm log of the fork day (`/eth2/cc2c5cdb/data_column_sidecar_82/ssz_snappy`) confirm. The digest changed three
-times within five weeks: Fulu on 3 December 2025, BPO 1 on 9 December 2025, BPO 2 on 7 January 2026. Each time, every gossip
-topic got a new name.
+blob parameters (epoch 364032, 9 blobs) that were still active. A digest computed without the mask, `82fae541`, appeared
+in a Discord summary in December 2025; the real Fulu digest is `cc2c5cdb`, as the "observed" column and a Prysm log of
+the fork day (`/eth2/cc2c5cdb/data_column_sidecar_82/ssz_snappy`) confirm. The digest changed three times within five
+weeks: Fulu on 3 December 2025, BPO 1 on 9 December 2025, BPO 2 on 7 January 2026. Each time, every gossip topic got a
+new name.
 
 > **Common mistake.** "The fork digest changes only when the fork version changes." Since Fulu this is false. A new
-> client author learned it on 25 December 2025: the new node computed the digest without the blob mask and dropped
-> every mainnet peer. The author asked: "Is this covered in a test vector that I must have missed?" It is: the Fulu test vectors
-> include the mask, which is why the experiment above checks against them.
+> client author learned it on 25 December 2025: the new node computed the digest without the blob mask and dropped every
+> mainnet peer. The author asked: "Is this covered in a test vector that I must have missed?" It is: the Fulu test
+> vectors include the mask, which is why the experiment above checks against them.
 
 ### 18.4.3 `ENRForkID`: the present and the next fork
 
@@ -492,12 +492,13 @@ A client would add more conditions: the peer is not already connected, not banne
 supplies too many peers, and a preference for a matching `next_fork_epoch` and `nfd`. After it connects, the node
 confirms with `GetMetaData`, because the record may be stale.
 
-How long does such a search take? With the backbone rule, 1 in 32 consensus records has a given subnet bit set, and
-some records in each lookup belong to execution-layer or other nodes. A lookup sends about 18 to 21 `FINDNODE`
-messages (Chapter 4, section 4.5.3), and each answer carries up to 16 records, many of them duplicates. As a rough
-estimate, if one lookup yields about 100 distinct records and half of them are consensus nodes, it gives
-100 × 0.5 / 32 ≈ 1.6 candidates for a given subnet. A few lookups are usually enough for a few candidates. The sparse cases are the problem: sync-committee subnets (below) and, before 2023, attestation subnets
-whose backbone depended on how many validators each node claimed to have.
+How long does such a search take? With the backbone rule, 1 in 32 consensus records has a given subnet bit set, and some
+records in each lookup belong to execution-layer or other nodes. A lookup sends about 18 to 21 `FINDNODE` messages
+(Chapter 4, section 4.5.3), and each answer carries up to 16 records, many of them duplicates. As a rough estimate, if
+one lookup yields about 100 distinct records and half of them are consensus nodes, it gives 100 × 0.5 / 32 ≈ 1.6
+candidates for a given subnet. A few lookups are usually enough for a few candidates. The sparse cases are the problem:
+sync-committee subnets (below) and, before 2023, attestation subnets whose backbone depended on how many validators each
+node claimed to have.
 
 ### 18.5.2 Since 2023: the backbone can be computed
 
@@ -564,12 +565,12 @@ border.
 The aggregator, if selected, subscribes to the subnet for its slot and needs mesh peers there. The sync-committee
 member does the same over a much longer period.
 
-> **Example.** In September 2025, after a discussion on an All Core Devs call, a developer from outside the Prysm
-> team walked through Prysm's code for this step in the consensus developers' channel. The default minimum of peers per subnet before publishing was 6
-> (`MinPeersPerSubnet`). But a `min()` in the check made the threshold "unconditionally `1`". A Prysm developer
-> answered: "That min() is definitely a bug." The lesson for implementers: the subnet search is ordinary code that
-> nobody tests across clients, and a wrong threshold silently turns "make sure there are 6 paths" into "make sure
-> there is one".
+> **Example.** In September 2025, after a discussion on an All Core Devs call, a developer from outside the Prysm team
+> walked through Prysm's code for this step in the consensus developers' channel. The default minimum of peers per
+> subnet before publishing was 6 (`MinPeersPerSubnet`). But a `min()` in the check made the threshold "unconditionally
+> `1`". A Prysm developer answered: "That min() is definitely a bug." The lesson for implementers: the subnet search is
+> ordinary code that nobody tests across clients, and a wrong threshold silently turns "make sure there are 6 paths"
+> into "make sure there is one".
 
 The same discussion produced a different design idea. A developer noted that with about 13,000 peers visible in the
 consensus discovery network, "300 bytes per ENR + 64 bytes NodeID + some other metadata", a node can hold "the full
@@ -637,7 +638,7 @@ specified in 2026, the revision proposed in December 2026, and what it would cos
 >   told everybody which nodes had validators (Chapter 24).
 > - **Status.** ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery:
 >   a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5
->   specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of November 2026.
+>   specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of December 2026.
 
 The privacy cost deserves one more sentence. A node's backbone subnets are public and predictable. When the node also
 publishes a vote on a third subnet, the vote stands out, and an observer who sees it first from that node can link the
@@ -771,9 +772,10 @@ all nodes close to a random distance have been contacted", which "makes it hard 
 posses all nodes closer to random distances than we can find on the DHT".
 
 **Scoring and pruning.** Each client keeps a score per peer. It combines the gossipsub score of Chapter 20 (mesh
-deliveries, invalid messages), the peer's behaviour on req/resp (wrong or missing answers, columns it should custody
-but does not serve), and protocol violations. A peer whose score falls below the client's threshold is disconnected and often banned for a
-while. Lighthouse uses private `Goodbye` codes 250 (bad score) and 251 (banned); Teku uses 129 for "too many peers".
+deliveries, invalid messages), the peer's behaviour on req/resp (wrong or missing answers, columns it should custody but
+does not serve), and protocol violations. A peer whose score falls below the client's threshold is disconnected and
+often banned for a while. Lighthouse uses private `Goodbye` codes 250 (bad score) and 251 (banned); Teku uses 129 for
+"too many peers".
 
 ### 18.7.2 Pruning without losing coverage
 
@@ -856,10 +858,10 @@ Three observations matter for implementers:
 - **Most bootnodes are discovery-only.** Fourteen of the 18 records have no `tcp` entry and none has `quic`. They answer
   `FINDNODE`, nothing else.
 - **Their `eth2` fields are old.** The records that have one show the phase0 digest `b5303f2a` or, for the Prysm
-  records, `f5a5fd42`, the digest of an all-zero `ForkData`. One Nimbus record says
-  `next_fork_version=00000000, next_fork_epoch=FAR_FUTURE`, as if no fork would ever come. The other nine records
-  have no `eth2` entry at all. A client that applied its fork filter to bootnodes would reject all of them. Bootnodes must be
-  exempt from the filter: they are entry points into the table, not peers.
+  records, `f5a5fd42`, the digest of an all-zero `ForkData`. One Nimbus record says `next_fork_version=00000000,
+  next_fork_epoch=FAR_FUTURE`, as if no fork would ever come. The other nine records have no `eth2` entry at all. A
+  client that applied its fork filter to bootnodes would reject all of them. Bootnodes must be exempt from the filter:
+  they are entry points into the table, not peers.
 - **They are a trust point once.** A fresh node believes whatever the bootnodes return in its first lookups. If all
   bootnodes were Mallory's, a fresh node could be eclipsed from its first second. The spread over six organisations
   and many providers is the defence. After the first start, clients store their table and connect from it, so the
@@ -1092,7 +1094,7 @@ lists; that is possible with a few dozen known nodes, not with 8,000 unknown one
   with a hash of the active blob parameters, so every BPO fork renames all topics, and `nfd` announces the next digest
   without allowing disconnects before the boundary.
 - Subnet peers are found by a random walk over discv5 with a filter on ENR fields, confirmed by `GetMetaData`; topic
-  discovery was designed for this but, as of November 2026, is specified and not deployed. Izar leaves one
+  discovery was designed for this but, as of December 2026, is specified and not deployed. Izar leaves one
   attestation subnet that every node joins, so only the column search stays hard.
 - Since 2023 a node's two backbone subnets, and since Fulu its custody columns, are public functions of its node ID,
   so a node can check a peer's duties before and after connecting.

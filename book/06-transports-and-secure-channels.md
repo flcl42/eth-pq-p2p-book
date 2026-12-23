@@ -153,7 +153,7 @@ For a peer-to-peer network UDP has three attractions:
   explains why.
 
 The price is that every service TCP provides must be rebuilt by the application if it needs it. discv5 limits its
-packets to 1,280 bytes so that they are not fragmented, adds its own request IDs and timeouts, and builds its own
+packets to 1,280 bytes so that they are rarely fragmented, adds its own request IDs and timeouts, and builds its own
 handshake and encryption (Chapter 8). A UDP protocol must also protect others: since there is no handshake, an
 attacker can send a small request with a forged source address and let the server send a large reply to a victim.
 This is an **amplification attack**. Every UDP protocol in this book has a rule against it.
@@ -251,7 +251,7 @@ replayed request still makes the server do work.
 >   correctly. Since a node reconnects to the same peer rarely compared with the hours that a connection lasts, the
 >   saving is small in total but can matter at the moment a node needs a specific peer quickly.
 > - **Status.** Under debate. ethp2p: Specified as forbidden (2026). libp2p consensus clients: no Ethereum rule; not
->   required by any specification as of November 2026.
+>   required by any specification as of December 2026.
 
 ### 6.4.6 Datagrams inside QUIC
 
@@ -269,13 +269,13 @@ does not need every copy to arrive.
 
 The same presentation reports a simulation that makes the abstract points concrete. In a simulated network of 1,024
 nodes, every node published 1,400-byte messages. This size models a post-quantum vote that fits one packet: the
-presentation assumes a signature of "~1 MTU" (the instances of Chapter 26 range from about 1.2 to 2.5 KB). The metric is a coverage milestone: "time until 95% of nodes each receive 90% of other nodes'
-messages". The authors varied three things: the congestion controller, streams against datagrams, and 0% or 1%
-packet loss (the slides say "1% configured loss" and do not describe the loss model further). Two congestion
-controllers appear. **CUBIC** is a loss-based controller: it treats a lost
-packet as a sign of congestion and cuts its sending rate. **BBR** (in versions v1 and v3) is a model-based
-controller: it estimates the bottleneck bandwidth and the round-trip time and sends at that rate, so a random loss
-does not cut its rate in the same way.
+presentation assumes a signature of "~1 MTU" (the instances of Chapter 26 range from about 1.2 to 2.5 KB). The metric is
+a coverage milestone: "time until 95% of nodes each receive 90% of other nodes' messages". The authors varied three
+things: the congestion controller, streams against datagrams, and 0% or 1% packet loss (the slides say "1% configured
+loss" and do not describe the loss model further). Two congestion controllers appear. **CUBIC** is a loss-based
+controller: it treats a lost packet as a sign of congestion and cuts its sending rate. **BBR** (in versions v1 and v3)
+is a model-based controller: it estimates the bottleneck bandwidth and the round-trip time and sends at that rate, so a
+random loss does not cut its rate in the same way.
 
 Table 6.1 - Coverage milestone p95 in ms, 1,024-node simulation, 1,400-byte messages (Salakhiev, Cambridge, October
 2026)
@@ -373,14 +373,14 @@ use both:
 - **A signature.** The peer signs data that is unique to this handshake, such as its ephemeral key or a hash of all
   handshake messages so far (the **transcript**). The proof is *explicit* and arrives with the signature.
 
-A third ingredient protects the handshake itself. TLS 1.3 and Noise both hash the whole handshake transcript into
-their keys or into a final check. In TLS 1.3 the `Finished` message carries
-`HMAC(finished_key, Transcript-Hash(...))` over every handshake message sent before it (RFC 8446, Section 4.4.4). Noise keeps a running hash of all handshake
-messages, including the clear-text keys of message 1, and uses it as associated data for every encrypted handshake
-item, so each encrypted item authenticates everything sent before it. Neither hash covers what was negotiated before
-the handshake began, such as libp2p's clear-text choice of `/noise` (Section 6.8.3). If Mallory changed any byte of an earlier
-handshake message, for example to remove a strong algorithm from an offer, the check fails. Chapter 9 shows that
-RLPx's custom construction lacks some of this protection.
+A third ingredient protects the handshake itself. TLS 1.3 and Noise both hash the whole handshake transcript into their
+keys or into a final check. In TLS 1.3 the `Finished` message carries `HMAC(finished_key, Transcript-Hash(...))` over
+every handshake message sent before it (RFC 8446, Section 4.4.4). Noise keeps a running hash of all handshake messages,
+including the clear-text keys of message 1, and uses it as associated data for every encrypted handshake item, so each
+encrypted item authenticates everything sent before it. Neither hash covers what was negotiated before the handshake
+began, such as libp2p's clear-text choice of `/noise` (Section 6.8.3). If Mallory changed any byte of an earlier
+handshake message, for example to remove a strong algorithm from an offer, the check fails. Chapter 9 shows that RLPx's
+custom construction lacks some of this protection.
 
 ### 6.5.3 Authentication without certificate authorities
 
@@ -561,10 +561,10 @@ already encrypted to the responder, as in RLPx. But IK needs the responder's *No
 
 libp2p, and therefore the beacon chain on TCP, uses XX with the fixed suite `Noise_XX_25519_ChaChaPoly_SHA256`. The
 Noise static key is an X25519 key, while the node's identity is a secp256k1 key, and Noise can only run DH on its own
-curve. So each side signs its Noise static key with its identity key and sends the signature in the encrypted
-payload. With secp256k1 identities the three messages are 34, 210 and 178 bytes including 2-byte length prefixes: 422
-bytes in total, for a typical 71-byte signature and no extensions (Chapter 17). The listener reveals its identity in message 2, before it knows who dials; the dialer
-reveals its identity in message 3, only after it has authenticated the listener.
+curve. So each side signs its Noise static key with its identity key and sends the signature in the encrypted payload.
+With secp256k1 identities the three messages are 34, 210 and 178 bytes including 2-byte length prefixes: 422 bytes in
+total, for a typical 71-byte signature and no extensions (Chapter 17). The listener reveals its identity in message 2,
+before it knows who dials; the dialer reveals its identity in message 3, only after it has authenticated the listener.
 
 Why not IK, since an Ethereum dialer knows the listener's record? The record carries the secp256k1 identity key, not
 the X25519 Noise static key. libp2p once specified "Noise Pipes" (IK with an XX fallback) and removed it in 2020
@@ -922,7 +922,7 @@ since genesis. Hole punching for discv5 was proposed in the discv5 v5.2 work, bu
 >   attack (Chapter 4). Relays with data caps would also fail exactly when a large block or column must pass. With
 >   (c), discovery could find NATed nodes, but connections over TCP would still fail; it would help QUIC more.
 > - **Status.** Mainnet rule since genesis (December 2020); "will be specifically re-examined soon" in the text;
->   discv5 hole punching Proposed (discv5 v5.2 branch) as of November 2026.
+>   discv5 hole punching Proposed (discv5 v5.2 branch) as of December 2026.
 
 ## 6.10 What changes in the post-quantum era
 

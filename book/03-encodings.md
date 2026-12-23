@@ -395,11 +395,14 @@ tree changes shape and the hard-coded indices break. Section 3.9 shows the repai
 > **Try it.** `python ssz.py` prints the four objects of this section, both trees and the proof check;
 > `python ssz.py --selftest` runs the known-answer tests.
 
-A draft of 30 November 2026 would let one SSZ type choose its hash function. EIP-8526, "SSZ Keccak Merkleization"
-(Draft, **Specified**; not scheduled), adds a `hash` keyword: `Container(hash=Hasher.keccak256)` builds the same tree
-with Keccak-256 instead of SHA-256. The tree shape and the generalized indices stay the same. Its aim is to let
-execution-layer structures use SSZ with the hash that the execution layer already uses. Its motivation cites "PQAI #1"
-(24 November 2026), where Ethereum Foundation researchers recommend Keccak-256 for hash-based cryptography (Chapter 26).
+A draft of 30 November 2026 would let one SSZ type choose its hash function. EIP-8526 (Draft, **Specified**; not
+scheduled) adds a `hash` keyword to the type. Its first version offered Keccak-256 with the usual 32-byte nodes. Since
+18 December 2026 its title is "SSZ SHAKE256/320 Merkleization": `Container(hash=Hasher.shake256_320)` builds the tree
+with SHAKE256, and every chunk, node and root has 40 bytes instead of 32. The reason is the security level. A 32-byte
+root gives at most 128 bits against collisions, and 40 bytes give 160, the level that Ethereum Foundation researchers
+now propose for the long term (Section 25.4.4). The serialization stays the same. The tree does not: a 40-byte chunk
+holds five `uint64` values instead of four, so generalized indices of small elements can change, a type may not contain
+a type with another hash, and each step of a Merkle proof costs 40 bytes.
 
 ## 3.5 RLP and SSZ side by side
 
@@ -685,12 +688,12 @@ it in the history-expiry discussion of January 2024.
 >   and in the request/response protocol ID, so that a future change is possible.
 > - **The choice and the reason.** (c). Naming the encoding in the protocol ID was agreed in consensus-specs PR #1281
 >   (July 2019) because it "seems to be in the spirit of libp2p and gives us flexiblity". For gossip the phase0
->   specification rejects several encodings: they "would require the presence of relayers to translate between
->   encodings and topics so as to avoid network fragmentation", or double publishing. The early specification still allowed
->   plain `ssz` next to `ssz_snappy`; it was removed in July 2020 (issue #1931) after one client team's security
->   audit "concluded allowing these two options is a security risk that can result in a network partition", and
->   another team noted that "supporting both, when writing a new client, is more work". The suffix stayed: "For future
->   extensibility with almost zero overhead now".
+>   specification rejects several encodings: they "would require the presence of relayers to translate between encodings
+>   and topics so as to avoid network fragmentation", or double publishing. The early specification still allowed plain
+>   `ssz` next to `ssz_snappy`; it was removed in July 2020 (issue #1931) after one client team's security audit
+>   "concluded allowing these two options is a security risk that can result in a network partition", and another team
+>   noted that "supporting both, when writing a new client, is more work". The suffix stayed: "For future extensibility
+>   with almost zero overhead now".
 > - **If we had chosen differently.** With (a) or (b), a node that spoke only plain SSZ could not receive a block that
 >   was published only in compressed form: the network would split by encoding unless some nodes translated between
 >   topics, and translators add a hop of latency to every message. With no suffix at all, a later change of encoding
@@ -862,11 +865,11 @@ capacity", and "a given chunk index is always assigned the same stable" generali
 fields or drop existing fields" (EIP-7495). Proofs and verifiers - including smart contracts that check beacon-state
 proofs - then survive forks.
 
-The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is
-part of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and
-because progressive lists have no static limit, each of these list types declares its own `LIMIT` (section 3.8). Gloas is
-scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and Hoodi and starts on mainnet on
-26 January 2027.
+The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is part
+of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and because
+progressive lists have no static limit, each of these list types declares its own `LIMIT` (section 3.8). Gloas is
+scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and Hoodi and starts on mainnet on 26
+January 2027.
 
 > **Design decision: keep RLP on the execution layer, for now**
 >
@@ -875,12 +878,12 @@ scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and 
 > - **The options.** (a) Keep RLP everywhere. (b) Move the data structures (transactions, receipts, blocks) to SSZ in
 >   a fork, as the Pureth EIPs propose, and the wire after them. (c) Move only the borders: SSZ on the Engine API
 >   (EIP-8178) and SSZ values carried inside RLP or RLP values inside SSZ, as today.
-> - **The choice and the reason.** In practice (a) plus (c). No specification in the sources states a decision
->   against (b); the EIPs are Draft or Stagnant and none is scheduled. The cost of change explains the status. A
->   transaction's hash is the Keccak-256 hash of its RLP-based EIP-2718 encoding, and wallets, explorers, signing devices, smart contracts that
->   parse RLP and every execution client depend on it. Changing it touches every layer at once, and each fork already
->   has a full list of other changes. RLP works: it is compact, canonical when decoded strictly, and its weakness -
->   no field proofs - matters mainly for light clients and provers, not for nodes that execute every block.
+> - **The choice and the reason.** In practice (a) plus (c). No specification in the sources states a decision against
+>   (b); the EIPs are Draft or Stagnant and none is scheduled. The cost of change explains the status. A transaction's
+>   hash is the Keccak-256 hash of its RLP-based EIP-2718 encoding, and wallets, explorers, signing devices, smart
+>   contracts that parse RLP and every execution client depend on it. Changing it touches every layer at once, and each
+>   fork already has a full list of other changes. RLP works: it is compact, canonical when decoded strictly, and its
+>   weakness - no field proofs - matters mainly for light clients and provers, not for nodes that execute every block.
 > - **If we had chosen differently.** With (b), receipts and transactions would get stable field proofs, which light
 >   clients and zero-knowledge provers want, and a node would need one encoding instead of two. The EIPs also give
 >   transactions a place for new signature schemes: EIP-6404 and EIP-6493 were cited in the August 2025 discussion of
@@ -1090,6 +1093,7 @@ Discussions and history:
   DR-24) and saved in `sources/raw/discord-cl-networking/`.
 - "Binary SSZ Engine API benchmark", ethresear.ch 24324, saved in `sources/raw/el-networking/engine-api/forum/` - the
   SSZ against JSON measurement.
-- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in `sources/raw/el-networking/engine-api/`.
+- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in
+  `sources/raw/el-networking/engine-api/`.
 - The lean consensus book (`sources/raw/lean-consensus/lean_consensus_pdf.txt`), chapter 2 "Simple Serialize (SSZ)" -
   a longer introduction to SSZ and its design reasons.

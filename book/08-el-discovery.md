@@ -121,8 +121,9 @@ home node at 100 ms from Frankfurt, a TCP lookup of 7 rounds would cost at least
 >   blocks post-quantum keys (8.12).
 > - **Status.** Mainnet since 2015 (discv4) and 2020 (discv5).
 
-Both protocols cap a packet at **1,280 bytes**. This is the minimum MTU that IPv6 guarantees, so such a datagram is
-never fragmented on any IPv6 path.
+Both protocols cap a packet at **1,280 bytes**. This is also the minimum MTU that IPv6
+guarantees. But the cap counts the UDP payload only: with the IPv6 and UDP headers (48 bytes) a full packet has 1,328
+bytes, so only packets of at most 1,232 bytes are sure to pass every IPv6 path without fragmentation.
 
 ### 8.3.2 The packet format
 
@@ -357,10 +358,11 @@ verifies every signature with a pure-Python secp256k1 implementation.
   node ID = keccak256(uncompressed pubkey) = a448f24c6d18e575453db13171562b71999873db5b286df957af199ec94617f7
 ```
 
-Read the byte counts. Each pair costs its key and value with RLP prefixes: `id` is 3 bytes for `"id"` plus 3 bytes
-for `"v4"`; `secp256k1` is 10 bytes for the name plus 34 for the key. The signature costs 66 bytes (64 plus a 2-byte
-prefix) and `seq` 1 byte. The outer list prefix is 2 bytes (`f8 84`, a 132-byte payload). So 134 = 2 + 66 + 1 + 6
-+ 8 + 44 + 7. The key and the signature alone take 110 of the 134 bytes. The node ID printed at the end matches the one in the specification.
+Read the byte counts. Each pair costs its key and value with RLP prefixes: `id` is 3 bytes for `"id"` plus 3 bytes for
+`"v4"`; `secp256k1` is 10 bytes for the name plus 34 for the key. The signature costs 66 bytes (64 plus a 2-byte prefix)
+and `seq` 1 byte. The outer list prefix is 2 bytes (`f8 84`, a 132-byte payload). So 134 = 2 + 66 + 1 + 6 + 8 + 44 + 7.
+The key and the signature alone take 110 of the 134 bytes. The node ID printed at the end matches the one in the
+specification.
 
 A real bootnode record from the same run:
 
@@ -809,12 +811,12 @@ OK, and that's also why we generally don't have retries."
 >   verify and cannot be replayed", so it does not give attackers cheap CPU work, and after it each packet costs 2 µs
 >   instead of 170 µs.
 > - **If we had chosen differently.** With (a), a FINDNODE to an unknown node would keep costing seven packets, each
->   with a signature recovery (1.2 ms of crypto on each side, Section 8.3.4); replay would still depend on clocks; and passive observers would still
->   see every query. With (b), nothing would be authenticated. The costs of (c) are real: a node must keep session
->   state (an LRU cache keyed by node ID and endpoint), a roaming node must handshake again, concurrent
->   requests during a handshake need careful code, the handshake is tied to elliptic-curve Diffie-Hellman (any new
->   identity scheme needs new handshake code), and there is no forward secrecy. Encryption protects against passive
->   observers only; an active participant can ask for any record.
+>   with a signature recovery (1.2 ms of crypto on each side, Section 8.3.4); replay would still depend on clocks; and
+>   passive observers would still see every query. With (b), nothing would be authenticated. The costs of (c) are real:
+>   a node must keep session state (an LRU cache keyed by node ID and endpoint), a roaming node must handshake again,
+>   concurrent requests during a handshake need careful code, the handshake is tied to elliptic-curve Diffie-Hellman
+>   (any new identity scheme needs new handshake code), and there is no forward secrecy. Encryption protects against
+>   passive observers only; an active participant can ask for any record.
 > - **Status.** Mainnet since 2020 (consensus layer) and 2024-2026 (execution layer).
 
 ## 8.9 discv5 messages
@@ -890,7 +892,8 @@ tag). Our computation assumes an 8-byte `request-id`. For records of 167 bytes, 
 bytes for one record, 1,273 bytes for seven, and 1,440 bytes for eight, which is too large. For the maximum record of
 300 bytes, three records make 1,004 bytes and four make 1,304, too large. So:
 
-- with typical records, 16 nodes take 3 NODES packets (7 + 7 + 2), about 2,980 bytes in total;
+- with typical records, 16 nodes take 3 NODES packets (7 + 7 + 2), about 2,980 bytes in total (go-ethereum stops at
+  1,000 bytes of records per packet, so it sends five such records per packet and needs 4 packets);
 - with maximum-size records, 16 nodes take 6 packets (3 per packet).
 
 The requester must check that `total` is consistent and that every record lies at a requested distance. One
@@ -967,9 +970,9 @@ by the `eth` fork ID.
 >   dominance".
 > - **If we had chosen differently.** With (a), a 100-node light-client network could be eclipsed by an attacker with
 >   modest resources. With (c), an attacker who mines 16 IDs next to a topic ID owns that topic; by the arithmetic of
->   Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop. With (d), the original authors
->   judged it did not work. Staying with (b) has its own cost: light clients still cannot find servers, and every new
->   service must squeeze a bit into the 300-byte ENR.
+>   Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop. With (d),
+>   the original authors judged it did not work. Staying with (b) has its own cost: light clients still cannot find
+>   servers, and every new service must squeeze a bit into the 300-byte ENR.
 > - **Status.** The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified
 >   (June 2026), in no released client on 23 December 2026; open PR #338 proposes a revision (Chapter 46). Nethermind
 >   offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in
@@ -992,14 +995,14 @@ first; a packet that fails the discv4 hash check is passed to discv5 through an 
 other way round.) A node with discv5 enabled bootstraps from ENRs; in a July 2026 test only geth, Nethermind and
 ethrex could bootstrap discv5 from an enode URL.
 
-> **Example.** One client's code shows how much of the two protocols is shared. A Nethermind development branch
-> (not a release; reported, not confirmed in a primary source available for this book) builds a generic Kademlia core - k-buckets,
-> lookup, health tracking, bucket refresh - that knows nothing about packets. Each protocol plugs in two operations,
-> `Ping` and `FindNeighbours`. For discv4, `FindNeighbours(receiver, target)` first ensures a bond, then sends
-> FindNode with the target. For discv5 the adapter converts the target into distances: "target public key -> target
-> hash -> log distance from receiver to target -> [distance, distance - 1, distance + 1] -> discv5 FINDNODE
-> distances". On the answering side the core offers two table reads: `GetKNeighbour` (closest to a target, for
-> discv4) and `GetAllAtDistance` (one bucket, for discv5). The branch's design puts the difference in two lines: discv4 asks
+> **Example.** One client's code shows how much of the two protocols is shared. A Nethermind development branch (not a
+> release; reported, not confirmed in a primary source available for this book) builds a generic Kademlia core -
+> k-buckets, lookup, health tracking, bucket refresh - that knows nothing about packets. Each protocol plugs in two
+> operations, `Ping` and `FindNeighbours`. For discv4, `FindNeighbours(receiver, target)` first ensures a bond, then
+> sends FindNode with the target. For discv5 the adapter converts the target into distances: "target public key ->
+> target hash -> log distance from receiver to target -> [distance, distance - 1, distance + 1] -> discv5 FINDNODE
+> distances". On the answering side the core offers two table reads: `GetKNeighbour` (closest to a target, for discv4)
+> and `GetAllAtDistance` (one bucket, for discv5). The branch's design puts the difference in two lines: discv4 asks
 > "Which nodes are closest to this target node id?", discv5 asks "Which ENRs do you know at these log distances from
 > me?" Sessions, WHOAREYOU and ENR validation stay in the discv5 adapter, because they are transport and record
 > concerns, not routing state.
@@ -1020,10 +1023,11 @@ Table 8.6 - Default discovery protocols of execution clients (`--help` output, 2
 
 Why so slow? Geth's lead discovery developer said in 2025 that "the only reason we still have it at all in Geth is to
 support clients which are not running v5". There is no ENR flag that says "this node speaks v5", so a v5 node cannot
-tell from a record whether a peer speaks v5, and its probes to v4-only nodes are wasted. In May 2026 a researcher still saw "lots of Discv4 only nodes", and the discv5 Hive tests
-were "quite red" in April 2026. A coordinator proposed dates in November 2025 (v5 on by 2026-01-31, v4 off by default
-after 2026-03-31); Nimbus refused to turn v4 off unless others committed to v5; Nethermind suggested tying v4's end to
-the Glamsterdam fork, others answered that it is not a fork matter.
+tell from a record whether a peer speaks v5, and its probes to v4-only nodes are wasted. In May 2026 a researcher still
+saw "lots of Discv4 only nodes", and the discv5 Hive tests were "quite red" in April 2026. A coordinator proposed dates
+in November 2025 (v5 on by 2026-01-31, v4 off by default after 2026-03-31); Nimbus refused to turn v4 off unless others
+committed to v5; Nethermind suggested tying v4's end to the Glamsterdam fork, others answered that it is not a fork
+matter.
 
 > **Design decision: a new protocol beside discv4, and a long overlap**
 >
@@ -1165,9 +1169,9 @@ and Chapter 9 shows how RLPx turns them into an encrypted, authenticated session
 
 ### Answers
 
-1. discv4 packets carry an absolute `expiration` about 20 s ahead (geth). The late node's packets expire 5 s before
-   they are sent, by its peers' clocks, so peers drop its Pings, Pongs and FindNodes. It still accepts their packets,
-   but it cannot bond or query, so it loses discovery. discv5 uses no timestamps (replay protection comes from nonces and
+1. discv4 packets carry an absolute `expiration` about 20 s ahead (geth). The late node's packets expire 5 s before they
+   are sent, by its peers' clocks, so peers drop its Pings, Pongs and FindNodes. It still accepts their packets, but it
+   cannot bond or query, so it loses discovery. discv5 uses no timestamps (replay protection comes from nonces and
    session keys), so it keeps working.
 2. Entries of 91 bytes: 12 entries make a 1,201-byte packet; 4 entries make 98 + 3 + 3 + 4 × 91 + 5 = 473 bytes
    (lists over 255 bytes need 3-byte prefixes). Total 1,674 bytes against 171, a factor of about 9.8.

@@ -53,7 +53,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 7636 | Extension of EIP-778 for "client" ENR Entry | Withdrawn | Networking | 8 |
 | 7639 | eth/70 - Cease serving history before PoS | Stagnant | Networking | 10, 12 |
 | 7642 | eth/69 - history expiry and simpler receipts | Final | Networking | 10, 12 |
-| 7685 | General purpose execution layer requests | Final | Core | 13 |
+| 7685 | General purpose execution layer requests | Final | Core | 13, 45 |
 | 7688 | Forward Compatible Consensus Data Structures | Last Call | Core | 3 |
 | 7691 | Blob throughput increase | Final | Core | 23 |
 | 7702 | Set Code for EOAs | Final | Core | 16, 25, 39, 41 |

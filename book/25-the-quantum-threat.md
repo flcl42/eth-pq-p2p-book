@@ -142,9 +142,9 @@ Three properties of Shor's algorithm matter for an engineer:
 
 ### 25.3.2 What it needs: the resource estimates
 
-The numbers below are the best public estimates as of November 2026. Except for the Litinski row, which assumes a
-photonic architecture, they assume a planar grid of superconducting qubits with a physical error rate of 10⁻³ and
-surface-code error correction.
+The numbers below are the best public estimates as of December 2026. Most papers count only logical
+qubits and gates. Where the table gives physical qubits, it assumes a planar grid of superconducting qubits with a
+physical error rate of 10⁻³ and surface-code error correction; only the Litinski row assumes a photonic machine.
 
 Table 25.1 - Published resource estimates for Shor's algorithm
 
@@ -156,8 +156,10 @@ Table 25.1 - Published resource estimates for Shor's algorithm
 | 256-bit ECDLP | more than twice Chevignard's | about 200 million | about 9 million (photonic) | not compared | Litinski 2023, as cited by Babbush et al. 2026 |
 | secp256k1 ECDLP | 1,200 | 90 million | fewer than 500,000 | about 23 min | Babbush et al. (Google Quantum AI, EF, Stanford), March 2026 |
 | secp256k1 ECDLP | 1,450 | 70 million | fewer than 500,000 | about 18 min | same |
+| secp256k1 ECDLP | 1,192 | about 72 million (2^26.11) | not stated | not stated | Schrottenloher, arXiv 2606.02235 (June 2026), circuits published; second variant: 1,446 qubits, about 58 million |
+| secp256k1 ECDLP | 835 | about 2 billion (2^30.88) | not stated | not stated | Luo et al., arXiv 2607.13816 (July 2026), circuits published |
 
-The last two rows come from the whitepaper "Securing Elliptic Curve Cryptocurrencies against Quantum
+The two rows with times for secp256k1 come from the whitepaper "Securing Elliptic Curve Cryptocurrencies against Quantum
 Vulnerabilities: Resource Estimates and Mitigations" (dated 30 March 2026). Its authors are researchers from Google
 Quantum AI, UC Berkeley and Stanford, and Justin Drake of the Ethereum Foundation. The authors did not publish the
 circuits. Instead they published a zero-knowledge proof that circuits of the stated sizes exist, so that others can
@@ -171,18 +173,24 @@ and a 50 % overhead per Toffoli gate. Check the order of magnitude yourself:
 90,000,000 Toffoli × 10 µs × 1.5 = 1,350 s ≈ 22.5 min     (paper: 23 min)
 ```
 
-The paper adds one more trick. The first half of the computation depends only on the curve parameters, which are the
-same for every key. A machine can do that half in advance and wait in a **primed** state. When a public key appears,
-only the second half remains: about 9 to 12 minutes. The paper uses "about 9 minutes" per key as its working figure
-for a first-generation fast machine.
+**The circuits are public now.** The secret did not last long. In June 2026 André Schrottenloher published a circuit
+design of nearly the same size: about 1.5 % more qubits and 6.5 to 10 % fewer Toffoli gates. In July another group
+published one with 835 logical qubits, the smallest number so far, at the price of about 22 times more gates than the
+whitepaper's compact circuit. The simple time model above shows what this price means: 1.98 billion × 10 µs × 1.5 is
+about 8 hours for one key (our arithmetic). Such a circuit suits a machine with few qubits that attacks old keys. It
+cannot race against a transaction.
+
+The whitepaper adds one more trick. The first half of the computation depends only on the curve parameters, which are
+the same for every key. A machine can do that half in advance and wait in a **primed** state. When a public key appears,
+only the second half remains: about 9 to 12 minutes. The paper uses "about 9 minutes" per key as its working figure for
+a first-generation fast machine.
 
 Three observations from this table shape the rest of Part V.
 
 **Elliptic curves fall before RSA.** At the same classical security, an elliptic-curve key is much smaller than an
 RSA key, so Shor's circuit for it is smaller. In Table 25.1 the 256-bit curve needs fewer than 500,000 physical
 qubits and about 20 minutes, while RSA-2048 needs up to a million qubits and up to a week. All of Ethereum's
-public-key cryptography is
-elliptic-curve cryptography, so Ethereum is in the first group to be exposed.
+public-key cryptography is elliptic-curve cryptography, so Ethereum is in the first group to be exposed.
 
 **BLS12-381 is only slightly harder.** Its coordinates are 381 bits long, so some quantum registers grow by about
 50 %. The whitepaper says this "may require a somewhat larger CRQC" but that ECDLP on this curve should still be
@@ -195,8 +203,9 @@ and 2026, "nearly a 20 fold reduction" in the whitepaper's words. The sources tr
 circuits and better error-correction layouts, not to bigger machines. A plan that assumes a fixed resource estimate
 is out of date within a few years.
 
-> **Status (November 2026).** The ECDLP estimates come from a whitepaper that proves the circuit sizes in zero
-> knowledge, not from published circuits. The RSA estimate is a single-author preprint. Neither describes an existing
+> **Status (December 2026).** The physical estimates for ECDLP (qubits and minutes) come from one whitepaper. Its
+> circuit sizes were first proved only in zero knowledge; since June 2026 an independent preprint gives explicit
+> circuits of about the same size. The RSA estimate is a single-author preprint. None of them describes an existing
 > machine.
 
 ### 25.3.3 Fast and slow machines: three kinds of attack
@@ -1374,9 +1383,9 @@ rules a validator must follow to use it safely. That is Chapter 26.
 
 - Shor's algorithm finds periods, and the private key of any elliptic-curve or RSA key pair is hidden in a period
   that anyone can compute from the public key; so a CRQC recovers private keys, it does not merely weaken them.
-- The best estimate (March 2026) for breaking a secp256k1 key is 1,200 to 1,450 logical qubits, 70 to 90 million
-  Toffoli gates and fewer than 500,000 physical qubits, about 9 minutes per key on a primed fast-clock machine; the
-  estimates fell about 20-fold in three years.
+- The best complete estimate (March 2026) for breaking a secp256k1 key is 1,200 to 1,450 logical qubits, 70 to 90
+  million Toffoli gates and fewer than 500,000 physical qubits, about 9 minutes per key on a primed fast-clock machine;
+  the estimates fell about 20-fold in three years, and explicit circuits of this size have been public since June 2026.
 - Grover's algorithm gives only a square-root speed-up on unstructured search, runs sequentially and parallelises
   badly, so 256-bit hashes and 256-bit symmetric keys keep about 128 bits of security; this is why the replacements
   are hash-based.
@@ -1429,7 +1438,7 @@ rules a validator must follow to use it safely. That is Chapter 26.
 9. Why can the network fix confidentiality before identity, and what must be true by Q-day for identity? Which
    assumption behind this order did the statements of December 2026 put in question?
 10. A blog post says "Ethereum's post-quantum consensus is lean consensus, scheduled for L*". Correct it as of
-    November 2026.
+    December 2026.
 11. leanXMSS uses 20-byte hash values. A colleague says: "Grover halves the bits, so it has only 80-bit security
     against a quantum computer." What is missing in this sentence?
 
@@ -1570,6 +1579,11 @@ Primary sources:
   Estimates and Mitigations" (Google Quantum AI, EF, Stanford; 30 March 2026),
   <https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf> - the secp256k1 estimates,
   the on-spend/at-rest/on-setup classification, and the Ethereum exposure analysis (Section V).
+- Schrottenloher, "Optimized Point Addition Circuits for Elliptic Curve Discrete Logarithms" (1 June 2026),
+  <https://arxiv.org/abs/2606.02235> - explicit circuits of about the whitepaper's size (abstract read; the sizes are
+  those that Luo et al. quote).
+- Luo et al., "Quantum Algorithm for Elliptic Curve Discrete Logarithms with Space-Efficient Point Addition" (15 July
+  2026), <https://arxiv.org/abs/2607.13816> - 835 logical qubits; its Table 2 compares the published circuits.
 - Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (May 2025),
   <https://arxiv.org/abs/2505.15917> - the RSA-2048 estimate and its assumptions.
 - Khattar, Zalcman, Ekerå, Babbush and Gidney, "Quantum attacks on elliptic curve cryptography within the block times

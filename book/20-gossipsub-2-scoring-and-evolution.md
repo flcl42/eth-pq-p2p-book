@@ -529,7 +529,7 @@ checked, which is the kind of scoring that does not need tuning.
 >   `SingleAttestation`, Fulu's 128 column topics) would need a coordinated update. With (c), what we have, a node's
 >   protection depends on its client's tuning, the published 2020 security results do not directly apply to mainnet,
 >   and no one can say exactly what an attacker must do to be pushed out of an Ethereum mesh.
-> - **Status.** Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of November 2026.
+> - **Status.** Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of December 2026.
 >   Issue #2009 was closed in 2025 without values.
 
 ## 20.6 IDONTWANT: what it saves

@@ -7,13 +7,13 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Orientation
 
-- [Preface: how to use this book](00-preface.md) - 2,467 words
+- [Preface: how to use this book](00-preface.md) - 2,482 words
 - [Chapter 1. The map: two networks, one chain](01-the-map.md) - 7,246 words
 
 ## Part I - Foundations
 
 - [Chapter 2. Cryptography for network engineers](02-cryptography-for-network-engineers.md) - 13,435 words
-- [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,773 words
+- [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,836 words
 - [Chapter 4. Finding peers: overlays, Kademlia, Sybil and eclipse](04-finding-peers.md) - 15,226 words
 - [Chapter 5. Spreading messages: flooding, gossip, trees, coding](05-spreading-messages.md) - 14,222 words
 - [Chapter 6. Transports and secure channels](06-transports-and-secure-channels.md) - 14,101 words
@@ -21,7 +21,7 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Part II - The execution-layer network
 
-- [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 15,137 words
+- [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 15,187 words
 - [Chapter 9. RLPx: the devp2p transport](09-rlpx.md) - 13,724 words
 - [Chapter 10. The `eth` protocol, version by version](10-eth-protocol.md) - 45,467 words
 - [Chapter 11. Transactions and blobs in the pool](11-transactions-and-blobs-in-the-pool.md) - 13,453 words
@@ -47,8 +47,8 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Part V - The post-quantum era
 
-- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 22,156 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 72,905 words
+- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 22,439 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 72,913 words
 - [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 18,238 words
 - [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,620 words
 - [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 13,236 words
@@ -69,12 +69,12 @@ November 2026, checked again on 7 and 23 December 2026.
 
 - [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 60,700 words
 - [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 20,785 words
-- [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 16,512 words
+- [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 19,221 words
 
 ## Part VII - Deep dives
 
-- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 33,072 words
-- [Chapter 46. discv5 in full, and topic discovery](46-discv5-and-topic-discovery.md) - 27,698 words
+- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 33,686 words
+- [Chapter 46. discv5 in full, and topic discovery](46-discv5-and-topic-discovery.md) - 28,557 words
 
 ## Appendices
 
@@ -86,7 +86,7 @@ November 2026, checked again on 7 and 23 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 47. Words in chapters: 968,973. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 47. Words in chapters: 973,574. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.
 
 
@@ -177,8 +177,8 @@ To help you, every mechanism carries one of these status labels, with a fork or 
 | **Idea** | Discussed in calls or chat; no written design |
 | **Abandoned** | Was specified or deployed, then removed or given up |
 
-When a sentence begins "as of November 2026", it is a signal: check whether this is still true. Chapter 43 lists the
-open problems in one place and tells you where to look for news.
+When a sentence says "as of November 2026" or "as of December 2026", it is a signal: check whether this is still true.
+Chapter 43 lists the open problems in one place and tells you where to look for news.
 
 ## How the book is organised
 
@@ -205,11 +205,11 @@ availability, and migration.
 **Part VI, Synthesis (Chapters 42-44).** Every design decision of the book in one catalogue, the open problems and
 how to follow the research, and a laboratory chapter for the experiments.
 
-**Part VII, Deep dives (Chapters 45-46).** Chapters that open a black box of the main text in full depth. The first opens
-the hash functions: SHA-256 and SHA-512 bit by bit, Keccak-f[1600] and its sponge, the padding that separates
-Keccak-256 from SHA3-256, length extension and HMAC, the best attacks, the costs, and where Ethereum uses each one.
-The second opens discovery: the discv5 packet, handshake, messages, table and lookup byte by byte, and then topic
-discovery (TopDisc) in full, with its waiting times, tickets, search and open pull requests.
+**Part VII, Deep dives (Chapters 45-46).** Chapters that open a black box of the main text in full depth. The first
+opens the hash functions: SHA-256 and SHA-512 bit by bit, Keccak-f[1600] and its sponge, the padding that separates
+Keccak-256 from SHA3-256, length extension and HMAC, the best attacks, the costs, and where Ethereum uses each one. The
+second opens discovery: the discv5 packet, handshake, messages, table and lookup byte by byte, and then topic discovery
+(TopDisc) in full, with its waiting times, tickets, search and open pull requests.
 
 **Appendices.** A glossary, a timeline, message catalogues, parameters, an index of EIPs, the sources, and a guide to
 the Discord record.
@@ -249,21 +249,22 @@ collects them all.
 Other boxes are marked **Example** (a worked example with real values), **Try it** (a command or script you can run),
 **Common mistake** (a misunderstanding that engineers really have), **History** and **Status**.
 
-The same examples return in every chapter. **The home node** is a validator in a flat in Lisbon on a consumer line,
-100 Mbit/s down and 20 Mbit/s up, behind a home router. **The reference network** has about 10,000 nodes with about 100
-peers each and a gossip mesh of degree 8; it is a round number for arithmetic (a crawler counted 8,115
-consensus-layer and 9,546 execution-layer nodes on 17 November 2026). Alice sends, Bob receives, Carol relays and Mallory attacks. When we follow
-one block or one vote, the slot is called N and times are counted from its start.
+The same examples return in every chapter. **The home node** is a validator in a flat in Lisbon on a consumer line, 100
+Mbit/s down and 20 Mbit/s up, behind a home router. **The reference network** has about 10,000 nodes with about 100
+peers each and a gossip mesh of degree 8; it is a round number for arithmetic (a crawler counted 8,115 consensus-layer
+and 9,546 execution-layer nodes on 17 November 2026). Alice sends, Bob receives, Carol relays and Mallory attacks. When
+we follow one block or one vote, the slot is called N and times are counted from its start.
 
 Each chapter ends with a summary, questions with answers ("Check yourself"), the terms it introduced, and its
 sources.
 
 ## The experiments
 
-The folder `experiments/` contains six small programs in Python: wire formats, a discovery simulator, a gossip and
-coded-broadcast simulator, erasure coding and sampling, hash-based signatures, and a bandwidth calculator for the vote
-pipeline. The chapters quote their real output. Chapter 44 is a guided tour with exercises. They need Python 3.13;
-two of them also need numpy, and the wire-format tools need pycryptodome for the Keccak hash.
+The folder `experiments/` contains eight small programs in Python: wire formats, a discovery simulator, a gossip and
+coded-broadcast simulator, erasure coding and sampling, hash-based signatures, a bandwidth calculator for the vote
+pipeline, the hash functions SHA-2 and Keccak, and discv5 with topic discovery. The chapters quote their real output.
+Chapter 44 is a guided tour with exercises. They need Python 3.13; two of them also need numpy, and the wire-format
+tools need pycryptodome for the Keccak hash.
 
 A warning that the book repeats often: these are models. A number from a simulation is not a measurement of
 Ethereum. Where a real measurement exists, the text gives it next to the simulated value and explains the difference.
@@ -299,7 +300,7 @@ the book. Appendix G explains how to export it and add it to the sources.
 
 ```text
 book/          the chapters, the appendices, and BOOK.md (everything in one file)
-experiments/   the six experiments, each with a README and saved results
+experiments/   the eight experiments, each with a README and saved results
 sources/
   notes/       research notes with decision records, one file per topic
   raw/         copies of primary sources
@@ -2424,11 +2425,14 @@ tree changes shape and the hard-coded indices break. Section 3.9 shows the repai
 > **Try it.** `python ssz.py` prints the four objects of this section, both trees and the proof check;
 > `python ssz.py --selftest` runs the known-answer tests.
 
-A draft of 30 November 2026 would let one SSZ type choose its hash function. EIP-8526, "SSZ Keccak Merkleization"
-(Draft, **Specified**; not scheduled), adds a `hash` keyword: `Container(hash=Hasher.keccak256)` builds the same tree
-with Keccak-256 instead of SHA-256. The tree shape and the generalized indices stay the same. Its aim is to let
-execution-layer structures use SSZ with the hash that the execution layer already uses. Its motivation cites "PQAI #1"
-(24 November 2026), where Ethereum Foundation researchers recommend Keccak-256 for hash-based cryptography (Chapter 26).
+A draft of 30 November 2026 would let one SSZ type choose its hash function. EIP-8526 (Draft, **Specified**; not
+scheduled) adds a `hash` keyword to the type. Its first version offered Keccak-256 with the usual 32-byte nodes. Since
+18 December 2026 its title is "SSZ SHAKE256/320 Merkleization": `Container(hash=Hasher.shake256_320)` builds the tree
+with SHAKE256, and every chunk, node and root has 40 bytes instead of 32. The reason is the security level. A 32-byte
+root gives at most 128 bits against collisions, and 40 bytes give 160, the level that Ethereum Foundation researchers
+now propose for the long term (Section 25.4.4). The serialization stays the same. The tree does not: a 40-byte chunk
+holds five `uint64` values instead of four, so generalized indices of small elements can change, a type may not contain
+a type with another hash, and each step of a Merkle proof costs 40 bytes.
 
 ## 3.5 RLP and SSZ side by side
 
@@ -2714,12 +2718,12 @@ it in the history-expiry discussion of January 2024.
 >   and in the request/response protocol ID, so that a future change is possible.
 > - **The choice and the reason.** (c). Naming the encoding in the protocol ID was agreed in consensus-specs PR #1281
 >   (July 2019) because it "seems to be in the spirit of libp2p and gives us flexiblity". For gossip the phase0
->   specification rejects several encodings: they "would require the presence of relayers to translate between
->   encodings and topics so as to avoid network fragmentation", or double publishing. The early specification still allowed
->   plain `ssz` next to `ssz_snappy`; it was removed in July 2020 (issue #1931) after one client team's security
->   audit "concluded allowing these two options is a security risk that can result in a network partition", and
->   another team noted that "supporting both, when writing a new client, is more work". The suffix stayed: "For future
->   extensibility with almost zero overhead now".
+>   specification rejects several encodings: they "would require the presence of relayers to translate between encodings
+>   and topics so as to avoid network fragmentation", or double publishing. The early specification still allowed plain
+>   `ssz` next to `ssz_snappy`; it was removed in July 2020 (issue #1931) after one client team's security audit
+>   "concluded allowing these two options is a security risk that can result in a network partition", and another team
+>   noted that "supporting both, when writing a new client, is more work". The suffix stayed: "For future extensibility
+>   with almost zero overhead now".
 > - **If we had chosen differently.** With (a) or (b), a node that spoke only plain SSZ could not receive a block that
 >   was published only in compressed form: the network would split by encoding unless some nodes translated between
 >   topics, and translators add a hop of latency to every message. With no suffix at all, a later change of encoding
@@ -2891,11 +2895,11 @@ capacity", and "a given chunk index is always assigned the same stable" generali
 fields or drop existing fields" (EIP-7495). Proofs and verifiers - including smart contracts that check beacon-state
 proofs - then survive forks.
 
-The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is
-part of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and
-because progressive lists have no static limit, each of these list types declares its own `LIMIT` (section 3.8). Gloas is
-scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and Hoodi and starts on mainnet on
-26 January 2027.
+The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is part
+of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and because
+progressive lists have no static limit, each of these list types declares its own `LIMIT` (section 3.8). Gloas is
+scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and Hoodi and starts on mainnet on 26
+January 2027.
 
 > **Design decision: keep RLP on the execution layer, for now**
 >
@@ -2904,12 +2908,12 @@ scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and 
 > - **The options.** (a) Keep RLP everywhere. (b) Move the data structures (transactions, receipts, blocks) to SSZ in
 >   a fork, as the Pureth EIPs propose, and the wire after them. (c) Move only the borders: SSZ on the Engine API
 >   (EIP-8178) and SSZ values carried inside RLP or RLP values inside SSZ, as today.
-> - **The choice and the reason.** In practice (a) plus (c). No specification in the sources states a decision
->   against (b); the EIPs are Draft or Stagnant and none is scheduled. The cost of change explains the status. A
->   transaction's hash is the Keccak-256 hash of its RLP-based EIP-2718 encoding, and wallets, explorers, signing devices, smart contracts that
->   parse RLP and every execution client depend on it. Changing it touches every layer at once, and each fork already
->   has a full list of other changes. RLP works: it is compact, canonical when decoded strictly, and its weakness -
->   no field proofs - matters mainly for light clients and provers, not for nodes that execute every block.
+> - **The choice and the reason.** In practice (a) plus (c). No specification in the sources states a decision against
+>   (b); the EIPs are Draft or Stagnant and none is scheduled. The cost of change explains the status. A transaction's
+>   hash is the Keccak-256 hash of its RLP-based EIP-2718 encoding, and wallets, explorers, signing devices, smart
+>   contracts that parse RLP and every execution client depend on it. Changing it touches every layer at once, and each
+>   fork already has a full list of other changes. RLP works: it is compact, canonical when decoded strictly, and its
+>   weakness - no field proofs - matters mainly for light clients and provers, not for nodes that execute every block.
 > - **If we had chosen differently.** With (b), receipts and transactions would get stable field proofs, which light
 >   clients and zero-knowledge provers want, and a node would need one encoding instead of two. The EIPs also give
 >   transactions a place for new signature schemes: EIP-6404 and EIP-6493 were cited in the August 2025 discussion of
@@ -3119,7 +3123,8 @@ Discussions and history:
   DR-24) and saved in `sources/raw/discord-cl-networking/`.
 - "Binary SSZ Engine API benchmark", ethresear.ch 24324, saved in `sources/raw/el-networking/engine-api/forum/` - the
   SSZ against JSON measurement.
-- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in `sources/raw/el-networking/engine-api/`.
+- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in
+  `sources/raw/el-networking/engine-api/`.
 - The lean consensus book (`sources/raw/lean-consensus/lean_consensus_pdf.txt`), chapter 2 "Simple Serialize (SSZ)" -
   a longer introduction to SSZ and its design reasons.
 
@@ -4001,7 +4006,8 @@ They used **two hosts with one IP address each** and three attacks:
 
 The paper proposed seven countermeasures. Their fate shows the design trade-offs:
 
-Table 4.6 - Countermeasures of Marcus et al. (2018) and what geth did (`sources/notes/p2p-foundations-attacks-alternatives.md`, section 3.7)
+Table 4.6 - Countermeasures of Marcus et al. (2018) and what geth did
+(`sources/notes/p2p-foundations-attacks-alternatives.md`, section 3.7)
 
 | No. | Countermeasure | Status |
 |---|---|---|
@@ -4110,12 +4116,12 @@ The lookup buffer was not changed. The authors also recommended subnet limits on
 trusted peers for high-value nodes.
 
 What would protect lookups themselves? Two ideas exist. **Disjoint-path lookups**, from S/Kademlia, run d parallel
-lookups that share no intermediate nodes, so that a lookup succeeds if at least one path avoids the attacker; the
-cost grows linearly with d. In a 2020 specification discussion (network-specs issue #141), the discv5 author agreed that
-implementations "should" do lookups over disjoint paths. The current discv5 theory document is weaker: it says only
-that the lookup "may be adapted" to use disjoint paths. The research notes do not record which clients do this. The second idea is discv5's FINDNODE by distance (Section 4.5.4),
-which stops a liar from returning arbitrary "close" IDs, because the asker can check each returned ID against the
-requested distance. Neither is modelled in the experiment.
+lookups that share no intermediate nodes, so that a lookup succeeds if at least one path avoids the attacker; the cost
+grows linearly with d. In a 2020 specification discussion (network-specs issue #141), the discv5 author agreed that
+implementations "should" do lookups over disjoint paths. The current discv5 theory document is weaker: it says only that
+the lookup "may be adapted" to use disjoint paths. The research notes do not record which clients do this. The second
+idea is discv5's FINDNODE by distance (Section 4.5.4), which stops a liar from returning arbitrary "close" IDs, because
+the asker can check each returned ID against the requested distance. Neither is modelled in the experiment.
 
 ### 4.9.5 The 2026 attack: discovery, DNS list and slots together
 
@@ -4226,7 +4232,7 @@ forward the port by hand. Beyond that, Ethereum's protocols do little:
   libp2p circuit relay, AutoNAT, or AutoRelay facilities". Nodes behind NAT "MUST have their infrastructure configured
   to enable inbound traffic". In practice many do not, and work outbound-only.
 - Hole punching for discv5 (a third node helps two NATed nodes open mappings to each other at the same moment) was
-  proposed and kept in the discv5 v5.2 branch, but is not in the main specification as of October 2026.
+  proposed and kept in the discv5 v5.2 branch, but is not in the main specification as of December 2026.
 
 The effect is measurable. In May 2024 Heimbach et al. crawled the consensus-layer discovery network and found an
 average of 16,500 IP addresses per day, but only about 8,100 per day that answered their pings (8,941 over three
@@ -4244,7 +4250,7 @@ This chapter used Ethereum's protocols only as examples. Each has its own chapte
 
 Table 4.8 - Where the ideas of this chapter appear in Ethereum
 
-| Idea of this chapter | Ethereum mechanism | Status (November 2026) | Full treatment |
+| Idea of this chapter | Ethereum mechanism | Status (December 2026) | Full treatment |
 |---|---|---|---|
 | Kademlia table and lookup, target in FINDNODE | discv4 (UDP, signed packets, endpoint proof) | Mainnet since 2015; being phased out on the execution layer | Chapter 8 |
 | Signed node record with address and properties | Ethereum Node Record (ENR), at most 300 bytes | Mainnet | Chapter 8 |
@@ -4276,12 +4282,12 @@ and feed new nodes a list of its choice. That is the eclipse of Section 4.2 with
 manipulation. The discv5 handshake uses elliptic-curve Diffie-Hellman and is not forward-secure, so recorded discovery
 traffic could also be decrypted later.
 
-**Why the repair is hard.** The ENR is limited to 300 bytes. Post-quantum signatures are much larger. An XMSS signature is
-2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. In the
-`pq` branch of the consensus specifications it is 2,264 bytes since 15 December 2026 (leanXMSS, under audit). A
-record signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would
-not fit in one discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets.
-The ENR identity-scheme field is the designed upgrade path. On 20 November 2026 Felix Lange proposed a way to use it
+**Why the repair is hard.** The ENR is limited to 300 bytes. Post-quantum signatures are much larger. An XMSS signature
+is 2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. In the
+`pq` branch of the consensus specifications it is 2,264 bytes since 15 December 2026 (leanXMSS, under audit). A record
+signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would not fit
+in one discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets. The ENR
+identity-scheme field is the designed upgrade path. On 20 November 2026 Felix Lange proposed a way to use it
 (network-specs issue #294): drop the signature from the record, keep only a 32-byte hash of a post-quantum public key,
 and replace discv5's transport with QUIC and TLS. It is an open proposal; Section 8.12 gives it.
 
@@ -4345,8 +4351,8 @@ Chapter 38 treats node identity and secure channels after elliptic curves.
    11 and start to empty at depth 12 (Table 4.1's run had 12 full buckets).
 4. ⌈16 / 4⌉ = 4 rounds: the stop rule requires answers from all 16 closest candidates, and only 4 are asked per round,
    even though no new node is found after the first round.
-5. Every responder returned the same 16 closest entries, a quarter of them dead, so live nodes ranked directly below were
-   in nobody's answer; without dead entries those live nodes appear in the answers and the result set is complete.
+5. Every responder returned the same 16 closest entries, a quarter of them dead, so live nodes ranked directly below
+   were in nobody's answer; without dead entries those live nodes appear in the answers and the result set is complete.
 6. Random IDs are spread over the whole key space, so they get about 5 % of table slots and results and are no closer
    to any target than honest IDs; the attack becomes strong when the attacker aims IDs at one victim's empty buckets
    or at one target, and lies in lookups.
@@ -4374,7 +4380,8 @@ Chapter 38 treats node identity and secure channels after elliptic curves.
 - **Address manager** - Bitcoin's local table of known addresses, with secret-keyed placement into buckets.
 - **Structured overlay** - an overlay in which a node's identifier determines which other nodes it must know.
 - **Distributed hash table (DHT)** - a structured overlay in which any key can be located in about log₂ n steps.
-- **Node ID** - a node's position in the key space; in Ethereum a 256-bit Keccak-256 hash of its public key (the discv4 specification calls the 64-byte public key itself the node ID and hashes it only to measure distance: Table 45.15).
+- **Node ID** - a node's position in the key space; in Ethereum a 256-bit Keccak-256 hash of its public key (the discv4
+  specification calls the 64-byte public key itself the node ID and hashes it only to measure distance: Table 45.15).
 - **XOR distance** - the distance between two IDs, their bitwise exclusive OR read as an integer.
 - **Log-distance** - the bit length of the XOR distance; it numbers the bucket a node belongs to.
 - **Depth** - 256 minus the log-distance, counting buckets from the far half of the key space.
@@ -4851,7 +4858,7 @@ useless ones in the upload queue. The median does not move: the first copy a nod
 `IDONTWANT` cancels. `IDONTWANT` cannot stop a transfer that has already started, so about three copies of waste
 remain.
 
-> **Status (November 2026).** Gossipsub v1.1 is mandatory on the consensus layer since beacon chain genesis
+> **Status (December 2026).** Gossipsub v1.1 is mandatory on the consensus layer since beacon chain genesis
 > (2020-12-01, protocol ID `/meshsub/1.1.0`). Gossipsub v1.2 (`/meshsub/1.2.0`, `IDONTWANT`) is implemented by all
 > five consensus-layer libp2p stacks and negotiated between peers that support it, but the consensus specification
 > does not mandate it. Chapter 20 covers v1.2, partial messages and the later extensions.
@@ -5046,7 +5053,7 @@ grows. The cost is latency: in simulation, the time to reach all nodes grew from
 >   Erlay-style low-fanout flooding plus periodic reconciliation with minisketch. (c) Rateless IBLT.
 > - **The choice and the reason.** Option (a), since eth/65. It is simple to specify and implement in every client,
 >   and it is fast: a hash moves one hop per link delay. No Ethereum specification or EIP proposes reconciliation for
->   the transaction pool as of November 2026.
+>   the transaction pool as of December 2026.
 > - **If we had chosen differently.** Bitcoin's numbers show the size of the prize and the price: about 40 % of total
 >   node bandwidth saved for about 2.6 s of extra latency (3.15 s to 5.75 s in simulation). In a 12-second slot with
 >   builders competing for fresh transactions, 2.6 s is a large share of the budget. Reconciliation is more attractive
@@ -5686,7 +5693,7 @@ For a peer-to-peer network UDP has three attractions:
   explains why.
 
 The price is that every service TCP provides must be rebuilt by the application if it needs it. discv5 limits its
-packets to 1,280 bytes so that they are not fragmented, adds its own request IDs and timeouts, and builds its own
+packets to 1,280 bytes so that they are rarely fragmented, adds its own request IDs and timeouts, and builds its own
 handshake and encryption (Chapter 8). A UDP protocol must also protect others: since there is no handshake, an
 attacker can send a small request with a forged source address and let the server send a large reply to a victim.
 This is an **amplification attack**. Every UDP protocol in this book has a rule against it.
@@ -5784,7 +5791,7 @@ replayed request still makes the server do work.
 >   correctly. Since a node reconnects to the same peer rarely compared with the hours that a connection lasts, the
 >   saving is small in total but can matter at the moment a node needs a specific peer quickly.
 > - **Status.** Under debate. ethp2p: Specified as forbidden (2026). libp2p consensus clients: no Ethereum rule; not
->   required by any specification as of November 2026.
+>   required by any specification as of December 2026.
 
 ### 6.4.6 Datagrams inside QUIC
 
@@ -5802,13 +5809,13 @@ does not need every copy to arrive.
 
 The same presentation reports a simulation that makes the abstract points concrete. In a simulated network of 1,024
 nodes, every node published 1,400-byte messages. This size models a post-quantum vote that fits one packet: the
-presentation assumes a signature of "~1 MTU" (the instances of Chapter 26 range from about 1.2 to 2.5 KB). The metric is a coverage milestone: "time until 95% of nodes each receive 90% of other nodes'
-messages". The authors varied three things: the congestion controller, streams against datagrams, and 0% or 1%
-packet loss (the slides say "1% configured loss" and do not describe the loss model further). Two congestion
-controllers appear. **CUBIC** is a loss-based controller: it treats a lost
-packet as a sign of congestion and cuts its sending rate. **BBR** (in versions v1 and v3) is a model-based
-controller: it estimates the bottleneck bandwidth and the round-trip time and sends at that rate, so a random loss
-does not cut its rate in the same way.
+presentation assumes a signature of "~1 MTU" (the instances of Chapter 26 range from about 1.2 to 2.5 KB). The metric is
+a coverage milestone: "time until 95% of nodes each receive 90% of other nodes' messages". The authors varied three
+things: the congestion controller, streams against datagrams, and 0% or 1% packet loss (the slides say "1% configured
+loss" and do not describe the loss model further). Two congestion controllers appear. **CUBIC** is a loss-based
+controller: it treats a lost packet as a sign of congestion and cuts its sending rate. **BBR** (in versions v1 and v3)
+is a model-based controller: it estimates the bottleneck bandwidth and the round-trip time and sends at that rate, so a
+random loss does not cut its rate in the same way.
 
 Table 6.1 - Coverage milestone p95 in ms, 1,024-node simulation, 1,400-byte messages (Salakhiev, Cambridge, October
 2026)
@@ -5906,14 +5913,14 @@ use both:
 - **A signature.** The peer signs data that is unique to this handshake, such as its ephemeral key or a hash of all
   handshake messages so far (the **transcript**). The proof is *explicit* and arrives with the signature.
 
-A third ingredient protects the handshake itself. TLS 1.3 and Noise both hash the whole handshake transcript into
-their keys or into a final check. In TLS 1.3 the `Finished` message carries
-`HMAC(finished_key, Transcript-Hash(...))` over every handshake message sent before it (RFC 8446, Section 4.4.4). Noise keeps a running hash of all handshake
-messages, including the clear-text keys of message 1, and uses it as associated data for every encrypted handshake
-item, so each encrypted item authenticates everything sent before it. Neither hash covers what was negotiated before
-the handshake began, such as libp2p's clear-text choice of `/noise` (Section 6.8.3). If Mallory changed any byte of an earlier
-handshake message, for example to remove a strong algorithm from an offer, the check fails. Chapter 9 shows that
-RLPx's custom construction lacks some of this protection.
+A third ingredient protects the handshake itself. TLS 1.3 and Noise both hash the whole handshake transcript into their
+keys or into a final check. In TLS 1.3 the `Finished` message carries `HMAC(finished_key, Transcript-Hash(...))` over
+every handshake message sent before it (RFC 8446, Section 4.4.4). Noise keeps a running hash of all handshake messages,
+including the clear-text keys of message 1, and uses it as associated data for every encrypted handshake item, so each
+encrypted item authenticates everything sent before it. Neither hash covers what was negotiated before the handshake
+began, such as libp2p's clear-text choice of `/noise` (Section 6.8.3). If Mallory changed any byte of an earlier
+handshake message, for example to remove a strong algorithm from an offer, the check fails. Chapter 9 shows that RLPx's
+custom construction lacks some of this protection.
 
 ### 6.5.3 Authentication without certificate authorities
 
@@ -6094,10 +6101,10 @@ already encrypted to the responder, as in RLPx. But IK needs the responder's *No
 
 libp2p, and therefore the beacon chain on TCP, uses XX with the fixed suite `Noise_XX_25519_ChaChaPoly_SHA256`. The
 Noise static key is an X25519 key, while the node's identity is a secp256k1 key, and Noise can only run DH on its own
-curve. So each side signs its Noise static key with its identity key and sends the signature in the encrypted
-payload. With secp256k1 identities the three messages are 34, 210 and 178 bytes including 2-byte length prefixes: 422
-bytes in total, for a typical 71-byte signature and no extensions (Chapter 17). The listener reveals its identity in message 2, before it knows who dials; the dialer
-reveals its identity in message 3, only after it has authenticated the listener.
+curve. So each side signs its Noise static key with its identity key and sends the signature in the encrypted payload.
+With secp256k1 identities the three messages are 34, 210 and 178 bytes including 2-byte length prefixes: 422 bytes in
+total, for a typical 71-byte signature and no extensions (Chapter 17). The listener reveals its identity in message 2,
+before it knows who dials; the dialer reveals its identity in message 3, only after it has authenticated the listener.
 
 Why not IK, since an Ethereum dialer knows the listener's record? The record carries the secp256k1 identity key, not
 the X25519 Noise static key. libp2p once specified "Noise Pipes" (IK with an XX fallback) and removed it in 2020
@@ -6455,7 +6462,7 @@ since genesis. Hole punching for discv5 was proposed in the discv5 v5.2 work, bu
 >   attack (Chapter 4). Relays with data caps would also fail exactly when a large block or column must pass. With
 >   (c), discovery could find NATed nodes, but connections over TCP would still fail; it would help QUIC more.
 > - **Status.** Mainnet rule since genesis (December 2020); "will be specifically re-examined soon" in the text;
->   discv5 hole punching Proposed (discv5 v5.2 branch) as of November 2026.
+>   discv5 hole punching Proposed (discv5 v5.2 branch) as of December 2026.
 
 ## 6.10 What changes in the post-quantum era
 
@@ -7713,8 +7720,9 @@ home node at 100 ms from Frankfurt, a TCP lookup of 7 rounds would cost at least
 >   blocks post-quantum keys (8.12).
 > - **Status.** Mainnet since 2015 (discv4) and 2020 (discv5).
 
-Both protocols cap a packet at **1,280 bytes**. This is the minimum MTU that IPv6 guarantees, so such a datagram is
-never fragmented on any IPv6 path.
+Both protocols cap a packet at **1,280 bytes**. This is also the minimum MTU that IPv6
+guarantees. But the cap counts the UDP payload only: with the IPv6 and UDP headers (48 bytes) a full packet has 1,328
+bytes, so only packets of at most 1,232 bytes are sure to pass every IPv6 path without fragmentation.
 
 ### 8.3.2 The packet format
 
@@ -7949,10 +7957,11 @@ verifies every signature with a pure-Python secp256k1 implementation.
   node ID = keccak256(uncompressed pubkey) = a448f24c6d18e575453db13171562b71999873db5b286df957af199ec94617f7
 ```
 
-Read the byte counts. Each pair costs its key and value with RLP prefixes: `id` is 3 bytes for `"id"` plus 3 bytes
-for `"v4"`; `secp256k1` is 10 bytes for the name plus 34 for the key. The signature costs 66 bytes (64 plus a 2-byte
-prefix) and `seq` 1 byte. The outer list prefix is 2 bytes (`f8 84`, a 132-byte payload). So 134 = 2 + 66 + 1 + 6
-+ 8 + 44 + 7. The key and the signature alone take 110 of the 134 bytes. The node ID printed at the end matches the one in the specification.
+Read the byte counts. Each pair costs its key and value with RLP prefixes: `id` is 3 bytes for `"id"` plus 3 bytes for
+`"v4"`; `secp256k1` is 10 bytes for the name plus 34 for the key. The signature costs 66 bytes (64 plus a 2-byte prefix)
+and `seq` 1 byte. The outer list prefix is 2 bytes (`f8 84`, a 132-byte payload). So 134 = 2 + 66 + 1 + 6 + 8 + 44 + 7.
+The key and the signature alone take 110 of the 134 bytes. The node ID printed at the end matches the one in the
+specification.
 
 A real bootnode record from the same run:
 
@@ -8401,12 +8410,12 @@ OK, and that's also why we generally don't have retries."
 >   verify and cannot be replayed", so it does not give attackers cheap CPU work, and after it each packet costs 2 µs
 >   instead of 170 µs.
 > - **If we had chosen differently.** With (a), a FINDNODE to an unknown node would keep costing seven packets, each
->   with a signature recovery (1.2 ms of crypto on each side, Section 8.3.4); replay would still depend on clocks; and passive observers would still
->   see every query. With (b), nothing would be authenticated. The costs of (c) are real: a node must keep session
->   state (an LRU cache keyed by node ID and endpoint), a roaming node must handshake again, concurrent
->   requests during a handshake need careful code, the handshake is tied to elliptic-curve Diffie-Hellman (any new
->   identity scheme needs new handshake code), and there is no forward secrecy. Encryption protects against passive
->   observers only; an active participant can ask for any record.
+>   with a signature recovery (1.2 ms of crypto on each side, Section 8.3.4); replay would still depend on clocks; and
+>   passive observers would still see every query. With (b), nothing would be authenticated. The costs of (c) are real:
+>   a node must keep session state (an LRU cache keyed by node ID and endpoint), a roaming node must handshake again,
+>   concurrent requests during a handshake need careful code, the handshake is tied to elliptic-curve Diffie-Hellman
+>   (any new identity scheme needs new handshake code), and there is no forward secrecy. Encryption protects against
+>   passive observers only; an active participant can ask for any record.
 > - **Status.** Mainnet since 2020 (consensus layer) and 2024-2026 (execution layer).
 
 ## 8.9 discv5 messages
@@ -8482,7 +8491,8 @@ tag). Our computation assumes an 8-byte `request-id`. For records of 167 bytes, 
 bytes for one record, 1,273 bytes for seven, and 1,440 bytes for eight, which is too large. For the maximum record of
 300 bytes, three records make 1,004 bytes and four make 1,304, too large. So:
 
-- with typical records, 16 nodes take 3 NODES packets (7 + 7 + 2), about 2,980 bytes in total;
+- with typical records, 16 nodes take 3 NODES packets (7 + 7 + 2), about 2,980 bytes in total (go-ethereum stops at
+  1,000 bytes of records per packet, so it sends five such records per packet and needs 4 packets);
 - with maximum-size records, 16 nodes take 6 packets (3 per packet).
 
 The requester must check that `total` is consistent and that every record lies at a requested distance. One
@@ -8559,9 +8569,9 @@ by the `eth` fork ID.
 >   dominance".
 > - **If we had chosen differently.** With (a), a 100-node light-client network could be eclipsed by an attacker with
 >   modest resources. With (c), an attacker who mines 16 IDs next to a topic ID owns that topic; by the arithmetic of
->   Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop. With (d), the original authors
->   judged it did not work. Staying with (b) has its own cost: light clients still cannot find servers, and every new
->   service must squeeze a bit into the 300-byte ENR.
+>   Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop. With (d),
+>   the original authors judged it did not work. Staying with (b) has its own cost: light clients still cannot find
+>   servers, and every new service must squeeze a bit into the 300-byte ENR.
 > - **Status.** The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified
 >   (June 2026), in no released client on 23 December 2026; open PR #338 proposes a revision (Chapter 46). Nethermind
 >   offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in
@@ -8584,14 +8594,14 @@ first; a packet that fails the discv4 hash check is passed to discv5 through an 
 other way round.) A node with discv5 enabled bootstraps from ENRs; in a July 2026 test only geth, Nethermind and
 ethrex could bootstrap discv5 from an enode URL.
 
-> **Example.** One client's code shows how much of the two protocols is shared. A Nethermind development branch
-> (not a release; reported, not confirmed in a primary source available for this book) builds a generic Kademlia core - k-buckets,
-> lookup, health tracking, bucket refresh - that knows nothing about packets. Each protocol plugs in two operations,
-> `Ping` and `FindNeighbours`. For discv4, `FindNeighbours(receiver, target)` first ensures a bond, then sends
-> FindNode with the target. For discv5 the adapter converts the target into distances: "target public key -> target
-> hash -> log distance from receiver to target -> [distance, distance - 1, distance + 1] -> discv5 FINDNODE
-> distances". On the answering side the core offers two table reads: `GetKNeighbour` (closest to a target, for
-> discv4) and `GetAllAtDistance` (one bucket, for discv5). The branch's design puts the difference in two lines: discv4 asks
+> **Example.** One client's code shows how much of the two protocols is shared. A Nethermind development branch (not a
+> release; reported, not confirmed in a primary source available for this book) builds a generic Kademlia core -
+> k-buckets, lookup, health tracking, bucket refresh - that knows nothing about packets. Each protocol plugs in two
+> operations, `Ping` and `FindNeighbours`. For discv4, `FindNeighbours(receiver, target)` first ensures a bond, then
+> sends FindNode with the target. For discv5 the adapter converts the target into distances: "target public key ->
+> target hash -> log distance from receiver to target -> [distance, distance - 1, distance + 1] -> discv5 FINDNODE
+> distances". On the answering side the core offers two table reads: `GetKNeighbour` (closest to a target, for discv4)
+> and `GetAllAtDistance` (one bucket, for discv5). The branch's design puts the difference in two lines: discv4 asks
 > "Which nodes are closest to this target node id?", discv5 asks "Which ENRs do you know at these log distances from
 > me?" Sessions, WHOAREYOU and ENR validation stay in the discv5 adapter, because they are transport and record
 > concerns, not routing state.
@@ -8612,10 +8622,11 @@ Table 8.6 - Default discovery protocols of execution clients (`--help` output, 2
 
 Why so slow? Geth's lead discovery developer said in 2025 that "the only reason we still have it at all in Geth is to
 support clients which are not running v5". There is no ENR flag that says "this node speaks v5", so a v5 node cannot
-tell from a record whether a peer speaks v5, and its probes to v4-only nodes are wasted. In May 2026 a researcher still saw "lots of Discv4 only nodes", and the discv5 Hive tests
-were "quite red" in April 2026. A coordinator proposed dates in November 2025 (v5 on by 2026-01-31, v4 off by default
-after 2026-03-31); Nimbus refused to turn v4 off unless others committed to v5; Nethermind suggested tying v4's end to
-the Glamsterdam fork, others answered that it is not a fork matter.
+tell from a record whether a peer speaks v5, and its probes to v4-only nodes are wasted. In May 2026 a researcher still
+saw "lots of Discv4 only nodes", and the discv5 Hive tests were "quite red" in April 2026. A coordinator proposed dates
+in November 2025 (v5 on by 2026-01-31, v4 off by default after 2026-03-31); Nimbus refused to turn v4 off unless others
+committed to v5; Nethermind suggested tying v4's end to the Glamsterdam fork, others answered that it is not a fork
+matter.
 
 > **Design decision: a new protocol beside discv4, and a long overlap**
 >
@@ -8757,9 +8768,9 @@ and Chapter 9 shows how RLPx turns them into an encrypted, authenticated session
 
 ### Answers
 
-1. discv4 packets carry an absolute `expiration` about 20 s ahead (geth). The late node's packets expire 5 s before
-   they are sent, by its peers' clocks, so peers drop its Pings, Pongs and FindNodes. It still accepts their packets,
-   but it cannot bond or query, so it loses discovery. discv5 uses no timestamps (replay protection comes from nonces and
+1. discv4 packets carry an absolute `expiration` about 20 s ahead (geth). The late node's packets expire 5 s before they
+   are sent, by its peers' clocks, so peers drop its Pings, Pongs and FindNodes. It still accepts their packets, but it
+   cannot bond or query, so it loses discovery. discv5 uses no timestamps (replay protection comes from nonces and
    session keys), so it keeps working.
 2. Entries of 91 bytes: 12 entries make a 1,201-byte packet; 4 entries make 98 + 3 + 3 + 4 × 91 + 5 = 473 bytes
    (lists over 255 bytes need 3-byte prefixes). Total 1,674 bytes against 171, a factor of about 9.8.
@@ -9567,7 +9578,7 @@ would have to deploy it, with a new version negotiated in `Hello`. It has never 
 >   easy to avoid. The one real advantage of the custom design, binding every MAC to the handshake, is also available in
 >   standard designs: TLS 1.3 and Noise hash the handshake transcript into their keys (Chapter 6).
 > - **Status.** Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream
->   reuse; unchanged as of November 2026.
+>   reuse; unchanged as of December 2026.
 
 ## 9.8 Capabilities and the `Hello` message
 
@@ -14836,7 +14847,7 @@ had arrived from gossip. The versions record what the consensus layer needed at 
 
 Table 11.4 - `engine_getBlobs` versions
 
-| Version | Fork | Returns | Status (November 2026) |
+| Version | Fork | Returns | Status (December 2026) |
 |---|---|---|---|
 | V1 | Cancun (2024) | blob and its single KZG proof, or `null`, per hash | Mainnet |
 | V2 | Osaka (Fusaka, 2025) | blob and its 128 cell proofs; all-or-nothing: `null` if any blob is missing | Mainnet |
@@ -21549,7 +21560,7 @@ negotiation once per connection, not per message.
 >   versioning a single message type would be harder (Chapter 22 lists the specification's seven reasons for one
 >   protocol ID per message).
 > - **Status.** multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as
->   MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of November 2026).
+>   MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of December 2026).
 
 ## 17.6 Securing a TCP connection: Noise XX
 
@@ -22851,16 +22862,16 @@ def compute_fork_digest(genesis_validators_root, epoch):
 
 Check one byte by hand. The unmasked Fulu root starts with `82`, the Fulu mask with `4e`: 0x82 XOR 0x4E = 0xCC, the
 first byte of `cc2c5cdb`. Note the trap in the Fulu line. The mask applies at the Fulu fork itself, with the Electra
-blob parameters (epoch 364032, 9 blobs) that were still active. A digest computed without the mask, `82fae541`,
-appeared in a Discord summary in December 2025; the real Fulu digest is `cc2c5cdb`, as the "observed" column and a
-Prysm log of the fork day (`/eth2/cc2c5cdb/data_column_sidecar_82/ssz_snappy`) confirm. The digest changed three
-times within five weeks: Fulu on 3 December 2025, BPO 1 on 9 December 2025, BPO 2 on 7 January 2026. Each time, every gossip
-topic got a new name.
+blob parameters (epoch 364032, 9 blobs) that were still active. A digest computed without the mask, `82fae541`, appeared
+in a Discord summary in December 2025; the real Fulu digest is `cc2c5cdb`, as the "observed" column and a Prysm log of
+the fork day (`/eth2/cc2c5cdb/data_column_sidecar_82/ssz_snappy`) confirm. The digest changed three times within five
+weeks: Fulu on 3 December 2025, BPO 1 on 9 December 2025, BPO 2 on 7 January 2026. Each time, every gossip topic got a
+new name.
 
 > **Common mistake.** "The fork digest changes only when the fork version changes." Since Fulu this is false. A new
-> client author learned it on 25 December 2025: the new node computed the digest without the blob mask and dropped
-> every mainnet peer. The author asked: "Is this covered in a test vector that I must have missed?" It is: the Fulu test vectors
-> include the mask, which is why the experiment above checks against them.
+> client author learned it on 25 December 2025: the new node computed the digest without the blob mask and dropped every
+> mainnet peer. The author asked: "Is this covered in a test vector that I must have missed?" It is: the Fulu test
+> vectors include the mask, which is why the experiment above checks against them.
 
 ### 18.4.3 `ENRForkID`: the present and the next fork
 
@@ -22964,12 +22975,13 @@ A client would add more conditions: the peer is not already connected, not banne
 supplies too many peers, and a preference for a matching `next_fork_epoch` and `nfd`. After it connects, the node
 confirms with `GetMetaData`, because the record may be stale.
 
-How long does such a search take? With the backbone rule, 1 in 32 consensus records has a given subnet bit set, and
-some records in each lookup belong to execution-layer or other nodes. A lookup sends about 18 to 21 `FINDNODE`
-messages (Chapter 4, section 4.5.3), and each answer carries up to 16 records, many of them duplicates. As a rough
-estimate, if one lookup yields about 100 distinct records and half of them are consensus nodes, it gives
-100 × 0.5 / 32 ≈ 1.6 candidates for a given subnet. A few lookups are usually enough for a few candidates. The sparse cases are the problem: sync-committee subnets (below) and, before 2023, attestation subnets
-whose backbone depended on how many validators each node claimed to have.
+How long does such a search take? With the backbone rule, 1 in 32 consensus records has a given subnet bit set, and some
+records in each lookup belong to execution-layer or other nodes. A lookup sends about 18 to 21 `FINDNODE` messages
+(Chapter 4, section 4.5.3), and each answer carries up to 16 records, many of them duplicates. As a rough estimate, if
+one lookup yields about 100 distinct records and half of them are consensus nodes, it gives 100 × 0.5 / 32 ≈ 1.6
+candidates for a given subnet. A few lookups are usually enough for a few candidates. The sparse cases are the problem:
+sync-committee subnets (below) and, before 2023, attestation subnets whose backbone depended on how many validators each
+node claimed to have.
 
 ### 18.5.2 Since 2023: the backbone can be computed
 
@@ -23036,12 +23048,12 @@ border.
 The aggregator, if selected, subscribes to the subnet for its slot and needs mesh peers there. The sync-committee
 member does the same over a much longer period.
 
-> **Example.** In September 2025, after a discussion on an All Core Devs call, a developer from outside the Prysm
-> team walked through Prysm's code for this step in the consensus developers' channel. The default minimum of peers per subnet before publishing was 6
-> (`MinPeersPerSubnet`). But a `min()` in the check made the threshold "unconditionally `1`". A Prysm developer
-> answered: "That min() is definitely a bug." The lesson for implementers: the subnet search is ordinary code that
-> nobody tests across clients, and a wrong threshold silently turns "make sure there are 6 paths" into "make sure
-> there is one".
+> **Example.** In September 2025, after a discussion on an All Core Devs call, a developer from outside the Prysm team
+> walked through Prysm's code for this step in the consensus developers' channel. The default minimum of peers per
+> subnet before publishing was 6 (`MinPeersPerSubnet`). But a `min()` in the check made the threshold "unconditionally
+> `1`". A Prysm developer answered: "That min() is definitely a bug." The lesson for implementers: the subnet search is
+> ordinary code that nobody tests across clients, and a wrong threshold silently turns "make sure there are 6 paths"
+> into "make sure there is one".
 
 The same discussion produced a different design idea. A developer noted that with about 13,000 peers visible in the
 consensus discovery network, "300 bytes per ENR + 64 bytes NodeID + some other metadata", a node can hold "the full
@@ -23109,7 +23121,7 @@ specified in 2026, the revision proposed in December 2026, and what it would cos
 >   told everybody which nodes had validators (Chapter 24).
 > - **Status.** ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery:
 >   a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5
->   specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of November 2026.
+>   specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of December 2026.
 
 The privacy cost deserves one more sentence. A node's backbone subnets are public and predictable. When the node also
 publishes a vote on a third subnet, the vote stands out, and an observer who sees it first from that node can link the
@@ -23243,9 +23255,10 @@ all nodes close to a random distance have been contacted", which "makes it hard 
 posses all nodes closer to random distances than we can find on the DHT".
 
 **Scoring and pruning.** Each client keeps a score per peer. It combines the gossipsub score of Chapter 20 (mesh
-deliveries, invalid messages), the peer's behaviour on req/resp (wrong or missing answers, columns it should custody
-but does not serve), and protocol violations. A peer whose score falls below the client's threshold is disconnected and often banned for a
-while. Lighthouse uses private `Goodbye` codes 250 (bad score) and 251 (banned); Teku uses 129 for "too many peers".
+deliveries, invalid messages), the peer's behaviour on req/resp (wrong or missing answers, columns it should custody but
+does not serve), and protocol violations. A peer whose score falls below the client's threshold is disconnected and
+often banned for a while. Lighthouse uses private `Goodbye` codes 250 (bad score) and 251 (banned); Teku uses 129 for
+"too many peers".
 
 ### 18.7.2 Pruning without losing coverage
 
@@ -23328,10 +23341,10 @@ Three observations matter for implementers:
 - **Most bootnodes are discovery-only.** Fourteen of the 18 records have no `tcp` entry and none has `quic`. They answer
   `FINDNODE`, nothing else.
 - **Their `eth2` fields are old.** The records that have one show the phase0 digest `b5303f2a` or, for the Prysm
-  records, `f5a5fd42`, the digest of an all-zero `ForkData`. One Nimbus record says
-  `next_fork_version=00000000, next_fork_epoch=FAR_FUTURE`, as if no fork would ever come. The other nine records
-  have no `eth2` entry at all. A client that applied its fork filter to bootnodes would reject all of them. Bootnodes must be
-  exempt from the filter: they are entry points into the table, not peers.
+  records, `f5a5fd42`, the digest of an all-zero `ForkData`. One Nimbus record says `next_fork_version=00000000,
+  next_fork_epoch=FAR_FUTURE`, as if no fork would ever come. The other nine records have no `eth2` entry at all. A
+  client that applied its fork filter to bootnodes would reject all of them. Bootnodes must be exempt from the filter:
+  they are entry points into the table, not peers.
 - **They are a trust point once.** A fresh node believes whatever the bootnodes return in its first lookups. If all
   bootnodes were Mallory's, a fresh node could be eclipsed from its first second. The spread over six organisations
   and many providers is the defence. After the first start, clients store their table and connect from it, so the
@@ -23564,7 +23577,7 @@ lists; that is possible with a few dozen known nodes, not with 8,000 unknown one
   with a hash of the active blob parameters, so every BPO fork renames all topics, and `nfd` announces the next digest
   without allowing disconnects before the boundary.
 - Subnet peers are found by a random walk over discv5 with a filter on ENR fields, confirmed by `GetMetaData`; topic
-  discovery was designed for this but, as of November 2026, is specified and not deployed. Izar leaves one
+  discovery was designed for this but, as of December 2026, is specified and not deployed. Izar leaves one
   attestation subnet that every node joins, so only the column search stays hard.
 - Since 2023 a node's two backbone subnets, and since Fulu its custody columns, are public functions of its node ID,
   so a node can check a peer's duties before and after connecting.
@@ -24179,7 +24192,7 @@ heartbeat, and `GossipRetransmission` = 3 answers to a peer's IWANT for one mess
 >   only 2.1 seconds", and test networks showed unanswered IWANTs; longer windows (c) of 7 to 12 heartbeats were
 >   proposed but never adopted. The specification itself allows `mcache_gossip` of "5 or 6 (~4 seconds) if gossip
 >   times are longer than expected".
-> - **Status.** Mainnet since genesis (2020-12-01); unchanged as of November 2026, despite the 2024 recommendation.
+> - **Status.** Mainnet since genesis (2020-12-01); unchanged as of December 2026, despite the 2024 recommendation.
 
 > **Design decision: full messages in the mesh, not announcements**
 >
@@ -25539,7 +25552,7 @@ checked, which is the kind of scoring that does not need tuning.
 >   `SingleAttestation`, Fulu's 128 column topics) would need a coordinated update. With (c), what we have, a node's
 >   protection depends on its client's tuning, the published 2020 security results do not directly apply to mainnet,
 >   and no one can say exactly what an attacker must do to be pushed out of an Ethereum mesh.
-> - **Status.** Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of November 2026.
+> - **Status.** Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of December 2026.
 >   Issue #2009 was closed in 2025 without values.
 
 ## 20.6 IDONTWANT: what it saves
@@ -31406,9 +31419,9 @@ Three properties of Shor's algorithm matter for an engineer:
 
 ### 25.3.2 What it needs: the resource estimates
 
-The numbers below are the best public estimates as of November 2026. Except for the Litinski row, which assumes a
-photonic architecture, they assume a planar grid of superconducting qubits with a physical error rate of 10⁻³ and
-surface-code error correction.
+The numbers below are the best public estimates as of December 2026. Most papers count only logical
+qubits and gates. Where the table gives physical qubits, it assumes a planar grid of superconducting qubits with a
+physical error rate of 10⁻³ and surface-code error correction; only the Litinski row assumes a photonic machine.
 
 Table 25.1 - Published resource estimates for Shor's algorithm
 
@@ -31420,8 +31433,10 @@ Table 25.1 - Published resource estimates for Shor's algorithm
 | 256-bit ECDLP | more than twice Chevignard's | about 200 million | about 9 million (photonic) | not compared | Litinski 2023, as cited by Babbush et al. 2026 |
 | secp256k1 ECDLP | 1,200 | 90 million | fewer than 500,000 | about 23 min | Babbush et al. (Google Quantum AI, EF, Stanford), March 2026 |
 | secp256k1 ECDLP | 1,450 | 70 million | fewer than 500,000 | about 18 min | same |
+| secp256k1 ECDLP | 1,192 | about 72 million (2^26.11) | not stated | not stated | Schrottenloher, arXiv 2606.02235 (June 2026), circuits published; second variant: 1,446 qubits, about 58 million |
+| secp256k1 ECDLP | 835 | about 2 billion (2^30.88) | not stated | not stated | Luo et al., arXiv 2607.13816 (July 2026), circuits published |
 
-The last two rows come from the whitepaper "Securing Elliptic Curve Cryptocurrencies against Quantum
+The two rows with times for secp256k1 come from the whitepaper "Securing Elliptic Curve Cryptocurrencies against Quantum
 Vulnerabilities: Resource Estimates and Mitigations" (dated 30 March 2026). Its authors are researchers from Google
 Quantum AI, UC Berkeley and Stanford, and Justin Drake of the Ethereum Foundation. The authors did not publish the
 circuits. Instead they published a zero-knowledge proof that circuits of the stated sizes exist, so that others can
@@ -31435,18 +31450,24 @@ and a 50 % overhead per Toffoli gate. Check the order of magnitude yourself:
 90,000,000 Toffoli × 10 µs × 1.5 = 1,350 s ≈ 22.5 min     (paper: 23 min)
 ```
 
-The paper adds one more trick. The first half of the computation depends only on the curve parameters, which are the
-same for every key. A machine can do that half in advance and wait in a **primed** state. When a public key appears,
-only the second half remains: about 9 to 12 minutes. The paper uses "about 9 minutes" per key as its working figure
-for a first-generation fast machine.
+**The circuits are public now.** The secret did not last long. In June 2026 André Schrottenloher published a circuit
+design of nearly the same size: about 1.5 % more qubits and 6.5 to 10 % fewer Toffoli gates. In July another group
+published one with 835 logical qubits, the smallest number so far, at the price of about 22 times more gates than the
+whitepaper's compact circuit. The simple time model above shows what this price means: 1.98 billion × 10 µs × 1.5 is
+about 8 hours for one key (our arithmetic). Such a circuit suits a machine with few qubits that attacks old keys. It
+cannot race against a transaction.
+
+The whitepaper adds one more trick. The first half of the computation depends only on the curve parameters, which are
+the same for every key. A machine can do that half in advance and wait in a **primed** state. When a public key appears,
+only the second half remains: about 9 to 12 minutes. The paper uses "about 9 minutes" per key as its working figure for
+a first-generation fast machine.
 
 Three observations from this table shape the rest of Part V.
 
 **Elliptic curves fall before RSA.** At the same classical security, an elliptic-curve key is much smaller than an
 RSA key, so Shor's circuit for it is smaller. In Table 25.1 the 256-bit curve needs fewer than 500,000 physical
 qubits and about 20 minutes, while RSA-2048 needs up to a million qubits and up to a week. All of Ethereum's
-public-key cryptography is
-elliptic-curve cryptography, so Ethereum is in the first group to be exposed.
+public-key cryptography is elliptic-curve cryptography, so Ethereum is in the first group to be exposed.
 
 **BLS12-381 is only slightly harder.** Its coordinates are 381 bits long, so some quantum registers grow by about
 50 %. The whitepaper says this "may require a somewhat larger CRQC" but that ECDLP on this curve should still be
@@ -31459,8 +31480,9 @@ and 2026, "nearly a 20 fold reduction" in the whitepaper's words. The sources tr
 circuits and better error-correction layouts, not to bigger machines. A plan that assumes a fixed resource estimate
 is out of date within a few years.
 
-> **Status (November 2026).** The ECDLP estimates come from a whitepaper that proves the circuit sizes in zero
-> knowledge, not from published circuits. The RSA estimate is a single-author preprint. Neither describes an existing
+> **Status (December 2026).** The physical estimates for ECDLP (qubits and minutes) come from one whitepaper. Its
+> circuit sizes were first proved only in zero knowledge; since June 2026 an independent preprint gives explicit
+> circuits of about the same size. The RSA estimate is a single-author preprint. None of them describes an existing
 > machine.
 
 ### 25.3.3 Fast and slow machines: three kinds of attack
@@ -32638,9 +32660,9 @@ rules a validator must follow to use it safely. That is Chapter 26.
 
 - Shor's algorithm finds periods, and the private key of any elliptic-curve or RSA key pair is hidden in a period
   that anyone can compute from the public key; so a CRQC recovers private keys, it does not merely weaken them.
-- The best estimate (March 2026) for breaking a secp256k1 key is 1,200 to 1,450 logical qubits, 70 to 90 million
-  Toffoli gates and fewer than 500,000 physical qubits, about 9 minutes per key on a primed fast-clock machine; the
-  estimates fell about 20-fold in three years.
+- The best complete estimate (March 2026) for breaking a secp256k1 key is 1,200 to 1,450 logical qubits, 70 to 90
+  million Toffoli gates and fewer than 500,000 physical qubits, about 9 minutes per key on a primed fast-clock machine;
+  the estimates fell about 20-fold in three years, and explicit circuits of this size have been public since June 2026.
 - Grover's algorithm gives only a square-root speed-up on unstructured search, runs sequentially and parallelises
   badly, so 256-bit hashes and 256-bit symmetric keys keep about 128 bits of security; this is why the replacements
   are hash-based.
@@ -32693,7 +32715,7 @@ rules a validator must follow to use it safely. That is Chapter 26.
 9. Why can the network fix confidentiality before identity, and what must be true by Q-day for identity? Which
    assumption behind this order did the statements of December 2026 put in question?
 10. A blog post says "Ethereum's post-quantum consensus is lean consensus, scheduled for L*". Correct it as of
-    November 2026.
+    December 2026.
 11. leanXMSS uses 20-byte hash values. A colleague says: "Grover halves the bits, so it has only 80-bit security
     against a quantum computer." What is missing in this sentence?
 
@@ -32834,6 +32856,11 @@ Primary sources:
   Estimates and Mitigations" (Google Quantum AI, EF, Stanford; 30 March 2026),
   <https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf> - the secp256k1 estimates,
   the on-spend/at-rest/on-setup classification, and the Ethereum exposure analysis (Section V).
+- Schrottenloher, "Optimized Point Addition Circuits for Elliptic Curve Discrete Logarithms" (1 June 2026),
+  <https://arxiv.org/abs/2606.02235> - explicit circuits of about the whitepaper's size (abstract read; the sizes are
+  those that Luo et al. quote).
+- Luo et al., "Quantum Algorithm for Elliptic Curve Discrete Logarithms with Space-Efficient Point Addition" (15 July
+  2026), <https://arxiv.org/abs/2607.13816> - 835 logical qubits; its Table 2 compares the published circuits.
 - Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (May 2025),
   <https://arxiv.org/abs/2505.15917> - the RSA-2048 estimate and its assumptions.
 - Khattar, Zalcman, Ekerå, Babbush and Gidney, "Quantum attacks on elliptic curve cryptography within the block times
@@ -35114,7 +35141,8 @@ private key, the two hash tools, the public key, the tree with its path and a pr
 with the real digits of Section 26.8.7, signing, verifying, and the choice of the next leaf. Open it in full size to
 read it.
 
-[![Poster of leanXMSS: keys, tree, one-time key, signing and verifying](figures/leanxmss-keys.svg)](figures/leanxmss-keys.svg)
+[![Poster of leanXMSS: keys, tree, one-time key, signing and
+verifying](figures/leanxmss-keys.svg)](figures/leanxmss-keys.svg)
 
 **Names, and who holds what.**
 
@@ -36565,8 +36593,9 @@ purpose. Section 26.11.2 shows what changes when the limit is lowered to a numbe
 ## 26.11 The family today: standards, smaller signatures, and what goes wrong
 
 Section 26.10 followed one line, from SPHINCS to FIPS 205. Around it a family has grown: two older standards for
-stateful signatures that industry already uses, a stream of work on smaller stateless signatures, and a list of
-attacks that every implementer must know. This section surveys all three. Statuses are as of 2 December 2026.
+stateful signatures that industry already uses, a stream of work on smaller stateless signatures, and a list of attacks
+that every implementer must know. This section surveys all three. Statuses are as of 2 December 2026, except where the
+text gives a later date.
 
 ### 26.11.1 The standardised stateful schemes
 
@@ -42186,7 +42215,7 @@ of the next slots are filtered out as "already justified". Over one hour, "62.8%
 all". Some clients (gean and ethlambda were checked) take head votes from the votes in blocks, so each dropped vote
 is also a head vote that never reaches other nodes through a block.
 
-> **Status (November 2026).** Issue #1211 is open. Its author asks questions and proposes no fix ("The gap check is a
+> **Status (December 2026).** Issue #1211 is open. Its author asks questions and proposes no fix ("The gap check is a
 > safety condition and should not be loosened without analysis"). Earlier proposals from the interop calls aimed at
 > the same finality lag: implicit votes for ancestors of the target (call #46), cumulative "additive justification"
 > (call #47), and Zeam's "split-target votes" (call #48), for which "no safety argument" had been documented. None of
@@ -64440,7 +64469,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should Ethereum nodes that reconnect to a known peer use TLS 1.3 session resumption and 0-RTT data, to send a message before the handshake completes? Raised in libp2p and ethp2p discussions in 2025-2026.
 - *Choice.* No consensus-specs text addresses resumption, so libp2p clients follow their libraries. The ethp2p transport specification (Chapter 32) chose (a) explicitly: an endpoint "MUST NOT enable session tickets, resumption or 0-RTT, so every connection runs the full certificate check." The identity of the peer is the reason: in these stacks the peer's identity is proven by its certificate in each handshake (Section 6.6.4), ...
 - *Otherwise.* With (c), a reconnecting node would save one RTT: about 100 ms within Europe and 300-400 ms between continents, on every reconnection. The cost would be replayable first messages without forward secrecy, a resumption secret to store per peer, and a second authentication path that every client must implement correctly.
-- *Status.* Under debate. ethp2p: Specified as forbidden (2026). libp2p consensus clients: no Ethereum rule; not required by any specification as of November 2026.
+- *Status.* Under debate. ethp2p: Specified as forbidden (2026). libp2p consensus clients: no Ethereum rule; not required by any specification as of December 2026.
 
 **27. Streams or datagrams for small urgent gossip** ([Chapter 6](06-transports-and-secure-channels.md))
 
@@ -64482,7 +64511,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should nodes behind NAT take part: by making themselves reachable, or with help from the network (relays, coordinated hole punching, dial-back tests)? Decided in the consensus specification of 2019-2020; unchanged since.
 - *Choice.* (a). A relay is a third party on the path of time-critical messages: it adds a hop and its latency, it must be trusted to forward, it concentrates traffic, and someone must pay for its bandwidth.
 - *Otherwise.* With (b), the home node in Lisbon could accept peers through a relay and often upgrade them to direct connections, so the inbound load of Section 6.9.1 would spread more evenly. But each relayed gossip message would take an extra hop, relays would see the traffic pattern of every node behind them, and an attacker who runs many cheap relays would gain a position on many paths, which is the start of an eclipse attack ...
-- *Status.* Mainnet rule since genesis (December 2020); "will be specifically re-examined soon" in the text; discv5 hole punching Proposed (discv5 v5.2 branch) as of November 2026.
+- *Status.* Mainnet rule since genesis (December 2020); "will be specifically re-examined soon" in the text; discv5 hole punching Proposed (discv5 v5.2 branch) as of December 2026.
 
 
 ### Chapter 7. Consensus basics for network engineers
@@ -64620,7 +64649,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How to encrypt and authenticate each message after the handshake (2014).
 - *Choice.* Option (c). The sources record no rationale.
 - *Otherwise.* With (a), each frame would carry one 16-byte tag instead of two (16 bytes saved per frame), implementations could use audited library code, and the keystream reuse of 9.7.3 could not happen, because GCM requires a unique nonce per key. With (b), the design would also be standard and the two-direction flaw easy to avoid.
-- *Status.* Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream reuse; unchanged as of November 2026.
+- *Status.* Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream reuse; unchanged as of December 2026.
 
 **51. Multiplex capabilities by message-ID offsets** ([Chapter 9](09-rlpx.md))
 
@@ -65147,7 +65176,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should peers agree on protocols, at connection level and per stream, given that multistream-select 1.0 costs a round trip each time? Decided in 2019 (consensus-specs PR #1281 and #1328).
 - *Choice.* (a) now, with (b) allowed later: "Clients MUST support multistream-select 1.0 and MAY support multiselect 2.0 when the specification solidifies." A libp2p developer warned in July 2019 that multistream-select 1.0 is "chatty and stateless" and that multiselect 2.0 "will introduce 0-RTT negotiation"; the specification authors "opted for a forward-looking design, where we assume that multistream-select2 is adopted". ...
 - *Otherwise.* multiselect 2.0 never shipped. At networking call #6 (9 September 2020) the participants judged that it "has limited benefits for Eth2, since we can optimistically open streams with the assumed protocol", and agreed to remove it from the specification; the text was never removed.
-- *Status.* multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of November 2026).
+- *Status.* multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of December 2026).
 
 **122. Noise XX on TCP, instead of SecIO or TLS** ([Chapter 17](17-libp2p.md))
 
@@ -65206,7 +65235,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How does a node find peers that serve a particular subnet? Decided in December 2019 (PR #1534, `attnets` bitfield, merged 2019-12-18) for phase0; extended by `syncnets` (Altair, 2021) and `cgc` (Fulu, 2025).
 - *Choice.* (b), as a stopgap that became permanent. Topic advertisement did not work: its author wrote in August 2020, "The algo in the spec doesn't really work, which is why we're not using it (in eth2)"; it was removed from the draft in 2023 as "not ready yet", and a Lighthouse developer called it "harder than you might think".
 - *Otherwise.* With working topics (a), a node could ask directly for subnet 17 instead of filtering random records, and records would not need to change when subscriptions rotate. But topic registries are themselves a target: the discv5 author's view is that "there is no general solution to the sybil problem", and an attacker who fills the registrations for one topic controls whom searchers meet.
-- *Status.* ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery: a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5 specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of November 2026.
+- *Status.* ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery: a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5 specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of December 2026.
 
 **130. Custody advertisement as a count in the record, never lowered** ([Chapter 18](18-cl-discovery-and-peers.md))
 
@@ -65251,7 +65280,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How often should a node repair its mesh and announce what it has, and how long should it keep full messages for requests (2020)?
 - *Choice.* Option (b): `heartbeat_interval` 0.7 s, "recommended for the beacon chain in the GossipSub evaluation report by Protocol Labs", and `mcache_len` raised from 5 to 6 "to ensure that mcache is around for long enough for `IWANT`s to respond to `IHAVE`s in the context of the shorter `heartbeat_interval`" (phase0 rationale). The idea: a 12-second slot with a 4-second deadline needs repair within a fraction of a second, ...
 - *Otherwise.* A faster heartbeat has a price that was measured later. ProbeLab found on Holesky that sent IHAVE messages used 23.4 % of a node's total bandwidth, and that for `beacon_block` only about one IHAVE in 100 led to an IWANT (ethresear.ch 19952 and 19686, 2024; a node with about 250 peers).
-- *Status.* Mainnet since genesis (2020-12-01); unchanged as of November 2026, despite the 2024 recommendation.
+- *Status.* Mainnet since genesis (2020-12-01); unchanged as of December 2026, despite the 2024 recommendation.
 
 **136. Full messages in the mesh, not announcements** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
@@ -65303,7 +65332,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should the consensus specification fix the v1.1 score weights, thresholds and decay factors, or leave them to client teams (2020, revisited in 2021 and 2025)?
 - *Choice.* Option (c), by default rather than by a recorded decision. In 2019 a Nimbus developer argued that scoring "is a client implementation detail that has no network-level implications".
 - *Otherwise.* With (a), all clients would punish the same behaviour in the same way, and an honest client's bug, such as GRAFTs inside the backoff, would be detected the same way everywhere; but one wrong constant would then be wrong in every node at once, and a change of message rates (Electra's `SingleAttestation`, Fulu's 128 column topics) would need a coordinated update. With (c), what we have, a node's protection depends on ...
-- *Status.* Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of November 2026. Issue #2009 was closed in 2025 without values.
+- *Status.* Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of December 2026. Issue #2009 was closed in 2025 without values.
 
 **143. IDONTWANT instead of announce-first** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
@@ -66843,7 +66872,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 - *Question.* Which capacity c should each fixed-length SHA-3 function have? Debated between February and November 2013.
 - *Choice.* First (b): it was, in the Keccak team's words, "the result of discussions between the NIST hash team and us, when we visited them in February", and John Kelsey of NIST presented it at CT-RSA, Eurocrypt and CHES 2013. The Keccak team's argument for it: c = 2d had been set only to meet the competition's preimage requirement and "is also a waste of resources", and "claiming or relying on security strength levels above ...
-- *Otherwise.* With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136: about 24 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would have given it 136.
+- *Otherwise.* With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136: about 19 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would have given it 136.
 - *Status.* FIPS 202 (August 2015): c = 2d for SHA3-224 to SHA3-512; c = 256 and 512 for SHAKE128 and SHAKE256.
 
 **353. Keccak-256, in the version submitted to the SHA-3 competition, as the execution layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
@@ -68614,20 +68643,20 @@ Roadmaps, archives and tools
 
 # Chapter 44. Laboratory: experiments you can run
 
-> **In one paragraph.** Reading about a mechanism and changing it are two different kinds of knowledge. This last
-> chapter is a guided tour of the six small programs in the book's `experiments/` folder: byte-level encoders,
-> a Kademlia simulator, a gossip simulator, erasure codes, hash-based signatures and an attestation bandwidth
-> calculator. For each one you learn what question it answers, how to run it, what to look at in its output, and
-> a few exercises in which you change a parameter, predict the result, and then check it. Several exercises
-> redo a classical result with post-quantum sizes. The chapter ends with the limits of these toys and with the real
-> tools that the research community uses.
+> **In one paragraph.** Reading about a mechanism and changing it are two different kinds of knowledge. This chapter
+> is a guided tour of the eight small programs in the book's `experiments/` folder: byte-level encoders, a Kademlia
+> simulator, a gossip simulator, erasure codes, hash-based signatures, an attestation bandwidth calculator, the hash
+> functions SHA-2 and Keccak, and discv5 with topic discovery. For each one you learn what question it answers, how to
+> run it, what to look at in its output, and a few exercises in which you change a parameter, predict the result, and
+> then check it. Several exercises redo a classical result with post-quantum sizes. The chapter ends with the limits
+> of these toys and with the real tools that the research community uses.
 
 **You need:** Python 3.13; `numpy` for Sections 44.4 and 44.5 and for `lean160.py` in Section 44.6; `pycryptodome` for
 Section 44.2. Each section names the chapters it supports: 44.2 supports Chapters 3, 8, 18 and 38; 44.3 supports
 Chapters 4, 8, 24 and 38; 44.4 supports Chapters 5, 19, 20, 28 and 33 to 37; 44.5 supports Chapters 5, 23, 33 and 40;
-44.6 supports Chapters 2, 26 and 27; 44.7 supports Chapters 21, 28, 31 and 36; Section 44.9 points to SEACAST's own
-simulator (Chapter 35). **You will meet again:** nothing; this is the end of the book, and the start of your own
-measurements.
+44.6 supports Chapters 2, 26 and 27; 44.7 supports Chapters 21, 28, 31 and 36; 44.8 supports Chapters 2, 19, 26 and
+45; 44.9 supports Chapters 8, 18, 38 and 46; Section 44.11 points to SEACAST's own simulator (Chapter 35). **You will
+meet again:** the hash functions in Chapter 45 and discv5 in Chapter 46, the two reference chapters after this one.
 
 ## 44.1 How to work in the laboratory
 
@@ -68636,7 +68665,7 @@ book's model, a gossipsub mesh sends each node about eight copies of every messa
 fit in a node record. Each claim rests on arithmetic or on a model, and each model has knobs. An engineer who has turned
 the knobs can tell which claims are robust and which depend on one assumption. That is the goal of this chapter.
 
-The six experiments share a few conventions. Learn them once.
+The eight experiments share a few conventions. Learn them once.
 
 - **Folder.** Each experiment lives in `experiments/<name>/`. Run every command from inside that folder. The
   `README.md` there explains the model, the commands and the results in more detail than this chapter can.
@@ -69059,7 +69088,7 @@ size        strategy  t50 s   +-sd   t95 s   t99 s  t100 s  reach%  dup mean  du
 The mesh needs 2.7 s to reach 99 % of nodes, RLNC 0.87 s. A 4-second slot with 800 ms intervals (the lean design of
 Chapter 29) has no room for the mesh number. So the size of proofs, more than the size of signatures, is what pushes
 post-quantum aggregation toward coded broadcast, and the answer depends on how many nodes have slow uplinks. That
-share is a measurement, not a parameter you may choose (Section 44.9). PQ Orbit has no aggregate proofs, but its blocks
+share is a measurement, not a parameter you may choose (Section 44.11). PQ Orbit has no aggregate proofs, but its blocks
 carry whole signatures: about 0.58 MB in an ordinary slot and up to 2.32 MB after missed slots (our arithmetic), so the
 same question returns for the block.
 
@@ -69346,7 +69375,7 @@ pieces) RLNC always decodes, but Reed-Solomon only in 2 % of trials, because the
 With 6 relays (24 pieces) Reed-Solomon reaches 91 %, and RLNC with re-coding needs 17.6 pulls against 25.5 when
 relays only forward stored chunks. A Reed-Solomon relay can only repeat the symbols it has; an RLNC relay creates new
 combinations. That is the core of the RS-versus-RLNC decision in Chapter 33, before the question of how to
-authenticate coded chunks, which Section 44.8 returns to.
+authenticate coded chunks, which Section 44.10 returns to.
 
 **Exercise 44.5.C - a lower code rate (harder; post-quantum).** Chapter 40 frames post-quantum data availability as
 a trade between proof size and sampling design. One knob is the code rate. In a copy of `das_sampling.py`, set
@@ -69844,9 +69873,260 @@ slot that the first post-quantum consensus-layer call estimated, and the aggrega
 `note:` line of the output then says that the leaf proof size was set on the command line; the block proof size stays as
 in the preset.
 
-## 44.8 What these models cannot tell you
+## 44.8 Hash functions: SHA-2 and Keccak from their definitions
 
-Every number in Sections 44.2-44.7 is the output of a model or of arithmetic. None of them is a measurement of
+### 44.8.1 The question
+
+Can you rebuild SHA-256 and Keccak-256 from their definitions, and derive every constant instead of copying it? What
+does the state look like in the middle of a hash? And how many calls does a message of a given size cost? Chapter 45
+(The hash functions in full) explains both functions step by step. The `hash-functions` experiment is the code behind
+its worked examples. Use it next to that chapter: when you compute a step by hand, the trace shows whether you are
+right.
+
+### 44.8.2 Running it
+
+```text
+cd experiments/hash-functions
+python selftest.py           # all checks, "all selftests: OK"         (6 s)
+python constants.py          # every constant from its rule            (0.1 s)
+python sha2.py               # SHA-256 and SHA-512, round by round     (0.1 s)
+python keccak.py             # Keccak-256 of "" and "abc", padding     (0.1 s)
+python hmac_hkdf.py          # HMAC and HKDF, step by step             (0.1 s)
+python length_extension.py   # the forgery against SHA-256(k || m)     (0.1 s)
+python call_counts.py        # calls per message size                  (0.2 s)
+```
+
+The self-test compares SHA-2, SHA-3 and SHAKE with Python's own library in about 4,500 cases. Python has no Keccak-256
+with Ethereum's padding, so that variant is checked against fixed known values.
+
+### 44.8.3 What to look at
+
+Start with `call_counts.py`. A hash function works in calls of fixed size: a **compression** of 64 bytes in SHA-256,
+a **permutation** that takes in 136 bytes in Keccak-256. The price of a hash is the number of calls (excerpt):
+
+```text
+      bytes  SHA-256  Keccak-256  input
+         55        1           1  SHA-256 max 1 b.
+         56        2           1  SHA-256 2 blocks
+         64        2           1  two hashes
+        135        3           1  Keccak max 1 b.
+        136        3           2  one Keccak rate
+      2,264       36          17  leanXMSS sig.
+```
+
+One more byte can cost one more call. SHA-256 needs 9 bytes of padding, so its first block holds 55 bytes of message.
+Keccak-256 needs one byte, so its first block holds 135. Two hashes of 32 bytes, the input of every binary Merkle
+tree, need two compressions but only one permutation.
+
+Then read `results/length_extension.txt`. Mallory knows a message, its tag SHA-256(k || m) and the length of the key,
+but not the key. She computes a valid tag for a longer message. The last table of the file shows which constructions
+stop her: HMAC, a double hash, SHA-512/256 and Keccak-256.
+
+### 44.8.4 Exercises
+
+**Exercise 44.8.A - one byte of padding (easy).** SHA3-256 and Ethereum's Keccak-256 differ in one byte: the padding
+begins with `0x06` in the first and with `0x01` in the second. Compute both for "abc":
+
+```text
+>>> import keccak as K
+>>> a, calls = K.sponge(b"abc", 136, 0x06, 32)      # SHA3-256
+>>> b, calls = K.sponge(b"abc", 136, 0x01, 32)      # Keccak-256
+>>> sum(bin(x ^ y).count("1") for x, y in zip(a, b))
+```
+
+*Predict* how many of the 256 output bits differ.
+
+*Result.* 138, close to one half (128). The two functions share every step of the permutation, but their outputs have
+nothing in common. A program that uses the wrong one fails at the first comparison, on every input. That makes the
+mistake easy to notice and hard to recognise: the output looks like a hash, only the wrong one.
+
+**Exercise 44.8.B - how fast does one bit spread? (medium).** Take a random state of Keccak-f[1600], copy it, and flip
+one bit in the copy. Run both through the rounds and count the bits that differ after each round:
+
+```text
+>>> f = K.KECCAK_F1600
+>>> A = K.bytes_to_lanes(K.shake128(b"start", 200)); B = list(A); B[0] ^= 1
+>>> for r in range(5):
+...     A, B = f.round(A, r), f.round(B, r)
+...     print(r + 1, sum(bin(x ^ y).count("1") for x, y in zip(A, B)))
+```
+
+The state has 1,600 bits. *Predict* after how many of the 24 rounds half of them differ.
+
+*Result.* 26, 376, 802, 764 and 810 bits: three rounds are enough. The average over 200 random starts is 22, 348, 798
+and then about 800. You can explain the first number. Step θ copies one changed bit into two columns, so 1 + 10 = 11
+bits change. Step χ then passes each of them on to two neighbours with probability one half: 11 × 2 = 22. The other 21
+rounds are not wasted. Good mixing for a random pair says nothing about pairs that an attacker chooses with care, and
+the published attacks on a few rounds use such pairs (Chapter 45, Section 45.13).
+
+**Exercise 44.8.C - the unknown key length (medium).** In Section 44.8.3 Mallory knew that the key has 16 bytes. Now
+she does not. Let her try every length from 0 to 38:
+
+```text
+>>> import length_extension as X, sha2
+>>> tag = sha2.SHA256.hash(X.KEY + X.M)
+>>> tries = [X.forge(sha2.SHA256, tag, n, X.M, X.EXTRA) for n in range(39)]
+>>> [n for n, (m, t) in enumerate(tries) if sha2.SHA256.hash(X.KEY + m) == t]
+>>> len({m for m, t in tries}), len({t for m, t in tries})
+```
+
+*Predict* two things: how many of the 39 attempts Bob accepts, and how many different tags Mallory computes.
+
+*Result.* Bob accepts one, for the length 16. But there is only one tag for all 39 attempts, although there are 39
+different messages. The tag depends on the state after the first block and on the new text, and Mallory has both. Only
+the padding inside the message depends on the length of the key. So hiding the length of a key costs the attacker a few
+dozen tries, not more. The defence is a different construction, HMAC, and not a secret length.
+
+**Exercise 44.8.D - naming a post-quantum vote (medium; post-quantum).** The message ID of gossipsub on the consensus
+layer is the first 20 bytes of a SHA-256 hash. The input is a 4-byte domain, the 8-byte length of the topic name, the
+topic name (47 bytes for an attestation subnet) and the uncompressed message (Chapter 19). SHA-256 needs
+⌈(n + 9) / 64⌉ compressions for n bytes. *Predict* the number of compressions for a BLS vote of 240 bytes and for a
+post-quantum vote of 2,408 bytes. Then compare: a node on a mesh of 8 may receive 8 copies of a vote but verifies the
+signature once. Which costs more calls, the names or the verification?
+
+*Result.* The inputs have 299 and 2,467 bytes, so the names cost 5 and 39 compressions. A client that computes the ID
+for each of 8 copies makes 312 compressions. The verification of a leanXMSS signature takes 126 Keccak permutations
+(Section 44.6.5). The two kinds of call do not cost the same, but the lesson holds: with hash-based signatures the
+verification is so cheap in calls that the bookkeeping for duplicates is no longer free beside it. With BLS, five
+compressions were nothing beside a pairing.
+
+## 44.9 discv5: packets by hand, and topic discovery in a model
+
+### 44.9.1 The question
+
+Can the discv5 packets be decoded and rebuilt from the specification alone? And how does topic discovery (TopDisc)
+behave when honest nodes and an attacker compete for the same registrars? Chapter 46 (discv5 in full, and topic
+discovery) explains both. The `discv5` experiment has two parts of a different kind. `packets.py` is exact: it takes the
+test vectors of the specification apart and builds the same bytes again. `topdisc.py` is a model, and its numbers are
+outputs of that model.
+
+A **registrar** is a node that stores advertisements of other nodes. The model has two variants of its rules: `merged`
+follows the specification, and `pr338` follows pull request #338, an open proposal (23 December 2026).
+
+### 44.9.2 Running it
+
+```text
+cd experiments/discv5
+python selftest.py                  # all checks, "all selftests: OK" (<1 s)
+python packets.py                   # packets, keys and signatures    (0.3 s)
+python topdisc.py waiting           # waiting times worked out        (0.1 s)
+python topdisc.py registrar         # one registrar under attack, 7 runs (6 s)
+python topdisc.py network --quick   # 2,000 nodes register and search (18 s)
+python topdisc.py network           # 5,000 nodes                     (70 s)
+```
+
+### 44.9.3 What to look at
+
+Open `results/packet_ping.txt`. The packet has 95 bytes that look random. The first 16 are a random value, and with the
+first 16 bytes of the receiver's node ID as the key they unmask the header:
+
+```text
+   off len field
+    16   6 protocol-id    646973637635 = "discv5"
+    22   2 version        0001 = 1
+    24   1 flag           00 = 0 (ordinary message)
+    25  12 nonce          ffffffffffffffffffffffff
+    37   2 authdata-size  0020 = 32
+```
+
+Now open `results/eavesdropper.txt`. The key of the mask is public, because the node ID is public. So anybody who knows
+the receiver can read who sends the packet. The mask hides the protocol from simple filters. It is not encryption of
+the header.
+
+The table of `topdisc.py registrar` shows one registrar with 800 honest advertisers and an attacker with 800
+identities, who advertises one service. In the runs `slash24` all of the attacker's addresses share one /24 block, and
+in `spread` they are random (excerpt):
+
+```text
+  variant attack   occup.  sybil    honest delay s req/adm   adm. aband.
+                     mean  share   median      p95  honest honest honest
+  merged  slash24     243  16.3%     2562     5402     4.6   4447      0
+  merged  spread      238  23.7%     2702     5404     5.1   3900      0
+  pr338   slash24     244   1.7%     1074     1326     2.8   5289   3589
+  pr338   spread      248  20.9%     1080     1329     2.7   4346   4922
+```
+
+The column `sybil share` is the attacker's part of the stored advertisements. The registrar has room for 1,000 but
+holds about 240: the waiting time grows long before the store is full, on purpose.
+
+### 44.9.4 Exercises
+
+**Exercise 44.9.A - flip every bit (easy).** The PING packet has 95 × 8 = 760 bits. Flip each of them in turn and note
+which step of the receiver notices:
+
+```text
+>>> import packets as P, collections
+>>> def step(p):
+...     try: u = P.unmask(p, P.DEST_ID)
+...     except P.PacketError: return "header"
+...     try: a = P.parse_authdata(u["flag"], u["authdata"])
+...     except Exception: return "authdata"
+...     if a["src_id"] != P.SRC_ID: return "another sender"
+...     try: P.decrypt_message(u, P.PING_READ_KEY); return "accepted"
+...     except Exception: return "tag"
+...
+>>> c = collections.Counter()
+>>> for i in range(760):
+...     x = bytearray(P.PING_PACKET); x[i // 8] ^= 1 << (i % 8)
+...     c[step(bytes(x))] += 1
+...
+>>> print(c)
+```
+
+*Predict* how many flips are accepted, and whether the header check or the tag finds more of them.
+
+*Result.* None is accepted. The tag finds 304, the header check 186 and the parser 14. The remaining 256 are the most
+interesting: a flip in the sender's node ID gives a well-formed packet from another sender. The receiver has no session
+with that node, so it answers with a WHOAREYOU challenge. The reason is that the mask is a stream cipher: a flipped bit
+of the masked header flips the same bit of the header and nothing else. Only the tag protects the packet, and it covers
+the header too.
+
+**Exercise 44.9.B - a more generous registrar (medium).** The occupancy exponent `Pocc` = 10 decides how fast waiting
+times grow as the store fills. Set it to 5 in the proposal's rules:
+
+```text
+>>> import topdisc as T, topdisc_core as C, dataclasses
+>>> p = dataclasses.replace(C.PR338, Pocc=5.0)
+>>> r = T.registrar_run(p, "none", 800, 800, 60, 6.0, 1)      # seed 1
+>>> round(r["occupancy"]), len(r["delays"][False]), r["abandons"][False]
+```
+
+*Predict* the direction of three numbers: advertisements stored, honest admissions, honest attempts abandoned. Then run
+it again with `"spread"` in place of `"none"`, look at `r["sybil_share"]` and say what the change costs.
+
+*Result.* The store fills from 244 to 402, honest admissions rise from 5,355 to 8,828 and abandoned attempts fall from
+3,544 to 313. The price appears with the attacker: the spread attacker's share rises from 20.9 to 26.7 %. One constant
+sets the balance between room for honest nodes and room for an attacker. The specification's own study compares several
+values for this reason (Chapter 46, Section 46.22).
+
+**Exercise 44.9.C - an attacker who copies the crowd (harder).** In the runs above the attacker advertises one service.
+In a copy of the folder, let each of the 800 identities pick a random service from the same 60 as the honest nodes. Two
+lines of `registrar_run` in `topdisc.py` change: the attacker's `Advertiser` gets `rng.choice(services)` in place of
+`spam`, and the count `syb` must look at the node instead of the service (collect the attacker's node IDs in a set
+first). *Predict* the attacker's share for `slash24` and for `spread` under `pr338`.
+
+*Result.* With one /24 the share stays small, 1.2 % (1.7 % before). With random addresses it jumps from 20.9 to 54.1 %,
+and honest admissions fall from 5,355 without an attacker to 2,632. Under `merged` the two shares are 16.9 and 53.2 %.
+The formula has two brakes. One slows many advertisements of the same service, the other slows similar addresses. An
+attacker who spreads over services and addresses touches neither. To the registrar, 800 such identities are 800 more
+advertisers, and they get their half. The defence against this attacker is only the price of 800 independent addresses.
+
+**Exercise 44.9.D - records that grow (medium; post-quantum).** A NODES packet of at most 1,280 bytes holds three node
+records of the maximal 300 bytes, so 16 records take 6 packets (`results/sizes.txt`). Suppose that records grow with
+post-quantum keys. *Predict* the number of packets for 16 records of 600 bytes, and the size of the largest record that
+fits into a packet at all. Then change `packets_for` in a copy of `topdisc.py` to `return n_enrs` and run
+`network --quick`: how many more NODES packets does registration send?
+
+*Result.* Records of 600 bytes travel alone: 16 packets. The largest record that fits has 1,180 bytes (with a request
+ID of 4 bytes). An ML-KEM-768 public key has 1,184 bytes, so a record that contains one cannot travel in any discv5
+packet, even without a signature. In the network run the NODES packets of registration grow from 77,067 to 193,553
+under `merged` and from 186,685 to 460,388 under `pr338`, about 2.5 times. It is not three times, because many answers
+held fewer than three records before. Larger records therefore do not only hit the limit of 300 bytes. They also
+multiply the packets of every lookup and registration (Chapter 38, Section 38.4.3).
+
+## 44.10 What these models cannot tell you
+
+Every number in Sections 44.2-44.9 is the output of a model or of arithmetic. None of them is a measurement of
 Ethereum. A reader who quotes "RLNC reaches 99 % of nodes in 0.87 s" as a fact about mainnet has misread the
 laboratory. This section collects the limits that each experiment's README states, so that you know where each tool
 stops being a guide.
@@ -69912,6 +70192,18 @@ on message size, IDONTWANT and timing. The PQ-DC finality-vote aggregation is a 
 missed slots, no payload timeliness votes and no missing votes. The head-vote count is the expected number of
 tickets, not a bound. Lean devnet node counts assume one validator per node.
 
+**Hash functions.** The digests, traces and call counts are exact. The code is slow Python and leaks its secrets
+through its running time, so never use it for a key. The counts say how much work a hash needs, not how long it takes: a
+SHA-256 compression and a Keccak permutation have different costs on every processor (Chapter 45, Section 45.14).
+TurboSHAKE and KangarooTwelve are not included.
+
+**discv5 and topic discovery.** `packets.py` is exact for the four packets of the specification's test vectors and knows
+only the identity scheme "v4". `topdisc.py` is a model. Where a text is silent it makes a choice, and the README lists
+the choices. The registrar is loaded far more heavily than a real one would be. The network has no churn, no packet
+loss and no NAT, and every node is a registrar. The search of `pr338` is simpler than the search in the pull request. No
+client has released topic discovery yet (a pull request for go-ethereum is open), so there is no measurement to compare
+with (Chapter 46, Section 46.24).
+
 Where real measurements exist, keep them next to the simulated values. Table 44.2 collects the measured numbers that
 the READMEs and earlier chapters use as anchors.
 
@@ -69930,7 +70222,7 @@ things: the simulator counts every copy a node receives on a fixed mesh with one
 duplicates seen by one tracing node on mainnet, with IHAVE/IWANT and many concurrent messages. Explaining such a gap
 is exactly the work that turns a model into understanding.
 
-## 44.9 From toys to real tools
+## 44.11 From toys to real tools
 
 The experiments in this book run on a laptop in seconds. The research community uses heavier tools that run real
 client code, real networks or real measurements. The list below names only tools that appear in the book's research
@@ -70045,6 +70337,12 @@ with what a crawler sees. When the real tool disagrees with the toy, you will le
 - Under PQ-Gasper's layout, which is not scheduled, the votes of one subnet alone take about half of a home uplink on
   average and three times it in the 2-second burst, and proofs, not signatures, are the larger load, more so when
   signatures shrink or subnets multiply.
+- One bit of input reaches half of Keccak's state after three of 24 rounds, and the number of calls, not the number of
+  bytes, is the price of a hash. An attacker who does not know the length of a key can try all lengths, so only the
+  construction (HMAC, or a sponge) stops length extension.
+- The mask of a discv5 header hides nothing from an observer who knows the receiver; the tag protects the packet. In the
+  model of topic discovery, similar addresses and repeated services slow an attacker down, but one who spreads over
+  both gets a share like that of honest nodes.
 - A simulation explains mechanisms and trade-offs; only measurement of the real network says how large an effect is
   on mainnet, so every simulated number must be quoted with its model and its limits.
 
@@ -70064,6 +70362,8 @@ The experiments themselves are the primary sources for this chapter:
 - `experiments/hash-sigs/README.md` - the toy schemes, the size table of real leanSig and leanXMSS instances, and
   `lean160.py`, our implementation of the current leanXMSS and leanSPHINCS with the official vectors.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
+- `experiments/hash-functions/README.md` - SHA-2, Keccak, SHA-3, HMAC and HKDF, with every constant derived.
+- `experiments/discv5/README.md` - the packets of the test vectors, the topic discovery model and its choices.
 
 Real tools and measurements:
 
@@ -70098,7 +70398,7 @@ Real tools and measurements:
 
 # Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3
 
-> **In one paragraph.** Ethereum calls two hash functions millions of times per second: Keccak-256 on the execution
+> **In one paragraph.** Ethereum uses two hash functions almost everywhere: Keccak-256 on the execution
 > layer and SHA-256 on the consensus layer. Chapter 2 treated them as black boxes, and Chapter 26 built post-quantum
 > signatures on top of them. This chapter opens the boxes. It explains every bit operation of SHA-256 and SHA-512,
 > every step of the Keccak-f[1600] permutation, the sponge and the padding rules of Keccak, SHA-3 and SHAKE, with
@@ -70106,7 +70406,8 @@ Real tools and measurements:
 > compute their first rounds by hand, and say why each design choice was made and what it costs.
 
 **You need:** Chapter 2 (Section 2.2), and for the Ethereum parts Chapters 3, 9 and 26.  **You will meet again:** the
-places listed in Section 45.15; the costs return in Chapters 26 and 27.
+places listed in Section 45.15; the costs return in Chapters 26 and 27; the exercises of Section 44.8 use
+its experiment.
 
 ## 45.1 The problem: two functions everybody calls and few can rebuild
 
@@ -70230,8 +70531,8 @@ Four bit operations act on each bit position separately. For words, they act on 
 
 We write XOR as ⊕ in formulas and `^` in code, AND as ∧ or `&`, NOT as ¬ or `~`. Two properties matter later:
 
-- **XOR is its own inverse.** (x ⊕ y) ⊕ y = x. So XOR mixes data in a way that the holder of one input can undo.
-  It is also **linear**: if you flip one input bit, exactly one output bit flips, always the same one. A function
+- **XOR is its own inverse.** (x ⊕ y) ⊕ y = x. So XOR mixes data in a way that the holder of one input can undo. It is
+  also **linear**: flipping one input bit always flips the same output bits, whatever the other bits are. A function
   built only from XOR and rotations is linear, and linear functions are easy to invert and to attack with linear
   algebra.
 - **AND is not linear.** Whether flipping x changes x ∧ y depends on y. This dependence is what cryptographers call
@@ -70270,12 +70571,12 @@ the same way. In code it is `(x + y) & 0xffffffff`.
   modulo 2^32             = 0x050f4ef3    (the leading 1 is dropped)
 ```
 
-Why add at all, when XOR exists? Because addition mixes bit positions. A carry moves information from bit i to bit
-i + 1, and a long carry chain moves it further. So the lower bits of the inputs influence the higher bits of the
-output, and the influence depends on the values. Over the bits, addition is non-linear; over the integers, XOR is
-non-linear. A function that uses both is hard to describe with either algebra. SHA-2 uses this mix, often called
-**ARX** (addition, rotation, XOR) together with its Boolean functions. Keccak uses no addition at all. Section 45.14
-explains why that difference matters inside proof systems.
+Why add at all, when XOR exists? Because addition mixes bit positions. A carry moves information from bit i to bit i +
+1, and a long carry chain moves it further. So the lower bits of the inputs influence the higher bits of the output, and
+the influence depends on the values. Over the bits, addition is non-linear; over the integers, XOR is non-linear. A
+function that uses both is hard to describe with either algebra. SHA-2 uses this mix, often called **ARX** (addition,
+rotation, XOR), together with shifts and two Boolean functions. Keccak uses no addition at all. Section 45.14 explains
+why that difference matters inside proof systems.
 
 ### 45.2.6 The parts of a hash function
 
@@ -70304,8 +70605,9 @@ Every function in this chapter is built from the same few parts. Their names are
 - The **digest** is the output. In SHA-2 it is the last chaining value, or a part of it. In a sponge it is read from
   the state, as many bytes as the caller asks for.
 - **Domain separation** means making two uses of one function behave like two unrelated functions, by giving each use
-  its own fixed input bits, its own initial value or its own padding. SHA-224 and SHA-256 differ in their initial
-  value; SHA3-256 and SHAKE256 differ in two padding bits. Chapter 26 used the same idea for tweakable hashes.
+  its own fixed input bits, its own initial value or its own padding. SHA-224 and SHA-256 differ in their initial value;
+  SHA3-256 and SHAKE256 differ only in the suffix bits before the padding (`01` against `1111`). Chapter 26 used the
+  same idea for tweakable hashes.
 - The **security strength** of a function against an attack is the base-2 logarithm of the work the attack needs: a
   strength of 128 bits means about 2^128 evaluations of the function. FIPS 202 states the strengths of each SHA-3
   instance in a table (Section 45.13). Chapter 2 calls the same idea the security level.
@@ -70392,8 +70694,8 @@ NIST announced on 15 December 2022 that it "will stop using SHA-1 in its last re
 
 **SHA-2** is the name of the family that FIPS 180-2 introduced on 1 August 2002 with SHA-256, SHA-384 and SHA-512,
 alongside SHA-1. A change notice of 25 February 2004 followed, and FIPS 180-4 now also defines SHA-224, SHA-512/224
-and SHA-512/256 (Section 45.6). FIPS 180-3 replaced FIPS 180-2 on 31 October 2008, and the current text of FIPS 180-4
-is dated August 2015. (When FIPS 180-4 first replaced FIPS 180-3 is not stated in the sources we read.)
+and SHA-512/256 (Section 45.6). FIPS 180-3 replaced FIPS 180-2 on 31 October 2008, FIPS 180-4
+replaced that in March 2012 (NIST IR 7896), and its current text is dated August 2015.
 
 SHA-2 keeps the structure of the MD4 line with larger words or more of them, more rounds, and a stronger message
 schedule. When the SHA-1 attacks appeared, NIST feared that SHA-2 might follow. That fear started the SHA-3
@@ -70470,7 +70772,7 @@ Table 45.2 - The family at a glance (status as of December 2026)
 | MD5 | 1992 | Merkle-Damgård, 32-bit words | 128 bits | broken in practice (collisions in about a minute, RFC 6151); not for new designs |
 | SHA-0 | 1993 | Merkle-Damgård | 160 bits | withdrawn 1996; collisions with 2^36 work |
 | SHA-1 | 1995 | Merkle-Damgård | 160 bits | collisions in practice (2017), chosen-prefix (2020); NIST retires it by 2030 |
-| SHA-256, SHA-224 | 2002, change notice 2004 | Merkle-Damgård, 32-bit words, 64 rounds | 256, 224 bits | unbroken; collisions up to 38 of 64 steps (theoretical), 35 in practice |
+| SHA-256, SHA-224 | 2002, change notice 2004 | Merkle-Damgård, 32-bit words, 64 rounds | 256, 224 bits | unbroken; collisions up to 38 of 64 steps (theoretical), 36 in practice |
 | SHA-512, SHA-384, SHA-512/t | 2002; SHA-512/t in FIPS 180-4 | Merkle-Damgård, 64-bit words, 80 rounds | 512, 384, 224, 256 bits | unbroken; collisions up to 39 of 80 steps (theoretical), 35 in practice |
 | Keccak-256 (Ethereum) | submitted 2008, version 3 of 2011 | sponge, Keccak-f[1600], 24 rounds | 256 bits | unbroken; collisions up to 6 of 24 rounds (theoretical), 5 in practice |
 | SHA3-224 to SHA3-512, SHAKE | 2015 | sponge, Keccak-f[1600], 24 rounds | 224 to 512 bits, or any | unbroken; same analysis as Keccak |
@@ -70636,12 +70938,13 @@ byte followed by the 8-byte length `00 00 00 00 00 00 01 b8`: no zero bytes at a
 exactly 64 bytes also needs two blocks: one for the message and one for `0x80`, 55 zero bytes and the length. The
 empty message needs one block: `0x80`, 55 zero bytes and a length of zero.
 
-> **Common mistake.** "The length field counts bytes." It counts **bits**. A 3-byte message has the length field
-> `00 00 00 00 00 00 00 18` (24), not `...03`. An implementation that writes bytes will agree with the standard on no
-> input at all, and it is found by the first test vector. Less obvious is the error at exactly 56 bytes: an
-> implementation that checks "is there room for the length" with `<` instead of `<=` passes the test vectors "abc"
-> and the empty string but fails on every message whose length is 56 modulo 64. The experiment's self-test runs
-> every length from 0 to 300 bytes for this reason.
+> **Common mistake.** "The length field counts bytes." It counts **bits**. A 3-byte message has the length field `00 00
+> 00 00 00 00 00 18` (24), not `...03`. An implementation that writes bytes will agree with the standard on no input
+> except the empty message, and it is found by the first test vector. Less obvious is the error at exactly 55 bytes, the
+> longest message that fits into one block: an implementation that checks "is there room for the length" with `<`
+> instead of `<=` passes the test vectors "abc" and the empty string but fails on every message whose length is 55
+> modulo 64: it adds a block that should not be there. The experiment's self-test runs every length from 0 to 300 bytes
+> for this reason.
 
 ### 45.5.3 Parsing and the message schedule
 
@@ -70676,12 +70979,14 @@ The picture shows how each new schedule word (thick box) is made from four earli
 σ0 or σ1 first. The four distances 16, 15, 7 and 2 mean that every word of the block influences many later words,
 and after a few steps every later word depends on all 16 words of the block.
 
-Why a schedule at all? If round t used only W[t mod 16], an attacker who changes one message word would change only
-4 of the 64 rounds, and could try to cancel that change in the rounds in between. That was close to the situation in
-MD5 and SHA-0. The schedule spreads every message bit over many rounds, so that a change in the message enters the
-state again and again. The shifts in σ0 and σ1 (SHR^3 and SHR^10) make the schedule lose a little information per
-step, so that it cannot be run backwards as a pure rotation could; the rotations move each bit to several
-positions.
+Why a schedule at all? If round t used only W[t mod 16], an attacker who changes one message word would change only 4 of
+the 64 rounds, and could try to cancel that change in the rounds in between. That is the situation in MD5: each message
+word enters 4 of its 64 steps. The schedule spreads every message bit over many rounds, so that a change in the message
+enters the state again and again. The rotations in σ0 and σ1 move each bit to several positions. The shifts (SHR^3 and
+SHR^10) break the symmetry that three pure rotations would have: without them, σ of a rotated word would be the rotated
+σ. The schedule does not lose information. From any 16 consecutive words you can compute the word before them, since
+W[t−16] = W[t] − σ1(W[t−2]) − W[t−7] − σ0(W[t−15]), and so recover the whole block. What makes the function one-way is
+the feed-forward of Section 45.5.6, not the schedule.
 
 > **Example. Three schedule words of "abc", by hand.** W[1] to W[14] are zero for "abc", so most terms vanish.
 >
@@ -70743,9 +71048,10 @@ that they differ from round to round and have no simple pattern, so that the rou
 >    fraction, 32 bits     = 0x6a09e667  = H0[0] of SHA-256 (sqrt 2 = 1.4142...)
 > ```
 >
-> The leading hex digit 1 of `0x1428a2f98` is the integer part of the root, and the eight digits after it are K[0].
-> The same method with p = 3, 5, 7, ... gives every other value. The experiment derives all 64 constants this way and
-> asserts that they equal the table of FIPS 180-4; floating point would round some of them wrongly.
+> The leading hex digit 1 of `0x1428a2f98` is the integer part of the root, and the eight digits after it are K[0]. The
+> same method with p = 3, 5, 7, ... gives every other value. The experiment derives all 64 constants this way and
+> asserts that they equal the table of FIPS 180-4; ordinary 64-bit floating point happens to give these 64 correctly
+> too, but it has too few digits for the 64-bit constants of SHA-512 (Section 45.6).
 
 Table 45.3 - The 64 round constants K[0..63] of SHA-224 and SHA-256 (FIPS 180-4, Section 4.2.2), eight per row,
 as derived by the experiment (`results/constants.txt`); each row starts with the index of its first constant
@@ -70826,8 +71132,9 @@ flowchart TD
 
 The picture shows one round. Only two of the eight variables get a new value: a and e. The other six move one place
 along, so b, c and d are the old a, b and c, and f, g and h are the old e, f and g. T1 (thick box) is the only place
-where the message word W[t] and the round constant K[t] enter. Because each variable moves one place per round,
-every value computed in a round reaches all eight positions within four rounds.
+where the message word W[t] and the round constant K[t] enter. A message word changes a
+and e in the same round, and three rounds later all eight variables depend on it. (A change that sits only in a needs
+seven rounds to reach all eight, one that sits only in e needs four.)
 
 **What each part contributes.** No source from the designers explains the choices; the reasons below are the
 standard reading of the structure, and the analyses we cite in Section 45.13 test them.
@@ -70838,8 +71145,8 @@ standard reading of the structure, and the analyses we cite in Section 45.13 tes
 - **Diffusion within a word.** Σ0 and Σ1 make every output bit depend on three distant input bits. Additions carry
   information from low bits to high bits. Rotations by different amounts in different places stop patterns that are
   aligned to a bit position from surviving.
-- **Diffusion between words.** The shift of the eight variables, with new values only at a and e, spreads each new
-  value through the whole state in four rounds.
+- **Diffusion between words.** The shift of the eight variables, with new values only at a and e, spreads the two
+  new values through the whole state in four rounds.
 - **Different rounds.** K[t] differs in every round. Without it, the 64 rounds would be the same function applied
   again and again, apart from W[t], and some attacks exploit such self-similarity.
 
@@ -70909,7 +71216,7 @@ lines.
 ### 45.5.8 Worked example: SHA-256("abc")
 
 The message is the three bytes `61 62 63`, 24 bits. It fits into one block. Here is the full computation, as the
-experiment prints it (`python sha2.py`, `results/sha256_abc.txt`; we leave out rounds 24 to 59, which the file
+experiment prints it (`python sha2.py`, `results/sha256_abc.txt`; we leave out most of the rounds, which the file
 contains).
 
 **The padded block.** `0x80` follows the message at byte 3. The length 24 = `0x18` stands in the last byte.
@@ -70959,8 +71266,8 @@ block 0: working variables after round t (a b c d e f g h)
   t=63 506e3058 d39a2165 04d24d6c b85e2ce9 5ef50f24 fb121210 948d25b6 961f4894
 ```
 
-After round 3, the last of the initial words (`1f83d9ab`, the old g) has left the state. From round 4 on, every
-word is a computed value.
+After round 3, the last two of the initial words (`6a09e667`, the old a, and `510e527f`, the old e) have left the state.
+From round 4 on, every word is a computed value.
 
 **The feed-forward and the digest.**
 
@@ -70979,10 +71286,11 @@ digest (32 bytes):
   ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 ```
 
-This is the value that FIPS 180-4's example and RFC 6234 give for "abc", and that `hashlib.sha256(b"abc")` returns.
+This is the value that RFC 6234 gives for "abc", and that `hashlib.sha256(b"abc")` returns.
 
-**Two blocks.** A message of 56 bytes needs a second block (Section 45.5.2). The experiment hashes the 56-byte
-test message of RFC 6234 and prints only the chaining values (`results/sha256_two_blocks.txt`):
+**Two blocks.** A message of 56 bytes needs a second block (Section 45.5.2). The experiment hashes the 56-byte test
+message of RFC 6234, `abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq`, and prints only the chaining values
+(`results/sha256_two_blocks.txt`):
 
 ```text
 H0 (initial value):
@@ -70998,7 +71306,7 @@ H1 is a complete SHA-256 state, but it is not the digest of anything: the first 
 
 > **Try it.** Change one letter and watch the digest change completely. In the experiment folder,
 > `python -c "import sha2; print(sha2.sha256(b'abd').hex())"` prints `a52d159f262b2c6d...`, which shares nothing
-> visible with `ba7816bf...` for "abc". The two messages differ in two bits of one byte (`0x63` against `0x64`).
+> visible with `ba7816bf...` for "abc". The two messages differ in three bits of one byte (`0x63` against `0x64`).
 
 ### 45.5.9 Why each part is there, in one table
 
@@ -71013,7 +71321,7 @@ Table 45.5 - The parts of SHA-256 and what each one contributes (our summary; th
 | Σ0 and Σ1 | diffusion across bit positions | patterns aligned to a bit position would survive many rounds |
 | Addition modulo 2^32 | non-linearity across bit positions (carries) | the round would be nearly linear over XOR |
 | K[t] | makes each round different | self-similar rounds, open to slide-type attacks |
-| 64 rounds | security margin | the best collision attacks reach 35 steps in practice and 38 in theory (Section 45.13.3) |
+| 64 rounds | security margin | the best collision attacks reach 36 steps in practice and 38 in theory (Section 45.13.3) |
 | Feed-forward | makes the compression function one-way | free-start preimages by running the rounds backwards |
 
 ## 45.6 SHA-224, SHA-512, SHA-384 and SHA-512/t
@@ -71301,7 +71609,7 @@ Only a hash with a secret inside can be attacked this way. We checked each SHA-2
   forge with.
 - The discv5 handshake and libp2p Noise derive keys with HKDF, which is HMAC (Section 45.8).
 - The ECIES encryption of the RLPx handshake authenticates with "HMAC using the SHA-256 hash function"
-  (`devp2p/rlpx.md`), and the RLPx frame MAC uses Keccak-256 states (Chapter 9), which are sponges.
+  (`transport/rlpx.md`), and the RLPx frame MAC uses Keccak-256 states (Chapter 9), which are sponges.
 - The Engine API authenticates with a JSON Web Token signed with `HS256`, which is HMAC-SHA256 (Chapter 13).
 
 In the protocols of this book we found no place where `SHA-256(secret || message)` serves as a MAC. A smart contract
@@ -71366,10 +71674,11 @@ lies, so that the time does not leak how many bytes of a forged tag were right).
 > The selftest compares the experiment's HMAC with Python's `hmac` module for eight key lengths, including keys
 > longer than 64 bytes.
 
-**The cost.** HMAC costs two compressions more than a plain hash, but the first compression of each hash depends only
-on the key: it processes the 64-byte block K0 ⊕ ipad or K0 ⊕ opad. An implementation that authenticates many
-messages under one key computes these two chaining values once and stores them. Then a short message costs two
-compressions, one inner and one outer.
+**The cost.** HMAC costs three compressions more than a plain hash of the same message: one for the block K0 ⊕ ipad and
+two for the outer hash. (The 43-byte message above takes 1 compression alone and 4 with HMAC.) But the first compression
+of each hash depends only on the key: it processes the 64-byte block K0 ⊕ ipad or K0 ⊕ opad. An implementation that
+authenticates many messages under one key computes these two chaining values once and stores them. Then a short message
+costs two compressions, one inner and one outer.
 
 **Why it is considered secure.** HMAC was designed with a security analysis by its authors (Bellare, Canetti and
 Krawczyk, the authors of RFC 2104), which relates the security of HMAC to properties of the compression function used
@@ -71414,7 +71723,7 @@ HKDF-Expand(PRK, info, L):
 > derivation costs one HMAC for Extract and two for Expand.
 
 Where the book meets HKDF-SHA256: the discv5 handshake derives its session keys with `HKDF-Extract` and `HKDF-Expand`
-"defined in [RFC 5869] using HMAC-SHA-256" (`devp2p/discv5/discv5-theory.md`; Chapter 8). The Noise handshake of
+"defined in [RFC 5869] using HMAC-SHA-256" (`discovery/discv5/discv5-theory.md`; Chapter 8). The Noise handshake of
 libp2p, `Noise_XX_25519_ChaChaPoly_SHA256`, derives its keys with an HKDF built on HMAC-SHA256 (Chapters 6 and 17).
 
 ## 45.9 The sponge: a hash function from a permutation
@@ -71496,7 +71805,8 @@ bytes for b = 1600:
    bytes of S to Z.
 5. **Output** the first d/8 bytes of Z.
 
-The cost is n calls of f to absorb plus ⌈d / r⌉ − 1 calls to squeeze. Section 45.14 does the arithmetic.
+The cost is n calls of f to absorb plus ⌈(d/8) / r⌉ − 1 calls to squeeze (d/8 because d counts bits and r counts
+bytes here). Section 45.14 does the arithmetic.
 
 > **Design decision: a sponge, and Keccak, for SHA-3**
 >
@@ -71698,7 +72008,8 @@ of the column to the right one position lower.
 
 **What it contributes: diffusion.** Without θ, the other steps would never move information between rows of
 different y, except through π's lane moves. θ makes every bit depend on 11 bits of the input state (itself and the
-10 bits of two columns). It is linear and cheap: 5 XORs of 5 lanes, 5 rotations and 25 more XORs. A property of θ
+10 bits of two columns). It is linear and cheap: 20 XORs form the five
+column parities, 5 rotations and 5 XORs form the five words D, and 25 XORs add them to the lanes. A property of θ
 matters for its security: if every column has even parity, θ changes nothing. The other steps are chosen so that such
 states do not stay that way from round to round.
 
@@ -71797,8 +72108,9 @@ The picture shows four of the 25 moves of π. A lane at (x, y) goes to (y, 2x + 
 the only lane that does not move.
 
 **What it contributes: diffusion between rows.** The next step, χ, works on rows: on the five lanes with the same
-y. π sends the five lanes of one row to five different rows, and the lanes of one column to the main diagonal, so
-that the χ of the next round combines lanes that χ has not combined before.
+y. π sends the five lanes of one row to five different rows, and the five
+lanes of one column to five different rows and five different columns, so that the χ that follows combines lanes from
+five different columns and rows.
 
 ### 45.10.7 χ (chi): the only non-linear step
 
@@ -71843,11 +72155,11 @@ unchanged.
 **In words.** Round i XORs a 64-bit constant RC[i] into the lane (0, 0). At most 7 bits of RC[i] are 1: the bits at
 positions 0, 1, 3, 7, 15, 31 and 63.
 
-**What it contributes: breaking symmetry.** θ, ρ, π and χ treat all slices in the same way, except for the rotation
-offsets, and every round is the same. Without ι, a state whose 64 slices are all equal would keep that property
-(apart from the rotations), and every round would be the same function, which invites slide attacks that exploit
-self-similarity. ι gives each round a different, irregular constant, and so makes the rounds different from each
-other.
+**What it contributes: breaking symmetry.** θ, ρ, π and χ treat all slices in the same way, and every round is the same.
+Without ι, a state whose 64 slices are all equal would keep that property through all 24 rounds (each of its lanes is
+all zeros or all ones, so a rotation does not change it), and every round would be the same function, which invites
+slide attacks that exploit self-similarity. ι gives each round a different, irregular constant, and so makes the rounds
+different from each other.
 
 **Where the constants come from.** Bit 2^j − 1 of RC[i], for j = 0 to 6, is the output bit rc(j + 7i) of a **linear
 feedback shift register (LFSR)**: an 8-bit register that shifts one place per step and feeds back an XOR of some of
@@ -72127,7 +72439,7 @@ history of the standard.
 >   give identical or superior security guarantees to the SHA2 hashes", and that "many people have objected to
 >   changing the security requirements". The draft FIPS 202 of May 2014 fixed c = 2d.
 > - **If we had chosen differently.** With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136:
->   about 24 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead
+>   about 19 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead
 >   of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would
 >   have given it 136. The variable-length functions kept the levels approach: SHAKE128 has c = 256 and SHAKE256
 >   c = 512, exactly as Kelsey's message of November 2013 planned.
@@ -72222,8 +72534,8 @@ round 0, after theta:
 Check θ by hand. D[0] = C[4] ⊕ ROTL^1(C[1]) = 0 ⊕ ROTL^1(`8000000000000000`) = `0000000000000001`: the top bit
 wraps around to bit 0. D[1] = C[0] ⊕ ROTL^1(C[2]) = `...01`. D[2] = C[1] ⊕ ROTL^1(C[3]) = `8000...`. D[4] = C[3] ⊕
 ROTL^1(C[0]) = `...02`. Each column x then gets D[x] in all five lanes. Lane (0, 0) was `...01` and becomes
-`...01` ⊕ `...01` = 0. Lane (1, 3) was `8000...00` and becomes `8000...01`. Two non-zero lanes became 20 non-zero
-lanes: that is the diffusion of θ.
+`...01` ⊕ `...01` = 0. Lane (1, 3) was `8000...00` and becomes `8000...01`. Two non-zero lanes became 19 non-zero
+lanes, and three set bits became 20: that is the diffusion of θ.
 
 ```text
 round 0, after rho:
@@ -72240,8 +72552,9 @@ round 0, after rho:
 ```
 
 Check ρ. Lane (1, 0) has offset 1: `...01` becomes `...02`. Lane (4, 0) has offset 27: `...02` = 2^1 becomes 2^28 =
-`0000000010000000`. Lane (1, 3) has offset 45: its bit 0 moves to bit 45 and its bit 63 to bit (63 + 45) mod 64 =
-44, so it becomes 2^45 + 2^44 = `0000300000000000`. Now the 20 single bits sit at 20 different positions.
+`0000000010000000`. Lane (1, 3) has offset 45: its bit 0 moves to bit 45 and its bit 63 to bit (63 + 45) mod 64 = 44, so
+it becomes 2^45 + 2^44 = `0000300000000000`. Now the 20 single bits sit at 19 different positions z (only 44 occurs
+twice).
 
 ```text
 round 0, after pi:
@@ -72453,12 +72766,15 @@ is **indifferentiable from a random oracle** up to an advantage of N(N + 1) / 2^
 In words: as long as the attacker makes far fewer than 2^(c/2) calls, the sponge behaves like an ideal hash
 function, and any attack must exploit the permutation itself. For Keccak-256 and SHA3-256, c = 512, so the bound
 protects up to about 2^256 calls. With N = 2^100 calls, the advantage is about 2^200 / 2^513 = 2^−313 (our
-arithmetic). This is why the capacity, not the output length, decides the generic security of a sponge, and why the
-2013 dispute of Section 45.11.3 was about c.
+arithmetic). The output length sets a second limit, as for any hash: a collision costs at most 2^(d/2) and a
+preimage at most 2^d. The generic security is the smaller of the two limits. For SHA3-256 the output decides about
+collisions (128 bits). In the 2013 dispute of Section 45.11.3 the capacity was the smaller limit for preimages, and so
+the dispute was about c.
 
 > **Try it.** How many SHA-256 hashes must an attacker compute to find a collision with probability about 1/2? The
-> birthday estimate gives q ≈ √(2 ln 2 · 2^256) ≈ 1.18 · 2^128 ≈ 4 · 10^38. At 10^20 hashes per second, far more
-> than any present-day deployment, that is about 4 · 10^18 seconds, about 1.3 · 10^11 years (our arithmetic).
+> birthday estimate gives q ≈ √(2 ln 2 · 2^256) ≈ 1.18 · 2^128 ≈ 4 · 10^38. At 10^21 hashes per second,
+> about the rate of the whole Bitcoin network in December 2026, that is about 4 · 10^17 seconds, about 1.3 · 10^10 years
+> (our arithmetic), roughly the age of the universe.
 
 ### 45.13.2 Generic attacks on the Merkle-Damgård chain
 
@@ -72498,13 +72814,14 @@ Attacks come in kinds that must not be mixed:
 - A **distinguisher** shows a property that a random permutation would not have, without finding collisions or
   preimages.
 
-Table 45.13 - The best published attacks on SHA-2 and on Keccak / SHA-3, as of December 2026. Peer-reviewed results
-and preprints are marked; costs are as stated in the sources
+Table 45.13 - The best published attacks on SHA-2 and on Keccak / SHA-3, as of December 2026. The last column
+names the journal or conference where our sources name one; costs are as stated in the sources
 
 | Target (full rounds) | Attack | Rounds reached | Cost | Source, year |
 |---|---|---|---|---|
 | SHA-256 (64 steps) | collision | 31 | not stated in the source we read | Mendel et al., EUROCRYPT 2013 (as cited by ePrint 2026/232) |
 | SHA-256 | collision, practical | 35 | practical | ePrint 2026/1080, 2026 |
+| SHA-256 | collision, practical | 36 | 2^57, a colliding pair is shown | ePrint 2026/1120, 2026 |
 | SHA-256 | collision, theoretical | 37 | below the birthday bound | ePrint 2026/232, 2026 |
 | SHA-256 | collision, theoretical | 38 | 2^104.3 | ePrint 2026/1120, 2026 |
 | SHA-256 | semi-free-start collision, practical | 39 | practical | ePrint 2024/349, 2024 |
@@ -72518,9 +72835,9 @@ and preprints are marked; costs are as stated in the sources
 | SHA3-384 | collision, theoretical | 5 | 2^164.11 | ePrint 2026/2090; SAC 2026 |
 | SHAKE128 truncated to 160 bits | collision, practical | 6 | about 2^47.8 | ePrint 2026/2107, 2026 (preprint) |
 | SHAKE128 to SHAKE256 | preimage, theoretical | 5 | 2^100.5 to 2^254.33 | Zhang, Hou and Liu, ePrint 2025/439; Eurocrypt 2025 |
-| Keccak-f[1600] | zero-sum distinguisher | 24 | about 2^1575 queries | Keccak reference 3.0; later papers |
+| Keccak-f[1600] | zero-sum distinguisher | 24 | about 2^1575 queries, later 2^1573 | Keccak reference 3.0; Yan et al., IET Inf. Secur. 2019 |
 
-Read the table as margins. For SHA-256, practical collisions reach 35 of 64 steps and theoretical ones 38: 26 steps,
+Read the table as margins. For SHA-256, practical collisions reach 36 of 64 steps and theoretical ones 38: 26 steps,
 41 %, are untouched by any collision attack (our arithmetic). The record moved fast in 2026: 31 steps had stood since
 2013, and ePrint 2026/232 calls its 37-step attack "the first such advancement in 12 years". For Keccak, practical
 collisions reach 5 of 24 rounds on the standard instances and theoretical ones 6: 18 rounds, 75 %, are untouched. The
@@ -72547,18 +72864,17 @@ work the published attacks support both statements.
 
 ### 45.13.4 Many targets
 
-The bounds above are for one target. A protocol that publishes many digests offers many targets at once. If an
-attacker wants a preimage for any one of T digests, each try hits one of them with probability T / 2^d, so the work
-falls to about 2^d / T. With 2^30 targets and d = 256, that is 2^226. For a 128-bit truncated hash it would be 2^98,
-which matters. Hash-based signatures publish millions of hash values, and this is the reason for the **tweaks** of
-Chapter 26: Section 26.5.4 shows how a different tweak in every call turns T targets back into one. The Keccak team
-argued in 2013, about a sponge with c = 256, that "the 128 bits of security do not degrade for multi-target
-pre-image attacks"; the output length d still limits a preimage search as above (our remark). The
-two Ethereum schemes of December 2026
-(Chapter 26) keep only 20 bytes, 160 bits, of each Keccak-256 output. A 20-byte value has a generic collision
-resistance of 2^80 by the birthday bound (our arithmetic). The signature hash of EIP-8141, in contrast, is read to
-40 bytes of SHAKE256 "for 160 bits of collision resistance" (Section 45.15); a hash of 32 bytes would give 128.
-Both schemes are specified and under audit, and their parameters may change.
+The bounds above are for one target. A protocol that publishes many digests offers many targets at once. If an attacker
+wants a preimage for any one of T digests, each try hits one of them with probability T / 2^d, so the work falls to
+about 2^d / T. With 2^30 targets and d = 256, that is 2^226. For a 128-bit truncated hash it would be 2^98, which
+matters. Hash-based signatures publish millions of hash values, and this is the reason for the **tweaks** of Chapter 26:
+Section 26.5.4 shows how a different tweak in every call turns T targets back into one. The Keccak team argued in 2013,
+about a sponge with c = 256, that "the 128 bits of security do not degrade for multi-target pre-image attacks"; the
+output length d still limits a preimage search as above (our remark). The two Ethereum schemes of December 2026 (Chapter
+26) keep only 20 bytes, 160 bits, of each Keccak-256 output. A 20-byte value has a generic collision resistance of 2^80
+by the birthday bound (our arithmetic). The signature hash of EIP-8141, in contrast, is read to 40 bytes of SHAKE256,
+because it "targets 160 bits of classical collision resistance" (Section 45.15); a hash of 32 bytes would give 128. Both
+schemes are specified and under audit, and their parameters may change.
 
 ### 45.13.5 Quantum computers
 
@@ -72740,10 +73056,11 @@ short inputs through hashlib: 100,000 hashes of 64 bytes
   sha3_256         0.517
 ```
 
-This is one machine and one library, labelled as such; it agrees with eBASH in order. For 64-byte inputs the gap
-narrows: SHA-256 needs two compressions there and SHA3-256 one permutation, so SHA3-256 is only 1.6 times slower per
-hash. The experiment's pure-Python implementations, at 136.1 µs per SHA-256 call and 302.7 µs per Keccak-256 call,
-are thousands of times slower and say nothing about real speed.
+This is one machine and one library, labelled as such; it agrees with eBASH in order. The short-input numbers mostly
+measure Python: at the speeds above, the two compressions of a 64-byte SHA-256 take about 47 ns and the one permutation
+of SHA3-256 about 175 ns (our arithmetic), so the hashing itself differs by a factor of about 3.7, and the rest of the
+320 and 517 ns is the cost of a Python call. The experiment's pure-Python implementations, at 136.1 µs per SHA-256 call
+and 302.7 µs per Keccak-256 call, are thousands of times slower and say nothing about real speed.
 
 ### 45.14.3 Hardware instructions
 
@@ -72758,7 +73075,9 @@ Both families now have dedicated processor instructions.
   feature table marks them as part of Armv8.4-A and optional in Armv8.2-A and Armv8.3-A. The SHA-3 instructions are
   general bit operations that Keccak needs: `EOR3` (XOR of three registers, for θ), `RAX1` (rotate by one and XOR,
   for θ's D), `XAR` (XOR and rotate, for θ with ρ) and `BCAX` (bit clear and XOR, which is exactly χ).
-- **x86.** The Intel white paper covers SHA-1 and SHA-256 only. We found no Keccak or SHA-3 instruction for x86 in
+- **x86, SHA-512.** Intel's manual now also lists `VSHA512RNDS2` (two rounds of SHA-512), `VSHA512MSG1` and
+  `VSHA512MSG2`. According to Wikipedia they came with the Arrow Lake and Lunar Lake processors (2024).
+- **x86, Keccak.** We found no Keccak or SHA-3 instruction for x86 in
   the sources we read.
 
 Dedicated SHA-256 instructions are the likely reason for the eBASH numbers of Table 45.14 (our inference, see above).
@@ -72792,9 +73111,10 @@ BLAKE2F precompile (0x09):   1 per round of the BLAKE2b compression (EIP-152)
 
 The SHA256 precompile costs exactly twice the Keccak opcode for every input length. Issue 612 of the consensus
 specifications, in 2019, called this "arguably a mispricing because SHA256 is faster than Keccak256". EIP-7904
-(status Last Call in our snapshot) proposes to lower KECCAK256 to 12 + 3 per word, in a general repricing of compute
-operations. Note what the word count means: a word is 32 bytes of input, not a permutation. A 136-byte input costs 30
-+ 6 × 5 = 60 gas but one permutation; a 137-byte input costs the same 60 gas and two permutations (our arithmetic).
+(Informational, status Last Call in our snapshot) measured the clients and found that 12 + 3 per word would be enough
+for KECCAK256 at 100 million gas per second; it "specifies **no changes**" to the prices. Note what the word count
+means: a word is 32 bytes of input, not a permutation. A 136-byte input costs 30 + 6 × 5 = 60 gas but one permutation; a
+137-byte input costs the same 60 gas and two permutations (our arithmetic).
 
 ## 45.15 Where Ethereum uses each function
 
@@ -72813,6 +73133,7 @@ Table 45.15 - Hash functions in Ethereum's protocols, December 2026
 | Block hash | Keccak-256 of the RLP-encoded header | go-ethereum `core/types/block.go` (`Header.Hash`) |
 | Transaction hash | Keccak-256 of the encoded transaction (typed or legacy) | go-ethereum `core/types/transaction.go` |
 | State, transaction and receipt tries | Keccak-256 of each trie node; the secure trie hashes keys too | Yellow Paper; go-ethereum `trie` |
+| Requests hash in the header (since Pectra) | SHA-256 over the SHA-256 digests of the request lists (EIP-7685) | go-ethereum `core/types/block.go` (`CalcRequestsHash`) |
 | Code hash of an account | Keccak-256 of the code; `c5d24601...` for no code | EIP-1052 |
 | EVM opcode `KECCAK256` (`0x20`) | Keccak-256 of memory, 30 + 6 gas per word | go-ethereum `core/vm/opcodes.go`, `params/protocol_params.go` |
 | Function selector | first 4 bytes of Keccak-256 of the signature text, e.g. `a9059cbb` | go-ethereum `accounts/abi/method.go` |
@@ -72820,21 +73141,23 @@ Table 45.15 - Hash functions in Ethereum's protocols, December 2026
 | Precompile `0x02` | SHA-256, 60 + 12 gas per word | go-ethereum `params/protocol_params.go` |
 | Precompile `0x03` | RIPEMD-160, 600 + 120 gas per word | go-ethereum `params/protocol_params.go` |
 | Precompile `0x09` | BLAKE2b compression function F, 1 gas per round | EIP-152 (Final) |
-| RLPx handshake secrets | Keccak-256 chains: shared-secret, aes-secret, mac-secret | `devp2p/rlpx.md`; go-ethereum `p2p/rlpx/rlpx.go` |
-| RLPx frame MAC | two running Keccak-256 states, one per direction | `devp2p/rlpx.md` |
-| RLPx ECIES | "HMAC using the SHA-256 hash function"; the KDF's hash is not named in the spec | `devp2p/rlpx.md` |
-| discv4 distance and packets | Keccak-256 of the node IDs (the node ID is the public key); packet hash keccak256(signature ‖ type ‖ data) | `devp2p/discv4.md` |
-| ENR signature, discv5 node ID | Keccak-256 of the record content; node ID = Keccak-256(x ‖ y) | `devp2p/enr.md` |
-| discv5 session keys and identity proof | HKDF of RFC 5869 (with SHA-256); id-signature over sha256(...) | `devp2p/discv5/discv5-theory.md` |
+| RLPx handshake secrets | Keccak-256 chains: shared-secret, aes-secret, mac-secret | `transport/rlpx.md`; go-ethereum `p2p/rlpx/rlpx.go` |
+| RLPx frame MAC | two running Keccak-256 states, one per direction | `transport/rlpx.md` |
+| RLPx ECIES | "HMAC using the SHA-256 hash function"; the KDF's hash is not named in the spec | `transport/rlpx.md` |
+| discv4 distance and packets | Keccak-256 of the node IDs (the node ID is the public key); packet hash keccak256(signature ‖ type ‖ data) | `discovery/discv4.md` |
+| ENR signature, discv5 node ID | Keccak-256 of the record content; node ID = Keccak-256(x ‖ y) | `discovery/enr.md` |
+| discv5 session keys and identity proof | HKDF of RFC 5869 (with SHA-256); id-signature over sha256(...) | `discovery/discv5/discv5-theory.md` |
 | SSZ `hash_tree_root`, Merkle proofs, deposit proofs | SHA-256 (`sha256`, called `hash` until August 2026) | consensus-specs `specs/phase0/beacon-chain.md` |
 | Shuffling and seeds | SHA-256 | consensus-specs `specs/phase0/beacon-chain.md` |
+| Execution block hash, computed by a consensus client (Gloas) | Keccak-256 of the rebuilt RLP header, so that the client can check a payload's block hash itself | consensus-specs `specs/gloas/p2p-interface.md` (`compute_execution_block_hash`) |
+| Messages for leanXMSS and the VRF tree (Izar, draft) | SHAKE256 read to 40 bytes; Keccak-256 for the placeholder keys of old validators | consensus-specs `specs/izar/beacon-chain.md`, `validator.md` |
 | Withdrawal credentials (`0x00`) | sha256(BLS withdrawal public key)[1:] | consensus-specs `specs/phase0/validator.md` |
 | Blob versioned hash | `0x01` ‖ sha256(KZG commitment)[1:] | consensus-specs `specs/deneb/beacon-chain.md` |
 | BLS signatures | hash-to-curve with expand_message_xmd over SHA-256 (`BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_`) | consensus-specs `specs/phase0/beacon-chain.md` |
 | Gossipsub message ID (Altair and later) | first 20 bytes of SHA-256(domain ‖ topic length ‖ topic ‖ decompressed data) | consensus-specs `specs/altair/p2p-interface.md` |
 | libp2p Noise handshake | `Noise_XX_25519_ChaChaPoly_SHA256`: SHA-256, HMAC and HKDF | libp2p-specs `noise/README.md` |
 | libp2p peer ID | identity multihash of the key (no hash) for keys of at most 42 bytes, which includes secp256k1 | libp2p-specs `peer-ids/peer-ids.md` |
-| SSZ with Keccak-256 (proposal) | a `hash` keyword that lets a type choose Keccak-256 | EIP-8526 (Draft, 30 November 2026) |
+| SSZ with 40-byte nodes (proposal) | a `hash` keyword that lets a type choose SHAKE256 read to 40 bytes (Keccak-256 until 18 December 2026) | EIP-8526 (Draft) |
 | leanXMSS signatures (specified, under audit) | Keccak-256 truncated to 20 bytes for every node and chain step; SHAKE256 for the secrets and the keys; 126 permutations per verification | `ethereum/lean-xmss` `formal/Scheme/Spec.lean` (commit `d0c79c5`); Chapter 26, Section 26.8.4 |
 | leanSPHINCS signatures (specified, under audit) | the same two functions; 920 permutations per verification | `ethereum/lean-sphincs` `formal/Scheme/Spec.lean` (commit `c0a5af0`); Chapter 26, Section 26.11.2 |
 | Signature hash of a frame transaction (EIP-8141) | SHAKE256(`FRAME_TX_TYPE` ‖ rlp(transaction with its proofs elided)) read to 40 bytes; its first 32 bytes are the transaction hash | EIP-8141 (Draft), "Canonical signature hash", at the `upd-1222` copy of the EIPs repository |
@@ -72846,9 +73169,11 @@ key; Keccak-256 enters only in the distance metric, "distance(n₁, n₂) = kecc
 **length extension** (Section 45.7.4) does not apply to any row: the SHA-256 rows hash public data or use HMAC and
 HKDF, and the Keccak rows use a sponge.
 
-The pattern is the history of Ethereum's two layers. Everything that existed in 2015 uses Keccak-256: the execution
-layer and devp2p. Everything designed for the beacon chain from 2019 uses SHA-256, together with the libp2p stack,
-which uses SHA-256 through Noise. The two decisions that made the pattern follow.
+The pattern is the history of Ethereum's two layers. Almost everything that existed in 2015 uses Keccak-256: the
+execution layer and devp2p. (The exceptions are two precompiles and the ECIES encryption of RLPx, which uses SHA-256.)
+Almost everything designed for the beacon chain from 2019 uses SHA-256, together with the libp2p stack, which uses
+SHA-256 through Noise. The border is getting softer: the execution header has contained a SHA-256 value since Pectra,
+and the consensus specification calls Keccak-256 from Gloas on. The two decisions that made the pattern follow.
 
 ### 45.15.1 The execution layer: Keccak-256 with the submitted padding
 
@@ -72914,10 +73239,10 @@ issues and pull requests of the consensus specifications (then called eth2.0-spe
 >   function when we make the cryptographic primitives quantum-secure with STARKs."
 > - **If we had chosen differently.** With (b), Ethereum would have one hash function on both layers. Each SSZ Merkle
 >   node of 64 bytes would cost one Keccak permutation instead of two SHA-256 compressions, but on processors with
->   SHA-256 instructions each of those compressions is cheaper (Table 45.14). EIP-8526, which in November 2026
->   proposes to let SSZ types use Keccak-256 so that execution-layer data can adopt SSZ, would not be needed. With (a),
->   the beacon chain would depend on a function that the execution layer offers only as a compression-function
->   precompile (EIP-152).
+>   SHA-256 instructions each of those compressions is cheaper (Table 45.14). The first draft of EIP-8526, which in
+>   November 2026 proposed to let SSZ types use Keccak-256 so that execution-layer data can adopt SSZ, would not have
+>   been needed. With (a), the beacon chain would depend on a function that the execution layer offers only as a
+>   compression-function precompile (EIP-152).
 > - **Status.** Mainnet since the beacon chain's genesis on 1 December 2020; called `sha256` in the specification
 >   since August 2026. The planned migration to a "STARK-friendly hash" took another path: Section 45.16.
 
@@ -72938,13 +73263,16 @@ changes is their role and their volume.
   field-friendly hashes are cheap to prove. In 2026 binary-field proof systems made bit-oriented hashes cheap enough,
   and the designs moved to Keccak (Section 26.9). The decision of Section 45.15.1 thereby gained an argument that
   nobody could have made in 2015: Keccak has no additions, only bit operations.
-- **One function for both layers again?** EIP-8526 (Draft, 30 November 2026) would let SSZ types choose Keccak-256,
-  so that execution-layer structures and post-quantum consensus objects could share it. It refers to "the `hash`
-  function of the consensus specifications"; since August 2026 that helper is called `sha256` (Section 45.15.2).
-- **Security levels stay.** Grover's algorithm halves the preimage exponent; a 256-bit output keeps 128 bits of
-  quantum preimage resistance, which NIST counts as enough (Section 25.4.2). Collision resistance is not weakened in
-  a way that matters, so 256-bit digests remain the right size. Multi-target attacks matter more, because hash-based
-  signatures publish many hash values; tweaks (Section 26.5.4) handle them.
+- **One function for both layers again?** EIP-8526 (Draft of 30 November 2026) would let an SSZ type choose its hash.
+  The first version offered Keccak-256. Since 18 December it offers SHAKE256 with nodes of 40 bytes, because a 32-byte
+  root gives at most 128 bits of security against collisions, and the Ethereum Foundation now aims at 160 bits in the
+  long term (Section 25.4.4). It refers to "the `hash` function of the consensus specifications"; since August 2026 that
+  helper is called `sha256` (Section 45.15.2).
+- **Security levels stay.** Grover's algorithm halves the preimage exponent; a 256-bit output keeps 128 bits of quantum
+  preimage resistance, which NIST counts as enough (Section 25.4.2). Collision resistance is not weakened in a way that
+  matters, so 256-bit digests stay safe against quantum attacks. Where a design aims at 160 bits against collisions, a
+  digest needs 320 bits: this is why EIP-8141, Izar and EIP-8526 read 40 bytes of SHAKE256. Multi-target attacks matter
+  more, because hash-based signatures publish many hash values; tweaks (Section 26.5.4) handle them.
 - **Cost becomes a network question.** To hash a 2,264-byte leanXMSS signature once, for example as part of a
   message ID, takes 17 Keccak permutations or 36 SHA-256 compressions; a 96-byte BLS signature takes one permutation
   or two compressions (Section 45.14.1; our count for 96 bytes). Signature sizes and the hashing they cause shape the
@@ -72971,16 +73299,17 @@ changes is their role and their volume.
 - Keccak-256 and SHA3-256 use the same permutation, rate (136 bytes) and capacity (512 bits). They differ only in
   the byte that follows the message: `0x01` for Keccak-256, `0x06` for SHA3-256. Every digest differs, and the
   confusion has renamed an opcode and a Solidity function.
-- A sponge hides its capacity, so it has no length extension; its generic security is c/2 bits, which is why the
-  2013 dispute over SHA-3 was about c.
-- Best attacks as of December 2026: SHA-256 collisions on 35 of 64 steps in practice and 38 in theory; Keccak
+- A sponge hides its capacity, so it has no length extension; its generic security is c/2 bits, or less if the
+  output is short; this is why the 2013 dispute over SHA-3 was about c.
+- Best attacks as of December 2026: SHA-256 collisions on 36 of 64 steps in practice and 38 in theory; Keccak
   collisions on 5 of 24 rounds in practice and 6 in theory. Quantum computers halve preimage exponents and leave
   256-bit hashes secure.
 - Cost: a 64-byte input takes two SHA-256 compressions or one Keccak permutation. Per byte in software, SHA-256
   with dedicated instructions is 2.5 to 3.7 times faster than SHA3-256 on the machines measured by eBASH. Proof
   systems and gas prices see different costs again.
-- The consensus layer moved from BLAKE2b to Keccak-256 to SHA-256 between 2018 and 2019, for interoperability and
-  speed. Ethereum's post-quantum designs of 2026 bring Keccak back, as the hash of leanXMSS and leanSPHINCS and as an option for SSZ.
+- The consensus layer moved from BLAKE2b to Keccak-256 to SHA-256 between 2018 and 2019, for interoperability and speed.
+  Ethereum's post-quantum designs of 2026 bring Keccak back, as the hash of leanXMSS and leanSPHINCS and as an option
+  for SSZ.
 
 ## Check yourself
 
@@ -73062,7 +73391,8 @@ changes is their role and their volume.
 - **Big-endian / little-endian** - the byte orders that put the most / least significant byte of a word first; SHA-2
   reads words big-endian, Keccak reads lanes little-endian.
 - **Rotation (ROTR, ROTL)** - a cyclic shift of a word, in which the bits that leave one end re-enter at the other.
-- **ARX** - a design built only from additions modulo 2^w, rotations and XOR, such as SHA-2, BLAKE and Skein.
+- **ARX** - a design built only from additions modulo 2^w, rotations and XOR, such as BLAKE and Skein;
+  SHA-2 adds shifts and Boolean functions to it.
 - **Nothing-up-my-sleeve numbers** - constants fixed by a short public rule, such as the roots of primes, so that the
   designer cannot have chosen them to hide a weakness.
 - **Compression function** - a function that maps a chaining value and one message block to a new chaining value of
@@ -73199,6 +73529,11 @@ Implementation and cost
   https://www.intel.com/content/dam/develop/external/us/en/documents/intel-sha-extensions-white-paper-402097.pdf
 - Arm C Language Extensions: feature macros https://arm-software.github.io/acle/main/acle.html and Neon intrinsics
   https://arm-software.github.io/acle/neon_intrinsics/advsimd.html
+- Intel's SHA-512 instructions: the manual's entry for `VSHA512RNDS2`, as copied at
+  https://github.com/HJLebbink/asm-dude/wiki/VSHA512RNDS2; the processors, from
+  https://en.wikipedia.org/wiki/SHA_instruction_set
+- The hash rate of the Bitcoin network, 915 EH/s on average over seven days (21 December 2026).
+  https://hashrateindex.com/blog/hashrate-index-roundup-december-21-2026/
 - eBASH, cycles per byte, page version 3 December 2026. https://bench.cr.yp.to/results-hash.html
 
 Ethereum
@@ -73214,10 +73549,12 @@ Ethereum
   https://github.com/ethereum/consensus-specs/pull/11, pull request 5555
   https://github.com/ethereum/consensus-specs/pull/5555
 - Specifications read in the snapshots of `sources/_clones/`: consensus-specs (`specs/phase0/beacon-chain.md`,
-  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), devp2p (`rlpx.md`, `discv4.md`,
-  `enr.md`, `discv5/discv5-theory.md`), libp2p specs (`noise/README.md`, `peer-ids/peer-ids.md`), go-ethereum
-  (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`, `params/protocol_params.go`, `accounts/abi`, `trie`,
-  `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321 and 8526.
+  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), `specs/gloas/p2p-interface.md`,
+  `specs/izar/beacon-chain.md`), network-specs, the former devp2p repository (`transport/rlpx.md`,
+  `discovery/discv4.md`, `discovery/enr.md`, `discovery/discv5/discv5-theory.md`), libp2p specs (`noise/README.md`,
+  `peer-ids/peer-ids.md`), go-ethereum (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`,
+  `params/protocol_params.go`, `accounts/abi`, `trie`, `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321
+  and 8526.
 - Solidity v0.5.0 breaking changes. https://docs.soliditylang.org/en/latest/050-breaking-changes.html
 - The Noise Protocol Framework, revision 34, Section 4.3. https://noiseprotocol.org/noise.html
 
@@ -73243,8 +73580,9 @@ Experiment
 > TopDisc from the text, compute a TopDisc waiting time by hand, and say why each rule exists and what is still open.
 
 **You need:** Chapter 4 (Kademlia, Sections 4.4 to 4.9), Chapter 8 (Sections 8.4 and 8.6 to 8.10), and for the
-cryptography Chapter 45 (SHA-256, HMAC and HKDF, Sections 45.4 to 45.7).  **You will meet again:** Chapter 18 (how
-the consensus layer uses discv5), Chapter 38 (post-quantum discovery), Chapter 43 (open problems).
+cryptography Chapter 45 (SHA-256, HMAC and HKDF, Sections 45.4 to 45.7).  **You will meet again:** Chapter 18 (how the
+consensus layer uses discv5), Chapter 38 (post-quantum discovery), Chapter 43 (open problems), Chapter 44 (exercises,
+Section 44.9).
 
 ## 46.1 The problem, and how to read this chapter
 
@@ -73257,9 +73595,9 @@ tasks that a protocol engineer meets:
    the exact inputs of every key derivation and signature, and a real example to compare against.
 2. **Judging an attack.** Can an attacker with one server and a few hundred node IDs fill a node's table, or the
    advertisement cache of a topic registrar? You need the table rules, the limits and the admission formula.
-3. **Following the specification as it changes.** The discv5 text received five merged pull requests on
-   11 December 2026, and a rewrite of topic discovery that adds 1,438 lines was opened on 13 December 2026. You
-   need to know which text is the specification and which is a proposal.
+3. **Following the specification as it changes.** The discv5 text received three merged pull requests on 11 December
+   2026 (#297, #320 and #329), and a rewrite of topic discovery that adds 1,438 lines was opened on 13 December 2026.
+   You need to know which text is the specification and which is a proposal.
 
 This chapter therefore keeps three layers apart everywhere:
 
@@ -73418,7 +73756,7 @@ document sets `k = 16` and gives these rules; the rationale adds the reasons:
    measure of its age.
 
 The spares form a **replacement cache**: a short list per bucket of nodes that were seen but did not fit. When a
-bucket entry fails its liveness check, the newest replacement takes its place.
+bucket entry fails its liveness check, one of the replacements takes its place (go-ethereum picks one at random).
 
 go-ethereum shows how these rules become numbers. In `p2p/discover/table.go` at commit `6fe8b63`:
 
@@ -73428,7 +73766,8 @@ go-ethereum shows how these rules become numbers. In `p2p/discover/table.go` at 
 - `bucketIPLimit = 2` and `bucketSubnet = 24`: at most 2 records from one /24 network per bucket;
   `tableIPLimit = 10`: at most 10 from one /24 in the whole table;
 - revalidation runs from `table_reval.go` with two lists, a fast one for new entries and a slow one for established
-  ones, at a `PingInterval` of 3 s; `RefreshInterval` is 30 minutes, after which the table runs random lookups.
+  ones, at a `PingInterval` of 3 s for the fast list and three times that, 9 s, for the slow
+  one; `RefreshInterval` is 30 minutes, after which the table runs random lookups.
 
 ### 46.4.3 Learning one's own endpoint
 
@@ -73473,8 +73812,8 @@ message-ad    = masking-iv || header
 
 The **masking-iv** is the 16-byte initial counter block of the masking cipher. The **static header** is the fixed
 23-byte start of every header. The **authdata** is the variable part of the header, whose layout depends on the
-`flag` (Table 46.2). All integers are big-endian; PR #320 by `tcoratger`, merged on 11 December 2026, added that
-sentence to the notation section ("fixed-size integers big-endian").
+`flag` (Table 46.2). All integers are big-endian; PR #320 by `tcoratger`, merged on 11 December 2026, added this
+to the notation section: `uintN` "is an unsigned integer of N bits, encoded as N/8 bytes in big-endian order".
 
 Table 46.2 - The three packet kinds of discv5 v5.1 (identity scheme "v4")
 
@@ -73495,10 +73834,12 @@ The rules for the fields are short:
   **associated data** `message-ad` is everything before the message, unmasked. It is authenticated but not encrypted,
   so a change to any header byte breaks the tag.
 
-**Sizes.** "The maximum size of any packet is 1280 bytes." The minimum is 63 bytes, the size of a WHOAREYOU:
-16 + 23 + 24 = 63. "Implementations should reject packets smaller than this size." The value 1,280 is the minimum
-link MTU that every IPv6 path must carry, so a discv5 packet is never fragmented on any IPv6 path. The specification
-does not give this reason; it is our reading of the number.
+**Sizes.** "The maximum size of any packet is 1280 bytes." The minimum is 63 bytes, the size of a WHOAREYOU: 16 + 23 +
+24 = 63. "Implementations should reject packets smaller than this size." The value 1,280 is also the smallest MTU that
+an IPv6 link may have, and this is probably where the number comes from (our reading; the specification gives no
+reason). But the two do not match exactly. The 1,280 bytes of discv5 are the UDP payload, and an IPv6 header (40 bytes)
+and a UDP header (8 bytes) come on top. A full packet is therefore 1,328 bytes on the wire. Only a discv5 packet of at
+most 1,232 bytes is sure to pass every IPv6 path in one piece.
 
 ### 46.5.2 Decoding a packet byte by byte
 
@@ -73595,8 +73936,8 @@ session and "strongly" recommends this nonce layout:
 nonce = uint32(outgoing message count) || 64 random bits
 ```
 
-The counter makes nonces unique within a session even with a weak random number generator. The 64 random bits make
-them unique across sessions that reuse a key, for example after a restart that lost the counter. A 32-bit counter
+The counter makes nonces unique within a session even with a weak random number generator. The 64 random bits
+keep them unique if the counter ever repeats a value under the same key, for example through a bug. A 32-bit counter
 allows about four billion messages per session key, far more than a discovery session carries.
 
 ## 46.6 The handshake, step by step
@@ -73707,6 +74048,19 @@ authdata:
             039a003ba6517b473fa0cd74aefe99dadfdb34627f90fec6362df85803908f53
             a5
    170 127 record (ENR, RLP):
+```
+
+Two more inputs are needed to repeat the computation. The `challenge-data` is the unmasked WHOAREYOU packet that B sent
+before (63 bytes: a zero masking IV, the static header, the id-nonce and the zero `enr-seq`), and `node-b-key` is B's
+static private key:
+
+```text
+  challenge-data =
+        00000000000000000000000000000000
+        6469736376350001010102030405060708090a0b0c0018
+        0102030405060708090a0b0c0d0e0f10 0000000000000000
+  node-b-key     =
+        66fb62bfbd66b9177a138c1e5cddbe4f7c30c343e94e68df8769459cb1cde628
 ```
 
 Then B's computation, step by step:
@@ -73878,8 +74232,11 @@ The 916 bytes include an 8-byte request ID, `total`, and the RLP list headers. W
 
 go-ethereum does not compute the exact size. Its `packNodes` adds records to a message while their encoded sizes sum
 to at most 1,000 bytes, which "leaves 200 bytes for other fields". Three maximal records (900 bytes) fit and a fourth
-does not, so geth splits exactly where the arithmetic says. On the receiving side geth reads at most
-`totalNodesResponseLimit = 5` messages per request, whatever `total` says.
+does not, so for maximal records geth splits exactly where the arithmetic says. For typical records it is more careful
+than necessary: six records of 167 bytes make 1,002 bytes, so geth sends five per packet, and 16 records take four
+packets instead of three. On the receiving side geth reads at most `totalNodesResponseLimit = 5` messages per request,
+whatever `total` says. So if an answer takes six packets, because all 16 records are maximal, geth never sees the last
+one.
 
 **One bad record.** What should a node do if one record in a NODES message is invalid? The merged text does not say.
 Open PR #337 proposes that each record is validated on its own and a bad one skipped. go-ethereum, as we read it,
@@ -73954,7 +74311,8 @@ records seen has been asked. It does not implement disjoint paths.
 100,000 nodes; most of them confirm the result rather than find it (Chapter 4, Section 4.5.4). From those numbers we
 estimate the packets of one lookup on discv5. This is the book's own arithmetic, not a measurement:
 
-- each FINDNODE is answered by 3 NODES packets with typical records and up to 6 with maximal ones (Section 46.7.2);
+- each FINDNODE is answered by 3 NODES packets with typical records (4 from geth) and up to 6 with maximal ones (Section
+  46.7.2);
 - if the node has no session with the 20 nodes it asks, each contact adds a WHOAREYOU and turns the request into a
   handshake packet.
 
@@ -74135,8 +74493,8 @@ it from the theory document of that time because its failure explains the shape 
   `aesgcm_encrypt(ticket-key, ticket-nonce, [src-node-id, src-ip, topic, req-time, wait-time, cum-wait-time], '')`,
   and the registrant presents it when its wait is over.
 - **Registration window.** A ticket is valid for 10 seconds after its wait. Because all waits end when a slot opens,
-  several tickets arrive in the same window; the registrar keeps a "next ticket" per queue and picks the winner "by
-  an implementation-defined metric such as the cumulative wait time".
+  several tickets arrive in the same window; the registrar keeps a "next ticket" per queue and picks the winner by
+  "an implementation-defined metric such as the cumulative wait time".
 - **Topic radius.** Ads for topic `T` go to nodes whose IDs are within a "topic radius" of `sha256(T)`. Advertisers
   start with the whole ID space and shrink the radius until registration takes about `target-ad-lifetime / 2`.
   Searchers estimate the radius from the number of results they get, and run lookups for random IDs inside it.
@@ -74219,7 +74577,7 @@ Table 46.4 - TopDisc state per role
 | registrar | the **ad cache**: up to `C` = 1,000 ads, each with its expiry; an **IP similarity tree** over the ads' addresses; lower-bound state per service and per tree vertex; a secret key for tickets | ads: `E` = 15 min each |
 | registrar (PR #338 only) | the set of tickets already credited, up to 16,384 entries for 15 s each | 15 s per entry |
 | advertiser | per advertised service, a **service table** `B(s)` (the registration table); per registrar in it, the state of the attempt and the latest ticket | as long as it advertises |
-| discoverer | per searched service, a **service table** `B(s)` (the search table); asked and failed sets; in PR #338 also yield samples and a result filter | per lookup or pass |
+| discoverer | per searched service, a **service table** `B(s)` (the search table); sets of registrars that answered or failed; in PR #338 also yield samples and a result filter | per lookup or pass |
 
 Three properties of this state matter for the security analysis later:
 
@@ -74433,16 +74791,25 @@ ticket outside its window. There, "96 % of the ticket retries arrived after the 
 an answer; these made up 76 % of all REGTOPIC timeouts", and TopDisc searchers found a median of 35.7 % of their
 service's providers against 72.3 % with plain discv5. The retries that did arrive in time were late relative to the
 window's start by 50 ms at the median and 3.8 s at the 99th percentile. So PR #338 answers every request, and
-credits a slightly late retry with its scheduled wait. The rationale does not say why so many retries were late;
-it reports the measurement.
+credits a slightly late retry with its scheduled wait. 
+
+Why were so many retries late? The advertiser caused it itself. PR #338's rationale explains: "With a single sender per
+advertised topic, a due retry waits behind every first contact ahead of it, each of which can take a 700 ms timeout when
+the registrar is dead, and misses its window." So the pull request also gives the advertiser rules for the order of its
+requests:
+
+- a due retry does not wait until a request to another registrar is finished, so there are several senders;
+- when several buckets have something to send, they take turns, one request per bucket, starting with the farthest;
+- inside a bucket, a due retry goes before a first contact, because its window is about to pass.
 
 > **Design decision: answer every registration request, with a late grace (PR #338)**
 >
 > - **The question.** What should a registrar do with a retry that arrives outside the ticket's window, or with a
 >   ticket it cannot use? Proposed on 13 December 2026 in PR #338.
-> - **The options.** (a) Drop it without an answer, which the merged text allows ("reject the request or treat it as
->   a new registration attempt"). (b) Answer every decoded request, and credit a slightly late retry with its
->   scheduled wait.
+> - **The options.** (a) Drop it without an answer. The merged text is not clear here. Its theory document lets the
+>   registrar "reject the request or treat it as a new registration attempt"; its wire document says that REGTOPIC is
+>   "always answered" and defines no message for a rejection. (b) Answer every decoded request, and credit a slightly
+>   late retry with its scheduled wait.
 > - **The choice and the reason.** (b). "An advertiser cannot tell a silent registrar from a dead one": a dropped
 >   request ends as a timeout, the registrar goes into the failed set for `E` and takes a liveness failure, "and the
 >   advertiser loses a working registrar" (PR #338 rationale). In the testbed run above, where registrars dropped
@@ -74462,11 +74829,13 @@ single-use rule; the 2019 design required that a ticket "can't be used more than
 
 ### 46.16.3 The registrar's checks before admission
 
-What stops an advertiser from registering a record that points at somebody else's address, so that discoverers
-send traffic to a victim? The rationale lists the threat ("Advertisement Redirection") and relies on record
-signatures. A signature proves that the record's owner wrote the address; it does not prove that the address is the
-owner's. Issue #279 by `fjl` (18 August 2026) asks for more: "topic index should check ENR endpoint is equal to
-source IP of reg traffic".
+Must the address in the advertised record be the address that the request comes from? Two attacks depend on this. In the
+first, an advertiser registers a record that points at somebody else's address, so that discoverers send traffic to a
+victim. The rationale lists this threat ("Advertisement Redirection") and relies on record signatures. A signature
+proves that the record's owner wrote the address; it does not prove that the address is the owner's. Issue #279 by `fjl`
+(18 August 2026) asks for a check, "topic index should check ENR endpoint is equal to source IP of reg traffic", because
+of the second attack: nodes could "submit multiple ENRs with different IPs to work around the address restrictions in
+the ad cache". The same check also limits the first attack.
 
 - **Merged text.** No such check. The IP score uses "the advertiser's IP (ad.IP) in the advertised ENR", so an
   advertiser can also choose the address on which it is scored.
@@ -74491,6 +74860,23 @@ PR #338 also fixes the processing order, so that two implementations answer the 
 
 A rejection is a REGCONFIRMATION with no ticket, `wait-time = 0` and no auxiliary ENRs. "Every decoded registration
 request is answered."
+
+### 46.16.4 When an ad expires: renewal
+
+An ad lives for `E` = 15 minutes, and an advertiser that wants to stay visible must register again. The two texts
+disagree about when.
+
+- **Merged text.** "Advertisers should renew advertisements before expiry, or continuously maintain enough active and
+  pending registrations". What a registrar does with a second registration of an ad that it still holds is left open:
+  it "may treat the request as a renewal or ignore it".
+- **PR #338.** The advertiser registers again only **after** the expiry. A registrar "does not refresh the expiry of an
+  advertisement it already holds": it answers such a request as admitted and changes nothing. When an ad expires, its
+  registrar leaves the bucket and the next standby candidate takes the slot. The old registrar can come back later as an
+  ordinary candidate.
+
+The price of the second rule is a gap. Until the new registration is admitted, the bucket holds one ad fewer than
+`K_register`, and the new registration waits like any other. The gain, in the words of the rationale, is that renewal
+"spreads an advertiser's advertisements over more registrars across successive lifetimes".
 
 ## 46.17 The waiting-time function
 
@@ -74606,8 +74992,8 @@ Occupancy at which the safety term alone reaches x (solve base * G = x):
 Check one by hand: for PR #338, `0.1 × 900 × 10^-7 / (1 - c/C)^10 = 900` gives `(1 - c/C)^10 = 10^-8`, so
 `1 - c/C = 10^-0.8 = 0.1585` and `c/C = 84.2 %`. PR #338's rationale states the same figures: below `W_min` "while
 the cache is less than about 69 % full", reaching `E` "at about 84 % occupancy and `RegAttemptBudget` at about 85 %".
-So above about 85 % occupancy, no ad of any kind gets in under PR #338 except by a quote within budget, which near
-full occupancy only the next-expiry rule gives. That is the intended flow control: "an attacker fills at most about
+So above about 85 % occupancy, no advertiser that keeps to the budget gets a new ad in. An attacker who ignores the
+budget can still wait, up to 24 hours for one ad. That is the intended flow control: "an attacker fills at most about
 85 % of the cache this way" (rationale, "Admission Near Full Occupancy").
 
 > **Design decision: waiting time and tickets for admission**
@@ -74658,7 +75044,8 @@ overrepresented if its counter exceeds what "a perfectly balanced tree" would ho
 > **Example.** A cache of `N` = 500 ads. Under PR #338, `D` = 8, because `2^8 = 256 ≤ 500 < 512`. An address
 > scores a point at depth `k` if its prefix counter exceeds `500 / 2^k`: 250 at depth 1, 125 at depth 2, down to
 > about 1.95 at depth 8. Suppose 150 of the 500 ads come from one attacker /24, 45.67.89.0/24, and 350 from random
-> addresses. A new address in that /24 shares all 8 prefixes with 150 attacker ads, more than every threshold, so it
+> addresses. A new address in that /24 shares all 8 prefixes with 150 attacker ads. That is more than the threshold
+> from depth 2 on. At depth 1 about half of the random addresses count too, about 150 + 175 = 325 against 250. So it
 > scores 8/8 = 1.0. So does 45.0.0.1: its first 8 bits equal the attacker's.
 
 The experiment builds both trees for this cache (`results/ip_tree.txt`):
@@ -74694,9 +75081,11 @@ about 0.17, but an address that is already in the cache scores about 0.9, becaus
 holds 1 against a threshold far below 1. So the merged construction penalises a second ad from the same address
 heavily, and PR #338 hardly distinguishes it. This is a property of our model of the two rules, with uniformly
 random honest addresses. Real addresses cluster in hosting networks; the merged study drew its honest addresses from
-the crawled node list `all.json` for that reason, and with such addresses the scores would differ. PR #338's text
-and rationale do not discuss the score of honest addresses, and we did not find it in the simulation reports that we
-read.
+the crawled node list `all.json` for that reason, and with such addresses the scores would differ. PR #338's
+parameter study measures the price that honest advertisers pay: "The IP term also has a cost for honest advertisers,
+because real honest addresses are not spread evenly over the address space either." With no attacker, uniform topics
+and a cache about 30 % full, the 95th percentile of the honest delay is 9,940 s with the IP score and 7,431 s without
+it, and 82 % of honest registrations wait longer than 2`E`, against 49 %.
 
 > **Design decision: IP similarity as a score, not a limit**
 >
@@ -74757,7 +75146,9 @@ most about 85 % of the cache" for diverse ads (Section 46.17.3), and a full cach
 it quotes `maxWaitTime` minus the credit, or the time to the next expiry if the advertiser has nearly earned
 admission.
 
-**Staleness.** An ad points at its advertiser until it expires, even if the advertiser has left. PR #338's rationale
+**Staleness.** An ad points at its advertiser until it expires, even if the advertiser has left. (PR #338 adds one
+exception: a registrar that also has the advertiser in its node table should remove the ads when the liveness checks
+of that table drop the node.) PR #338's rationale
 uses a 24-hour crawl of the discv5 network, in which "nodes left at 1.7 to 3.4 % per hour". With continuous renewal,
 "that leaves 0.2 to 0.4 % of advertisement time pointing at a departed node at 15 minutes, against 0.8 to 1.2 % at
 60 minutes". In a 25,000-node testbed run with churn, "59 of 85.7 million search results pointed at nodes that had
@@ -74840,14 +75231,16 @@ or if the sample contradicts the expected density (low yield closer in, or enoug
 > example.
 
 A pass ends after 32 queries, or when the active bucket has no unqueried candidate and has at least 2 samples, or when
-no bucket holds a candidate. The next pass starts at the active bucket, with four special cases (a pass at the closest
+no bucket holds a candidate. The next pass starts at the active bucket, with three exceptions. A pass at the closest
 bucket that found nothing restarts at bucket 0, so that "a lookup finds the first advertisers of a service that had
-none"). Passes that deliver nothing new are spaced from 2 s, doubling up to 60 s. The search continues "until the
-caller closes the lookup"; PR #338 removes `F_lookup` from the protocol and leaves the target to the caller.
+none". If every query to the active bucket failed, the next pass tries the same bucket once more. If the candidates ran
+out before the active bucket could decide, the next pass starts one bucket closer. Passes that deliver nothing new are
+spaced from 2 s, doubling up to 60 s. The search continues "until the caller closes the lookup"; PR #338 removes
+`F_lookup` from the protocol and leaves the target to the caller.
 
 Around this core PR #338 adds rules for safety and efficiency:
 
-- **Asked and failed sets**, each for `E`: a registrar that answered is not asked again in later passes, except one
+- **Answered and failed sets**, each for `E`: a registrar that answered is not asked again in later passes, except one
   "spare" re-ask per pass; a failed one is not put back into the table.
 - **SearchSubnetLimit = 10**: at most 10 distinct registrars per /24 in one lookup, each counted for `E`. A
   per-bucket limit alone "has no memory": the table is rebuilt each pass, so "an attacker with a few /24 networks
@@ -75045,8 +75438,8 @@ The three values that change between the texts and matter most are `K_register` 
   the load grows by about 65 %."
 - **`F_return` = 16**, "the same limit discv5 applies to a FINDNODE result". The rationale reports the risk: without
   mixing, in a 30,000-node simulation with 10 % sybil nodes, "an `F_return` of 16 eclipsed 10.4 % of searchers,
-  against 0.3 % with an `F_return` of 6". It argues that mixing makes 16 safe, and that 6 raised t90 "from 348 s to
-  1,006 s".
+  against 0.3 % with an `F_return` of 6". It argues that mixing makes 16 acceptable, and that 6 raised t90
+  "from 348 s to 1,006 s". It also warns: "Mixing does not remove the eclipse risk of a large `F_return`".
 - **`Wbase` = 0.1** divides every merged waiting time by ten (Section 46.17.3).
 
 Table 46.10 - `K_register` in PR #338's rationale (50,000-node simulation, `C` = 1,000, no attackers, two runs)
@@ -75079,8 +75472,9 @@ Table 46.11 - TopDisc threats and defences (merged rationale)
 | Advertisement redirection | advertises a record that points at a victim | record signatures; application-level checks (PR #335 and PR #338 add a source check) |
 
 The last row is weaker in the merged text than it looks. A record's signature proves who wrote it, not that its
-address belongs to the writer. That is why issue #279 asks registrars to compare the record's address with the
-packet's source, and why PR #335 and PR #338 propose it (Section 46.16.3).
+address belongs to the writer. Issue #279 asks registrars to compare the record's address with the packet's source.
+Its reason is another attack, many records with invented addresses against the IP score, but the check helps here too.
+PR #335 and PR #338 propose it (Section 46.16.3).
 
 ### 46.22.2 What the merged parameter study found
 
@@ -75162,9 +75556,11 @@ Four observations, each limited to this model:
 1. **The cache stays far from full** in every row (215 to 286 of 1,000 ads), as both texts intend.
 2. **A /24 attacker** gets 16.3 % of the cache under the merged rules and 1.7 % under PR #338, because under PR #338
    its long quotes exceed the budget and it abandons like everyone else. A /24 attacker that does not follow the
-   budget (`slash24p`) gets 27.3 %. The budget is advice to honest advertisers; an attacker is free to ignore it. An
-   attacker with addresses spread over many prefixes gets about a fifth of the cache under both rules (23.7 % and
-   20.9 %).
+   budget (`slash24p`) gets 27.3 %. The budget is advice to honest advertisers; an attacker is free to ignore it.
+   The study in PR #338 shows the same effect with its workload: the attackers hold 40 % of the cache when everybody
+   waits out every quote, 49 % when only the honest advertisers give up, and 6 % when the attackers give up too. An
+   attacker with addresses spread over many prefixes gets about a fifth of the cache under both rules (23.7 % and 20.9
+   %).
 3. **Honest advertisers abandon often under PR #338**: 3,544 abandoned attempts against 5,355 admissions, without
    any attacker. The quotes exceed 1,350 s because the occupancy factor at about 244 ads is about 16, so `base` is
    about 1,480 s, and the IP component of a random honest address is a third or more of that (Section 46.17.4).
@@ -75181,7 +75577,7 @@ Four observations, each limited to this model:
 - **One registrar can supply all results.** PR #338: "Lookup does not enforce a minimum number of distinct responding
   registrars". Mixing makes it unlikely, not impossible.
 - **Unverified auxiliary ENRs** (PR #338). A malicious registrar can hand out dead or hostile candidates; each costs
-  the requester a timeout and then goes into the failed set.
+  the requester a timeout and then goes into the failed set. The limit is one candidate per bucket from a single reply.
 - **Ticket transfer under one node ID** (PR #338): a ticket "is not bound to the advertised ENR", so an advertiser can
   change its record during an attempt and keep the credited wait; the required wait is still recomputed from the new
   record.
@@ -75196,11 +75592,12 @@ packet overhead, about 275 bytes. A REGCONFIRMATION is 10 to 30 bytes of message
 can add up to `AuxENRLimit` = 8 auxiliary ENRs in NODES packets, 3 per packet. This is the book's arithmetic from the
 vectors and Section 46.7.2.
 
-**Per advertiser.** An advertiser keeps up to `K_register` registrations in every bucket of its registration table
-that holds registrars, and renews each one every 15 minutes. In a network of 5,000 nodes the nearest node to a
-service is expected at about distance `256 - log2(5,000) = 243.7`, so only the outer 12 or 13 buckets hold anyone,
-and the inner ones hold fewer than `K_register`. Our network model measures the result (`python topdisc.py network`,
-`results/network.txt`): 5,000 nodes, 500 advertisers, 20 services, 30 minutes of registration, then 150 lookups.
+**Per advertiser.** An advertiser keeps up to `K_register` registrations in every bucket of its registration table that
+holds registrars, and replaces each one after it expires, that is, every 15 minutes. In a network of 5,000 nodes the
+nearest node to a service is expected at about distance `256 - log2(5,000) = 243.7`, so only the outer 12 or 13 buckets
+hold anyone, and the inner ones hold fewer than `K_register`. Our network model measures the result (`python topdisc.py
+network`, `results/network.txt`): 5,000 nodes, 500 advertisers, 20 services, 30 minutes of registration, then 150
+lookups.
 
 Table 46.12 - Registration and search in our network model (5,000 nodes; a model, not a measurement)
 
@@ -75260,9 +75657,9 @@ the three is merged into an upstream client.
 
 The `master` branch of upstream go-ethereum (23 December 2026) has no TopDisc code. We saw no TopDisc pull request in
 the upstream sigp/discv5 library, which removed its topic code in May 2023. A search of our clones of Nethermind, Besu,
-Erigon and Reth of 23 December found no REGTOPIC or TopDisc code either. Erigon's documentation still describes a flag
-`--v5disc` as "the experimental RLPx V5 (Topic Discovery) mechanism"; the name probably comes from the 2016 package, and
-we did not check the code behind the flag.
+Erigon and Reth of 23 December found no REGTOPIC or TopDisc code either. Erigon's documentation is
+misleading here: it says that the flag `--discovery.v5` (also `--v5disc`) enables discv5 "for managed ENRs and topic
+discovery". Its code has no topic discovery.
 
 ### 46.24.2 Against the ENR bitfields of the consensus layer
 
@@ -75276,7 +75673,7 @@ Table 46.13 - ENR bitfields and TopDisc for finding subnet peers
 | | ENR bitfields | TopDisc |
 |---|---|---|
 | Where membership is stored | in the member's own signed record | in ads at registrars |
-| Cost of a change | a new record, `seq` + 1, propagated by PING/PONG | a registration per registrar, renewed every 15 min anyway |
+| Cost of a change | a new record, `seq` + 1, propagated by PING/PONG | a registration per registrar, repeated every 15 min anyway |
 | Size limit | a share of the 300-byte record; 64 bits for 64 subnets | none per service; 4 bytes for the `ng` entry |
 | Search for a rare property | random walk, about 1/p records per hit | lookup towards the service ID |
 | Who can lie | only the member, about itself | registrars can withhold or choose ads; advertisers can flood |
@@ -75299,8 +75696,9 @@ service, beyond the Nethermind remark of Chapter 8 (Section 8.10.2) about a fork
 
 ## 46.25 Open pull requests and issues
 
-Table 46.14 lists every open pull request and issue in `ethereum/network-specs` that touches discv5 or TopDisc on
-23 December 2026, with the treatment in this chapter. PRs #330 and #331 are listed because they were closed, not
+Table 46.14 lists every open pull request in `ethereum/network-specs` that touches discv5 or TopDisc on 23 December
+2026, and the open issues that this chapter uses. About 15 older issues on discv5 are open too, most of them design
+discussions of 2019 to 2023. PRs #330 and #331 are listed because they were closed, not
 merged, on 11 December 2026, and two small problems they addressed remain in the merged text.
 
 Table 46.14 - Open and recently closed discv5 pull requests and issues (state of 23 December 2026)
@@ -75309,6 +75707,7 @@ Table 46.14 - Open and recently closed discv5 pull requests and issues (state of
 |---|---|---|---|---|---|
 | #227 | `fjl` | 2023-03-31 | open, draft, review required | discv5 v5.2: session packets, hole punching, topics removed | 46.10 |
 | #231 | `emhane` | 2023-04-14 | open, no review state | text around NAT hole punching (on the v5.2 branch) | 46.10 |
+| #273 (issue) | `MysticRyuujin` | 2026-07-06 | open | the ENR port range and the tolerance for a bad record in NODES are not specified | 46.3, 46.7.2 |
 | #279 (issue) | `fjl` | 2026-08-18 | open | registrar should check the ENR endpoint against the packet source | 46.16.3 |
 | #285 | `fselmo` | 2026-09-29 | open, review required | pins a dead link to the discv4 DNS lists | not treated |
 | #294 (issue) | `fjl` | 2026-11-20 | open | post-quantum ENR and discv5 | 46.7.2, 46.9.5 |
@@ -75682,7 +76081,7 @@ shown and the other chapters are listed. This file is generated by `tools/build_
 - **Application protocol name (ALPN)** [32] - the name that the TLS handshake negotiates for a connection; ethp2p uses `ethp2p_0p` or `ethp2p_0d` for a connection that carries both ethp2p and libp2p.
 - **`ARBITRARY` signature** [39] - a signature-list entry of the pre-December EIP-8141 that the protocol did not check; the account's code read it with `SIGDATACOPY`, so it could never be aggregated.
 - **Arm** [37] - one candidate as the book's `choice` model runs it, such as `waggle-8411` or `seacast-lite`.
-- **ARX** [45] - a design built only from additions modulo 2^w, rotations and XOR, such as SHA-2, BLAKE and Skein.
+- **ARX** [45] - a design built only from additions modulo 2^w, rotations and XOR, such as BLAKE and Skein; SHA-2 adds shifts and Boolean functions to it.
 - **ask** [35] - an `IWANT` for one chunk; in SEACAST Lite one ask per chunk at a time.
 - **At-rest attack** [25] - breaking a public key that stays exposed for a long time.
 - **attack at dawn** [20] - a cold boot attack aimed at nodes that join an existing network.
@@ -77122,7 +77521,7 @@ The status of each mechanism is in Table B.1, Table B.2 and in the chapter named
 | 2026-11-29 | `pq` branch: commit `241e84f19` "Add EIP-8453 decoupled consensus on top of PQ" | PQ-DC is also written on the PQ-Gasper branch; its aggregation topics remain to be specified | 36, 43 |
 | 2026-11-29 | leanSpec archived (commit `657c740`, "docs: archive the repository and point to EthLib") | The lean consensus specification takes no new text | 30, 43 |
 | 2026-11-30 | Anthropic publishes four lattice papers with a Lean 4 formalisation (anthropics/formal-math) | A quantum quasi-polynomial algorithm for search Module-LWE at fixed rank, "not practical for the parameter sets of ML-KEM and ML-DSA" | 25, 38 |
-| 2026-11-30 | EIP-8526 "SSZ Keccak Merkleization" merged as Draft (EIPs PR #12774); EIPs PR #12713 (EIP-8518) closed unmerged; `pq` branch commit `4619847` (rewards rebased onto EIP-8453); lock rules of EIP-8453 updated again (`d36376e`) | One claimant of `eth/76` fewer; PQ-DC on the `pq` branch gets rewards | 3, 10, 31, 43 |
+| 2026-11-30 | EIP-8526 "SSZ Keccak Merkleization" merged as Draft (EIPs PR #12774; renamed "SSZ SHAKE256/320 Merkleization", with 40-byte nodes, on 2026-12-18, commit `d80f23f`); EIPs PR #12713 (EIP-8518) closed unmerged; `pq` branch commit `4619847` (rewards rebased onto EIP-8453); lock rules of EIP-8453 updated again (`d36376e`) | One claimant of `eth/76` fewer; PQ-DC on the `pq` branch gets rewards | 3, 10, 31, 43 |
 | 2026-11-30 | SEACAST `main` at `cda2a27` with unreleased rule changes after v0.13.0-rc.1 (among them commit `3ec1ecd` of 2026-11-26: no key for the push degree by size); branch `pq-block-type` (`aa302e0`); ethereum/dc-networking at `2736814` (properties, agent-written Weave draft) | The specification moves beyond its newest release; a first SEACAST object type for the post-quantum block's proof | 35, 36 |
 | 2026-12-01 | kamilsa/leansim removes SEACAST (commits `894fadf7`, `70632ad9`, no reason given) and leansim PR #3 "add seacast node" is opened; PQ-CL Breakout #6 (pm issue 2321); `pq` branch head `66f143ec8` | The only multi-design harness for proofs loses a candidate, and the removal is challenged; a gossipsub baseline first on pq-devnet-2; "end of January" proposed as the deadline for PQ-Gasper or PQ-DC (Justin Traglia) | 35, 36, 43 |
 | 2026-12-01 | EF blog "Glamsterdam Hoodi Testnet Reschedule"; Cloudflare, "Post-quantum cryptography is still safe"; consensus-specs master commit `a0d94fd` adds EIP-8483 as a feature on Heze; EIPs PRs #12784 (EIP-8437, aggregate-only `eth/75`) and #12787 (EIP-8288 for proof frames) opened | Glamsterdam on Hoodi on 2026-12-15 at epoch 143,616; the mainnet date "has not yet been decided" | 10, 16, 25, 38, 39, 43 |
@@ -78561,7 +78960,7 @@ date. Proposals that exist only as open pull requests are not in the clone. This
 | 7636 | Extension of EIP-778 for "client" ENR Entry | Withdrawn | Networking | 8 |
 | 7639 | eth/70 - Cease serving history before PoS | Stagnant | Networking | 10, 12 |
 | 7642 | eth/69 - history expiry and simpler receipts | Final | Networking | 10, 12 |
-| 7685 | General purpose execution layer requests | Final | Core | 13 |
+| 7685 | General purpose execution layer requests | Final | Core | 13, 45 |
 | 7688 | Forward Compatible Consensus Data Structures | Last Call | Core | 3 |
 | 7691 | Blob throughput increase | Final | Core | 23 |
 | 7702 | Set Code for EOAs | Final | Core | 16, 25, 39, 41 |
@@ -78787,7 +79186,8 @@ Discussions and history:
   DR-24) and saved in `sources/raw/discord-cl-networking/`.
 - "Binary SSZ Engine API benchmark", ethresear.ch 24324, saved in `sources/raw/el-networking/engine-api/forum/` - the
   SSZ against JSON measurement.
-- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in `sources/raw/el-networking/engine-api/`.
+- Engine API redesign draft, `refactor.md` ("Why SSZ?", "Why not RLP?"), saved in
+  `sources/raw/el-networking/engine-api/`.
 - The lean consensus book (`sources/raw/lean-consensus/lean_consensus_pdf.txt`), chapter 2 "Simple Serialize (SSZ)" -
   a longer introduction to SSZ and its design reasons.
 
@@ -79817,6 +80217,11 @@ Primary sources:
   Estimates and Mitigations" (Google Quantum AI, EF, Stanford; 30 March 2026),
   <https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf> - the secp256k1 estimates,
   the on-spend/at-rest/on-setup classification, and the Ethereum exposure analysis (Section V).
+- Schrottenloher, "Optimized Point Addition Circuits for Elliptic Curve Discrete Logarithms" (1 June 2026),
+  <https://arxiv.org/abs/2606.02235> - explicit circuits of about the whitepaper's size (abstract read; the sizes are
+  those that Luo et al. quote).
+- Luo et al., "Quantum Algorithm for Elliptic Curve Discrete Logarithms with Space-Efficient Point Addition" (15 July
+  2026), <https://arxiv.org/abs/2607.13816> - 835 logical qubits; its Table 2 compares the published circuits.
 - Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (May 2025),
   <https://arxiv.org/abs/2505.15917> - the RSA-2048 estimate and its assumptions.
 - Khattar, Zalcman, Ekerå, Babbush and Gidney, "Quantum attacks on elliptic curve cryptography within the block times
@@ -81386,6 +81791,8 @@ The experiments themselves are the primary sources for this chapter:
 - `experiments/hash-sigs/README.md` - the toy schemes, the size table of real leanSig and leanXMSS instances, and
   `lean160.py`, our implementation of the current leanXMSS and leanSPHINCS with the official vectors.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
+- `experiments/hash-functions/README.md` - SHA-2, Keccak, SHA-3, HMAC and HKDF, with every constant derived.
+- `experiments/discv5/README.md` - the packets of the test vectors, the topic discovery model and its choices.
 
 Real tools and measurements:
 
@@ -81487,6 +81894,11 @@ Implementation and cost
   https://www.intel.com/content/dam/develop/external/us/en/documents/intel-sha-extensions-white-paper-402097.pdf
 - Arm C Language Extensions: feature macros https://arm-software.github.io/acle/main/acle.html and Neon intrinsics
   https://arm-software.github.io/acle/neon_intrinsics/advsimd.html
+- Intel's SHA-512 instructions: the manual's entry for `VSHA512RNDS2`, as copied at
+  https://github.com/HJLebbink/asm-dude/wiki/VSHA512RNDS2; the processors, from
+  https://en.wikipedia.org/wiki/SHA_instruction_set
+- The hash rate of the Bitcoin network, 915 EH/s on average over seven days (21 December 2026).
+  https://hashrateindex.com/blog/hashrate-index-roundup-december-21-2026/
 - eBASH, cycles per byte, page version 3 December 2026. https://bench.cr.yp.to/results-hash.html
 
 Ethereum
@@ -81502,10 +81914,12 @@ Ethereum
   https://github.com/ethereum/consensus-specs/pull/11, pull request 5555
   https://github.com/ethereum/consensus-specs/pull/5555
 - Specifications read in the snapshots of `sources/_clones/`: consensus-specs (`specs/phase0/beacon-chain.md`,
-  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), devp2p (`rlpx.md`, `discv4.md`,
-  `enr.md`, `discv5/discv5-theory.md`), libp2p specs (`noise/README.md`, `peer-ids/peer-ids.md`), go-ethereum
-  (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`, `params/protocol_params.go`, `accounts/abi`, `trie`,
-  `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321 and 8526.
+  `validator.md`, `specs/altair/p2p-interface.md`, `specs/deneb/beacon-chain.md`), `specs/gloas/p2p-interface.md`,
+  `specs/izar/beacon-chain.md`), network-specs, the former devp2p repository (`transport/rlpx.md`,
+  `discovery/discv4.md`, `discovery/enr.md`, `discovery/discv5/discv5-theory.md`), libp2p specs (`noise/README.md`,
+  `peer-ids/peer-ids.md`), go-ethereum (`crypto/crypto.go`, `core/types`, `core/vm/opcodes.go`,
+  `params/protocol_params.go`, `accounts/abi`, `trie`, `p2p/rlpx/rlpx.go`), and EIPs 152, 1014, 1052, 1803, 7904, 8321
+  and 8526.
 - Solidity v0.5.0 breaking changes. https://docs.soliditylang.org/en/latest/050-breaking-changes.html
 - The Noise Protocol Framework, revision 34, Section 4.3. https://noiseprotocol.org/noise.html
 

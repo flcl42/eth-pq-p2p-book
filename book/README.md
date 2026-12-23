@@ -7,13 +7,13 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Orientation
 
-- [Preface: how to use this book](00-preface.md) - 2,467 words
+- [Preface: how to use this book](00-preface.md) - 2,482 words
 - [Chapter 1. The map: two networks, one chain](01-the-map.md) - 7,246 words
 
 ## Part I - Foundations
 
 - [Chapter 2. Cryptography for network engineers](02-cryptography-for-network-engineers.md) - 13,435 words
-- [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,773 words
+- [Chapter 3. Encodings: RLP, SSZ, Protobuf, Snappy](03-encodings.md) - 12,836 words
 - [Chapter 4. Finding peers: overlays, Kademlia, Sybil and eclipse](04-finding-peers.md) - 15,226 words
 - [Chapter 5. Spreading messages: flooding, gossip, trees, coding](05-spreading-messages.md) - 14,222 words
 - [Chapter 6. Transports and secure channels](06-transports-and-secure-channels.md) - 14,101 words
@@ -21,7 +21,7 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Part II - The execution-layer network
 
-- [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 15,137 words
+- [Chapter 8. Discovery on the execution layer: discv4, ENR, DNS, discv5](08-el-discovery.md) - 15,187 words
 - [Chapter 9. RLPx: the devp2p transport](09-rlpx.md) - 13,724 words
 - [Chapter 10. The `eth` protocol, version by version](10-eth-protocol.md) - 45,467 words
 - [Chapter 11. Transactions and blobs in the pool](11-transactions-and-blobs-in-the-pool.md) - 13,453 words
@@ -47,8 +47,8 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Part V - The post-quantum era
 
-- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 22,156 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 72,905 words
+- [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 22,439 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 72,913 words
 - [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 18,238 words
 - [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,620 words
 - [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 13,236 words
@@ -69,12 +69,12 @@ November 2026, checked again on 7 and 23 December 2026.
 
 - [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 60,700 words
 - [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 20,785 words
-- [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 16,512 words
+- [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 19,221 words
 
 ## Part VII - Deep dives
 
-- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 33,072 words
-- [Chapter 46. discv5 in full, and topic discovery](46-discv5-and-topic-discovery.md) - 27,698 words
+- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 33,686 words
+- [Chapter 46. discv5 in full, and topic discovery](46-discv5-and-topic-discovery.md) - 28,557 words
 
 ## Appendices
 
@@ -86,5 +86,5 @@ November 2026, checked again on 7 and 23 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 47. Words in chapters: 968,973. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 47. Words in chapters: 973,574. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

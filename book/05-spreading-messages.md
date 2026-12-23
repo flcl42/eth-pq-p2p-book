@@ -416,7 +416,7 @@ useless ones in the upload queue. The median does not move: the first copy a nod
 `IDONTWANT` cancels. `IDONTWANT` cannot stop a transfer that has already started, so about three copies of waste
 remain.
 
-> **Status (November 2026).** Gossipsub v1.1 is mandatory on the consensus layer since beacon chain genesis
+> **Status (December 2026).** Gossipsub v1.1 is mandatory on the consensus layer since beacon chain genesis
 > (2020-12-01, protocol ID `/meshsub/1.1.0`). Gossipsub v1.2 (`/meshsub/1.2.0`, `IDONTWANT`) is implemented by all
 > five consensus-layer libp2p stacks and negotiated between peers that support it, but the consensus specification
 > does not mandate it. Chapter 20 covers v1.2, partial messages and the later extensions.
@@ -611,7 +611,7 @@ grows. The cost is latency: in simulation, the time to reach all nodes grew from
 >   Erlay-style low-fanout flooding plus periodic reconciliation with minisketch. (c) Rateless IBLT.
 > - **The choice and the reason.** Option (a), since eth/65. It is simple to specify and implement in every client,
 >   and it is fast: a hash moves one hop per link delay. No Ethereum specification or EIP proposes reconciliation for
->   the transaction pool as of November 2026.
+>   the transaction pool as of December 2026.
 > - **If we had chosen differently.** Bitcoin's numbers show the size of the prize and the price: about 40 % of total
 >   node bandwidth saved for about 2.6 s of extra latency (3.15 s to 5.75 s in simulation). In a 12-second slot with
 >   builders competing for fresh transactions, 2.6 s is a large share of the budget. Reconciliation is more attractive

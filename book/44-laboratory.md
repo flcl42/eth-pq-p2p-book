@@ -1,19 +1,19 @@
 # Chapter 44. Laboratory: experiments you can run
 
-> **In one paragraph.** Reading about a mechanism and changing it are two different kinds of knowledge. This last
-> chapter is a guided tour of the six small programs in the book's `experiments/` folder: byte-level encoders,
-> a Kademlia simulator, a gossip simulator, erasure codes, hash-based signatures and an attestation bandwidth
-> calculator. For each one you learn what question it answers, how to run it, what to look at in its output, and
-> a few exercises in which you change a parameter, predict the result, and then check it. Several exercises
-> redo a classical result with post-quantum sizes. The chapter ends with the limits of these toys and with the real
-> tools that the research community uses.
+> **In one paragraph.** Reading about a mechanism and changing it are two different kinds of knowledge. This chapter
+> is a guided tour of the eight small programs in the book's `experiments/` folder: byte-level encoders, a Kademlia
+> simulator, a gossip simulator, erasure codes, hash-based signatures, an attestation bandwidth calculator, the hash
+> functions SHA-2 and Keccak, and discv5 with topic discovery. For each one you learn what question it answers, how to
+> run it, what to look at in its output, and a few exercises in which you change a parameter, predict the result, and
+> then check it. Several exercises redo a classical result with post-quantum sizes. The chapter ends with the limits
+> of these toys and with the real tools that the research community uses.
 
 **You need:** Python 3.13; `numpy` for Sections 44.4 and 44.5 and for `lean160.py` in Section 44.6; `pycryptodome` for
 Section 44.2. Each section names the chapters it supports: 44.2 supports Chapters 3, 8, 18 and 38; 44.3 supports
 Chapters 4, 8, 24 and 38; 44.4 supports Chapters 5, 19, 20, 28 and 33 to 37; 44.5 supports Chapters 5, 23, 33 and 40;
-44.6 supports Chapters 2, 26 and 27; 44.7 supports Chapters 21, 28, 31 and 36; Section 44.9 points to SEACAST's own
-simulator (Chapter 35). **You will meet again:** nothing; this is the end of the book, and the start of your own
-measurements.
+44.6 supports Chapters 2, 26 and 27; 44.7 supports Chapters 21, 28, 31 and 36; 44.8 supports Chapters 2, 19, 26 and
+45; 44.9 supports Chapters 8, 18, 38 and 46; Section 44.11 points to SEACAST's own simulator (Chapter 35). **You will
+meet again:** the hash functions in Chapter 45 and discv5 in Chapter 46, the two reference chapters after this one.
 
 ## 44.1 How to work in the laboratory
 
@@ -22,7 +22,7 @@ book's model, a gossipsub mesh sends each node about eight copies of every messa
 fit in a node record. Each claim rests on arithmetic or on a model, and each model has knobs. An engineer who has turned
 the knobs can tell which claims are robust and which depend on one assumption. That is the goal of this chapter.
 
-The six experiments share a few conventions. Learn them once.
+The eight experiments share a few conventions. Learn them once.
 
 - **Folder.** Each experiment lives in `experiments/<name>/`. Run every command from inside that folder. The
   `README.md` there explains the model, the commands and the results in more detail than this chapter can.
@@ -445,7 +445,7 @@ size        strategy  t50 s   +-sd   t95 s   t99 s  t100 s  reach%  dup mean  du
 The mesh needs 2.7 s to reach 99 % of nodes, RLNC 0.87 s. A 4-second slot with 800 ms intervals (the lean design of
 Chapter 29) has no room for the mesh number. So the size of proofs, more than the size of signatures, is what pushes
 post-quantum aggregation toward coded broadcast, and the answer depends on how many nodes have slow uplinks. That
-share is a measurement, not a parameter you may choose (Section 44.9). PQ Orbit has no aggregate proofs, but its blocks
+share is a measurement, not a parameter you may choose (Section 44.11). PQ Orbit has no aggregate proofs, but its blocks
 carry whole signatures: about 0.58 MB in an ordinary slot and up to 2.32 MB after missed slots (our arithmetic), so the
 same question returns for the block.
 
@@ -732,7 +732,7 @@ pieces) RLNC always decodes, but Reed-Solomon only in 2 % of trials, because the
 With 6 relays (24 pieces) Reed-Solomon reaches 91 %, and RLNC with re-coding needs 17.6 pulls against 25.5 when
 relays only forward stored chunks. A Reed-Solomon relay can only repeat the symbols it has; an RLNC relay creates new
 combinations. That is the core of the RS-versus-RLNC decision in Chapter 33, before the question of how to
-authenticate coded chunks, which Section 44.8 returns to.
+authenticate coded chunks, which Section 44.10 returns to.
 
 **Exercise 44.5.C - a lower code rate (harder; post-quantum).** Chapter 40 frames post-quantum data availability as
 a trade between proof size and sampling design. One knob is the code rate. In a copy of `das_sampling.py`, set
@@ -1230,9 +1230,260 @@ slot that the first post-quantum consensus-layer call estimated, and the aggrega
 `note:` line of the output then says that the leaf proof size was set on the command line; the block proof size stays as
 in the preset.
 
-## 44.8 What these models cannot tell you
+## 44.8 Hash functions: SHA-2 and Keccak from their definitions
 
-Every number in Sections 44.2-44.7 is the output of a model or of arithmetic. None of them is a measurement of
+### 44.8.1 The question
+
+Can you rebuild SHA-256 and Keccak-256 from their definitions, and derive every constant instead of copying it? What
+does the state look like in the middle of a hash? And how many calls does a message of a given size cost? Chapter 45
+(The hash functions in full) explains both functions step by step. The `hash-functions` experiment is the code behind
+its worked examples. Use it next to that chapter: when you compute a step by hand, the trace shows whether you are
+right.
+
+### 44.8.2 Running it
+
+```text
+cd experiments/hash-functions
+python selftest.py           # all checks, "all selftests: OK"         (6 s)
+python constants.py          # every constant from its rule            (0.1 s)
+python sha2.py               # SHA-256 and SHA-512, round by round     (0.1 s)
+python keccak.py             # Keccak-256 of "" and "abc", padding     (0.1 s)
+python hmac_hkdf.py          # HMAC and HKDF, step by step             (0.1 s)
+python length_extension.py   # the forgery against SHA-256(k || m)     (0.1 s)
+python call_counts.py        # calls per message size                  (0.2 s)
+```
+
+The self-test compares SHA-2, SHA-3 and SHAKE with Python's own library in about 4,500 cases. Python has no Keccak-256
+with Ethereum's padding, so that variant is checked against fixed known values.
+
+### 44.8.3 What to look at
+
+Start with `call_counts.py`. A hash function works in calls of fixed size: a **compression** of 64 bytes in SHA-256,
+a **permutation** that takes in 136 bytes in Keccak-256. The price of a hash is the number of calls (excerpt):
+
+```text
+      bytes  SHA-256  Keccak-256  input
+         55        1           1  SHA-256 max 1 b.
+         56        2           1  SHA-256 2 blocks
+         64        2           1  two hashes
+        135        3           1  Keccak max 1 b.
+        136        3           2  one Keccak rate
+      2,264       36          17  leanXMSS sig.
+```
+
+One more byte can cost one more call. SHA-256 needs 9 bytes of padding, so its first block holds 55 bytes of message.
+Keccak-256 needs one byte, so its first block holds 135. Two hashes of 32 bytes, the input of every binary Merkle
+tree, need two compressions but only one permutation.
+
+Then read `results/length_extension.txt`. Mallory knows a message, its tag SHA-256(k || m) and the length of the key,
+but not the key. She computes a valid tag for a longer message. The last table of the file shows which constructions
+stop her: HMAC, a double hash, SHA-512/256 and Keccak-256.
+
+### 44.8.4 Exercises
+
+**Exercise 44.8.A - one byte of padding (easy).** SHA3-256 and Ethereum's Keccak-256 differ in one byte: the padding
+begins with `0x06` in the first and with `0x01` in the second. Compute both for "abc":
+
+```text
+>>> import keccak as K
+>>> a, calls = K.sponge(b"abc", 136, 0x06, 32)      # SHA3-256
+>>> b, calls = K.sponge(b"abc", 136, 0x01, 32)      # Keccak-256
+>>> sum(bin(x ^ y).count("1") for x, y in zip(a, b))
+```
+
+*Predict* how many of the 256 output bits differ.
+
+*Result.* 138, close to one half (128). The two functions share every step of the permutation, but their outputs have
+nothing in common. A program that uses the wrong one fails at the first comparison, on every input. That makes the
+mistake easy to notice and hard to recognise: the output looks like a hash, only the wrong one.
+
+**Exercise 44.8.B - how fast does one bit spread? (medium).** Take a random state of Keccak-f[1600], copy it, and flip
+one bit in the copy. Run both through the rounds and count the bits that differ after each round:
+
+```text
+>>> f = K.KECCAK_F1600
+>>> A = K.bytes_to_lanes(K.shake128(b"start", 200)); B = list(A); B[0] ^= 1
+>>> for r in range(5):
+...     A, B = f.round(A, r), f.round(B, r)
+...     print(r + 1, sum(bin(x ^ y).count("1") for x, y in zip(A, B)))
+```
+
+The state has 1,600 bits. *Predict* after how many of the 24 rounds half of them differ.
+
+*Result.* 26, 376, 802, 764 and 810 bits: three rounds are enough. The average over 200 random starts is 22, 348, 798
+and then about 800. You can explain the first number. Step θ copies one changed bit into two columns, so 1 + 10 = 11
+bits change. Step χ then passes each of them on to two neighbours with probability one half: 11 × 2 = 22. The other 21
+rounds are not wasted. Good mixing for a random pair says nothing about pairs that an attacker chooses with care, and
+the published attacks on a few rounds use such pairs (Chapter 45, Section 45.13).
+
+**Exercise 44.8.C - the unknown key length (medium).** In Section 44.8.3 Mallory knew that the key has 16 bytes. Now
+she does not. Let her try every length from 0 to 38:
+
+```text
+>>> import length_extension as X, sha2
+>>> tag = sha2.SHA256.hash(X.KEY + X.M)
+>>> tries = [X.forge(sha2.SHA256, tag, n, X.M, X.EXTRA) for n in range(39)]
+>>> [n for n, (m, t) in enumerate(tries) if sha2.SHA256.hash(X.KEY + m) == t]
+>>> len({m for m, t in tries}), len({t for m, t in tries})
+```
+
+*Predict* two things: how many of the 39 attempts Bob accepts, and how many different tags Mallory computes.
+
+*Result.* Bob accepts one, for the length 16. But there is only one tag for all 39 attempts, although there are 39
+different messages. The tag depends on the state after the first block and on the new text, and Mallory has both. Only
+the padding inside the message depends on the length of the key. So hiding the length of a key costs the attacker a few
+dozen tries, not more. The defence is a different construction, HMAC, and not a secret length.
+
+**Exercise 44.8.D - naming a post-quantum vote (medium; post-quantum).** The message ID of gossipsub on the consensus
+layer is the first 20 bytes of a SHA-256 hash. The input is a 4-byte domain, the 8-byte length of the topic name, the
+topic name (47 bytes for an attestation subnet) and the uncompressed message (Chapter 19). SHA-256 needs
+⌈(n + 9) / 64⌉ compressions for n bytes. *Predict* the number of compressions for a BLS vote of 240 bytes and for a
+post-quantum vote of 2,408 bytes. Then compare: a node on a mesh of 8 may receive 8 copies of a vote but verifies the
+signature once. Which costs more calls, the names or the verification?
+
+*Result.* The inputs have 299 and 2,467 bytes, so the names cost 5 and 39 compressions. A client that computes the ID
+for each of 8 copies makes 312 compressions. The verification of a leanXMSS signature takes 126 Keccak permutations
+(Section 44.6.5). The two kinds of call do not cost the same, but the lesson holds: with hash-based signatures the
+verification is so cheap in calls that the bookkeeping for duplicates is no longer free beside it. With BLS, five
+compressions were nothing beside a pairing.
+
+## 44.9 discv5: packets by hand, and topic discovery in a model
+
+### 44.9.1 The question
+
+Can the discv5 packets be decoded and rebuilt from the specification alone? And how does topic discovery (TopDisc)
+behave when honest nodes and an attacker compete for the same registrars? Chapter 46 (discv5 in full, and topic
+discovery) explains both. The `discv5` experiment has two parts of a different kind. `packets.py` is exact: it takes the
+test vectors of the specification apart and builds the same bytes again. `topdisc.py` is a model, and its numbers are
+outputs of that model.
+
+A **registrar** is a node that stores advertisements of other nodes. The model has two variants of its rules: `merged`
+follows the specification, and `pr338` follows pull request #338, an open proposal (23 December 2026).
+
+### 44.9.2 Running it
+
+```text
+cd experiments/discv5
+python selftest.py                  # all checks, "all selftests: OK" (<1 s)
+python packets.py                   # packets, keys and signatures    (0.3 s)
+python topdisc.py waiting           # waiting times worked out        (0.1 s)
+python topdisc.py registrar         # one registrar under attack, 7 runs (6 s)
+python topdisc.py network --quick   # 2,000 nodes register and search (18 s)
+python topdisc.py network           # 5,000 nodes                     (70 s)
+```
+
+### 44.9.3 What to look at
+
+Open `results/packet_ping.txt`. The packet has 95 bytes that look random. The first 16 are a random value, and with the
+first 16 bytes of the receiver's node ID as the key they unmask the header:
+
+```text
+   off len field
+    16   6 protocol-id    646973637635 = "discv5"
+    22   2 version        0001 = 1
+    24   1 flag           00 = 0 (ordinary message)
+    25  12 nonce          ffffffffffffffffffffffff
+    37   2 authdata-size  0020 = 32
+```
+
+Now open `results/eavesdropper.txt`. The key of the mask is public, because the node ID is public. So anybody who knows
+the receiver can read who sends the packet. The mask hides the protocol from simple filters. It is not encryption of
+the header.
+
+The table of `topdisc.py registrar` shows one registrar with 800 honest advertisers and an attacker with 800
+identities, who advertises one service. In the runs `slash24` all of the attacker's addresses share one /24 block, and
+in `spread` they are random (excerpt):
+
+```text
+  variant attack   occup.  sybil    honest delay s req/adm   adm. aband.
+                     mean  share   median      p95  honest honest honest
+  merged  slash24     243  16.3%     2562     5402     4.6   4447      0
+  merged  spread      238  23.7%     2702     5404     5.1   3900      0
+  pr338   slash24     244   1.7%     1074     1326     2.8   5289   3589
+  pr338   spread      248  20.9%     1080     1329     2.7   4346   4922
+```
+
+The column `sybil share` is the attacker's part of the stored advertisements. The registrar has room for 1,000 but
+holds about 240: the waiting time grows long before the store is full, on purpose.
+
+### 44.9.4 Exercises
+
+**Exercise 44.9.A - flip every bit (easy).** The PING packet has 95 × 8 = 760 bits. Flip each of them in turn and note
+which step of the receiver notices:
+
+```text
+>>> import packets as P, collections
+>>> def step(p):
+...     try: u = P.unmask(p, P.DEST_ID)
+...     except P.PacketError: return "header"
+...     try: a = P.parse_authdata(u["flag"], u["authdata"])
+...     except Exception: return "authdata"
+...     if a["src_id"] != P.SRC_ID: return "another sender"
+...     try: P.decrypt_message(u, P.PING_READ_KEY); return "accepted"
+...     except Exception: return "tag"
+...
+>>> c = collections.Counter()
+>>> for i in range(760):
+...     x = bytearray(P.PING_PACKET); x[i // 8] ^= 1 << (i % 8)
+...     c[step(bytes(x))] += 1
+...
+>>> print(c)
+```
+
+*Predict* how many flips are accepted, and whether the header check or the tag finds more of them.
+
+*Result.* None is accepted. The tag finds 304, the header check 186 and the parser 14. The remaining 256 are the most
+interesting: a flip in the sender's node ID gives a well-formed packet from another sender. The receiver has no session
+with that node, so it answers with a WHOAREYOU challenge. The reason is that the mask is a stream cipher: a flipped bit
+of the masked header flips the same bit of the header and nothing else. Only the tag protects the packet, and it covers
+the header too.
+
+**Exercise 44.9.B - a more generous registrar (medium).** The occupancy exponent `Pocc` = 10 decides how fast waiting
+times grow as the store fills. Set it to 5 in the proposal's rules:
+
+```text
+>>> import topdisc as T, topdisc_core as C, dataclasses
+>>> p = dataclasses.replace(C.PR338, Pocc=5.0)
+>>> r = T.registrar_run(p, "none", 800, 800, 60, 6.0, 1)      # seed 1
+>>> round(r["occupancy"]), len(r["delays"][False]), r["abandons"][False]
+```
+
+*Predict* the direction of three numbers: advertisements stored, honest admissions, honest attempts abandoned. Then run
+it again with `"spread"` in place of `"none"`, look at `r["sybil_share"]` and say what the change costs.
+
+*Result.* The store fills from 244 to 402, honest admissions rise from 5,355 to 8,828 and abandoned attempts fall from
+3,544 to 313. The price appears with the attacker: the spread attacker's share rises from 20.9 to 26.7 %. One constant
+sets the balance between room for honest nodes and room for an attacker. The specification's own study compares several
+values for this reason (Chapter 46, Section 46.22).
+
+**Exercise 44.9.C - an attacker who copies the crowd (harder).** In the runs above the attacker advertises one service.
+In a copy of the folder, let each of the 800 identities pick a random service from the same 60 as the honest nodes. Two
+lines of `registrar_run` in `topdisc.py` change: the attacker's `Advertiser` gets `rng.choice(services)` in place of
+`spam`, and the count `syb` must look at the node instead of the service (collect the attacker's node IDs in a set
+first). *Predict* the attacker's share for `slash24` and for `spread` under `pr338`.
+
+*Result.* With one /24 the share stays small, 1.2 % (1.7 % before). With random addresses it jumps from 20.9 to 54.1 %,
+and honest admissions fall from 5,355 without an attacker to 2,632. Under `merged` the two shares are 16.9 and 53.2 %.
+The formula has two brakes. One slows many advertisements of the same service, the other slows similar addresses. An
+attacker who spreads over services and addresses touches neither. To the registrar, 800 such identities are 800 more
+advertisers, and they get their half. The defence against this attacker is only the price of 800 independent addresses.
+
+**Exercise 44.9.D - records that grow (medium; post-quantum).** A NODES packet of at most 1,280 bytes holds three node
+records of the maximal 300 bytes, so 16 records take 6 packets (`results/sizes.txt`). Suppose that records grow with
+post-quantum keys. *Predict* the number of packets for 16 records of 600 bytes, and the size of the largest record that
+fits into a packet at all. Then change `packets_for` in a copy of `topdisc.py` to `return n_enrs` and run
+`network --quick`: how many more NODES packets does registration send?
+
+*Result.* Records of 600 bytes travel alone: 16 packets. The largest record that fits has 1,180 bytes (with a request
+ID of 4 bytes). An ML-KEM-768 public key has 1,184 bytes, so a record that contains one cannot travel in any discv5
+packet, even without a signature. In the network run the NODES packets of registration grow from 77,067 to 193,553
+under `merged` and from 186,685 to 460,388 under `pr338`, about 2.5 times. It is not three times, because many answers
+held fewer than three records before. Larger records therefore do not only hit the limit of 300 bytes. They also
+multiply the packets of every lookup and registration (Chapter 38, Section 38.4.3).
+
+## 44.10 What these models cannot tell you
+
+Every number in Sections 44.2-44.9 is the output of a model or of arithmetic. None of them is a measurement of
 Ethereum. A reader who quotes "RLNC reaches 99 % of nodes in 0.87 s" as a fact about mainnet has misread the
 laboratory. This section collects the limits that each experiment's README states, so that you know where each tool
 stops being a guide.
@@ -1298,6 +1549,18 @@ on message size, IDONTWANT and timing. The PQ-DC finality-vote aggregation is a 
 missed slots, no payload timeliness votes and no missing votes. The head-vote count is the expected number of
 tickets, not a bound. Lean devnet node counts assume one validator per node.
 
+**Hash functions.** The digests, traces and call counts are exact. The code is slow Python and leaks its secrets
+through its running time, so never use it for a key. The counts say how much work a hash needs, not how long it takes: a
+SHA-256 compression and a Keccak permutation have different costs on every processor (Chapter 45, Section 45.14).
+TurboSHAKE and KangarooTwelve are not included.
+
+**discv5 and topic discovery.** `packets.py` is exact for the four packets of the specification's test vectors and knows
+only the identity scheme "v4". `topdisc.py` is a model. Where a text is silent it makes a choice, and the README lists
+the choices. The registrar is loaded far more heavily than a real one would be. The network has no churn, no packet
+loss and no NAT, and every node is a registrar. The search of `pr338` is simpler than the search in the pull request. No
+client has released topic discovery yet (a pull request for go-ethereum is open), so there is no measurement to compare
+with (Chapter 46, Section 46.24).
+
 Where real measurements exist, keep them next to the simulated values. Table 44.2 collects the measured numbers that
 the READMEs and earlier chapters use as anchors.
 
@@ -1316,7 +1579,7 @@ things: the simulator counts every copy a node receives on a fixed mesh with one
 duplicates seen by one tracing node on mainnet, with IHAVE/IWANT and many concurrent messages. Explaining such a gap
 is exactly the work that turns a model into understanding.
 
-## 44.9 From toys to real tools
+## 44.11 From toys to real tools
 
 The experiments in this book run on a laptop in seconds. The research community uses heavier tools that run real
 client code, real networks or real measurements. The list below names only tools that appear in the book's research
@@ -1431,6 +1694,12 @@ with what a crawler sees. When the real tool disagrees with the toy, you will le
 - Under PQ-Gasper's layout, which is not scheduled, the votes of one subnet alone take about half of a home uplink on
   average and three times it in the 2-second burst, and proofs, not signatures, are the larger load, more so when
   signatures shrink or subnets multiply.
+- One bit of input reaches half of Keccak's state after three of 24 rounds, and the number of calls, not the number of
+  bytes, is the price of a hash. An attacker who does not know the length of a key can try all lengths, so only the
+  construction (HMAC, or a sponge) stops length extension.
+- The mask of a discv5 header hides nothing from an observer who knows the receiver; the tag protects the packet. In the
+  model of topic discovery, similar addresses and repeated services slow an attacker down, but one who spreads over
+  both gets a share like that of honest nodes.
 - A simulation explains mechanisms and trade-offs; only measurement of the real network says how large an effect is
   on mainnet, so every simulated number must be quoted with its model and its limits.
 
@@ -1450,6 +1719,8 @@ The experiments themselves are the primary sources for this chapter:
 - `experiments/hash-sigs/README.md` - the toy schemes, the size table of real leanSig and leanXMSS instances, and
   `lean160.py`, our implementation of the current leanXMSS and leanSPHINCS with the official vectors.
 - `experiments/attestation-bandwidth/README.md` - the presets, their constants and their sources.
+- `experiments/hash-functions/README.md` - SHA-2, Keccak, SHA-3, HMAC and HKDF, with every constant derived.
+- `experiments/discv5/README.md` - the packets of the test vectors, the topic discovery model and its choices.
 
 Real tools and measurements:
 

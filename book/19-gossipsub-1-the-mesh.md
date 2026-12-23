@@ -472,7 +472,7 @@ heartbeat, and `GossipRetransmission` = 3 answers to a peer's IWANT for one mess
 >   only 2.1 seconds", and test networks showed unanswered IWANTs; longer windows (c) of 7 to 12 heartbeats were
 >   proposed but never adopted. The specification itself allows `mcache_gossip` of "5 or 6 (~4 seconds) if gossip
 >   times are longer than expected".
-> - **Status.** Mainnet since genesis (2020-12-01); unchanged as of November 2026, despite the 2024 recommendation.
+> - **Status.** Mainnet since genesis (2020-12-01); unchanged as of December 2026, despite the 2024 recommendation.
 
 > **Design decision: full messages in the mesh, not announcements**
 >

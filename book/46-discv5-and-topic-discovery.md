@@ -11,8 +11,9 @@
 > TopDisc from the text, compute a TopDisc waiting time by hand, and say why each rule exists and what is still open.
 
 **You need:** Chapter 4 (Kademlia, Sections 4.4 to 4.9), Chapter 8 (Sections 8.4 and 8.6 to 8.10), and for the
-cryptography Chapter 45 (SHA-256, HMAC and HKDF, Sections 45.4 to 45.7).  **You will meet again:** Chapter 18 (how
-the consensus layer uses discv5), Chapter 38 (post-quantum discovery), Chapter 43 (open problems).
+cryptography Chapter 45 (SHA-256, HMAC and HKDF, Sections 45.4 to 45.7).  **You will meet again:** Chapter 18 (how the
+consensus layer uses discv5), Chapter 38 (post-quantum discovery), Chapter 43 (open problems), Chapter 44 (exercises,
+Section 44.9).
 
 ## 46.1 The problem, and how to read this chapter
 
@@ -25,9 +26,9 @@ tasks that a protocol engineer meets:
    the exact inputs of every key derivation and signature, and a real example to compare against.
 2. **Judging an attack.** Can an attacker with one server and a few hundred node IDs fill a node's table, or the
    advertisement cache of a topic registrar? You need the table rules, the limits and the admission formula.
-3. **Following the specification as it changes.** The discv5 text received five merged pull requests on
-   11 December 2026, and a rewrite of topic discovery that adds 1,438 lines was opened on 13 December 2026. You
-   need to know which text is the specification and which is a proposal.
+3. **Following the specification as it changes.** The discv5 text received three merged pull requests on 11 December
+   2026 (#297, #320 and #329), and a rewrite of topic discovery that adds 1,438 lines was opened on 13 December 2026.
+   You need to know which text is the specification and which is a proposal.
 
 This chapter therefore keeps three layers apart everywhere:
 
@@ -186,7 +187,7 @@ document sets `k = 16` and gives these rules; the rationale adds the reasons:
    measure of its age.
 
 The spares form a **replacement cache**: a short list per bucket of nodes that were seen but did not fit. When a
-bucket entry fails its liveness check, the newest replacement takes its place.
+bucket entry fails its liveness check, one of the replacements takes its place (go-ethereum picks one at random).
 
 go-ethereum shows how these rules become numbers. In `p2p/discover/table.go` at commit `6fe8b63`:
 
@@ -196,7 +197,8 @@ go-ethereum shows how these rules become numbers. In `p2p/discover/table.go` at 
 - `bucketIPLimit = 2` and `bucketSubnet = 24`: at most 2 records from one /24 network per bucket;
   `tableIPLimit = 10`: at most 10 from one /24 in the whole table;
 - revalidation runs from `table_reval.go` with two lists, a fast one for new entries and a slow one for established
-  ones, at a `PingInterval` of 3 s; `RefreshInterval` is 30 minutes, after which the table runs random lookups.
+  ones, at a `PingInterval` of 3 s for the fast list and three times that, 9 s, for the slow
+  one; `RefreshInterval` is 30 minutes, after which the table runs random lookups.
 
 ### 46.4.3 Learning one's own endpoint
 
@@ -241,8 +243,8 @@ message-ad    = masking-iv || header
 
 The **masking-iv** is the 16-byte initial counter block of the masking cipher. The **static header** is the fixed
 23-byte start of every header. The **authdata** is the variable part of the header, whose layout depends on the
-`flag` (Table 46.2). All integers are big-endian; PR #320 by `tcoratger`, merged on 11 December 2026, added that
-sentence to the notation section ("fixed-size integers big-endian").
+`flag` (Table 46.2). All integers are big-endian; PR #320 by `tcoratger`, merged on 11 December 2026, added this
+to the notation section: `uintN` "is an unsigned integer of N bits, encoded as N/8 bytes in big-endian order".
 
 Table 46.2 - The three packet kinds of discv5 v5.1 (identity scheme "v4")
 
@@ -263,10 +265,12 @@ The rules for the fields are short:
   **associated data** `message-ad` is everything before the message, unmasked. It is authenticated but not encrypted,
   so a change to any header byte breaks the tag.
 
-**Sizes.** "The maximum size of any packet is 1280 bytes." The minimum is 63 bytes, the size of a WHOAREYOU:
-16 + 23 + 24 = 63. "Implementations should reject packets smaller than this size." The value 1,280 is the minimum
-link MTU that every IPv6 path must carry, so a discv5 packet is never fragmented on any IPv6 path. The specification
-does not give this reason; it is our reading of the number.
+**Sizes.** "The maximum size of any packet is 1280 bytes." The minimum is 63 bytes, the size of a WHOAREYOU: 16 + 23 +
+24 = 63. "Implementations should reject packets smaller than this size." The value 1,280 is also the smallest MTU that
+an IPv6 link may have, and this is probably where the number comes from (our reading; the specification gives no
+reason). But the two do not match exactly. The 1,280 bytes of discv5 are the UDP payload, and an IPv6 header (40 bytes)
+and a UDP header (8 bytes) come on top. A full packet is therefore 1,328 bytes on the wire. Only a discv5 packet of at
+most 1,232 bytes is sure to pass every IPv6 path in one piece.
 
 ### 46.5.2 Decoding a packet byte by byte
 
@@ -363,8 +367,8 @@ session and "strongly" recommends this nonce layout:
 nonce = uint32(outgoing message count) || 64 random bits
 ```
 
-The counter makes nonces unique within a session even with a weak random number generator. The 64 random bits make
-them unique across sessions that reuse a key, for example after a restart that lost the counter. A 32-bit counter
+The counter makes nonces unique within a session even with a weak random number generator. The 64 random bits
+keep them unique if the counter ever repeats a value under the same key, for example through a bug. A 32-bit counter
 allows about four billion messages per session key, far more than a discovery session carries.
 
 ## 46.6 The handshake, step by step
@@ -475,6 +479,19 @@ authdata:
             039a003ba6517b473fa0cd74aefe99dadfdb34627f90fec6362df85803908f53
             a5
    170 127 record (ENR, RLP):
+```
+
+Two more inputs are needed to repeat the computation. The `challenge-data` is the unmasked WHOAREYOU packet that B sent
+before (63 bytes: a zero masking IV, the static header, the id-nonce and the zero `enr-seq`), and `node-b-key` is B's
+static private key:
+
+```text
+  challenge-data =
+        00000000000000000000000000000000
+        6469736376350001010102030405060708090a0b0c0018
+        0102030405060708090a0b0c0d0e0f10 0000000000000000
+  node-b-key     =
+        66fb62bfbd66b9177a138c1e5cddbe4f7c30c343e94e68df8769459cb1cde628
 ```
 
 Then B's computation, step by step:
@@ -646,8 +663,11 @@ The 916 bytes include an 8-byte request ID, `total`, and the RLP list headers. W
 
 go-ethereum does not compute the exact size. Its `packNodes` adds records to a message while their encoded sizes sum
 to at most 1,000 bytes, which "leaves 200 bytes for other fields". Three maximal records (900 bytes) fit and a fourth
-does not, so geth splits exactly where the arithmetic says. On the receiving side geth reads at most
-`totalNodesResponseLimit = 5` messages per request, whatever `total` says.
+does not, so for maximal records geth splits exactly where the arithmetic says. For typical records it is more careful
+than necessary: six records of 167 bytes make 1,002 bytes, so geth sends five per packet, and 16 records take four
+packets instead of three. On the receiving side geth reads at most `totalNodesResponseLimit = 5` messages per request,
+whatever `total` says. So if an answer takes six packets, because all 16 records are maximal, geth never sees the last
+one.
 
 **One bad record.** What should a node do if one record in a NODES message is invalid? The merged text does not say.
 Open PR #337 proposes that each record is validated on its own and a bad one skipped. go-ethereum, as we read it,
@@ -722,7 +742,8 @@ records seen has been asked. It does not implement disjoint paths.
 100,000 nodes; most of them confirm the result rather than find it (Chapter 4, Section 4.5.4). From those numbers we
 estimate the packets of one lookup on discv5. This is the book's own arithmetic, not a measurement:
 
-- each FINDNODE is answered by 3 NODES packets with typical records and up to 6 with maximal ones (Section 46.7.2);
+- each FINDNODE is answered by 3 NODES packets with typical records (4 from geth) and up to 6 with maximal ones (Section
+  46.7.2);
 - if the node has no session with the 20 nodes it asks, each contact adds a WHOAREYOU and turns the request into a
   handshake packet.
 
@@ -903,8 +924,8 @@ it from the theory document of that time because its failure explains the shape 
   `aesgcm_encrypt(ticket-key, ticket-nonce, [src-node-id, src-ip, topic, req-time, wait-time, cum-wait-time], '')`,
   and the registrant presents it when its wait is over.
 - **Registration window.** A ticket is valid for 10 seconds after its wait. Because all waits end when a slot opens,
-  several tickets arrive in the same window; the registrar keeps a "next ticket" per queue and picks the winner "by
-  an implementation-defined metric such as the cumulative wait time".
+  several tickets arrive in the same window; the registrar keeps a "next ticket" per queue and picks the winner by
+  "an implementation-defined metric such as the cumulative wait time".
 - **Topic radius.** Ads for topic `T` go to nodes whose IDs are within a "topic radius" of `sha256(T)`. Advertisers
   start with the whole ID space and shrink the radius until registration takes about `target-ad-lifetime / 2`.
   Searchers estimate the radius from the number of results they get, and run lookups for random IDs inside it.
@@ -987,7 +1008,7 @@ Table 46.4 - TopDisc state per role
 | registrar | the **ad cache**: up to `C` = 1,000 ads, each with its expiry; an **IP similarity tree** over the ads' addresses; lower-bound state per service and per tree vertex; a secret key for tickets | ads: `E` = 15 min each |
 | registrar (PR #338 only) | the set of tickets already credited, up to 16,384 entries for 15 s each | 15 s per entry |
 | advertiser | per advertised service, a **service table** `B(s)` (the registration table); per registrar in it, the state of the attempt and the latest ticket | as long as it advertises |
-| discoverer | per searched service, a **service table** `B(s)` (the search table); asked and failed sets; in PR #338 also yield samples and a result filter | per lookup or pass |
+| discoverer | per searched service, a **service table** `B(s)` (the search table); sets of registrars that answered or failed; in PR #338 also yield samples and a result filter | per lookup or pass |
 
 Three properties of this state matter for the security analysis later:
 
@@ -1201,16 +1222,25 @@ ticket outside its window. There, "96 % of the ticket retries arrived after the 
 an answer; these made up 76 % of all REGTOPIC timeouts", and TopDisc searchers found a median of 35.7 % of their
 service's providers against 72.3 % with plain discv5. The retries that did arrive in time were late relative to the
 window's start by 50 ms at the median and 3.8 s at the 99th percentile. So PR #338 answers every request, and
-credits a slightly late retry with its scheduled wait. The rationale does not say why so many retries were late;
-it reports the measurement.
+credits a slightly late retry with its scheduled wait. 
+
+Why were so many retries late? The advertiser caused it itself. PR #338's rationale explains: "With a single sender per
+advertised topic, a due retry waits behind every first contact ahead of it, each of which can take a 700 ms timeout when
+the registrar is dead, and misses its window." So the pull request also gives the advertiser rules for the order of its
+requests:
+
+- a due retry does not wait until a request to another registrar is finished, so there are several senders;
+- when several buckets have something to send, they take turns, one request per bucket, starting with the farthest;
+- inside a bucket, a due retry goes before a first contact, because its window is about to pass.
 
 > **Design decision: answer every registration request, with a late grace (PR #338)**
 >
 > - **The question.** What should a registrar do with a retry that arrives outside the ticket's window, or with a
 >   ticket it cannot use? Proposed on 13 December 2026 in PR #338.
-> - **The options.** (a) Drop it without an answer, which the merged text allows ("reject the request or treat it as
->   a new registration attempt"). (b) Answer every decoded request, and credit a slightly late retry with its
->   scheduled wait.
+> - **The options.** (a) Drop it without an answer. The merged text is not clear here. Its theory document lets the
+>   registrar "reject the request or treat it as a new registration attempt"; its wire document says that REGTOPIC is
+>   "always answered" and defines no message for a rejection. (b) Answer every decoded request, and credit a slightly
+>   late retry with its scheduled wait.
 > - **The choice and the reason.** (b). "An advertiser cannot tell a silent registrar from a dead one": a dropped
 >   request ends as a timeout, the registrar goes into the failed set for `E` and takes a liveness failure, "and the
 >   advertiser loses a working registrar" (PR #338 rationale). In the testbed run above, where registrars dropped
@@ -1230,11 +1260,13 @@ single-use rule; the 2019 design required that a ticket "can't be used more than
 
 ### 46.16.3 The registrar's checks before admission
 
-What stops an advertiser from registering a record that points at somebody else's address, so that discoverers
-send traffic to a victim? The rationale lists the threat ("Advertisement Redirection") and relies on record
-signatures. A signature proves that the record's owner wrote the address; it does not prove that the address is the
-owner's. Issue #279 by `fjl` (18 August 2026) asks for more: "topic index should check ENR endpoint is equal to
-source IP of reg traffic".
+Must the address in the advertised record be the address that the request comes from? Two attacks depend on this. In the
+first, an advertiser registers a record that points at somebody else's address, so that discoverers send traffic to a
+victim. The rationale lists this threat ("Advertisement Redirection") and relies on record signatures. A signature
+proves that the record's owner wrote the address; it does not prove that the address is the owner's. Issue #279 by `fjl`
+(18 August 2026) asks for a check, "topic index should check ENR endpoint is equal to source IP of reg traffic", because
+of the second attack: nodes could "submit multiple ENRs with different IPs to work around the address restrictions in
+the ad cache". The same check also limits the first attack.
 
 - **Merged text.** No such check. The IP score uses "the advertiser's IP (ad.IP) in the advertised ENR", so an
   advertiser can also choose the address on which it is scored.
@@ -1259,6 +1291,23 @@ PR #338 also fixes the processing order, so that two implementations answer the 
 
 A rejection is a REGCONFIRMATION with no ticket, `wait-time = 0` and no auxiliary ENRs. "Every decoded registration
 request is answered."
+
+### 46.16.4 When an ad expires: renewal
+
+An ad lives for `E` = 15 minutes, and an advertiser that wants to stay visible must register again. The two texts
+disagree about when.
+
+- **Merged text.** "Advertisers should renew advertisements before expiry, or continuously maintain enough active and
+  pending registrations". What a registrar does with a second registration of an ad that it still holds is left open:
+  it "may treat the request as a renewal or ignore it".
+- **PR #338.** The advertiser registers again only **after** the expiry. A registrar "does not refresh the expiry of an
+  advertisement it already holds": it answers such a request as admitted and changes nothing. When an ad expires, its
+  registrar leaves the bucket and the next standby candidate takes the slot. The old registrar can come back later as an
+  ordinary candidate.
+
+The price of the second rule is a gap. Until the new registration is admitted, the bucket holds one ad fewer than
+`K_register`, and the new registration waits like any other. The gain, in the words of the rationale, is that renewal
+"spreads an advertiser's advertisements over more registrars across successive lifetimes".
 
 ## 46.17 The waiting-time function
 
@@ -1374,8 +1423,8 @@ Occupancy at which the safety term alone reaches x (solve base * G = x):
 Check one by hand: for PR #338, `0.1 × 900 × 10^-7 / (1 - c/C)^10 = 900` gives `(1 - c/C)^10 = 10^-8`, so
 `1 - c/C = 10^-0.8 = 0.1585` and `c/C = 84.2 %`. PR #338's rationale states the same figures: below `W_min` "while
 the cache is less than about 69 % full", reaching `E` "at about 84 % occupancy and `RegAttemptBudget` at about 85 %".
-So above about 85 % occupancy, no ad of any kind gets in under PR #338 except by a quote within budget, which near
-full occupancy only the next-expiry rule gives. That is the intended flow control: "an attacker fills at most about
+So above about 85 % occupancy, no advertiser that keeps to the budget gets a new ad in. An attacker who ignores the
+budget can still wait, up to 24 hours for one ad. That is the intended flow control: "an attacker fills at most about
 85 % of the cache this way" (rationale, "Admission Near Full Occupancy").
 
 > **Design decision: waiting time and tickets for admission**
@@ -1426,7 +1475,8 @@ overrepresented if its counter exceeds what "a perfectly balanced tree" would ho
 > **Example.** A cache of `N` = 500 ads. Under PR #338, `D` = 8, because `2^8 = 256 ≤ 500 < 512`. An address
 > scores a point at depth `k` if its prefix counter exceeds `500 / 2^k`: 250 at depth 1, 125 at depth 2, down to
 > about 1.95 at depth 8. Suppose 150 of the 500 ads come from one attacker /24, 45.67.89.0/24, and 350 from random
-> addresses. A new address in that /24 shares all 8 prefixes with 150 attacker ads, more than every threshold, so it
+> addresses. A new address in that /24 shares all 8 prefixes with 150 attacker ads. That is more than the threshold
+> from depth 2 on. At depth 1 about half of the random addresses count too, about 150 + 175 = 325 against 250. So it
 > scores 8/8 = 1.0. So does 45.0.0.1: its first 8 bits equal the attacker's.
 
 The experiment builds both trees for this cache (`results/ip_tree.txt`):
@@ -1462,9 +1512,11 @@ about 0.17, but an address that is already in the cache scores about 0.9, becaus
 holds 1 against a threshold far below 1. So the merged construction penalises a second ad from the same address
 heavily, and PR #338 hardly distinguishes it. This is a property of our model of the two rules, with uniformly
 random honest addresses. Real addresses cluster in hosting networks; the merged study drew its honest addresses from
-the crawled node list `all.json` for that reason, and with such addresses the scores would differ. PR #338's text
-and rationale do not discuss the score of honest addresses, and we did not find it in the simulation reports that we
-read.
+the crawled node list `all.json` for that reason, and with such addresses the scores would differ. PR #338's
+parameter study measures the price that honest advertisers pay: "The IP term also has a cost for honest advertisers,
+because real honest addresses are not spread evenly over the address space either." With no attacker, uniform topics
+and a cache about 30 % full, the 95th percentile of the honest delay is 9,940 s with the IP score and 7,431 s without
+it, and 82 % of honest registrations wait longer than 2`E`, against 49 %.
 
 > **Design decision: IP similarity as a score, not a limit**
 >
@@ -1525,7 +1577,9 @@ most about 85 % of the cache" for diverse ads (Section 46.17.3), and a full cach
 it quotes `maxWaitTime` minus the credit, or the time to the next expiry if the advertiser has nearly earned
 admission.
 
-**Staleness.** An ad points at its advertiser until it expires, even if the advertiser has left. PR #338's rationale
+**Staleness.** An ad points at its advertiser until it expires, even if the advertiser has left. (PR #338 adds one
+exception: a registrar that also has the advertiser in its node table should remove the ads when the liveness checks
+of that table drop the node.) PR #338's rationale
 uses a 24-hour crawl of the discv5 network, in which "nodes left at 1.7 to 3.4 % per hour". With continuous renewal,
 "that leaves 0.2 to 0.4 % of advertisement time pointing at a departed node at 15 minutes, against 0.8 to 1.2 % at
 60 minutes". In a 25,000-node testbed run with churn, "59 of 85.7 million search results pointed at nodes that had
@@ -1608,14 +1662,16 @@ or if the sample contradicts the expected density (low yield closer in, or enoug
 > example.
 
 A pass ends after 32 queries, or when the active bucket has no unqueried candidate and has at least 2 samples, or when
-no bucket holds a candidate. The next pass starts at the active bucket, with four special cases (a pass at the closest
+no bucket holds a candidate. The next pass starts at the active bucket, with three exceptions. A pass at the closest
 bucket that found nothing restarts at bucket 0, so that "a lookup finds the first advertisers of a service that had
-none"). Passes that deliver nothing new are spaced from 2 s, doubling up to 60 s. The search continues "until the
-caller closes the lookup"; PR #338 removes `F_lookup` from the protocol and leaves the target to the caller.
+none". If every query to the active bucket failed, the next pass tries the same bucket once more. If the candidates ran
+out before the active bucket could decide, the next pass starts one bucket closer. Passes that deliver nothing new are
+spaced from 2 s, doubling up to 60 s. The search continues "until the caller closes the lookup"; PR #338 removes
+`F_lookup` from the protocol and leaves the target to the caller.
 
 Around this core PR #338 adds rules for safety and efficiency:
 
-- **Asked and failed sets**, each for `E`: a registrar that answered is not asked again in later passes, except one
+- **Answered and failed sets**, each for `E`: a registrar that answered is not asked again in later passes, except one
   "spare" re-ask per pass; a failed one is not put back into the table.
 - **SearchSubnetLimit = 10**: at most 10 distinct registrars per /24 in one lookup, each counted for `E`. A
   per-bucket limit alone "has no memory": the table is rebuilt each pass, so "an attacker with a few /24 networks
@@ -1813,8 +1869,8 @@ The three values that change between the texts and matter most are `K_register` 
   the load grows by about 65 %."
 - **`F_return` = 16**, "the same limit discv5 applies to a FINDNODE result". The rationale reports the risk: without
   mixing, in a 30,000-node simulation with 10 % sybil nodes, "an `F_return` of 16 eclipsed 10.4 % of searchers,
-  against 0.3 % with an `F_return` of 6". It argues that mixing makes 16 safe, and that 6 raised t90 "from 348 s to
-  1,006 s".
+  against 0.3 % with an `F_return` of 6". It argues that mixing makes 16 acceptable, and that 6 raised t90
+  "from 348 s to 1,006 s". It also warns: "Mixing does not remove the eclipse risk of a large `F_return`".
 - **`Wbase` = 0.1** divides every merged waiting time by ten (Section 46.17.3).
 
 Table 46.10 - `K_register` in PR #338's rationale (50,000-node simulation, `C` = 1,000, no attackers, two runs)
@@ -1847,8 +1903,9 @@ Table 46.11 - TopDisc threats and defences (merged rationale)
 | Advertisement redirection | advertises a record that points at a victim | record signatures; application-level checks (PR #335 and PR #338 add a source check) |
 
 The last row is weaker in the merged text than it looks. A record's signature proves who wrote it, not that its
-address belongs to the writer. That is why issue #279 asks registrars to compare the record's address with the
-packet's source, and why PR #335 and PR #338 propose it (Section 46.16.3).
+address belongs to the writer. Issue #279 asks registrars to compare the record's address with the packet's source.
+Its reason is another attack, many records with invented addresses against the IP score, but the check helps here too.
+PR #335 and PR #338 propose it (Section 46.16.3).
 
 ### 46.22.2 What the merged parameter study found
 
@@ -1930,9 +1987,11 @@ Four observations, each limited to this model:
 1. **The cache stays far from full** in every row (215 to 286 of 1,000 ads), as both texts intend.
 2. **A /24 attacker** gets 16.3 % of the cache under the merged rules and 1.7 % under PR #338, because under PR #338
    its long quotes exceed the budget and it abandons like everyone else. A /24 attacker that does not follow the
-   budget (`slash24p`) gets 27.3 %. The budget is advice to honest advertisers; an attacker is free to ignore it. An
-   attacker with addresses spread over many prefixes gets about a fifth of the cache under both rules (23.7 % and
-   20.9 %).
+   budget (`slash24p`) gets 27.3 %. The budget is advice to honest advertisers; an attacker is free to ignore it.
+   The study in PR #338 shows the same effect with its workload: the attackers hold 40 % of the cache when everybody
+   waits out every quote, 49 % when only the honest advertisers give up, and 6 % when the attackers give up too. An
+   attacker with addresses spread over many prefixes gets about a fifth of the cache under both rules (23.7 % and 20.9
+   %).
 3. **Honest advertisers abandon often under PR #338**: 3,544 abandoned attempts against 5,355 admissions, without
    any attacker. The quotes exceed 1,350 s because the occupancy factor at about 244 ads is about 16, so `base` is
    about 1,480 s, and the IP component of a random honest address is a third or more of that (Section 46.17.4).
@@ -1949,7 +2008,7 @@ Four observations, each limited to this model:
 - **One registrar can supply all results.** PR #338: "Lookup does not enforce a minimum number of distinct responding
   registrars". Mixing makes it unlikely, not impossible.
 - **Unverified auxiliary ENRs** (PR #338). A malicious registrar can hand out dead or hostile candidates; each costs
-  the requester a timeout and then goes into the failed set.
+  the requester a timeout and then goes into the failed set. The limit is one candidate per bucket from a single reply.
 - **Ticket transfer under one node ID** (PR #338): a ticket "is not bound to the advertised ENR", so an advertiser can
   change its record during an attempt and keep the credited wait; the required wait is still recomputed from the new
   record.
@@ -1964,11 +2023,12 @@ packet overhead, about 275 bytes. A REGCONFIRMATION is 10 to 30 bytes of message
 can add up to `AuxENRLimit` = 8 auxiliary ENRs in NODES packets, 3 per packet. This is the book's arithmetic from the
 vectors and Section 46.7.2.
 
-**Per advertiser.** An advertiser keeps up to `K_register` registrations in every bucket of its registration table
-that holds registrars, and renews each one every 15 minutes. In a network of 5,000 nodes the nearest node to a
-service is expected at about distance `256 - log2(5,000) = 243.7`, so only the outer 12 or 13 buckets hold anyone,
-and the inner ones hold fewer than `K_register`. Our network model measures the result (`python topdisc.py network`,
-`results/network.txt`): 5,000 nodes, 500 advertisers, 20 services, 30 minutes of registration, then 150 lookups.
+**Per advertiser.** An advertiser keeps up to `K_register` registrations in every bucket of its registration table that
+holds registrars, and replaces each one after it expires, that is, every 15 minutes. In a network of 5,000 nodes the
+nearest node to a service is expected at about distance `256 - log2(5,000) = 243.7`, so only the outer 12 or 13 buckets
+hold anyone, and the inner ones hold fewer than `K_register`. Our network model measures the result (`python topdisc.py
+network`, `results/network.txt`): 5,000 nodes, 500 advertisers, 20 services, 30 minutes of registration, then 150
+lookups.
 
 Table 46.12 - Registration and search in our network model (5,000 nodes; a model, not a measurement)
 
@@ -2028,9 +2088,9 @@ the three is merged into an upstream client.
 
 The `master` branch of upstream go-ethereum (23 December 2026) has no TopDisc code. We saw no TopDisc pull request in
 the upstream sigp/discv5 library, which removed its topic code in May 2023. A search of our clones of Nethermind, Besu,
-Erigon and Reth of 23 December found no REGTOPIC or TopDisc code either. Erigon's documentation still describes a flag
-`--v5disc` as "the experimental RLPx V5 (Topic Discovery) mechanism"; the name probably comes from the 2016 package, and
-we did not check the code behind the flag.
+Erigon and Reth of 23 December found no REGTOPIC or TopDisc code either. Erigon's documentation is
+misleading here: it says that the flag `--discovery.v5` (also `--v5disc`) enables discv5 "for managed ENRs and topic
+discovery". Its code has no topic discovery.
 
 ### 46.24.2 Against the ENR bitfields of the consensus layer
 
@@ -2044,7 +2104,7 @@ Table 46.13 - ENR bitfields and TopDisc for finding subnet peers
 | | ENR bitfields | TopDisc |
 |---|---|---|
 | Where membership is stored | in the member's own signed record | in ads at registrars |
-| Cost of a change | a new record, `seq` + 1, propagated by PING/PONG | a registration per registrar, renewed every 15 min anyway |
+| Cost of a change | a new record, `seq` + 1, propagated by PING/PONG | a registration per registrar, repeated every 15 min anyway |
 | Size limit | a share of the 300-byte record; 64 bits for 64 subnets | none per service; 4 bytes for the `ng` entry |
 | Search for a rare property | random walk, about 1/p records per hit | lookup towards the service ID |
 | Who can lie | only the member, about itself | registrars can withhold or choose ads; advertisers can flood |
@@ -2067,8 +2127,9 @@ service, beyond the Nethermind remark of Chapter 8 (Section 8.10.2) about a fork
 
 ## 46.25 Open pull requests and issues
 
-Table 46.14 lists every open pull request and issue in `ethereum/network-specs` that touches discv5 or TopDisc on
-23 December 2026, with the treatment in this chapter. PRs #330 and #331 are listed because they were closed, not
+Table 46.14 lists every open pull request in `ethereum/network-specs` that touches discv5 or TopDisc on 23 December
+2026, and the open issues that this chapter uses. About 15 older issues on discv5 are open too, most of them design
+discussions of 2019 to 2023. PRs #330 and #331 are listed because they were closed, not
 merged, on 11 December 2026, and two small problems they addressed remain in the merged text.
 
 Table 46.14 - Open and recently closed discv5 pull requests and issues (state of 23 December 2026)
@@ -2077,6 +2138,7 @@ Table 46.14 - Open and recently closed discv5 pull requests and issues (state of
 |---|---|---|---|---|---|
 | #227 | `fjl` | 2023-03-31 | open, draft, review required | discv5 v5.2: session packets, hole punching, topics removed | 46.10 |
 | #231 | `emhane` | 2023-04-14 | open, no review state | text around NAT hole punching (on the v5.2 branch) | 46.10 |
+| #273 (issue) | `MysticRyuujin` | 2026-07-06 | open | the ENR port range and the tolerance for a bad record in NODES are not specified | 46.3, 46.7.2 |
 | #279 (issue) | `fjl` | 2026-08-18 | open | registrar should check the ENR endpoint against the packet source | 46.16.3 |
 | #285 | `fselmo` | 2026-09-29 | open, review required | pins a dead link to the discv4 DNS lists | not treated |
 | #294 (issue) | `fjl` | 2026-11-20 | open | post-quantum ENR and discv5 | 46.7.2, 46.9.5 |
