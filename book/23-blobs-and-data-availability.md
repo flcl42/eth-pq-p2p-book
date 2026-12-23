@@ -159,9 +159,9 @@ inclusion proof or a bad KZG proof, and so on down the list.
 >   sidecars were replaced by sampled columns, the 99th percentile of block gossip arrival at one Prysm receiver fell
 >   from 7,284 ms (2025-11-19 to 12-03) to 3,967 ms (2025-12-10 to 12-21, after BPO1) (StereumLabs, in the replies to
 >   ethresear.ch topic 23801). StereumLabs reads this as less blob traffic competing with the block in the worst case.
-> - **Status.** Mainnet since Deneb (2024-03-13) as blob sidecars, since Fulu (2025-12-03) as column sidecars. In
->   Gloas (specified, mainnet date not set, section 23.10.4) the header and the inclusion proof are dropped again, because the block then
->   always arrives first.
+> - **Status.** Mainnet since Deneb (2024-03-13) as blob sidecars, since Fulu (2025-12-03) as column sidecars. Gloas
+>   (Scheduled for mainnet on 2027-01-26, section 23.10.4) drops the header and the inclusion proof again, because a
+>   node then checks a column against the bid in the block.
 
 ### 23.2.4 Request/response and retention
 
@@ -857,7 +857,20 @@ digest) announces the coming digest; the spec states that `nfd` mismatches do no
 >   roadmap, months apart. With on-chain voting, capacity could drift up faster than client networking can carry,
 >   without coordination; it would also give no clean network partition at the change. The cost of BPOs is a
 >   topic-name change at each step and the `nfd` machinery.
-> - **Status.** Mainnet since Fulu; used twice (2025-12-09, 2026-01-07). No third BPO as of November 2026.
+> - **Status.** Mainnet since Fulu; used twice (2025-12-09, 2026-01-07). On 23 December 2026 the schedule in
+>   `configs/mainnet.yaml` has no third entry.
+
+**The same idea for gas.** EIP-8261 copies the mechanism for the gas limit, with one large difference. The configuration
+gets a `GAS_LIMIT_SCHEDULE`, and its first entry for mainnet is 200,000,000 gas from epoch 505,600, the start of
+Glamsterdam on 26 January 2027. It is a default for validators and not a rule: a block with another gas limit stays
+valid, and the schedule is not part of the fork digest. The limit moves by at most 1/1024 of its value per block. If
+every proposer follows the schedule, it climbs from 60 to 200 million gas in about 1,230 blocks, a little over four
+hours (our arithmetic: ln(200/60) / ln(1 + 1/1024)).
+
+For blobs this matters because the execution payload uses the same uplinks. Csaba Kiraly's model of 23 December 2026
+puts a median payload at a 200 million limit at about 1.06 MB, block access list included, and the largest one that
+compression cannot shrink at about 5.6 MB. The 8 columns of a home node at 21 blobs are 0.35 MB per slot, one copy
+each. So from Glamsterdam the payload, not the blobs, can be the largest object of a slot for this node.
 
 ## 23.8 What was measured
 
@@ -952,7 +965,7 @@ broadcast in January 2025 (topic 21370), claiming "5% of the bandwidth" and "57%
 theory. The experiment's coupon-collector table shows the reason in miniature: to collect 128 pieces that arrive at
 random, a receiver needs about 695 plain pieces, 177 pieces of a rate-1/2 RS code, and 128.0 pieces of RLNC over
 GF(2^8). The hard part, which RS with KZG solves for blobs and RLNC proposals must solve, is verifying a coded piece
-against a commitment. Chapter 33 treats coded broadcast; Ethereum's DAS has not adopted it as of November 2026.
+against a commitment. Chapter 33 treats coded broadcast; Ethereum's DAS has not adopted it as of December 2026.
 
 ## 23.10 The next steps
 
@@ -966,8 +979,9 @@ about 38 % of cases, but almost always only one; with 32 blobs and one missing, 
 
 The repair is **cell-level deltas** (EIP-8136, built on the gossipsub **Partial Message Extension**, libp2p/specs PR
 #685, merged 2026-02-26). Peers on a column topic exchange bitmaps of which cells they have and want, and send only
-the missing cells. The message identity is not a hash but a **group ID** chosen by the application: in Fulu, the
-block root. The consensus spec (`specs/fulu/partial-columns/p2p-interface.md`, merged 2026-03-25) defines a
+the missing cells. The message identity is not a hash but a **group ID** chosen by the application: in Fulu the
+block root, in Gloas the block root and the slot. Nodes that use it MUST support gossipsub v1.3, whose Extensions
+message negotiates it. The consensus spec (`specs/fulu/partial-columns/p2p-interface.md`, merged 2026-03-25) defines a
 `PartialDataColumnSidecar` with a `cells_present_bitmap`, the present cells and their proofs, and an optional header
 (commitments, signed header, inclusion proof). The parts metadata uses 2 bits per cell: `00` neither, `01` wants,
 `1X` has and will provide. Pull is the default: a node asks for missing parts, pushes the header eagerly, and pushes
@@ -992,10 +1006,12 @@ extension is backwards compatible and needs no fork.
 >   that sent one cell got the same first-delivery credit as a peer that sent a full column, so "it's easy for the
 >   mesh to be overtaken by partial message peers only" (a client developer, 2026-04-28). The spec now asks clients
 >   to rate-limit that reward.
-> - **Status.** Specified for Fulu and Gloas; EIP-8136 in Last Call. Not consensus-critical, so it runs on mainnet in
->   clients that enable it: Lighthouse made it default on Hoodi and Sepolia in June 2026 and turned it on by default
->   on mainnet in October 2026 (reported in a call summary, not confirmed in release notes); Prysm
->   merged default-on for Fulu and Gloas to its development branch on 2026-09-29; Teku was behind in September 2026.
+> - **Status.** Mainnet in the clients that enable it; it needs no fork. EIP-8136 is in Last Call and listed among the
+>   networking EIPs of Glamsterdam (EIP-7773). Lighthouse made it default on Hoodi and Sepolia in June 2026 and turned
+>   it on by default on mainnet in October 2026 (reported in a call summary, not confirmed in release notes). Prysm
+>   merged default-on for Fulu and Gloas to its development branch on 2026-09-29. Teku was behind in September 2026.
+>   On 22 December 2026 Mikhail Kalinin called partial messages "already battle-tested and used on the mainnet today"
+>   (ACDC #194, 01:21:39).
 
 The first results came from Hoodi, where about 150 of about 2,000 nodes had partials enabled in July 2026: a
 Lighthouse node in Australia saw its average bandwidth fall from 3 to 2 MiB/s, and the roughly 200 ms data
@@ -1015,8 +1031,9 @@ all cells, or a *sampler* that fetches only the cells of its consensus-layer cus
 column. A new `custodyColumns` field in `engine_forkchoiceUpdatedV4` tells the execution client which columns its
 consensus client custodies, and `engine_getBlobsV4` returns cells. The EIP computes the average bandwidth as
 0.15 + 0.85 / 8 ≈ 0.25 of today's pool. Chapter 11 explains the roles, the new `GetCells`/`Cells` messages and the
-attacks; EIP-8408 (`eth/73`, Draft; until mid-November 2026 three drafts claimed that name) refines the cell requests. Status: Specified; considered for Glamsterdam and
-optional on its devnets, with no inclusion decision found as of November 2026.
+attacks. EIP-8408 (`eth/73`, Draft; until mid-November 2026 three drafts claimed that name) refines the cell requests.
+Status: Specified, and listed among the networking EIPs of Glamsterdam (EIP-7773, 23 December 2026). It changes no
+consensus rule.
 
 ### 23.10.3 RowDAS: sharing the reconstruction
 
@@ -1029,24 +1046,37 @@ with 64 or more columns) first rebuild only their own rows; supernodes later reb
 any row subscriber may rebuild. The post reports up to 128 times less reconstruction work (at 128 blobs, one blob
 recovery of 162 ms per reconstructor instead of up to 20 s) and column completion within noise in a Prysm prototype
 of up to 1,000 nodes (topic 25897). Status: Specified (draft EIP). The post calls it "Proposed for Inclusion (PFI) in
-Hegotá", but the Hegotá meta EIP (EIP-8081, as of 17 November 2026) lists it as Declined for Inclusion. In SEACAST's
+Hegotá", but the Hegotá meta EIP (EIP-8081, 23 December 2026) lists it as Declined for Inclusion. In SEACAST's
 general protocol, a RowDAS row and a PeerDAS column are two object types carried by the same messages as payload
 chunks (Chapter 35, Section 35.9.3). Only a simplified column stand-in of that protocol has been simulated, and no
 client runs it.
 
 ### 23.10.4 Gloas: columns after ePBS
 
-Glamsterdam (Gloas and Amsterdam) runs on Sepolia since 2026-10-06. Its Hoodi fork was postponed in October 2026 and
-rescheduled on 1 December 2026 for 15 December 2026; on 3 December the mainnet date was pencilled for 26 January 2027,
-not locked (Specified, not yet Scheduled, as of 7 December 2026). With enshrined proposer-builder separation (EIP-7732,
-Chapter 16) the blob commitments move into the builder's bid in the block, and the builder, not the proposer,
-publishes the columns. The
-`DataColumnSidecar` shrinks to `{ index, column, kzg_proofs, slot, beacon_block_root }`: no commitments, no header, no
-inclusion proof. The anti-equivocation key becomes `(beacon_block_root, index)`. A column can no longer be validated
-without its block, so a node may queue a sidecar that arrives first and must downscore its forwarders if it later
-fails. Data availability also leaves the attestation path: by the summaries of client developers, the builder
-reveals the payload and columns after the attestation deadline, and the payload timeliness committee reports
-`blob_data_available` later in the slot.
+Glamsterdam (Gloas and Amsterdam) runs on Sepolia since 2026-10-06 and on Hoodi since 2026-12-15. It is Scheduled for
+mainnet on 2027-01-26. With enshrined proposer-builder separation (EIP-7732, Chapter 16) the blob commitments move into
+the builder's bid in the block, and the builder, not the proposer, publishes the columns. The `DataColumnSidecar`
+shrinks to `{ index, column, kzg_proofs, slot, beacon_block_root }`: no commitments, no header, no inclusion proof.
+
+The gossip rules change with it (`specs/gloas/p2p-interface.md`). A node:
+
+- `IGNORE`s a second sidecar for the same `(beacon_block_root, index)`;
+- `REJECT`s a sidecar on the wrong subnet and `IGNORE`s one from a future slot;
+- `IGNORE`s a sidecar whose block it has not seen, but SHOULD queue at least one such sidecar per peer per subnet;
+- `REJECT`s a sidecar whose block is invalid or has another slot, whose number of cells or proofs differs from the
+  number of commitments in the bid, or whose KZG proofs are wrong.
+
+The queue exists because a column can no longer be checked without its block. If a queued sidecar later fails, the
+peers that forwarded it MUST be downscored; if it passes, the node MUST broadcast it again.
+
+> **Example.** How large may a Gloas column be? The list types allow 4,096 cells, which would be a very loose bound.
+> So `compute_max_data_column_sidecar_size` takes the largest entry of the blob schedule, 21. The fixed part is index
+> 8 + two offsets 8 + slot 8 + root 32 = 56 bytes. The cells and proofs are 21 × (2,048 + 48) = 44,016 bytes. A node can
+> refuse any sidecar above 44,072 bytes before it decodes it.
+
+Data availability also leaves the path of the attesters. In Fulu a validator does not vote for a block whose columns
+its node misses. In Gloas a node imports the block without the columns and calls `is_data_available` only for the
+payload envelope. The payload timeliness committee reports `blob_data_available` at 9 s of the slot.
 
 ### 23.10.5 Further out
 
@@ -1054,8 +1084,8 @@ reveals the payload and columns after the attestation deadline, and the payload 
   FullDAS keeps arguing for 2D. Both are Proposed.
 - **Ahead-of-time blobs.** Blob streaming (ethresear.ch topic 24202, February 2026) and blob tickets propose a
   reserved, ticketed lane so that blobs reliably reach pools before their slot. Proposed.
-- **Coded broadcast.** The ethp2p project uses Reed-Solomon and RLNC strategies for large messages (Chapter 33), and
-  EIP-8411 proposes chunked payload broadcast. Not part of DAS as of November 2026.
+- **Coded broadcast.** The ethp2p project uses a Reed-Solomon code for large messages (Chapter 33).
+  EIP-8411 (Draft, declined for Hegotá) proposes chunked payload broadcast. Not part of DAS as of December 2026.
 
 ## 23.11 What changes in the post-quantum era
 
@@ -1066,17 +1096,19 @@ computer that breaks them could produce a commitment and cell proofs for data th
 one commitment to two different cells. Sampling would then prove nothing. The signed block header in every sidecar
 uses a BLS signature, with the same problem (Chapter 25).
 
-The erasure code itself, the matrix, custody, subnets and sampling do not depend on elliptic curves. The research
-line therefore replaces only the commitment. LeanDA (Meng, Wagner, Kadianakis and Risitano, ethresear.ch topic 25642)
-commits with hashes and Merkle trees and adds a proof that the committed matrix is a valid Reed-Solomon code word
-("encode + prove"), which keeps repairability. EIP-8479 ("Post-Quantum PeerDAS and Variable-Size Blobs", an unmerged
-draft of October 2026) keeps 128 columns, custody and sampling, and replaces each 48-byte cell proof with a 224-byte
-Merkle authentication path (7 × 32 bytes). That is almost five times more proof per cell. Someone must also produce a
-STARK proof per blob transaction; LeanDA's prototype proves about 0.9 MiB of payload per second on a 16-core desktop.
-The draft names only "a proof producer" and folds each proof into the block's recursive STARK (EIP-8288), so that
-the work stays off the slot's critical path. Status: LeanDA is Proposed (research with a benchmarked prototype);
-EIP-8479 is a draft EIP (Specified) that no fork includes. Chapter 40 treats these designs and their effect on column sizes,
-subnets and the blob pool.
+The first post-quantum fork does not repair this. Izar, Scheduled without a date, replaces the signatures of validators
+and builders (Chapter 31, section 31.6), but blobs, columns and KZG proofs stay as they are in Gloas. Data availability
+needs its own change in a later fork. The erasure code itself, the matrix, custody, subnets and sampling do not depend
+on elliptic curves. The research line therefore replaces only the commitment. LeanDA (Meng, Wagner, Kadianakis and
+Risitano, ethresear.ch topic 25642) commits with hashes and Merkle trees and adds a proof that the committed matrix is a
+valid Reed-Solomon code word ("encode + prove"), which keeps repairability. EIP-8479 ("Post-Quantum PeerDAS", an open
+pull request since November 2026) keeps 128 columns, custody and sampling, and replaces each 48-byte cell proof with a
+224-byte Merkle authentication path (7 × 32 bytes). That is almost five times more proof per cell. Someone must also
+produce a STARK proof for each batch of blobs; LeanDA's prototype proves about 0.9 MiB of payload per second on a
+16-core desktop, and leanVM's circuit 5.8 MiB per second on a laptop (Chapter 40). The draft names only "a proof
+producer" and folds each proof into the block's recursive STARK (EIP-8288), so that the work stays off the slot's
+critical path. Status: LeanDA is Proposed (research with a benchmarked prototype); EIP-8479 is a draft EIP (Specified)
+that no fork includes. Chapter 40 treats these designs and their effect on column sizes, subnets and the blob pool.
 
 ## Summary
 
@@ -1091,8 +1123,8 @@ subnets and the blob pool.
   more than about 1 % of 10,000 nodes, because fooling many nodes means publishing enough columns to rebuild the
   data.
 - PeerDAS (mainnet since 2025-12-03) cuts the extended data into 128 columns of 2,048-byte cells; a full node
-  custodies 4 and samples 8 columns, a validator node one per 32 ETH of attached balance (at least 8, at most 128), and a node with
-  4,096 ETH is a supernode.
+  custodies 4 and samples 8 columns, a validator node one per 32 ETH of attached balance (at least 8, at most 128), and
+  a node with 4,096 ETH is a supernode.
 - Custody is a public function of the node ID advertised through `cgc`, so peers can be found and checked by their
   columns; the price is that samples are public, which Fulu accepted when it dropped peer sampling.
 - Distributed blob publishing lets nodes build columns from their own execution-layer pool through `getBlobsV2`, so
@@ -1101,8 +1133,12 @@ subnets and the blob pool.
   attestation and missed-slot rates at high blob counts, and blob demand stayed below 5 per block in 2026.
 - The next steps reduce waste rather than add capacity: cell-level deltas with gossipsub partial messages, the sparse
   blobpool, RowDAS for shared reconstruction (Declined for Hegotá), and later perhaps smaller cells or 2D.
+- From Glamsterdam (26 January 2027) the builder publishes the columns, and a node checks them against the bid in the
+  block; votes no longer wait for them. The blob schedule stays at 14 / 21, while the recommended gas limit goes to
+  200 million.
 - KZG is not quantum-safe; hash-based "encode + prove" commitments keep the network design but make cell proofs
   larger and add a proving step, which the EIP-8479 draft assigns to "a proof producer" outside the slot (Chapter 40).
+  Izar, the first post-quantum fork, leaves KZG in place.
 
 ## Check yourself
 
@@ -1119,6 +1155,7 @@ subnets and the blob pool.
 8. What would go wrong if custody groups were chosen randomly and privately by each node?
 9. Why does a BPO fork change gossip topic names, although no message format changes?
 10. Which parts of PeerDAS must change when KZG is replaced, and which can stay?
+11. In Gloas a column arrives before its block. What does the node do, and why could a Fulu node act at once?
 
 ### Answers
 
@@ -1146,6 +1183,9 @@ subnets and the blob pool.
 10. The commitment, the versioned hash version, the cell proofs (to Merkle paths or similar) and the sidecar fields
     that carry them must change, and repairability must be kept. The erasure code, the 128-column matrix, custody,
     subnets, sampling and the reconstruction threshold can stay (as in the EIP-8479 draft).
+11. It does not forward the column yet. It should keep at least one such sidecar per peer and subnet, and it checks the
+    column when the block with the commitments arrives. A Fulu sidecar carries the commitments, the signed header and
+    an inclusion proof, so it can be checked alone.
 
 ## Terms introduced
 
@@ -1209,11 +1249,14 @@ Specifications and EIPs:
 - `ethereum/consensus-specs`, `specs/fulu/p2p-interface.md` and `specs/fulu/validator.md` - column topics, `cgc`,
   request/response, distributed publishing, supernodes, validator custody.
 - `ethereum/consensus-specs`, `specs/fulu/partial-columns/p2p-interface.md` and `specs/gloas/p2p-interface.md` -
-  cell-level deltas and the Gloas column format.
-- `ethereum/consensus-specs`, `configs/mainnet.yaml` - fork epochs, `BLOB_SCHEDULE`, custody parameters.
+  cell-level deltas and the Gloas column format and gossip rules.
+- `ethereum/consensus-specs`, `configs/mainnet.yaml` - fork epochs, `BLOB_SCHEDULE`, `GAS_LIMIT_SCHEDULE`, custody
+  parameters (checked at commit `b0ed6f5`, 22 December 2026).
 - `ethereum/execution-apis`, `src/engine/cancun.md`, `osaka.md`, `amsterdam.md` - `engine_getBlobsV1` to `V4`.
 - EIP-4844, EIP-7594, EIP-7691, EIP-7892, EIP-8070, EIP-8136, EIP-8371, EIP-8408 (copies in
   `sources/raw/data-availability/`) - the designs, rationales and security sections.
+- EIP-8261, gas limit schedule: https://eips.ethereum.org/EIPS/eip-8261; EIP-7773, the list of EIPs in Glamsterdam:
+  https://eips.ethereum.org/EIPS/eip-7773
 - libp2p/specs PR #685, gossipsub Partial Message Extension: https://github.com/libp2p/specs/pull/685
 - consensus-specs PR #4183, distributed blob publishing: https://github.com/ethereum/consensus-specs/pull/4183
 - consensus-specs PR #4477, the rejected custody change: https://github.com/ethereum/consensus-specs/pull/4477
@@ -1238,6 +1281,8 @@ Research posts:
 - Blob streaming (2026): https://ethresear.ch/t/24202
 - LeanDA design and benchmark (2026): https://ethresear.ch/t/25642
 - RowDAS measured (Kiraly, 2026): https://ethresear.ch/t/25897
+- What a node must receive in a post-quantum slot (Kiraly, December 2026) - payload and column sizes at 200 million
+  gas: https://notes.ethereum.org/@cskiraly/pq-slot-bytes
 
 Experiment:
 

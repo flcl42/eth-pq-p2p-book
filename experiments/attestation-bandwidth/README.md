@@ -5,7 +5,7 @@
 How many messages and bytes does each stage of an attestation pipeline put on the network in one slot - for the
 whole network, for one subnet and for one node - and what upload rate does a node need, on average and in the
 burst before a deadline? The script answers this for today's BLS pipeline (Chapter 21), PQ-Gasper and PQ-DC
-(Chapter 31) and the lean devnet layout (Chapters 29, 30), and is the source of the tables in Chapter 28.
+(Chapter 31), PQ Orbit (Chapter 31, Section 31.6) and the lean devnet layout (Chapters 29, 30), and is the source of the tables in Chapter 28.
 
 ## Model
 
@@ -15,8 +15,13 @@ simulated.
 
 - `copies`: copies of each message that a node uploads (and receives). Default 4, the book's working value for a
   gossipsub mesh of degree 8 (Chapter 19).
-- A node carries every message of the vote subnets it is on (`node_subnets`, the backbone: 2 in the beacon-chain
-  presets) and every message of a global topic.
+- A node carries every message of the vote subnets it is on (`node_subnets`, option `--node-subnets`: 2 in the `bls`
+  preset, 1 in `pq-gasper` (`SUBNETS_PER_NODE_PQ`) and in `pq-orbit` (`SUBNETS_PER_NODE_IZAR`)) and every message of
+  a global topic.
+- PQ Orbit (`pq-orbit`, scheduled for Izar): a core of 7,168 and an orbit of 1,024 validators give 256 votes a slot on
+  one subnet. There are no aggregates. The block holds the 256 whole signatures of one slot in one `Attestation`. The
+  block after a missed slot can hold up to 1,024 signatures (2,318,336 bytes); the preset does not model that. The
+  payload timeliness votes (32 of 2,314 bytes) are not counted. `--validators` does not change this preset.
 - Burst rate = the stage's node bytes divided by a window in which most of them travel (votes: 2 s before the
   deadline for 12-second slots, as in Chapter 31; 0.8 s for the lean 800 ms intervals).
 - Aggregate forwarding (PQ-Gasper): the branch `pq` uses the superset rule (since commit `98814e4`, 2026-11-18), so a
@@ -43,6 +48,7 @@ Presets and where their constants come from:
 |---|---|---|---|---|---|---|
 | `bls` | 786,795 / 32 | 240 SSZ, 297 framed | 64 | 16 per committee | none (96 B signature) | Chapter 21 |
 | `pq-gasper` | 786,795 / 32 | 2,408 (1,700 with 1,556-byte signatures, 2,548 with 2,404-byte signatures) | 16 | 4 per committee, all forwarded (superset rule, upper bound) | 252 KiB leaf, 358 KiB block | branch `pq` at `4aa9b2e` (2026-12-15; `b73c695`, 2026-11-26, for the rest); leanVM site, commit `29077b733` (2026-11-17) |
+| `pq-orbit` | 8,192 / 32 = 256 | 2,408 | 1 | none | none; 256 signatures in the block | `specs/izar/` of consensus-specs, 2026-12-22 |
 | `lean-devnet4` | 64 (every slot, 4 s) | 2,672 | 8 | 1 per subnet | 185 KiB | pq-devnet-4 call notes; leanSpec |
 | `lean-limit` | 4,096 (every slot, 4 s) | 2,672 | 1 | 1 | 230 KiB | `VALIDATOR_REGISTRY_LIMIT` |
 | `pq-dc-head` | about 512 (expected tickets, at most) | 3,633 | 1 (global `head_vote`) | none | - | EIP-8453 in branch `pq` at `4aa9b2e` |
@@ -72,18 +78,20 @@ python attestation_bandwidth.py                          # all presets
 python attestation_bandwidth.py --design pq-gasper --proof-kib 100
 python attestation_bandwidth.py --design pq-gasper --validators 1000000
 python attestation_bandwidth.py --design pq-gasper --copies 2
+python attestation_bandwidth.py --design pq-orbit
+python attestation_bandwidth.py --design pq-gasper --node-subnets 2 # two subnets per node, as today
 python attestation_bandwidth.py --design pq-gasper --forwarded 1    # lower bound: one aggregate per committee
 python attestation_bandwidth.py --design pq-gasper --best-only      # the abandoned rule of 2026-11-17/18
 python attestation_bandwidth.py --design pq-gasper --sig-size 1556  # votes with the 7 December signature size
 python attestation_bandwidth.py --design pq-gasper --sig-size 2404  # votes with the November signature size
 ```
 
-Other options: `--subnets`, `--aggregators`, `--slot`. All runs take under 0.1 s (measured: 62 ms for all
+Other options: `--subnets`, `--node-subnets`, `--aggregators`, `--slot`. All runs take under 0.1 s (measured: 62 ms for all
 presets, including the start of Python). Outputs are in `results/`.
 
 ## Results
 
-`python attestation_bandwidth.py --selftest` prints `selftest passed`. The self-test checks the BLS output against
+`python attestation_bandwidth.py --selftest` prints `selftest passed`. The self-test checks the PQ Orbit preset (256 votes, 616,448 bytes of votes a slot, a block of 579,765 bytes) and the BLS output against
 Tables 21.3 and 21.4 (912 kB and 2,273 kB per slot for the home node, 2.12 Mbit/s, 7.4 GB and 18.4 GB moved
 network-wide), the PQ-Gasper output with the current signature (2,408-byte votes, 59.2 MB, 3.70 MB per subnet,
 14.80 MB uploaded for one subnet, 9.9 and 59.2 Mbit/s, 260,663-byte aggregates), the same with the 7 December size
@@ -107,17 +115,28 @@ stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst
 2 aggregates     1,024       555        0.57       0.01     2.27      1.52        4.5      18.4
 3 block              1     3,310        0.00       0.00     0.01      0.01          -       0.1
 one subnet x 4 copies: 0.46 MB/slot, 0.3 Mbit/s avg, 0.9 Mbit/s in 4 s
+node total: 3.20 MB/slot, 2.13 Mbit/s avg
 aggregates forwarded per subnet: 16.00; proof bytes produced per slot: 0.00 MiB
 
 == PQ-Gasper (branch pq, Chapter 31) ==
-validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 2 subnet(s)
+validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 1 subnet(s)
 note: superset rule, all 4 aggregates per committee forwarded (upper bound); signature 2,264 B (pq 4aa9b2e, 2026-12-15); leaf proof 252 KiB, block proof 358 KiB (reference values of the 22 December 2026 note, from the leanVM benchmarks)
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     2,408       59.21       3.70    29.60     19.74      118.4     240.2
+1 votes         24,587     2,408       59.21       3.70    14.80      9.87       59.2     120.1
 2 aggregates        64   260,663       16.68       1.04    66.73     44.49      177.9     541.5
 3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
 one subnet x 4 copies: 14.80 MB/slot, 9.9 Mbit/s avg, 59.2 Mbit/s in 2 s
+node total: 83.02 MB/slot, 55.35 Mbit/s avg
 aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 15.75 MiB
+
+== PQ Orbit (EIP-8558, scheduled for Izar) ==
+validators 8,192, voters/slot 256, subnets 1, per subnet 256, aggregators/subnet 0, slot 12 s, copies 4, node carries 1 subnet(s)
+note: core 7,168 + orbit 1,024; every node reads the one subnet; no aggregates; the block holds the 256 signatures of one slot
+stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
+1 votes            256     2,408        0.62       0.62     2.47      1.64        9.9      20.0
+3 block              1   579,765        0.58       0.00     2.32      1.55          -      18.8
+one subnet x 4 copies: 2.47 MB/slot, 1.6 Mbit/s avg, 9.9 Mbit/s in 2 s
+node total: 4.78 MB/slot, 3.19 Mbit/s avg
 
 == lean pq-devnet-4 (8 subnets, 64 validators) ==
 validators 64, voters/slot 64, subnets 8, per subnet 8, aggregators/subnet 1, slot 4 s, copies 4, node carries 1 subnet(s)
@@ -127,6 +146,7 @@ stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst
 2 aggregates         8   189,578        1.52       0.19     6.07     12.13       60.7       0.4
 3 block              1   235,520        0.24       0.00     0.94      1.88          -       0.1
 one subnet x 4 copies: 0.09 MB/slot, 0.2 Mbit/s avg, 0.9 Mbit/s in 0.8 s
+node total: 7.09 MB/slot, 14.19 Mbit/s avg
 aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 1.45 MiB
 
 == lean spec limit (4,096 validators, 1 global vote topic) ==
@@ -136,6 +156,7 @@ stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst
 2 aggregates         1   236,169        0.24       0.24     0.94      1.89        9.4       3.9
 3 block              1   235,520        0.24       0.00     0.94      1.88          -       3.9
 one subnet x 4 copies: 43.78 MB/slot, 87.6 Mbit/s avg, 437.8 Mbit/s in 0.8 s
+node total: 45.66 MB/slot, 91.33 Mbit/s avg
 aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 0.22 MiB
 
 == PQ-DC head votes (EIP-8453, branch pq) ==
@@ -145,15 +166,17 @@ stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst
 1 votes            512     3,633        1.86       1.86     7.44      4.96       29.8      60.4
 3 block              1         0        0.00       0.00     0.00      0.00          -       0.0
 one subnet x 4 copies: 7.44 MB/slot, 5.0 Mbit/s avg, 29.8 Mbit/s in 2 s
+node total: 7.44 MB/slot, 4.96 Mbit/s avg
 
 == PQ-DC finality votes (EIP-8453, branch pq) ==
-validators 786,795, voters/slot 98,349, subnets 16, per subnet 6,147, aggregators/subnet 1, slot 12 s, copies 4, node carries 2 subnet(s)
+validators 786,795, voters/slot 98,349, subnets 16, per subnet 6,147, aggregators/subnet 1, slot 12 s, copies 4, node carries 1 subnet(s)
 note: no deadline (window = slot); aggregation is a TODO in EIP-8453: 1 aggregate per subnet per slot is OUR placeholder
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         98,349     2,369      232.99      14.56   116.49     77.66       77.7     945.4
+1 votes         98,349     2,369      232.99      14.56    58.25     38.83       38.8     472.7
 2 aggregates        16   261,239        4.18       0.26    16.72     11.15       11.1     135.7
 3 block              1   366,592        0.37       0.00     1.47      0.98          -      11.9
 one subnet x 4 copies: 58.25 MB/slot, 38.8 Mbit/s avg, 38.8 Mbit/s in 12 s
+node total: 76.43 MB/slot, 50.96 Mbit/s avg
 aggregates forwarded per subnet: 1.00; proof bytes produced per slot: 3.94 MiB
 ```
 
@@ -161,16 +184,18 @@ What the numbers mean:
 
 - **BLS.** The output reproduces Chapter 21: the home node uploads about 0.9 MB of votes and 2.3 MB of aggregates
   per slot, 2.1 Mbit/s on average. The aggregate stage moves 2.5 times the bytes of the vote stage network-wide.
-- **PQ-Gasper.** One subnet alone: 14.80 MB uploaded per slot, 9.9 Mbit/s on average, 59.2 Mbit/s if the votes must
-  leave in 2 s. A node on the usual two backbone subnets doubles this: 29.6 MB per slot, 19.7 Mbit/s on average, 99 %
-  of the home node's 20 Mbit/s uplink before any aggregate arrives, and 118.4 Mbit/s in 2 s. With the 1,556-byte
-  signatures of 7 December (`results/pq_gasper_sig1556.txt`) the same node uploaded 20.9 MB (13.9 Mbit/s); with the
-  2,404-byte signatures of November (`results/pq_gasper_sig2404.txt`) 31.3 MB (20.9 Mbit/s). The aggregate stage is
-  of the same order as the vote stage (between 0.56 and 2.3 times it, from one to four aggregates per committee): with
-  252 KiB proofs, 64 proofs are 15.75 MiB per slot, not the 6.25 MiB that the call estimated with 100 KiB proofs
-  (`results/pq_gasper_100kib.txt`). With all 4 aggregates per committee forwarded, a node uploads about 66.7 MB of
-  proofs per slot with 4 copies; with one per committee (`--forwarded 1`), about 16.7 MB. The abandoned "only the
-  best" rule (`--best-only`, 2.08 of 4 aggregates per committee on average) gave about 35 MB.
+- **PQ-Gasper.** One subnet, which is what a node carries in the `pq` branch: 14.80 MB uploaded per slot, 9.9 Mbit/s on
+  average, 59.2 Mbit/s if the votes must leave in 2 s. With two subnets (`--node-subnets 2`,
+  `results/pq_gasper_2subnets.txt`) a node uploads 29.6 MB, 19.7 Mbit/s, 99 % of the home node's 20 Mbit/s uplink, and
+  118.4 Mbit/s in 2 s. The aggregate stage is larger than the vote stage (from 1.1 to 4.5 times it, from one to four
+  aggregates per committee): with 252 KiB proofs, 64 proofs are 15.75 MiB per slot, not the 6.25 MiB that the call
+  estimated with 100 KiB proofs (`results/pq_gasper_100kib.txt`). With all 4 aggregates per committee forwarded, a node
+  uploads about 66.7 MB of proofs per slot with 4 copies; with one per committee (`--forwarded 1`), about 16.7 MB. The
+  abandoned "only the best" rule (`--best-only`, 2.08 of 4 aggregates per committee on average) gave about 35 MB.
+- **PQ Orbit (scheduled for Izar).** 256 votes of 2,408 bytes: 2.47 MB uploaded per slot, 1.6 Mbit/s on average and
+  9.9 Mbit/s if the votes leave in 2 s. The block adds 0.58 MB (2.32 MB uploaded). In all 4.78 MB and 3.2 Mbit/s for
+  votes and block, against 3.20 MB and 2.1 Mbit/s for votes, aggregates and block today (`results/pq_orbit.txt`).
+  Our arithmetic with the calculator's averages; it is not a measurement.
 - **Lean devnet-4.** With 64 validators the votes are tiny; the proofs dominate (8 proofs, 6 MB per node per 4 s
   slot with 4 copies). At the specification limit of 4,096 validators on one global vote topic, the votes alone need
   87.6 Mbit/s on average.
@@ -182,7 +207,7 @@ What the numbers mean:
 ## What to try next
 
 - `--copies 2`: the effect of perfect duplicate suppression for large messages (IDONTWANT or coded broadcast). The
-  PQ-Gasper vote stage halves to 9.9 Mbit/s for two subnets (`results/pq_gasper_2copies.txt`).
+  PQ-Gasper vote stage halves to 4.9 Mbit/s (`results/pq_gasper_2copies.txt`).
 - `--sig-size 1200` (a sub-MTU signature like the 1.17 KiB instance of EIP-8292, or the sub-MTU leanXMSS set of about
   1,200 bytes discussed on 4 December 2026): votes of 1,344 bytes, the vote stage falls to 56 % of today's 2,408;
   the aggregate stage does not move.

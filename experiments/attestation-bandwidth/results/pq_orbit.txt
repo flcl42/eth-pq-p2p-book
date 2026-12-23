@@ -1,0 +1,9 @@
+
+== PQ Orbit (EIP-8558, scheduled for Izar) ==
+validators 8,192, voters/slot 256, subnets 1, per subnet 256, aggregators/subnet 0, slot 12 s, copies 4, node carries 1 subnet(s)
+note: core 7,168 + orbit 1,024; every node reads the one subnet; no aggregates; the block holds the 256 signatures of one slot
+stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
+1 votes            256     2,408        0.62       0.62     2.47      1.64        9.9      20.0
+3 block              1   579,765        0.58       0.00     2.32      1.55          -      18.8
+one subnet x 4 copies: 2.47 MB/slot, 1.6 Mbit/s avg, 9.9 Mbit/s in 2 s
+node total: 4.78 MB/slot, 3.19 Mbit/s avg

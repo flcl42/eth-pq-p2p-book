@@ -1019,15 +1019,15 @@ This defect is why stateful hash-based signatures stayed in niches such as firmw
 ethresear.ch 26003 (September 2026) collects the views of practitioners. One co-author of the IETF guidance on state
 management calls the state "such a huge footgun", and another expert reports that even secure hardware finds it hard
 to keep a counter against a malicious adversary. The next section shows the two ways in which Ethereum's designs
-handle this defect. Lean consensus turns it into a rule that the protocol already enforces. The beacon-chain draft
-did the same until December 2026 and now hands the counter back to the validator client.
+handle this defect. Lean consensus turns it into a rule that the protocol already enforces. The beacon-chain drafts
+did the same until December 2026; the specification of Izar hands the counter back to the validator client.
 
 ## 26.6 Synchronized signatures: the slot is the counter
 
 This section teaches the idea on which leanSig and lean consensus rest: the protocol clock chooses the leaf. The
-beacon-chain draft used the same idea until 4 December 2026. Since 5 December 2026 it lets the validator client
-count its leaves instead. Sections 26.6.1 to 26.6.3 explain the clock, and Section 26.6.4 explains the counter, why
-the draft moved to it and what the move costs.
+beacon-chain drafts used the same idea until 4 December 2026. The specification of Izar, the fork that brings leanXMSS
+to the beacon chain (Chapter 31), lets the validator client count its leaves instead. Sections 26.6.1 to 26.6.3
+explain the clock, and Section 26.6.4 explains the counter, why the beacon chain moved to it and what the move costs.
 
 ### 26.6.1 The idea
 
@@ -1100,13 +1100,12 @@ The key's prepared window in the last row is the range of slots for which the si
 moment. In leanSpec, `sign` refuses any other slot. The activation window is the range of slots for which the key
 was made. Outside it the root covers no one-time key at all, so nobody can sign there (Sections 26.7.3 and 26.7.4).
 
-The last cell of the first row needs care. Mallory can forge only at the broken leaf, because every other leaf
-is a different one-time key. At the broken leaf she can produce further valid signatures on messages of her choice.
-What those messages may be depends on the verifier. Where the verifier checks that a message may use its leaf, as
-lean consensus does with leaf = slot, the broken leaf signs only for that one slot. A validator that equivocates
-once then hands the network a supply of further equivocations in its name, and nothing more. Where the verifier
-accepts a signature at any leaf, as the beacon-chain draft has done since 4 December 2026, the broken leaf can sign
-for any slot (Section 26.6.4).
+The last cell of the first row needs care. Mallory can forge only at the broken leaf, because every other leaf is a
+different one-time key. At the broken leaf she can produce further valid signatures on messages of her choice. What
+those messages may be depends on the verifier. Where the verifier checks that a message may use its leaf, as lean
+consensus does with leaf = slot, the broken leaf signs only for that one slot. A validator that equivocates once then
+hands the network a supply of further equivocations in its name, and nothing more. Where the verifier accepts a
+signature at any leaf, as the beacon chain will do in Izar, the broken leaf can sign for any slot (Section 26.6.4).
 
 ### 26.6.3 Several messages per slot
 
@@ -1123,14 +1122,14 @@ independent lifetimes". The two Ethereum specifications then chose differently.
 `proposal_public_key: Bytes52`. Each key uses leaf = slot. The test keys in the `leansig-test-keys` repository ship both
 key pairs per validator.
 
-**PQ-Gasper (consensus-specs branch `pq`): one key.** The beacon-chain draft (Chapter 31) gives each validator one
-leanXMSS key for all its duties. Since 5 December 2026 the draft has no rule that ties a duty to a leaf. The
-validator client gives every message the next unused leaf, whatever the duty, so several messages in one slot need
-nothing special. Section 26.6.4 describes this counter.
+**The beacon chain (`specs/izar/`): one key.** The specification of Izar, the fork that brings leanXMSS (Chapter 31),
+gives each validator one key for all its duties. Since 5 December 2026 no rule ties a duty to a leaf. The validator
+client gives every message the next unused leaf, whatever the duty, so several messages in one slot need nothing
+special. Section 26.6.4 describes this counter.
 
-**The layout of November 2026: one key, partitioned leaves.** Until 4 December 2026 the same draft stayed inside the
-synchronized model. It split the 2^32 leaves of the key into ranges, and the verifier checked that each message used
-a leaf of its range:
+**The layout of November 2026: one key, partitioned leaves.** Until 4 December 2026 the draft PQ-Gasper
+(consensus-specs branch `pq`), from which Izar took its signatures, stayed inside the synchronized model. It split the
+2^32 leaves of the key into ranges, and the verifier checked that each message used a leaf of its range:
 
 ```mermaid
 flowchart TD
@@ -1208,28 +1207,27 @@ validator signs at only a few of them. Section 26.6.4 shows how much that weighe
 >   registry post: the protocol already forces a validator to sign at most once per slot or epoch, so the clock is a
 >   counter that every honest validator keeps anyway, and "this strict timeline allows us to bypass the significant
 >   verification overhead of fully stateless schemes" (ethresear.ch 25040).
-> - **If we had chosen differently.** With (a), every signer would need a crash-safe counter that never goes back,
->   and a counter stored in the beacon state would need a state write for every signature: about 24,600 extra
->   updates per slot at today's validator count. Nothing would stop a restored backup from reusing a leaf. The
->   beacon-chain draft accepted this risk on 5 December 2026, with the counter in the validator client. With (c),
->   no state at all, but about 3 times larger signatures and about 7.3 times more verification hashing (6,772 bytes
->   and 920 Keccak permutations for leanSPHINCS against 2,264 bytes and 126 for leanXMSS). Option (c) would be
->   better for anyone whose signing is not tied to a clock: that is why accounts use it (Chapter 39).
-> - **Status.** Specified for lean consensus: leanSpec (leaf = slot, pq-devnets). The PQ-Gasper draft followed it
->   from November 2026 until 4 December 2026 and has used option (a) since 5 December 2026.
+> - **If we had chosen differently.** With (a), every signer would need a crash-safe counter that never goes back, and
+>   a counter stored in the beacon state would need a state write for every signature: about 24,600 extra updates per
+>   slot at today's validator count. Nothing would stop a restored backup from reusing a leaf. The beacon-chain
+>   specification accepted this risk on 5 December 2026, with the counter in the validator client. With (c), no state
+>   at all, but about 3 times larger signatures and about 7.3 times more verification hashing (6,772 bytes and 920
+>   Keccak permutations for leanSPHINCS against 2,264 bytes and 126 for leanXMSS). Option (c) would be better for
+>   anyone whose signing is not tied to a clock: that is why accounts use it (Chapter 39).
+> - **Status.** Specified for lean consensus: leanSpec (leaf = slot, pq-devnets). The beacon-chain drafts followed it
+>   until 4 December 2026. Since 5 December they use option (a), and so does Izar (Scheduled).
 
 > **Design decision: two keys or one key with leaf ranges**
 >
 > - **The question.** A validator must sign several message types in one slot. How do they get distinct leaves?
-> - **The options.** (a) Separate keys per duty (leanSpec: attestation key and proposal key). (b) One key whose
->   leaf space is split by message type (PQ-Gasper in November 2026). (c) Even/odd leaves, the short-term plan of
->   interop call #29. (d) One key and one counter: every message takes the next unused leaf, whatever its type
->   (PQ-Gasper since 5 December 2026).
+> - **The options.** (a) Separate keys per duty (leanSpec: attestation key and proposal key). (b) One key whose leaf
+>   space is split by message type (PQ-Gasper in November 2026). (c) Even/odd leaves, the short-term plan of interop
+>   call #29. (d) One key and one counter: every message takes the next unused leaf, whatever its type (Izar).
 > - **The choice and the reason.** Lean consensus chose (a) from pq-devnet-4 onwards; the call notes called it the
->   long-term "dual key system with independent lifetimes". The beacon-chain draft needs only one registered key
->   per validator: the registration draft EIP-8483 and the migration plan register one leanXMSS key in place of
->   each BLS key. In November 2026 the draft split that key's leaves by type, (b). On 5 December 2026 it moved to
->   (d), when it dropped slot-derived leaves altogether (Section 26.6.4).
+>   long-term "dual key system with independent lifetimes". The beacon chain needs only one registered key per
+>   validator: EIP-8483, Scheduled for Hegotá, registers one leanXMSS key for each BLS key. In November 2026 the draft
+>   split that key's leaves by type, (b). On 5 December 2026 it moved to (d), when it dropped slot-derived leaves
+>   altogether (Section 26.6.4).
 > - **If we had chosen differently.** With (a) on the beacon chain, each validator would register two or more 40-byte
 >   keys. That doubles the key part of the state (786,795 × 40 bytes, about 31.5 MB more) and key generation.
 >   But each key's leaves would last longer, and a broken attestation leaf would not touch block signing. With (b) in
@@ -1237,13 +1235,13 @@ validator signs at only a few of them. Section 26.6.4 shows how much that weighe
 >   suffice. With (b) kept on the beacon chain, a verifier could read the duty from the leaf, but every key would
 >   hold 8 leaves per slot, used or not. With (c), every key loses half of its lifetime, and adding a third duty
 >   breaks the scheme.
-> - **Status.** (a) Devnet (pq-devnet-4 and pq-devnet-5). (d) Specified in branch `pq` of consensus-specs since
->   5 December 2026, under debate together with the whole PQ-Gasper design (Chapter 31). (b) Replaced.
+> - **Status.** (a) Devnet (pq-devnet-4 and pq-devnet-5). (d) Scheduled for Izar (`specs/izar/validator.md`). (b)
+>   Replaced.
 
-### 26.6.4 The beacon-chain draft since December 2026: a counter in the validator client
+### 26.6.4 The beacon chain since December 2026: a counter in the validator client
 
-Between 4 and 5 December 2026 the beacon-chain draft left the synchronized model. Three commits on the `pq` branch
-of consensus-specs show the steps:
+Between 4 and 5 December 2026 the beacon chain left the synchronized model. Izar, whose specification was written two
+weeks later, has the result. Three commits on the `pq` branch of consensus-specs, the draft PQ-Gasper, show the steps:
 
 - Commit `9e6a7e4` (4 December), "Stop enforcing which XMSS leaf a message is signed at". The verifier stops
   checking the leaf. The commit message adds: "Honest signers still follow the leaf layout so that they never reuse
@@ -1255,13 +1253,13 @@ of consensus-specs show the steps:
   constants are gone.
 
 On 7 December 2026 the draft read (`specs/_features/pq/beacon-chain.md` at commit `67c1688`): "XMSS is a stateful
-scheme. A key covers a fixed number of one-time leaves, and signing two different messages at the same leaf breaks
-the key. Each signature carries its leaf index, and verification accepts a signature at any leaf. An honest signer
-picks its leaves so that it never reuses one". That overview left the introduction on 8 December (commit `8b43456`).
-The rule now stands in the validator guide (`validator.md`, branch `pq` at commit `4aa9b2e`, 15 December 2026): "Each
-signing function takes the leaf to sign at, `leaf_index`, which the validator chooses so that it never signs at the
-same leaf twice". The verifier, `xmss_verify`, returns true "only if ``signature`` is a signature of ``message`` by
-``pubkey`` at the leaf that ``signature`` carries".
+scheme. A key covers a fixed number of one-time leaves, and signing two different messages at the same leaf breaks the
+key. Each signature carries its leaf index, and verification accepts a signature at any leaf. An honest signer picks
+its leaves so that it never reuses one". That overview left the introduction on 8 December (commit `8b43456`). The
+rule now stands in the validator guide of Izar (`specs/izar/validator.md`, read at commit `b0ed6f5`, 22 December
+2026): "Each signing function takes the leaf to sign at, `leaf_index`, which the validator chooses so that it never
+signs at the same leaf twice". The verifier, `xmss_verify`, returns true "only if ``signature`` is a signature of
+``message`` by ``pubkey`` at the leaf that ``signature`` carries".
 
 The guide shows the smallest possible signer state, a **leaf counter**: one number that names the next unused leaf.
 The code is the guide's. `XMSS_KEY_LEAVES` is the guide's constant `Uint64(2**32)`, the number of leaves of a key; the
@@ -1325,12 +1323,12 @@ at leaf 1,000; this is the guide's "concurrent signing requests". Now the failur
   the two messages at one leaf are often of different types or slots.
 
 The guide gives no starting value. Our reading: a new key starts at the first leaf that it holds, leaf 0 for a full
-key, and its first message is the preregistration. Section 26.7.1 shows how a client recovers when it has lost the
-record.
+key, and its first message is the proof of possession that registers it (EIP-8483, Section 41.4). Section 26.7.1 shows
+how a client recovers when it has lost the record.
 
-**Why the draft changed.** The decision was taken on the PQ consensus-layer breakout call #7 on 4 December 2026.
-The call's transcript, which is machine-made, gives three reasons. Its speaker labels can be wrong, so we do not
-name the speakers, and the roles we give them are our reading of those labels.
+**Why the rule changed.** The decision was taken on the PQ consensus-layer breakout call #7 on 4 December 2026. The
+call's transcript, which is machine-made, gives three reasons. Its speaker labels can be wrong, so we do not name the
+speakers, and the roles we give them are our reading of those labels.
 
 *Unused leaves are expensive for distributed validators.* A key with fixed leaves must hold a leaf for every slot
 and every duty, used or not. The distributed-validator developer described it: "some of the original suggestions
@@ -1354,36 +1352,36 @@ remove it."
 
 **What the change costs.** The call named the first cost itself.
 
-- **A broken leaf is no longer confined to its slot.** Another participant recalled why the check had been added:
-  "if you enforce Leaf Index 0 only for slot 0, then they can only sign for slot 0", and without the check "we just
-  lose that, feature". The author of leanVM called the check "kind of a security countermeasure". Under the
-  December text, a leaf that has signed two messages can sign forged messages for any slot and any duty.
+- **A broken leaf is no longer confined to its slot.** Another participant recalled why the check had been added: "if
+  you enforce Leaf Index 0 only for slot 0, then they can only sign for slot 0", and without the check "we just lose
+  that, feature". The author of leanVM called the check "kind of a security countermeasure". Under the new text, a
+  leaf that has signed two messages can sign forged messages for any slot and any duty.
 - **The state returns to the signer.** The counter must survive every event in the guide's list: restarts, crashes,
   concurrent requests and migrations. This is the defect of Section 26.5.5. The slashing-protection database still
   stops double votes, but it no longer protects the key alone. An attestation and a voluntary exit at the same leaf
-  are not a slashable pair, and they break the leaf all the same. The guide says of the new record: "Like the
-  slashing protection database, this record must survive restarts and move with the key. It covers every message
-  the key signs, including its preregistration, which is signed before the validator exists."
+  are not a slashable pair, and they break the leaf all the same. The guide says of the new record: "Like the slashing
+  protection database, this record must survive restarts and move with the key. It covers every message the key
+  signs." That includes the proof of possession, which is signed long before the key has any duty (our remark).
 - **A verifier learns nothing from the leaf.** In November a verifier could reject a signature at the wrong leaf
   before it did any other work. Now every leaf index below 2^32 is acceptable.
 
-The change also removes two limits. First, the lifetime of a key is now counted in messages, not in slots. A key
-with 2^32 leaves signs 2^32 messages; at 82,181 attestations per year that is 4,294,967,296 / 82,181, about 52,000
-years. The real limit becomes the number of leaves that the signer builds (Section 26.7.4). Second, protocol
-behaviour stops being a signing constraint. EIP-8530 ("Post-Quantum Consensus Signatures", created on 3 December
-2026) is the main EIP of the `pq` branch, and its text still describes fixed leaves: "a proposer cannot sign
-preferences for the same slot under two different dependent roots, and a builder cannot sign envelopes for two
-blocks that include the same bid". With a counter each of these messages takes a new leaf, so the constraint
-disappears. This is our reading of the December draft; the EIP's text, as read on 22 December 2026, still says that
-"assigning most messages a fixed leaf makes this manageable".
+The change also removes two limits. First, the lifetime of a key is now counted in messages, not in slots. A key with
+2^32 leaves signs 2^32 messages; at 82,181 attestations per year that is 4,294,967,296 / 82,181, about 52,000 years.
+The real limit becomes the number of leaves that the signer builds (Section 26.7.4). Second, protocol behaviour stops
+being a signing constraint. EIP-8530 ("Post-Quantum Consensus Signatures", created on 3 December 2026) is the EIP
+behind the signatures of Izar, and its text still describes fixed leaves: "a proposer cannot sign preferences for the
+same slot under two different dependent roots, and a builder cannot sign envelopes for two blocks that include the
+same bid". With a counter each of these messages takes a new leaf, so the constraint disappears. This is our reading
+of the Izar specification, which counts where the two differ; the EIP's text, as read on 23 December 2026, still says
+that "assigning most messages a fixed leaf makes this manageable".
 
-**The two models have names.** The draft keystore standard EIP-8310 (June 2026) defines both. In **synchronized
-mode** the "leaf index is a deterministic function of consensus position" and the "state authority is the
-slashing-protection database". In **counter mode** the "leaf index is a free-running counter not bound to consensus
-position (e.g. off-protocol signing); state authority is a dedicated atomically-updated store". EIP-8310 listed as
-an open issue "whether the lean profile mandates synchronized-only for protocol keys and confines counter mode to
-clearly-separated signing services". The December draft describes what EIP-8310 calls counter mode, and it uses it
-for protocol keys. This mapping is our reading: the draft does not cite EIP-8310.
+**The two models have names.** The draft keystore standard EIP-8310 (June 2026) defines both. In **synchronized mode**
+the "leaf index is a deterministic function of consensus position" and the "state authority is the slashing-protection
+database". In **counter mode** the "leaf index is a free-running counter not bound to consensus position (e.g.
+off-protocol signing); state authority is a dedicated atomically-updated store". EIP-8310 listed as an open issue
+"whether the lean profile mandates synchronized-only for protocol keys and confines counter mode to clearly-separated
+signing services". Izar uses what EIP-8310 calls counter mode, and it uses it for protocol keys. This mapping is our
+reading: the specification does not cite EIP-8310.
 
 **What stays.** Lean consensus keeps leaf = slot, and the papers behind leanSig keep the synchronized model. A
 validator client on the beacon chain may also keep a clock-based rule of its own: the protocol no longer checks the
@@ -1397,10 +1395,10 @@ leaf, so it no longer forbids any honest way to choose one.
 >   the verifier rejects any other leaf. (b) The same layout as advice to honest signers, not checked by the
 >   verifier; this was the draft for one day, from 4 to 5 December. (c) No layout: the signer takes any unused
 >   leaf, for example the next one from a counter, and the verifier accepts any leaf.
-> - **The choice and the reason.** (c), in the `pq` branch since commit `60f3e77` (5 December 2026). The call's
->   transcript gives the argument. Fixed leaves leave "massive amounts of leaves that go unused", and a distributed
->   validator must compute each of them in a multi-party computation. "The protocol should be completely agnostic
->   as to how validators choose to use their leaves." And a rule fixed now could make distributed validators
+> - **The choice and the reason.** (c), first in the `pq` branch (commit `60f3e77`, 5 December 2026) and then in Izar.
+>   The call's transcript gives the argument. Fixed leaves leave "massive amounts of leaves that go unused", and a
+>   distributed validator must compute each of them in a multi-party computation. "The protocol should be completely
+>   agnostic as to how validators choose to use their leaves." And a rule fixed now could make distributed validators
 >   "harder in practice".
 > - **If we had chosen differently.** With (a), a broken leaf could sign only for its own slot ("kind of a security
 >   countermeasure", in the words of the call), a validator client would need no record beyond its
@@ -1408,10 +1406,9 @@ leaf, so it no longer forbids any honest way to choose one.
 >   21,038,400 leaves per year against about 82,700 that a validator uses, about 250 times more key generation for
 >   a distributed validator. With (b), honest signers would keep the protection against accidents, but a broken leaf
 >   would be as free as with (c), and the layout would still waste leaves.
-> - **Status.** Specified in branch `pq` of consensus-specs (commits `9e6a7e4` and `60f3e77`; read at `4aa9b2e`,
->   15 December 2026). The guide's counter is "a minimal example". A format to move the record between clients,
->   EIP-8559, is a draft of 14 December 2026 (Section 26.7.1). EIP-8530 still describes fixed leaves (read on
->   22 December 2026). Lean consensus keeps leaf = slot.
+> - **Status.** Scheduled for Izar (`specs/izar/validator.md`). The guide's counter is "a minimal example". A format
+>   to move the record between clients, EIP-8559, is a draft of 14 December 2026 (Section 26.7.1). EIP-8530 still
+>   describes fixed leaves (read on 23 December 2026). Lean consensus keeps leaf = slot.
 
 ## 26.7 What statefulness means for a validator
 
@@ -1427,16 +1424,15 @@ Stateful Keys", June 2026) says it directly: in synchronized mode "the authorita
 slashing-protection database ... refusing to double-sign a slot is exactly refusing to reuse a leaf". This is the
 position of a lean-consensus validator.
 
-On the beacon-chain draft the guard has been a second record, next to the database, since 5 December 2026. The
-validator guide of November 2026 asked for a record per leaf: a client "keeps a local record of the signing root
-signed at each leaf, refuses to sign a different signing root at a recorded leaf, and records each new signing root
-before signing it". The guide of December asks for less and for more. It asks for less, because one number is
-enough: the next unused leaf. It asks for more, because that number covers every message of the key, also the
-messages that the slashing-protection database never sees: "A validator client SHOULD therefore sign each message
-at a new leaf, for example one from `get_next_xmss_leaf_index`, and record that the leaf is used before releasing
-the signature. Like the slashing protection database, this record must survive restarts and move with the key."
-EIP-8310 describes the same store for its counter mode: "a dedicated store keyed by the keystore `uuid`, holding
-the current counter".
+On the beacon chain (Izar) the guard is a second record, next to the database. The validator guide of November 2026
+asked for a record per leaf: a client "keeps a local record of the signing root signed at each leaf, refuses to sign a
+different signing root at a recorded leaf, and records each new signing root before signing it". The guide of December
+asks for less and for more. It asks for less, because one number is enough: the next unused leaf. It asks for more,
+because that number covers every message of the key, also the messages that the slashing-protection database never
+sees: "A validator client SHOULD therefore sign each message at a new leaf, for example one from
+`get_next_xmss_leaf_index`, and record that the leaf is used before releasing the signature. Like the slashing
+protection database, this record must survive restarts and move with the key." EIP-8310 describes the same store for
+its counter mode: "a dedicated store keyed by the keystore `uuid`, holding the current counter".
 
 EIP-8310 fixes the order of operations for every signature, in both modes:
 
@@ -1460,11 +1456,11 @@ high-water mark and invites reuse". The high-water mark is the highest leaf inde
 > slashing and a broken leaf. The safe recovery is the same as today's: do not sign again until every slot and epoch
 > that the lost record might cover is in the past.
 
-With a leaf counter the recovery is different. Waiting does not help, because a leaf that the lost record covered
-is not tied to any slot. The client must move the counter forward, past every leaf that it might have used. For
-example, if the last record that survives says 1,000 and the client may have signed up to 500 messages since then, it
-continues at leaf 1,500 or later. Leaves are plentiful, so a large jump costs little. A counter may jump forward at
-any time; it must never go back. This rule is our reading of the guide; the draft gives no recovery procedure.
+With a leaf counter the recovery is different. Waiting does not help, because a leaf that the lost record covered is
+not tied to any slot. The client must move the counter forward, past every leaf that it might have used. For example,
+if the last record that survives says 1,000 and the client may have signed up to 500 messages since then, it continues
+at leaf 1,500 or later. Leaves are plentiful, so a large jump costs little. A counter may jump forward at any time; it
+must never go back. This rule is our reading of the guide, which gives no recovery procedure.
 
 For a long time the format of the record was not standardised. ERC-8519 ("Post-Quantum Validator and Builder
 Keystore", a draft of 27 November 2026) defines the keystore file and says that a tool must not sign without the
@@ -1548,10 +1544,11 @@ and epoch times, generating one distributed-validator key for three years "takes
 estimate, at 50 Mbit/s per link, was: "if you want to attest for 3 years, you need 15 days of key gen". The
 transcript does not make clear how many keys the second number covers, and neither number is a measurement.
 
-Two items stay open in Obol's list. The first is a cheap way to move to a new key: under PQ-Gasper a new key means
-a new validator and a consolidation. On the call the distributed-validator developer put the cost at a new deposit
-through the activation queue and about 27 hours of lost rewards on the rest of the stake, and added that "it's not
-like life or death for us, to go one layer". The second is leaf-protection rules that fit threshold signers
+Two items stay open in Obol's list. The first is a cheap way to move to a new key. In Izar, as in the drafts before
+it, a new key means a new validator and a consolidation. An open draft would allow one change of the key by a request
+of the execution layer (consensus-specs #6040). On the call the distributed-validator developer put the cost at a new
+deposit through the activation queue and about 27 hours of lost rewards on the rest of the stake, and added that "it's
+not like life or death for us, to go one layer". The second is leaf-protection rules that fit threshold signers
 (consensus-specs #5964 and #5951). These are statements of one company, and we did not check its numbers.
 
 ### 26.7.3 Lifetime and exhaustion
@@ -1581,10 +1578,10 @@ keys", which last 12 days at 4-second slots. The decision was `LOG_LIFETIME = 32
 of the number of leaves, so 2^32 leaves), with each validator
 free to prepare a shorter **activation window**: the range of slots for which its key is actually built.
 
-The table counts one leaf per slot. That is the synchronized model, in which a leaf passes whether the validator
-signs or not. With the leaf counter of the beacon-chain draft (Section 26.6.4) a leaf is spent only when a message
-is signed. A validator that attests once per epoch spends 31,557,600 / 384 = 82,181 leaves per year, so the same
-leaves last much longer:
+The table counts one leaf per slot. That is the synchronized model, in which a leaf passes whether the validator signs
+or not. With the leaf counter of the beacon chain (Section 26.6.4) a leaf is spent only when a message is signed. A
+validator that attests once per epoch spends 31,557,600 / 384 = 82,181 leaves per year, so the same leaves last much
+longer:
 
 ```text
 leaves built           years of attestations (leaves / 82,181)
@@ -1771,9 +1768,9 @@ a validator stores different things with different needs:
   object keeps the levels from 10 up: about 160 MiB for a full key, 41,420 bytes for a key pruned at b = 20
   (Section 26.7.4). This file is not secret, but it is worth a backup. A signer that has only the seed of a full key
   must repeat the whole key generation before it can sign again.
-- **the leaf record**, on the beacon-chain draft since 5 December 2026: the counter of Section 26.6.4, a few bytes
-  that must never go back, kept together with the slashing-protection history. EIP-8559 carries both in one file
-  when the key moves (Section 26.7.1).
+- **the leaf record**, on the beacon chain: the counter of Section 26.6.4, a few bytes that must never go back, kept
+  together with the slashing-protection history. EIP-8559 carries both in one file when the key moves (Section
+  26.7.1).
 - **the public key**, 40 bytes, and b, if the key is pruned. Both follow from the seed, but a client needs them to
   check its cache and to refuse leaves from 2^b up before it hashes anything.
 
@@ -1794,9 +1791,10 @@ the leaf record: a restored seed with a lost record is the rollback of Section 2
 
 Today an encrypted BLS keystore is "roughly a single kilobyte" (registry post). The seed must be generated on an
 air-gapped or cold machine. Because generating keys and touching cold storage is slow and risky, Ethereum plans to
-register post-quantum keys long before they are used: a public-key registry at an early fork, then the signature
-switch several forks later (pq.ethereum.org; EIP-8483 for the beacon chain). Chapter 41 covers that migration. The
-long key generation of a full leanXMSS key falls into this early phase, when no duty waits for the key.
+register post-quantum keys long before they are used: a public-key registry in one fork, then the signature switch in
+a later one. For the beacon chain these are the next two forks after Glamsterdam: the registry in Hegotá (EIP-8483)
+and the switch in Izar. Chapter 41 covers that migration. The long key generation of a full leanXMSS key falls into
+this early phase, when no duty waits for the key.
 
 > **Design decision: lifetime 2^32 with a top-bottom split**
 >
@@ -1848,13 +1846,12 @@ incomparable with x and with y, but it only needs to dominate their minimum, whi
 > the easiest 2^-59.6); after three different messages at one leaf the median falls to 2^-48.9.
 
 So one reuse drops the work for a forgery at that leaf from about 2^159 to about 2^60 to 2^87 permutations, and each
-further reuse lowers it again. 2^64.7 permutations are about 3,500 years of one machine at 2^28 a second, or about
-1.3 days of a million such machines: far from free, but in reach of a large attacker. Three facts limit the damage.
-The forgery works only at leaf e: the digest binds e and the root, and every other leaf is a different one-time key.
-It needs both signatures: a backup that signs again a message it already signed at that leaf produces the same bytes
-and reveals nothing new (Section 26.4.3). And it needs no secret: anyone who saw both signatures can do it. On the
-beacon-chain draft the verifier accepts a signature at any leaf (Section 26.6.4), so a broken leaf can sign for any
-slot and any duty.
+further reuse lowers it again. 2^64.7 permutations are about 3,500 years of one machine at 2^28 a second, or about 1.3
+days of a million such machines: far from free, but in reach of a large attacker. Three facts limit the damage. The
+forgery works only at leaf e: the digest binds e and the root, and every other leaf is a different one-time key. It
+needs both signatures: a backup that signs again a message it already signed at that leaf produces the same bytes and
+reveals nothing new (Section 26.4.3). And it needs no secret: anyone who saw both signatures can do it. In Izar the
+verifier accepts a signature at any leaf (Section 26.6.4), so a broken leaf can sign for any slot and any duty.
 
 What a client must store follows from this. The counter, or the list of used ranges, must survive every restart,
 crash, restore and move, and it must be written before the signature leaves the client (Section 26.6.4). The
@@ -1864,14 +1861,13 @@ slashing-protection history must survive as well, because a vote signed at a fre
 ## 26.8 Ethereum's generalised XMSS, instance by instance
 
 We now have every part. Ethereum's scheme is a **generalised XMSS**: an XMSS tree over a target-sum one-time
-signature, with tweakable hashing and a leaf index that the signer takes from the protocol clock or, on the
-beacon-chain draft since December 2026, from a counter. The name **leanSig** belongs to the
-Rust library that implements it (first `b-wagn/hash-sig`, moved to `leanEthereum/leanSig` on 2025-11-17) and, in
-common use, to its 2025-2026 parameter sets. The name **leanXMSS** belongs to the scheme first specified in the
-leanVM repository in autumn 2026 and, since 8 December 2026, in a repository of its own, ethereum/lean-xmss. Between
-them, the parameters, the hash function and the sizes changed several times, and leanXMSS itself changed its shape on
-5 December 2026 and its width on 14 December 2026.
-When you read a size in a document, first ask which instance it belongs to, and at which date.
+signature, with tweakable hashing and a leaf index that the signer takes from the protocol clock or, on the beacon
+chain, from a counter. The name **leanSig** belongs to the Rust library that implements it (first `b-wagn/hash-sig`,
+moved to `leanEthereum/leanSig` on 2025-11-17) and, in common use, to its 2025-2026 parameter sets. The name
+**leanXMSS** belongs to the scheme first specified in the leanVM repository in autumn 2026 and, since 8 December 2026,
+in a repository of its own, ethereum/lean-xmss. Between them, the parameters, the hash function and the sizes changed
+several times, and leanXMSS itself changed its shape on 5 December 2026 and its width on 14 December 2026. When you
+read a size in a document, first ask which instance it belongs to, and at which date.
 
 ### 26.8.1 leanSig in leanSpec: 52-byte key, 2,536-byte signature
 
@@ -1996,13 +1992,13 @@ published in a specification.
 ### 26.8.4 leanXMSS over Keccak: 40-byte key, 2,264-byte signature
 
 This is the instance of the leanXMSS specification, the Lean file `formal/Scheme/Spec.lean` in the repository
-ethereum/lean-xmss, in its state of 22 December 2026 (commit `d0c79c5`). Its parameters have not changed since
-14 December 2026; the order of the public key, the byte order of the leaf index and the context string changed on
-16 and 17 December (the History box at the end of this section). The beacon-chain draft uses it: since commit
-`4aa9b2e` of 15 December 2026 the `pq` branch of consensus-specs sets `XMSS_SIGNATURE_SIZE` to 2264, makes
-`XMSSPubkey` 40 bytes, signs 40-byte messages, and takes the scheme from the Python package `py-lean-pq` 0.24.0b1.
-Its one-time signature is called **WOTS+C**: a Winternitz signature with tweakable hashing (the "+") whose codewords
-are found by counting through randomisers (the "C") instead of being protected by a checksum.
+ethereum/lean-xmss, in its state of 22 December 2026 (commit `d0c79c5`). Its parameters have not changed since 14
+December 2026; the order of the public key, the byte order of the leaf index and the context string changed on 16 and
+17 December (the History box at the end of this section). The beacon chain will use it: the specification of Izar sets
+`XMSS_SIGNATURE_SIZE` to 2264, makes `XMSSPubkey` 40 bytes, signs 40-byte messages, and takes the scheme from the
+Python package `py-lean-pq` 0.26.0. Its one-time signature is called **WOTS+C**: a Winternitz signature with tweakable
+hashing (the "+") whose codewords are found by counting through randomisers (the "C") instead of being protected by a
+checksum.
 
 This section gives the parameters, the bytes and the cost of a verification. Four subsections at the end of Section
 26.8 give the rest: every step of key generation, signing and verification (26.8.6), a worked example with the bytes
@@ -2062,8 +2058,9 @@ leanXMSS public key: P (20 B) || root (20 B) = 40 bytes
 
 Value y_i lies at bytes 24 + 20i to 43 + 20i, and π_z at bytes 1,624 + 20z to 1,643 + 20z. The public key puts P
 first, as FIPS 205 puts its public seed before the root (commit `6d8ef7f`, 16 December 2026; until then the key was
-root ‖ P). One trap for implementers: the `pq` branch still describes `XMSSPubkey` as "the Merkle root followed by the
-public parameter" (beacon-chain.md at `4aa9b2e`), which is the old order; the specification, P first, is normative.
+root ‖ P). One trap for implementers: the specification of Izar still describes `XMSSPubkey` as "the Merkle root
+followed by the public parameter" (`specs/izar/beacon-chain.md` at `b0ed6f5`), which is the old order. EIP-8483, which
+registers the keys, puts P first; the specification, P first, is normative.
 
 **Who holds what.** The private key is the 32-byte seed S and nothing else. From it Alice computes P and the
 randomiser's secret prf in one SHAKE256 call, then the tree. She publishes P ‖ root. Her cache holds public nodes
@@ -2126,12 +2123,12 @@ Section 26.8.6, which gives the same steps in prose.
 >   26.8.6 of this book, and that description is not normative.
 > - **Status.** Specified (both repositories, 22 December 2026); both schemes under audit.
 
-**Status.** Specified in ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) and used by the beacon-chain
-draft in the `pq` branch of consensus-specs since 15 December 2026 (commit `4aa9b2e`; Chapter 31). Under audit, not
-final (Section 26.1). The pinned package `py-lean-pq` 0.24.0b1 came before the three changes of 16 and 17 December,
-which leanVM adopted in commit `17e7af99` on 17 December 2026; our reading is that the branch's test keys still use
-the old layout. No devnet runs this instance in the sources read. It was never in leanSpec, and EthLib removed its
-leanXMSS module on 4 December 2026.
+**Status.** Specified in ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) and **Scheduled** for the fork Izar
+as part of EIP-8530 (`specs/izar/`; Section 31.6). Under audit, not final (Section 26.1): the developers call the
+design frozen, except for changes that the audits demand. The first of three audits started on 23 December 2026, and
+the last is to start on 4 January 2027 (ACDC #194, 01:02:37). The package `py-lean-pq` 0.26.0, which the specification
+uses since 21 December, is younger than the three changes of 16 and 17 December. The sources read do not say which
+devnets run this instance. It was never in leanSpec, and EthLib removed its leanXMSS module on 4 December 2026.
 
 > **History.** leanXMSS changed its size four times in a month. In November 2026 the draft in the leanVM repository
 > had two layers of trees of height 16, 16-byte values, v = 58 chains and T = 106. A layer was R, 58 chain values and
@@ -2163,7 +2160,7 @@ Table 26.4 - The instances of Ethereum's hash-based validator signature. Never m
 | leanXMSS, two layers (leanVM draft of Nov 2026) | Keccak-256 | 58, 4, 106 | 16 B | 32 B | 2,404 B | replaced on 5 Dec 2026 |
 | leanXMSS, one tree (leanVM draft of 5 Dec 2026) | Keccak-256 | 64, 4, 133 | 16 B | 32 B | 1,556 B | replaced on 8 Dec 2026 |
 | leanXMSS, 144-bit set (ethereum/lean-xmss, 10 Dec 2026) | Keccak-256, SHAKE256 | 72, 4, 147 | 18 B | 36 B | 1,894 B | replaced on 14 Dec 2026 |
-| leanXMSS (ethereum/lean-xmss `d0c79c5`; `pq` branch) | Keccak-256, SHAKE256 | 80, 4, 160 | 20 B | 40 B | 2,264 B | Specified; under audit |
+| leanXMSS (ethereum/lean-xmss `d0c79c5`; `specs/izar/`) | Keccak-256, SHAKE256 | 80, 4, 160 | 20 B | 40 B | 2,264 B | Specified; under audit |
 
 > **Common mistake.** "The post-quantum validator signature is 3 KB", "is 2.4 KB", "is 1.6 KB" or "is 1.2 KB". Each
 > number was true of some instance at some date. A design document that computes bandwidth with 2,536 bytes and a
@@ -2318,8 +2315,8 @@ And it does not care how R was found: any R whose digits sum to 160 is accepted.
 > - **The options.** (a) The index as the first 4 bytes of the signature, as in RFC 8391 XMSS. (b) The index as a
 >   separate argument of the verifier, as in leanSig, where the slot gives it (Section 26.6.1).
 > - **The choice and the reason.** (a). The commits give no reason in words; the second calls itself a revert of the
->   first "on top of the current parameters". Our reading: on the beacon-chain draft the signer chooses its leaves
->   freely (Section 26.6.4), so nothing in a message tells the verifier the leaf, and the index must travel with the
+>   first "on top of the current parameters". Our reading: on the beacon chain the signer chooses its leaves freely
+>   (Section 26.6.4), so nothing in a message tells the verifier the leaf, and the index must travel with the
 >   signature anyway. Inside the signature it is covered by the length check and by the digest, which hashes it.
 > - **If we had chosen differently.** With (b), a signature would be 4 bytes shorter, 2,260 bytes, and a protocol
 >   with leaf = slot, like lean consensus, would not send the index twice. But every protocol that chooses leaves
@@ -2493,20 +2490,20 @@ security model, not a theorem: 158 - ⌈log₂ m⌉ bits for m prunings, in a ga
 key generation and for the work of all signers. In the counting of the theorem above "the bound loses accordingly".
 
 **Quantum attackers.** A second set of theorems lets the attacker query π and π⁻¹ in quantum superposition (the
-quantum random permutation model). The attacker works in q rounds, one after the other, and makes P queries in
-parallel in each round, so q is the depth and P × q the total number of queries. Signing requests stay classical.
-`formal/Statements/QuantumSecurity.lean` makes two statements for one user:
+quantum random permutation model). The attacker works in d rounds, one after the other, and makes P queries in
+parallel in each round. So d is the **depth**, P is the **width**, and P × d is the total number of queries. Signing
+requests stay classical and have a budget of their own: 2^32 requests, one for every leaf of the key.
+`formal/Statements/QuantumSecurity.lean` (in the version of 23 December 2026) makes two statements for one user:
 
-- *A formula for all P and q.* The forging probability is at most
-  (2,187 × P × q² + 432,000,000 × P × q) / 2^160 + 3 / 2^84.
-- *A fixed guarantee.* The forging probability is at most 1/2 as long as q ≤ 2^40 and P × q ≤ 2^109.
+- *A formula for all P and d.* The forging probability is at most
+  (1,560 × P × d² + 288,000,000 × P × d) / 2^160 + 1 / 2^84.
+- *A fixed guarantee.* The forging probability is at most 1/2 as long as d ≤ 2^40 and P × d ≤ 2^109.
 
-The second is a theorem of its own and does not follow from the first. A reader who puts q = 2^40 and P × q = 2^109
-into the formula gets 2,187 × 2^149 / 2^160 ≈ 1.07, which says nothing about a probability; the formula falls below 1/2
-only at P × q ≈ 2^107.9. For up to 2^40 users both statements hold with 3 / 2^40 as the last term of the formula, and
-with a wider meaning of q: it counts the rounds plus every signing request to any user, repeated and failed requests
-included. So the quantum statement is much weaker than 159 bits, as expected for a hash under Grover's search
-(Chapter 25), but it is proved.
+The second is a statement of its own and does not follow from the first. A reader who puts d = 2^40 and P × d = 2^109
+into the formula gets 1,560 × 2^149 / 2^160 ≈ 0.76, which is more than 1/2; at this depth the formula falls below 1/2
+only at P × d ≈ 2^108.4. For up to 2^40 users both statements hold too. The last term of the formula is then 1 / 2^44,
+and the signing budget is 2^40 × 2^32 = 2^72 requests, enough for every leaf of every key. So the quantum statement is
+much weaker than 159 bits, as expected for a hash under Grover's search (Chapter 25), but it is proved.
 
 **Correctness.** A signature that the signer returns always verifies. The signer may return nothing when all 2^32
 tries fail, and the specification bounds that event by (q + 2^41)² / 2^508 even for messages chosen by an adversary
@@ -2520,9 +2517,9 @@ paper's BUFF transform. leanSPHINCS states the consequence in numbers (Section 2
 not use a signature as an identifier of a message.
 
 **The width of the message.** A 40-byte message carries 160 bits, but the security of a system is limited by the hash
-that makes the message. The `pq` branch signs a 32-byte signing root padded with 8 zero bytes (`compute_signing_root`
-returns `Bytes40(signing_root + Bytes8())`), so a vote keeps the 128-bit collision resistance of its 32-byte root.
-EIP-8141 instead hashes a transaction to 40 bytes with SHAKE256 for leanSPHINCS.
+that makes the message. Izar signs a 32-byte signing root padded with 8 zero bytes (`compute_signing_root` returns
+`Bytes40(signing_root + Bytes8())`), so a vote keeps the 128-bit collision resistance of its 32-byte root. EIP-8141
+instead hashes a transaction to 40 bytes with SHAKE256 for leanSPHINCS.
 
 ## 26.9 Why a SNARK-friendly hash, and why Ethereum left it
 
@@ -2630,9 +2627,9 @@ whatever the signatures inside it.
 >   (Keccak) disagree, test keys are obsolete, and the registered key changes from 52 to 40 bytes. That is why the
 >   registry post asks for **hash agility**: either a hash identifier per registered key or keys for two or three
 >   hashes registered up front (104-156 bytes).
-> - **Status.** Specified in drafts: leanVM main and the beacon-chain drafts use the Keccak leanXMSS, and the
->   Ethereum Foundation has recommended Keccak-256 since 24 November 2026. leanSpec specified Poseidon1 until its
->   last change (2026-09-02) and was archived in that state on 29 November 2026. No fork has fixed the choice.
+> - **Status.** leanVM main and the specification of Izar use the Keccak leanXMSS (Scheduled), and the Ethereum
+>   Foundation has recommended Keccak-256 since 24 November 2026. leanSpec specified Poseidon1 until its last change
+>   (2026-09-02) and was archived in that state on 29 November 2026. No fork has activated the choice yet.
 
 ### 26.9.3 Size against proving cost
 
@@ -2726,8 +2723,8 @@ What did the call give up? Two layers had real advantages, and all of them are o
 >   way: "The main discussion here is not standard model vs ROM. It is if we can get signature sizes below one MTU.
 >   With the parameters presented here, we can't, but with more optimistic parameters, we can." He added that he
 >   prefers conservative parameters.
-> - **Status.** Specified (ethereum/lean-xmss at `d0c79c5`; `pq` branch of consensus-specs since `4aa9b2e`,
->   15 December 2026). Under audit, not final (Section 26.1).
+> - **Status.** Scheduled for Izar (ethereum/lean-xmss at `d0c79c5`; `specs/izar/` of consensus-specs). Under audit,
+>   not final (Section 26.1).
 
 ## 26.10 The stateless road: SPHINCS, SPHINCS+ and SLH-DSA
 
@@ -3787,10 +3784,9 @@ NIST's standardization in SP 800-208" and are "QRL-specific".
 **How these differ from Ethereum's generalised XMSS.** Four differences.
 
 - **Where the state lives.** RFC 8391 and RFC 8554 keep a counter on the signer's storage, and SP 800-208 polices it
-  with hardware and ordering rules. Lean consensus binds the leaf to the slot, so the state is the clock, and
-  reusing a leaf is a double vote that is already slashable. The beacon-chain draft has kept a counter in the
-  validator client since 5 December 2026: the model of the two RFCs, with a durable record in place of the
-  hardware of SP 800-208 (Sections 26.6 and 26.7).
+  with hardware and ordering rules. Lean consensus binds the leaf to the slot, so the state is the clock, and reusing
+  a leaf is a double vote that is already slashable. The beacon chain keeps a counter in the validator client: the
+  model of the two RFCs, with a durable record in place of the hardware of SP 800-208 (Sections 26.6 and 26.7).
 - **The encoding.** The standards use a Winternitz checksum; leanXMSS uses a target-sum encoding (Section 26.4).
 - **Hash and size.** The standards use SHA-256 or SHAKE256 with 24- or 32-byte values; leanXMSS uses Keccak-256 cut
   to 20 bytes, with secrets from SHAKE256 and the 22-byte addresses of FIPS 205 (Section 26.5.4).
@@ -4566,21 +4562,21 @@ theorem. The attacker's chance is at most the sum of the chances against the two
 bits, the mix keeps at least min(k₁, k₂) - 1 bits. The argument needs a game that also charges the attacker for the
 key generation and the signing of the other profile's users.
 
-**Quantum attackers.** As for leanXMSS, the quantum theorems count q rounds of P parallel quantum queries, and each
-theorem makes two statements (`formal/Statements/QuantumSecurity.lean`). The first is a formula, (α × P × q² + β × P ×
-q) / 2^160 + γ, for all P and q. The second guarantees a forging probability of at most 1/2 as long as q ≤ 2^40 and
-P × q stays below a limit; the file says of it: "it need not follow from the first part".
+**Quantum attackers.** As for leanXMSS, the quantum theorems count d rounds of P parallel quantum queries, and each
+theorem makes two statements (`formal/Statements/QuantumSecurity.lean`, version of 22 December 2026). The first is a
+formula, (α × P × d² + β × P × d) / 2^160 + γ, for all P and d. The second guarantees a forging probability of at most
+1/2 as long as d ≤ 2^40 and P × d stays below a limit; the file says of it: "it need not follow from the first part".
 
-| Users | Profile | α | β | γ | At most 1/2 for q ≤ 2^40 and |
+| Users | Profile | α | β | γ | At most 1/2 for d ≤ 2^40 and |
 |---|---|---|---|---|---|
-| one | `standard` | 5,400 | 3,456 × 2^20 | 3 / 2^56 | P × q ≤ 2^108 |
-| one | `automated` | 7,776 | 3,456 | 3 / 2^56 | P × q ≤ 2^107 |
-| up to 2^40 | `standard` | 3,994,101,571 | 155,526 × 2^20 | 1 / 2^12 | P × q ≤ 2^91 |
-| up to 2^40 | `automated` | 69,235,372 | 155,526 | 1 / 2^12 | P × q ≤ 2^94 |
+| one | `standard` | 5,400 | 3,456 × 2^20 | 3 / 2^56 | P × d ≤ 2^108 |
+| one | `automated` | 7,776 | 3,456 | 3 / 2^56 | P × d ≤ 2^107 |
+| up to 2^40 | `standard` | 768,759,040 | 155,526 × 2^20 | 1 / 2^12 | P × d ≤ 2^91 |
+| up to 2^40 | `automated` | 69,234,809 | 155,526 | 1 / 2^12 | P × d ≤ 2^94 |
 
-For one user, q counts only the quantum rounds, and the signing requests are limited separately, by the limit of the
-profile. For many users, q counts the rounds plus every signing request to any user, and only the user of the forgery
-has the limit of the profile.
+The signing requests have a separate budget in every theorem. For one user it is the limit of the profile. For many
+users it is 2^40 times that limit, so all users together may sign as often as their keys allow, and the user of the
+forgery must in addition stay within the limit of one key.
 
 **Seed recovery.** A separate theorem covers an attacker who sees the public key and asks for any number of
 signatures, with no limit. She finds a seed that gives the same public key with probability at most q / 2^236, where
@@ -4703,14 +4699,13 @@ comparison is not quite fair to leanXMSS: the lattice sets aim at NIST category 
 >   internet is converging on lattices, Ethereum on hashes", every TLS connection that uses ML-KEM already trusts
 >   lattices, and the experts it quotes regard state management as the main risk of (a). The leaf counter of December
 >   2026 makes that risk larger than it was with leaf = slot (Section 26.6.4).
-> - **Status.** Chosen direction: Specified in leanSpec and in the beacon-chain drafts (EIP-8530, created on
->   3 December 2026); Devnet in lean consensus. The Ethereum Foundation's post "PQAI #0" (23 November 2026) states
->   the direction: "we are advocating for hash-based cryptography to replace elliptic curves". A
->   lead researcher of the project wrote in the registry discussion that "even the signature scheme itself is not
->   100% confirmed because if someone comes up with a magical PQ signature scheme with much better aggregation
->   properties, this is certainly something we have to consider".
->   Transactions take the stateless road (leanSPHINCS, in the draft text of EIP-8141 since 5 December 2026, with
->   in-mempool aggregation in EIP-8288), because users have no slot clock (Chapter 39).
+> - **Status.** Scheduled for the fork Izar (EIP-8530, 22 December 2026); Devnet in lean consensus. The Ethereum
+>   Foundation's post "PQAI #0" (23 November 2026) states the direction: "we are advocating for hash-based
+>   cryptography to replace elliptic curves". A lead researcher of the project wrote in the registry discussion that
+>   "even the signature scheme itself is not 100% confirmed because if someone comes up with a magical PQ signature
+>   scheme with much better aggregation properties, this is certainly something we have to consider". Transactions
+>   take the stateless road (leanSPHINCS in EIP-8141, Scheduled for Hegotá; in-mempool aggregation is a separate
+>   draft, EIP-8288), because users have no slot clock (Chapter 39).
 
 ## 26.13 What the sizes mean for the network
 
@@ -4734,10 +4729,15 @@ leanXMSS:   24,600 × 2,264 B = 55.7  MB per slot
 leanSig:    24,600 × 2,536 B = 62.4  MB per slot
 ```
 
-For leanXMSS that is about 24 times more than today before anything is aggregated (2,264 / 96 = 23.6), and the
-total must reach aggregators within a few seconds. Counted in packets, a BLS vote fits into one, and a leanXMSS vote
-needs two: at least 24,600 × 2 = 49,200 packets per slot instead of 24,600. No single node receives all of them:
-votes travel in subnets to aggregators. Chapter 28 follows these bytes through subnets and aggregators.
+For leanXMSS that is about 24 times more than today before anything is aggregated (2,264 / 96 = 23.6), and the total
+must reach aggregators within a few seconds. Counted in packets, a BLS vote fits into one, and a leanXMSS vote needs
+two: at least 24,600 × 2 = 49,200 packets per slot instead of 24,600. No single node receives all of them: votes
+travel in subnets to aggregators. Chapter 28 follows these bytes through subnets and aggregators.
+
+**What Izar does instead.** These 55.7 MB are the reason why the first fork with leanXMSS does not let every validator
+vote. In PQ Orbit (Section 31.6) 256 validators vote per slot. Their signatures are 256 × 2,264 = 579,584 bytes, and
+the whole votes are 256 × 2,408 = 616,448 bytes. Every node receives all of them on one topic, and the next block
+stores the signatures as they are. The aggregates described next are for later forks and for transactions.
 
 **Stateless signatures on the wire.** A leanSPHINCS signature (6,772 bytes) fills more than five packets of 1,280
 bytes (6,772 / 1,280 = 5.29), so it travels in at least six. An SLH-DSA-128s signature (7,856 bytes) needs seven.
@@ -4798,7 +4798,7 @@ needs a different design (Chapter 38).
 ## 26.14 What changes in the post-quantum era
 
 This chapter is itself part of the post-quantum era, so this section records the status of each piece and the open
-questions as of 22 December 2026.
+questions as of 23 December 2026.
 
 **Status.**
 
@@ -4823,15 +4823,13 @@ questions as of 22 December 2026.
   pq-devnet-1 to pq-devnet-5 (November 2025 to July 2026) with successive parameter sets (Section 26.8.1).
 - The leanVM devnet XMSS of about 1.17 KiB: **Devnet** (2026); parameters not published in a specification read for
   this book (Section 26.8.3).
-- leanXMSS with Keccak-256 (40-byte key, 2,264-byte signature, one tree of height 32, 20-byte values):
-  **Specified** in ethereum/lean-xmss (commit `d0c79c5`), under audit, and used since 15 December 2026 by the
-  beacon-chain drafts in the `pq` branch of consensus-specs (PQ-Gasper, also written as EIP-8530; Chapter 31). The
-  earlier drafts (2,404, 1,556 and 1,894 bytes) are replaced (Sections 26.8.4 and 26.9.3).
-- The choice of the leaf on the beacon chain: a counter in the validator client, **Specified** in the `pq` branch
-  since 5 December 2026. Lean consensus keeps leaf = slot (Section 26.6).
-- Key registration: EIP-8483 (beacon-chain registration, draft) and the registry design of ethresear.ch 25040
-  (**Proposed**); the pq.ethereum.org roadmap of June 2026 placed the registry at fork I* and post-quantum attestations
-  at L* (placeholder names of future forks, Chapters 1 and 25; Section 26.7.5).
+- leanXMSS with Keccak-256 (40-byte key, 2,264-byte signature, one tree of height 32, 20-byte values): **Specified**
+  in ethereum/lean-xmss (commit `d0c79c5`), under audit, and **Scheduled** for the fork Izar (EIP-8530, `specs/izar/`;
+  Section 31.6). The earlier drafts (2,404, 1,556 and 1,894 bytes) are replaced (Sections 26.8.4 and 26.9.3).
+- The choice of the leaf on the beacon chain: a counter in the validator client, **Scheduled** with Izar. Lean
+  consensus keeps leaf = slot (Section 26.6).
+- Key registration: EIP-8483, **Scheduled** for Hegotá, the fork before Izar (Section 41.4). Neither fork has a date.
+  The registry design of ethresear.ch 25040 stays **Proposed**.
 - Keystore with state: EIP-8310 (**Specified**, draft, June 2026). Seed derivation and the keystore file for
   validators and builders: ERC-8517 and ERC-8519 (**Specified**, drafts, November 2026). The interchange of used
   leaves together with the slashing-protection history: EIP-8559 (**Specified**, draft, 14 December 2026) (Sections
@@ -4850,10 +4848,10 @@ questions as of 22 December 2026.
 4. Revocation of a compromised key before its leaves run out (Section 26.7.3).
 5. Tooling for state: EIP-8559 proposes a file in which the used leaves move between clients together with the
    slashing-protection history; recovery after a lost record is still open (Sections 26.7.1 and 26.7.6).
-6. Distributed validators. Obol's analysis of 7 December 2026 finds that threshold signing works without changes
-   to verifiers, and that key generation needs a multi-party computation for every one-time key. The `pq` branch
-   now gives distributed validators leaves of their own choice and pruned keys. Two requests stay open: a cheap
-   way to move to a new key, and leaf-protection rules that fit threshold signers (Section 26.7.2).
+6. Distributed validators. Obol's analysis of 7 December 2026 finds that threshold signing works without changes to
+   verifiers, and that key generation needs a multi-party computation for every one-time key. Izar gives distributed
+   validators leaves of their own choice and pruned keys. Two requests stay open: a cheap way to move to a new key
+   (consensus-specs #6040 is a draft for it), and leaf-protection rules that fit threshold signers (Section 26.7.2).
 7. Whether the whole family survives a better idea: the lead researchers say so openly (Section 26.12, the status of
    the decision box).
 8. The stateless side. Does leanSPHINCS keep 17 FORS trees and the layers 20 + 5 + 5, or move to 18 trees and
@@ -4867,16 +4865,17 @@ that choice and its effect on the transaction pool.
 
 We return to the opening question. Can a signature trust only a hash? Yes: Lamport showed how (Section 26.2),
 Winternitz chains and target sums made it compact (Sections 26.3 and 26.4), and a Merkle tree turned one-time keys
-into a 32-byte long-term key (Section 26.5). The tree brought state, and there are two answers to it. For
-validators, Ethereum keeps the state and makes it manageable. Lean consensus ties each one-time key to a slot, so
-that the state problem becomes the double-vote rule that the protocol already enforces (Section 26.6). The
-beacon-chain draft gave this up in December 2026 for a counter in the validator client: keys become cheaper to build
-and to share, and the old duty returns never to lose a number (Section 26.6.4). For signers without a clock or a
-safe counter, the stateless road puts a few-time key under each leaf, chooses the leaf with the hash of the message,
-and builds a tree of trees from one seed (Section 26.10), at the price of about three times the bytes (6,772 /
-2,264, Section 26.12) and a limit that the signer must count. What remains on both roads is size, and the absence of
-any algebra to add signatures together (Section 26.13). Thousands of 2.3 KB leanXMSS signatures per slot cannot each
-reach every node. The next chapter shows how they become one proof.
+into a 32-byte long-term key (Section 26.5). The tree brought state, and there are two answers to it. For validators,
+Ethereum keeps the state and makes it manageable. Lean consensus ties each one-time key to a slot, so that the state
+problem becomes the double-vote rule that the protocol already enforces (Section 26.6). The beacon chain gave this up
+in December 2026 for a counter in the validator client: keys become cheaper to build and to share, and the old duty
+returns never to lose a number (Section 26.6.4). For signers without a clock or a safe counter, the stateless road
+puts a few-time key under each leaf, chooses the leaf with the hash of the message, and builds a tree of trees from
+one seed (Section 26.10), at the price of about three times the bytes (6,772 / 2,264, Section 26.12) and a limit that
+the signer must count. What remains on both roads is size, and the absence of any algebra to add signatures together
+(Section 26.13). Thousands of 2.3 KB leanXMSS signatures per slot cannot each reach every node. The first fork avoids
+them by letting only 256 validators vote per slot. The next chapter shows the other way, in which thousands of
+signatures become one proof.
 
 ## Summary
 
@@ -4896,13 +4895,13 @@ reach every node. The next chapter shows how they become one proof.
 - Both Ethereum schemes use one tweakable hash, Th(P, A, x) = the first 20 bytes of Keccak-256(P ‖ A ‖ x). Its
   22-byte addresses come from FIPS 205, so that no two hash calls of a key share an input. Every secret comes from
   the seed through SHAKE256, and every number is big-endian (Section 26.5.4).
-- Every leaf may sign only one message. Lean consensus ties the leaf to the slot, so leaf reuse becomes the same
-  event as a slashable double vote. The beacon-chain draft has used a leaf counter in the validator client since
-  5 December 2026, because fixed leaves made keys expensive to build, and its verifier accepts any leaf. In both
-  models the signer's record is state, and restored backups and redundant signers break keys, not only cause
-  slashings (Sections 26.5.5 to 26.7). In leanXMSS two signatures at one leaf cut the work of a forgery at that leaf
-  from about 2^159 to about 2^60 to 2^87 permutations, and three to about 2^49 (Section 26.7.6). EIP-8559 moves the
-  used leaves together with the slashing-protection history (Section 26.7.1).
+- Every leaf may sign only one message. Lean consensus ties the leaf to the slot, so leaf reuse becomes the same event
+  as a slashable double vote. The beacon chain (Izar) uses a leaf counter in the validator client, because fixed
+  leaves made keys expensive to build, and its verifier accepts any leaf. In both models the signer's record is state,
+  and restored backups and redundant signers break keys, not only cause slashings (Sections 26.5.5 to 26.7). In
+  leanXMSS two signatures at one leaf cut the work of a forgery at that leaf from about 2^159 to about 2^60 to 2^87
+  permutations, and three to about 2^49 (Section 26.7.6). EIP-8559 moves the used leaves together with the
+  slashing-protection history (Section 26.7.1).
 - leanSpec's leanSig has a 52-byte key and a 2,536-byte signature (1,024 path + 28 randomiser + 1,472 chain values +
   12 offset bytes). leanXMSS (ethereum/lean-xmss, under audit) has a 40-byte key P ‖ root and, since 14 December 2026,
   a 2,264-byte signature (4 + 20 + 1,600 + 640). It is one tree of height 32 with 80 chains of 4 positions and digit
@@ -5006,8 +5005,8 @@ reach every node. The next chapter shows how they become one proof.
    stored.
 7. Attestations and blocks are separate messages, aggregated separately, so they need separate one-time keys. leanSpec
    gives each validator two keys (attestation and proposal). PQ-Gasper gave one key and split its leaves by type in
-   November 2026, with 8 leaves per slot and offsets per message type. Since 5 December 2026 it gives one key and a
-   counter, and every message takes the next unused leaf.
+   November 2026, with 8 leaves per slot and offsets per message type. Izar gives one key and a counter, and every
+   message takes the next unused leaf.
 8. 31,557,600 / 384 = 82,181 leaves per year, so 246,543 for three years, a little less than 2^18 = 262,144. A
    pruned key of b = 18 costs 266 × 2^18 + 2 × (32 - 18) = 69,730,332 permutations, about 21 to 70 s on one core,
    against 1,142,461,300,736 for a full key.
@@ -5117,8 +5116,8 @@ reach every node. The next chapter shows how they become one proof.
 - **Stateful signature** - a scheme in which the signer must remember which one-time keys it has used.
 - **Synchronized signature** - a stateful signature in which each signature is bound to a position on a clock known to
   both signer and verifier, such as the slot; the model of leanSig and lean consensus.
-- **Leaf index** - the number of the one-time key used for a signature; in lean consensus derived from the slot, in
-  the beacon-chain draft chosen by the signer since 5 December 2026, for example with a counter.
+- **Leaf index** - the number of the one-time key used for a signature; in lean consensus derived from the slot, on
+  the beacon chain chosen by the signer, for example with a counter.
 - **Leaf counter** - the signer's record of the next unused leaf of a stateful key; it must be stored durably
   before a signature is released, and it must never go back.
 - **Synchronized mode** - in EIP-8310, the way of choosing leaves in which the leaf index is a function of the
@@ -5265,10 +5264,12 @@ Specifications and EIPs
 - ethereum/lean-xmss at commit `d0c79c5` (22 December 2026): `formal/Scheme/Spec.lean` (the normative
   specification), `formal/SECURITYMODEL.md` (the game, the counting modes, what is not covered),
   `formal/Statements/` (security, quantum security, costs, correctness), `formal/Tests/Spec.lean` (the official
-  test vectors), the README and the commit history used in the History box of Section 26.8.4.
+  test vectors), the README and the commit history used in the History box of Section 26.8.4. The quantum security
+  statements are those of commit `85ea0cc` (23 December 2026).
   https://github.com/ethereum/lean-xmss
 - ethereum/lean-sphincs at commit `c0a5af0` (22 December 2026): the same files for leanSPHINCS, with
-  `Statements/SeedRecovery.lean` and the wallet document `wallet/key-derivation.md` (outside the audit).
+  `Statements/SeedRecovery.lean` and the wallet document `wallet/key-derivation.md` (outside the audit). The quantum
+  security statements are those of commit `395169f` (22 December 2026).
   https://github.com/ethereum/lean-sphincs
 - The page sphincs.art and its data file (last changed on 14 December 2026): hardware-wallet rates and the estimated
   128-bit points beyond the limits. https://sphincs.art/ and https://sphincs.art/data.json
@@ -5285,15 +5286,17 @@ Specifications and EIPs
 - leanSpec, `src/lean_spec/spec/crypto/xmss/constants.py` (commit 0b7d33ec, 2026-09-02): the leanSig production
   parameters and the signature-length formula. https://github.com/leanEthereum/leanSpec. The repository was archived
   on 29 November 2026 (commit `657c740`); its README points to EthLib, https://github.com/ethereum/EthLib
+- consensus-specs, `specs/izar/beacon-chain.md` and `validator.md` on `master`, read at commit `b0ed6f5` (22 December
+  2026): `XMSS_SIGNATURE_SIZE`, `XMSSPubkey`, the leaf counter and the "Protection best practices" rules.
+  https://github.com/ethereum/consensus-specs/tree/master/specs/izar
 - consensus-specs branch `pq`, `specs/_features/pq/beacon-chain.md`, `validator.md` and `builder.md`, read at commit
-  `4aa9b2e` (15 December 2026) and at `67c1688` (7 December 2026): `XMSS_SIGNATURE_SIZE`, `XMSSPubkey`, the leaf
-  counter and the "Protection best practices" rules.
-  Commits `9e6a7e4` and `0e087ac` (4 December) and `60f3e77` (5 December) removed the leaf layout; commit `b73c695`
-  (26 November) is the state with the layout. https://github.com/ethereum/consensus-specs/tree/pq (and `pq-dc` for
-  rounds: https://github.com/ethereum/consensus-specs/tree/pq-dc)
-- EIP-8530, "Post-Quantum Consensus Signatures" (draft, created 2026-12-03): the main EIP of the `pq` branch; its
-  text still describes fixed leaves. https://eips.ethereum.org/EIPS/eip-8530. Its discussion thread holds the
-  statement of 4 December 2026 on leanSPHINCS and lattices:
+  `4aa9b2e` (15 December 2026) and at `67c1688` (7 December 2026): the history of the leaf rules. Commits `9e6a7e4`
+  and `0e087ac` (4 December) and `60f3e77` (5 December) removed the leaf layout; commit `b73c695` (26 November) is the
+  state with the layout. https://github.com/ethereum/consensus-specs/tree/pq (and `pq-dc` for rounds:
+  https://github.com/ethereum/consensus-specs/tree/pq-dc)
+- EIP-8530, "Post-Quantum Consensus Signatures" (draft, created 2026-12-03): the signature part of Izar; its text
+  still describes fixed leaves. https://eips.ethereum.org/EIPS/eip-8530. Its discussion thread holds the statement of
+  4 December 2026 on leanSPHINCS and lattices:
   https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592
 - EIP-8310, "Post-Quantum Keystore for Stateful Keys" (draft, 2026-06-19), in the EIPs repository
   (`EIPS/eip-8310.md`): state authority, synchronized mode and counter mode, commit-before-sign, reserved ranges.

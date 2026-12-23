@@ -11,14 +11,10 @@ How to read the tables:
 - **Dates are ISO dates** (2026-11-12). Where two sources give two dates for one event, the table gives both and says
   so. Where the chapters and a research note disagree, the table follows the chapter, and the section "Date conflicts"
   at the end lists the case.
-- **The book describes the state of November 2026.** The last research was done on 2026-11-18 and 2026-11-19, with
-  an update to 2026-11-27 for the post-quantum consensus drafts (Chapters 28 and 31) and Chapters 34-36, and a
-  second update to 2026-12-02 for the broadcast layer and votes (Chapters 33 to 37 and 43) and for the
-  stateless signatures of Chapter 26. A third update, to 2026-12-07, added the events of the first week of December
-  2026 (Chapter 43 and the chapters named in the rows). A fourth update, to 2026-12-22, added the rows of Table B.3
-  on the signature schemes leanXMSS and leanSPHINCS; these rows are facts. Every other date after
-  2026-12-07 is a plan, a target or a projection, not a fact. Such cells say "expected", "target" or
-  "strawmap", and their status label is Proposed or Idea. Re-check them before you rely on them.
+- **The book was last checked on 23 December 2026.** It was written on the state of November 2026. Later updates, to
+  7, 22 and 23 December, added what happened since. An event on or before 2026-12-23 in these tables is a fact. A later
+  date is a plan or a target. Such cells say "expected", "target" or "strawmap". Table B.1 marks them by status, and the
+  list of dates ahead under it names them. Re-check them before you rely on them.
 - **Status labels** are the labels of the preface: Mainnet, Scheduled, Specified, Devnet, Proposed, Idea, Abandoned.
 - **Chapter numbers** point to the chapters that explain the item. "n" means that the date comes only from a research
   note in `sources/notes/` and no chapter repeats it.
@@ -27,8 +23,8 @@ How to read the tables:
 
 ## B.1 Forks
 
-Table B.1 - Network upgrades, 2015 to the strawmap (status on 2026-11-18; rows Glamsterdam, Hegotá, I* and J* on
-2026-12-07)
+Table B.1 - Network upgrades, 2015 to the strawmap (status on 2026-11-18; rows Glamsterdam to L* on
+2026-12-23)
 
 Pre-Merge forks have one name (execution layer). Their dates are the UTC dates of the activation blocks in the fork data
 of forkcast (`src/data/generated/networks.json`, mainnet); the block numbers are those of the fork-ID test tables of
@@ -56,38 +52,35 @@ names, one per layer, and a nickname. The nickname of a pre-Merge fork is its on
 | Fulu and Osaka | Fulu / Osaka | Fusaka | 2025-12-03 (21:49:11 UTC) | PeerDAS: blob data in 128 columns with sampling, `cgc` and `nfd` ENR entries, 10 MiB block limit; eth/69 required | Mainnet | 1, 16, 23 |
 | BPO1 (blob-parameter-only fork) | - (a parameter step of Fulu) | - | 2025-12-09 (epoch 412,672) | Blobs: target 10, maximum 15; gossip topic digests change | Mainnet | 23 |
 | BPO2 | - (a parameter step of Fulu) | - | 2026-01-07 (epoch 419,072) | Blobs: target 14, maximum 21 | Mainnet | 23 |
-| Glamsterdam | Gloas / Amsterdam | Glamsterdam | mainnet pencilled for 2027-01-26 (epoch 505,600) at ACDE #250 (2026-12-03), to be locked only after the Hoodi fork; Hoodi fork set for 2026-12-15 19:12:24 UTC (epoch 143,616; EF blog of 2026-12-01); live on the Sepolia test network since 2026-10-06 | Builders become a protocol role (ePBS, EIP-7732), new slot deadlines (25, 50, 50 and 75 %), block access lists (EIP-7928), cell-based blob pool (eth/72) | Specified; running on Sepolia; Hoodi fork set; mainnet date pencilled, not locked | 1, 13, 16, 23 |
-| Hegotá | Heze / Bogotá | Hegotá | no date; the strawmap of 2026-11-02 says "2027"; on ACDE #250 (2026-12-03) views ranged from "March, April" to "June, July" 2027, none decided | Frame transactions (EIP-8141) are Scheduled for inclusion; FOCIL (EIP-7805) was withdrawn as headliner by its champions on ACDE #250 (2026-12-03), its removal formally due at ACDC #193 (2026-12-10), and its specification moved to `specs/_features/eip7805/` (commit `3389435`, 2026-12-05); the Heze specification lists EIP-8015, EIP-8365 and EIP-8483 since 2026-12-05 (commit `02c6914`); fast payload broadcast (EIP-8411) is Considered; quick slots (EIP-8198) were declined on 2026-11-12; a minimal post-quantum scope is under discussion, the final scope due at ACDE #251 (2026-12-17) | Scheduled (scope still changing); no date | 16, 25, 39, 41, 43 |
-| I* | placeholder (strawmap) | - | 2028 on the strawmap of 2026-11-02; since 2026-12-03 the post-quantum switch of the consensus layer is planned soon after Hegotá (Potuz, ACDE #250 chat; PQ-CL #7, 2026-12-04), with no date set | Decoupled consensus (CL headliner); leanVM proofs; leanSPHINCS post-quantum transactions with in-mempool aggregation (EIP-8288) | Proposed | 25, 31, 39 |
-| J* | placeholder (strawmap) | - | 2028-29 on the strawmap; the leanXMSS attestations are part of the switch planned soon after Hegotá (see I*), with no date set | leanXMSS post-quantum attestations (CL headliner); leanDA post-quantum sampling; quick slots | Proposed | 16, 25, 40 |
-| K* | placeholder (strawmap) | - | 2029 on the strawmap | "Slot duration decreases"; mandatory 1-of-1 execution proofs | Proposed | 16, 25 |
-| L* | placeholder (strawmap) | - | 2029-30 on the strawmap | "1-round finality", real-time proofs of the consensus layer, "ethp2p unification" of the two networks | Idea | 1, 13, 25, 32 |
+| Glamsterdam | Gloas / Amsterdam | Glamsterdam | mainnet 2027-01-26 14:40:23 UTC (epoch 505,600), in the released specification since v1.7.0 of 2026-12-17; live on Sepolia since 2026-10-06 and on Hoodi since 2026-12-15 19:12:24 UTC (epoch 143,616) | Builders become a protocol role (ePBS, EIP-7732), new slot deadlines (25, 50, 50 and 75 %), block access lists (EIP-7928), cell-based blob pool (eth/72), gas limit 200,000,000, attester slashings switched off (EIP-8560) | Scheduled | 1, 13, 16, 23 |
+| Hegotá | Heze / Bogotá | Hegotá | no date; a PQAI community call of 2026-12-15 said "Q1 2027"; specification freeze aimed at ACDE #252 (2026-12-29) | Scheduled for inclusion: frame transactions (EIP-8141), the registration of post-quantum keys (EIP-8483, fee zero), EIP-8015, 8365, 7851, 8151, 8163 and 4758; FOCIL (EIP-7805) declined (ACDC #193), as were fast payload broadcast (EIP-8411) and quick slots (EIP-8198) | Scheduled; no date | 16, 25, 39, 41, 43 |
+| Izar ("I*" until 2026-12-10) | Izar / - | Izar | no agreed date; the authors of PQ Orbit showed about Q1 2027, a participant of ACDC #194 did not see it before 2027-04-20 | PQ Orbit (EIP-8558): a core of 7,168 and an orbit of 1,024 validators vote, with leanXMSS signatures (EIP-8530) and no aggregation; sync committees removed (EIP-8390); exits as execution requests (EIP-8531); maximum balance 8,192 ETH (EIP-8561). A small fork about 1,000 epochs before it stops registrations | Scheduled for inclusion (PQ Orbit, 2026-12-22); no date | 25, 31, 41 |
+| J* | placeholder | - | no date; early 2028 on the strawmap of 2026-12-14 | Strawmap: decoupled consensus, FOCIL, fast payload broadcast. The plan of the EF's post-quantum team: whatever needs leanVM (votes of all validators, leanDA sampling, aggregation of account signatures). A chat remark on ACDC #194: "J* headliner: leanVM and remove orbit" (aggregation, every validator votes each epoch) | Idea | 16, 25, 31, 40 |
+| K* | placeholder (strawmap) | - | late 2028 on the strawmap | Quick slots; mandatory 1-of-1 execution proofs; payload sampling | Proposed | 16, 25 |
+| L* | placeholder (strawmap) | - | mid 2029 on the strawmap | "1-round finality", "slot duration decreases" from here on, real-time proofs of the consensus layer, "p2p unification" of the two networks | Idea | 1, 13, 25, 32 |
 
 Notes to Table B.1:
 
-- The names I* to L* are placeholders of the strawmap, a draft roadmap that members of the Ethereum Foundation update a
-  few times per year. It is a discussion tool, not a commitment (Chapter 1). The older table of pq.ethereum.org (last
-  updated 2026-06-27) puts a key registry in I* and post-quantum attestations in L*; Chapter 25 treats it as out of
-  date.
+- The names J* to L* are placeholders of the strawmap, a draft roadmap that members of the Ethereum Foundation update a
+  few times per year. It is a discussion tool, not a commitment (Chapter 1). The plan on
+  pq.ethereum.org/plan (review draft of 2026-12-23) names Q1 2027 for Hegotá and "Q1/Q2 2027" for Izar, with the date
+  open. The strawmap of 2026-12-14 has mid 2027 for Hegotá and late 2027 for I*. Neither is a schedule (Chapter 25,
+  Section 25.10.2).
 - The tooling site forkcast showed a projected activation 2026-12-02 for Glamsterdam when the book was first researched,
-  2027-01-27 in its data of 2026-12-02, and 2027-01-26 since its commit `46682e5` of 2026-12-04. For Hegotá it shows
-  2027-06-16, with the tagline "Rescoping underway: FOCIL and Frame Tx SFI'd". Neither is a fork date.
-- Glamsterdam on the Hoodi test network was postponed indefinitely at ACDE #248 (2026-10-22; forkcast call summary:
-  "Hoodi Glamsterdam hard fork canceled indefinitely; no new date set"). ACDC #192 (2026-11-26) decided that it goes to
-  Hoodi without protocol changes, and the EF blog post "Glamsterdam Hoodi Testnet Reschedule" (2026-12-01) set the
-  fork for 2026-12-15 19:12:24 UTC, epoch 143,616, and said: "The mainnet activation date has not yet been decided."
-- The mainnet date of 2027-01-26 was pencilled in on ACDE #250 (2026-12-03) and is to be locked only after the Hoodi
-  fork. The status label here is therefore not Scheduled, which follows the rule of the preface: a fork is Scheduled
-  only when a date is set.
-- Planned after 2026-12-07 (pm meeting list and the PQ-CL #7 call): the first PQ-EL breakout and PQ-CL Breakout #8 on
-  2026-12-08; pq-devnet-2 on gossipsub and two Waggle devnets from 2026-12-08; ACDC #193 on 2026-12-10; the Hoodi fork
-  on 2026-12-15; ACDE #251, with the final scope of Hegotá, on 2026-12-17; the choice between PQ-Gasper and PQ-DC in
-  January 2027 ("end of January", Justin Traglia, PQ-CL #6).
+  2027-01-27 in its data of 2026-12-02, and 2027-01-26 since its commit `46682e5` of 2026-12-04. Projections are not
+  fork dates.
+- Glamsterdam on the Hoodi test network was postponed indefinitely at ACDE #248 (2026-10-22). ACDC #192 (2026-11-26)
+  decided that it goes to Hoodi without protocol changes. The fork happened on 2026-12-15.
+- The mainnet date of 2027-01-26 was pencilled in on ACDE #250 (2026-12-03), to be locked after the Hoodi fork. It is in
+  consensus-specs v1.7.0 of 2026-12-17.
+- Dates ahead on 2026-12-23: ACDE #252 on 2026-12-29; the last of the three leanXMSS audits starts on 2027-01-04; PQ-CL
+  Breakout #12 on 2027-01-05; ACDC on 2027-01-07; Glamsterdam on mainnet on 2027-01-26.
 
 ## B.2 Protocol versions
 
 Table B.2 - Versions of the networking protocols (status on 2026-11-18; rows `eth/73` to `eth/76`, Waggle and SEACAST
-on 2026-11-27; rows `eth/75`, `eth/76`, WOOF, Pollinate and `MetaData` v4 on 2026-12-07)
+on 2026-11-27; rows Pollinate and `MetaData` v4 on 2026-12-07; rows `webtx`, QUIC, Waggle, WOOF, TopDisc and Izar on
+2026-12-23)
 
 Dates are the year or the day of the specification or of the first deployment, as the sources give them. A protocol
 version is not tied to a fork: no version of `eth` activates at a fork (Chapter 10).
@@ -99,7 +92,8 @@ version is not tied to a fork: no version of `eth` activates at a fork (Chapter 
 | RLPx handshake encoding of EIP-8 | EIP created 2015-12-18 | `auth` and `ack` become RLP lists with a length prefix; extra elements are ignored | 8 | Mainnet | 9 |
 | RLPx "v5" handshake (chunked packets, new key derivation) | 2015 | A redesign discussed beside EIP-8; it stalled | - | Proposed (stalled) | 9 |
 | `p2p` version 5 (called RLPx v5) | EIP created 2017-09-07 | Snappy compression of every payload after `Hello` when both sides announce version 5 | 706 | Mainnet | 3, 9 |
-| QUIC transport for devp2p | draft opened 2026-07-23 (devp2p PR #276) | Replaces RLPx in the draft; no EIP | - | Proposed | 9, 32 |
+| QUIC transport for devp2p: `webtx/1` over WebTransport | draft opened 2026-07-23 (devp2p PR #276) as a QUIC transport for RLPx; merged 2026-12-08 as `webtx/1` | Browsers submit transactions over WebTransport; no EIP | - | Specified | 9, 32 |
+| QUIC transport between devp2p nodes | pull request #340 to `network-specs`, opened 2026-12-15 | QUIC between nodes, the node record exchanged in the TLS handshake | - | Proposed (open pull request) | 9, 32 |
 | Signature-free post-quantum RLPx handshake | 2026-03-17 (ethresear.ch) | A KEM-based handshake without signatures | - | Proposed | 38 |
 | **Execution layer: discovery** | | | | | |
 | discv4 | 2015 (Chapter 8); the discv4 text itself says "launch in 2016" | UDP Kademlia; every packet signed with ECDSA | 8 | Mainnet | 8 |
@@ -111,7 +105,7 @@ version is not tied to a fork: no version of `eth` activates at a fork (Chapter 
 | discv5 v5.0 | designed 2017-2020 | `tag` and `magic` packet format; type-confusion bug found 2019-12 | - | Abandoned (replaced by v5.1) | 8 |
 | discv5 v5.1 | merged 2020-10-07 | Masked header, `WHOAREYOU` handshake, AES-GCM; incompatible with v5.0 | - | Mainnet (CL since 2020-12-01; geth default since 2024-08; Reth default since 2026-04) | 8, 18 |
 | discv5 v5.2 (unmerged branch) | 2023 | Topic advertisement removed from the draft | - | Proposed (not merged) | 8 |
-| TopDisc topic discovery | merged 2026-06-15 (devp2p PR #270) | Advertisers, registrars and searchers for a service topic | - | Specified (not deployed) | 8 |
+| TopDisc topic discovery | merged 2026-06-15 (devp2p PR #270); the rewrite of pull request #338 is open, last changed 2026-12-15 | Advertisers, registrars and searchers for a service topic | - | Specified (not deployed) | 8, 46 |
 | **Execution layer: `eth`** | | | | | |
 | eth/60, eth/61 | 2015 | Download hashes, then blocks (`GetBlockHashes`, `GetBlocks`) | - | Abandoned | 10 |
 | eth/62 | 2015 | `GetBlockHeaders`, `GetBlockBodies` pairs: headers first | - | Mainnet (messages live on) | 10 |
@@ -131,6 +125,8 @@ version is not tied to a fork: no version of `eth` activates at a fork (Chapter 
 | eth/74 | Pull request #12551 opened 2026-10-20 as EIP-8498; assigned the number 8512 and merged as Draft on 2026-11-23 (front matter: created 2026-11-22) | `GetDependencyProofs` (`0x16`), `DependencyProofs` (`0x17`) for the block-level proof of EIP-8288; extends `eth/73` | 8512 | Specified | 10, 39 |
 | eth/75 | Pull request #12423 opened 2026-10-05 as an `eth/73` draft; moved to `eth/75` and merged as Draft on 2026-11-23 | Proof wrappers of EIP-8288: `NewProofWrapperHashes`, `GetProofWrappers`, `ProofWrappers`, `GetProofWrapperManifests`, `ProofWrapperManifests` (`0x18`-`0x1c`); version and IDs "provisional". The open pull request #12784 (opened 2026-12-01) would make it an aggregate-only transport | 8437 | Specified | 10, 39, 40, 43 |
 | eth/76 | Introduced in the open pull request #12604 of EIP-8479 on 2026-11-23; EIP-8518 (pull request #12713, opened 2026-11-24) also used the name and was closed unmerged on 2026-11-30 | Post-quantum blob transactions and Merkle-authenticated cells; inherits `eth/73` to `eth/75`; "provisional" | 8479 | Proposed (open pull request) | 10, 40, 43 |
+| `eth/74` to `eth/76` as text for `eth.md` | `network-specs` pull requests #322 to #324, opened 2026-11-26, open | The three versions written into the specification, stacked | - | Proposed (open pull requests) | 10 |
+| `snap/3` | `network-specs` pull request #341, open in December 2026 | A draft of the next `snap` version | - | Proposed (open pull request) | 12 |
 | **Execution layer: `snap` and others** | | | | | |
 | snap/1 | specified 2020-11; Geth default 2021-03-03 | State served as account and storage ranges with proofs | - | Mainnet | 10, 12 |
 | snap/2 | Geth sync merged 2026-06-11 (note); devp2p text merged 2026-07-01 | Trie healing replaced by applying block access lists | 8189 | Specified; a Glamsterdam networking EIP | 10, 12 |
@@ -143,9 +139,9 @@ version is not tied to a fork: no version of `eth` activates at a fork (Chapter 
 | Partial messages extension | PR #685 opened 2025-06-25, merged 2026-02-26 | Exchange only the missing parts (cells of a column) | - | Specified; Lighthouse on by default on mainnet in October 2026 (call summary) | 20, 23 |
 | SPREAD extension | merged 2026-10-09 (libp2p PR #726) | Sender-anonymous dissemination | - | Specified (experimental) | 20, 24 |
 | Gossipsub v2.0 lazy mesh (`IANNOUNCE`, `INEED`) | draft since 2024-12-14 | Announce first on some mesh links | - | Proposed | 20 |
-| Waggle (`/waggle/1.0`) | libp2p PR #732 opened 2026-08-05; text unchanged since 2026-08-06; open on 2026-11-27 | A pubsub beside gossipsub for objects made of pieces: one stream per topic, `TopicSubscription` and `ObjectPieces` | - | Proposed | 20, 34 |
+| Waggle (`/waggle/1.0`) | libp2p PR #732 opened 2026-08-05, still open; a specification merged into `network-specs` on 2026-12-11 (`broadcast/waggle.md`, "experimental") | A pubsub beside gossipsub for objects made of pieces: one stream per topic, `TopicSubscription` and `ObjectPieces` | - | Specified (experimental); not on mainnet | 20, 34 |
 | SEACAST (libp2p stream `/seacast/2.0.0` and other bindings) | specification repository from 2026-10-05; named SEACAST 2026-10-21; release v0.12.0 on 2026-11-22 | Push a little, ask for the rest; coded chunks; holdings bitmaps; one protocol for payloads, columns and rows | - | Proposed | 35 |
-| WOOF (EIP-8529) | ethereum/EIPs pull request #12792 opened 2026-12-02, numbered EIP-8529 on 2026-12-03, last commit `d8b7046` on 2026-12-04; called "frozen" for the devnets on PQ-CL Breakout #7 (2026-12-04) | Aggregate proofs in pieces on a Waggle topic; since 2026-12-03 `PUSH_PHASE` and `REQUEST_DELAY` are 0, so only the aggregator pushes and the other nodes announce and pull | 8529 | Proposed (open pull request); devnets planned from 2026-12-08 | 34, 36, 37, 43 |
+| WOOF (EIP-8529) | ethereum/EIPs pull request #12792 opened 2026-12-02, numbered EIP-8529 on 2026-12-03, last commit `2d8a596` on 2026-12-11; `network-specs` pull request #343 opened 2026-12-22 | Aggregate proofs in pieces on a Waggle topic; only the aggregator pushes and the other nodes announce and pull. It serves a design with aggregation, so PQ Orbit does not need it | 8529 | Proposed (open pull requests) | 34, 36, 37, 43 |
 | Pollinate | specification on the `woof` branch of go-waggle (commit `18c45951`, 2026-12-02) | An announce-and-request design on Waggle; simulated with 100 and 200 nodes on 2026-12-04 | - | Proposed | 34, 36, 37, 43 |
 | discv5 on the consensus layer | 2020-12-01 | The same v5.1 as the execution layer; ENR keys `attnets`, `syncnets` (Altair, 2021-10-27), `cgc` (Fulu) | 778 | Mainnet | 18 |
 | ENR entries `quic`, `quic6` | merged 2024-12-02 (consensus-specs PR #3644) | Advertise the QUIC port | - | Mainnet | 17, 18 |
@@ -154,15 +150,16 @@ version is not tied to a fork: no version of `eth` activates at a fork (Chapter 
 | TCP, Noise XX, mplex (MUST) and yamux (MAY) | 2020-12-01 | Baseline stack of the beacon chain | - | Mainnet | 17 |
 | Req/resp v1; v2 with context bytes | 2020-12-01; Altair 2021-10-27 | Context bytes carry the 4-byte fork digest | - | Mainnet | 22 |
 | `Status` v2, `MetaData` v3 | Fulu, 2025-12-03 | Custody group count and earliest available slot | - | Mainnet | 18, 22 |
-| `MetaData` v4 without `syncnets` (post-quantum draft) | `pq` branch commit `36dccb5`, 2026-12-03 | `syncnets` removed from `MetaData` and the ENR; `GetMetaData` v4 | 8530 | Proposed (unmerged branch) | 18, 22, 43 |
+| `MetaData` v4 without `syncnets` | `pq` branch commit `36dccb5`, 2026-12-03; in the Izar specification since 2026-12-16 (PR #6014) | `syncnets` removed from `MetaData` and the ENR; `GetMetaData` v4 | 8390 | Specified (Izar); not on mainnet | 18, 22, 43 |
+| Izar gossip: one attestation subnet, no aggregate topic | EIP-8558 added to the Izar specification 2026-12-22 (PR #6044) | Every node subscribes to `beacon_attestation_0` and receives whole signatures | 8558 | Scheduled; no date | 28, 31 |
 | `MAX_PAYLOAD_SIZE` | merged 2025-01-09 (PR #4045) | One limit for gossip and req/resp | - | Mainnet | 19, 22 |
 | mplex deprecated in libp2p specs | PR #661 opened 2025-02-25, merged 2025-11-18 | The consensus specification still lists mplex as MUST for TCP | - | Specified (deprecation); removal from the CL spec is Proposed | 17 |
-| QUIC mandated as primary transport | PR #5330 opened 2026-06-03, merged 2026-07-06 | QUIC MUST and preferred; TCP kept as required fallback | - | Specified (specification text); client adoption differs | 6, 17, 32 |
-| Hybrid X25519MLKEM768 in TLS 1.3 on QUIC | go-libp2p default; rust-libp2p PR #6568 opened 2026-07-27, merged 2026-07-31 | Hybrid key exchange when both sides support it; "about 80 %" of CL peers is an oral estimate of 2026-11-12 | - | Mainnet for peers that both offer it; no count measured | 17, 38 |
+| QUIC mandated as primary transport | PR #5330 opened 2026-06-03, merged 2026-07-06; on P2P call #13 (2026-12-16): mandatory from Glamsterdam, end of TCP with Noise and of mplex planned for the fork after it | QUIC MUST and preferred; TCP kept as required fallback | - | Specified (specification text); client adoption differs | 6, 17, 32 |
+| Hybrid X25519MLKEM768 in TLS 1.3 on QUIC | go-libp2p default; rust-libp2p PR #6568 opened 2026-07-27, merged 2026-07-31 | Hybrid key exchange when both sides support it; "about 80 %" of CL peers was an oral estimate of 2026-11-12; one node measured 96 % of its inbound and 76 % of its outbound QUIC connections (2026-12-09) | - | Mainnet for peers that both offer it | 17, 38 |
 | Hybrid Noise handshake for libp2p | issue #723 2026-06; draft PR #727 2026-07 | New negotiated handshake with ML-KEM-768 mixed into the Noise chain | - | Proposed | 17, 38 |
 | ML-DSA peer identities for libp2p | PR #710, 2026-04 | New key type for peer IDs | - | Proposed | 38 |
 | Lean network (`lstar`): QUIC only, `/meshsub/1.2.0` | spec of 2026-09-02 | No TCP, no discv5, static peer lists in devnets | - | Devnet | 30 |
-| ethp2p: ALPN `ethp2p_0`, secp256k1 identities | PRs 2026-08-13 to 2026-08-18 | Own QUIC transport and broadcast stack | - | Devnet (optional adapters in lean clients, July 2026) | 32, 33 |
+| ethp2p: ALPN `ethp2p_0p` or `ethp2p_0d`, secp256k1 identities | rewritten 2026-12-07 (PR #30); before, ALPN `ethp2p_0` | Own QUIC transport and broadcast stack, shares a connection with libp2p | - | Devnet (optional adapters in lean clients, July 2026) | 32, 33 |
 
 ## B.3 Research and specification events
 
@@ -341,20 +338,33 @@ The status of each mechanism is in Table B.1, Table B.2 and in the chapter named
 | 2026-12-05 | leanVM commit `2af6d8f4` (leanXMSS one tree of height 32); `pq` branch commits `60f3e77` (leaf counter) and `3105519` (payload timeliness committee of 128); consensus-specs master commits `3389435` (FOCIL out of Heze) and `02c6914` (EIP-8483 into Heze); EIPs PR #12714 merged (`PROOF` frames in EIP-8141); joint statement of Anthropic and OpenAI; Kiraly's full post-quantum slot over SEACAST | Anthropic and OpenAI: findings that "do not affect NIST's post-quantum standards" | 16, 25, 26, 28, 31, 35, 36, 39, 43 |
 | 2026-12-06 | EF blog "A security warning about the BN254 curve" (Justin Drake, Antonio Sanso); ethresear.ch 26358, "In-place account migration leaves ECDSA authority alive" | BN254 "should now be treated as insecure, including against classical, non-quantum attackers"; "Ethereum L1 is not at risk" | 2, 25, 38, 39, 41, 43 |
 | 2026-12-07 | `pq` branch commit `67c1688`: `XMSS_SIGNATURE_SIZE` 2404 to 1556; Kiraly, "The MTU budget for post-quantum votes" (eth-networking-studies `1949be1`); Obol `pqdv` commit `ea41e3d7` | The vote signature of the specification shrinks to 1,556 bytes | 26, 28, 36, 41, 43 |
+| 2026-12-07 | ethp2p repository rewritten (PR #30): 27 engineering notes and new reference code | One `HELLO`, gossipsub over ethp2p and Reed-Solomon broadcast; RLNC dropped | 32 |
+| 2026-12-08 | The consensus-layer networking specification gets a second home in `network-specs` (`consensus/`); `webtx/1` over WebTransport merged (PR #276) | One repository now holds networking texts of both layers | 9, 17, 32 |
 | 2026-12-09 to 2026-12-11 | The schemes move into the new repositories `ethereum/lean-sphincs` (first commits 2026-12-07) and `ethereum/lean-xmss`, with 18-byte hash values (143 bits): leanSPHINCS 5,646 bytes, leanXMSS 1,894 bytes; `pq` branch commit `764c4c7` and leanVM commit `ae8153db` adopt them | First step away from 128 bits; the Lean specification `formal/Scheme/Spec.lean` becomes the normative text | 26 |
+| 2026-12-10 | ACDC #193; the PQ Orbit proposal (Ethereum Magicians 30718, authors Francesco D'Amato, Barnabé Monnot and Caspar Schwarz-Schilling) | The fork after Hegotá is named Izar; FOCIL declined for Hegotá; no choice yet between PQ-Gasper and PQ Orbit, and PQ-DC is set aside as the long-term line | 31, 41, 43 |
+| 2026-12-11 | `network-specs` merges the Waggle specification (PR #334) and a set of repairs: the ECIES tag covers `AUTHDATA`, the Hello node key must match the handshake key, `skip` leaves out blocks; EIP-8558 (PQ Orbit) created | Waggle has a merged text | 9, 10, 31, 34 |
 | 2026-12-14 | Vitalik Buterin, "Why 160 bits should be Ethereum's long-term security level" (Ethereum Magicians 30775); lean-xmss commit `5856693` and lean-sphincs commit `b8baf1b` move to 20-byte hash values; ACDT #107: 160 bits "will sort of be the new standard for the Ethereum protocol" (Kevaundray Wedderburn) | leanXMSS 2,264 bytes, leanSPHINCS 6,772 bytes, public keys of 40 bytes | 2, 26 |
+| 2026-12-14 | Strawmap revision | Moves "leanXMSS attestations" and leanDA sampling to I* (Izar), decoupled consensus to J*, quick slots to K* | 1, 25 |
 | 2026-12-15 | `pq` branch commit `4aa9b2e` (`XMSS_SIGNATURE_SIZE` 2264, 40-byte keys and VRF roots); leanVM commit `f8e8dad1`, "leanXMSS and leanSPHINCS at 160 bits" | A post-quantum vote is 2,408 bytes, about ten times a BLS vote; a proof of 1,300 votes is about 252 KiB | 26, 27, 28 |
+| 2026-12-15 | Glamsterdam on the Hoodi test network, 19:12:24 UTC, epoch 143,616 | The last test network before mainnet | 16 |
+| 2026-12-16 | P2P call #13: first devnet report with aggregate proofs (65,536 validators, 182 nodes); consensus-specs starts `specs/izar/` (PR #6014); EIP-8560 written | Announce and pull was the safest for the whole network, gossipsub the fastest among large nodes | 36, 41 |
+| 2026-12-17 | ACDE #251; consensus-specs v1.7.0 | Hegotá gains EIP-7851, 8151 and 8163 and declines about 20 more; the release holds the Glamsterdam mainnet date | 16, 39, 43 |
+| 2026-12-18 | PQ-CL Breakout #11 | Attester slashings to be switched off from Glamsterdam until the post-quantum signatures arrive (EIP-8560); proposer slashings stay | 15, 41 |
 | 2026-12-17 and 2026-12-18 | lean-sphincs and lean-xmss add theorems about quantum attackers and replace their Solidity verifiers by EVM assembly; leanXMSS keys may be pruned only to the leaves 0 to 2^b - 1; a wallet key derivation for leanSPHINCS from a phrase of 24 words. Both repositories are under audit | The security claims cover a quantum attacker in the random permutation model; the text "may change for security reasons" | 26 |
 | 2026-12-21 | EIP-8141 takes the 40-byte leanSPHINCS key and message without padding (EIPs PR #12932, commit `4f04861`): 6,772-byte signature, 23,500 gas | The draft for post-quantum accounts uses the 160-bit scheme | 26, 39 |
+| 2026-12-22 | ACDC #194 | PQ Orbit scheduled as the main feature of Izar; EIP-4758 scheduled for Hegotá; EIP-8560 in Gloas; the registration fee of EIP-8483 set to zero; a second small fork about 1,000 epochs before Izar to stop registrations | 31, 41 |
+| 2026-12-22 | Consensus-specs: EIP-8558 added to Izar (PR #6044), EIP-8560 to Gloas (PR #6043), preregistration removed (PR #6056); v1.7.1 | The Izar specification describes the chosen design | 31, 41 |
+| 2026-12-23 | consensus-specs v1.7.2; the first of three leanXMSS audits starts; PQ-CL Breakout #12 is moved to 2027-01-05 | The leanXMSS design is frozen except for audit findings | 26, 41 |
 
 ## B.4 One week in November 2026
 
 Table B.4 - One week in November 2026, day by day from 2026-11-02 to 2026-11-18
 
 The two drafts for a post-quantum consensus layer, PQ-Gasper (branch `pq`) and PQ-DC (branch `pq-dc`), were written
-within one week (Chapter 31: 2026-11-10 to 2026-11-17). The table also shows the days before and after. The table starts on the day of the strawmap revision. Days with no entry in the chapters and notes
-say so; that does not mean that nothing happened. Everything in the table is an event that happened by 2026-11-18. The
-effects in the last column are the consequences stated in the chapters, not plans.
+within one week (Chapter 31: 2026-11-10 to 2026-11-17). The table also shows the days before and after. The table starts
+on the day of the strawmap revision. Days with no entry in the chapters and notes say so; that does not mean that
+nothing happened. Everything in the table is an event that happened by 2026-11-18. The effects in the last column are
+the consequences stated in the chapters, not plans.
 
 | Date | Event | What it means for the drafts | Ch. |
 |---|---|---|---|

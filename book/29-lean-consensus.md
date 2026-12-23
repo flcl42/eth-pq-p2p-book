@@ -7,7 +7,7 @@
 > chapter explains that design as it is written in its executable specification: the containers, the five intervals
 > of a slot, the exact justification and finalization rules with worked examples, the fork choice, and the duties. It
 > also tells what the devnets showed, why the specification stopped changing in September 2026, and which of its
-> ideas now live on in the beacon-chain post-quantum drafts of Chapter 31.
+> ideas now live on in the beacon-chain post-quantum work of Chapter 31.
 
 **You need:** Chapters 14 and 15 (Gasper, checkpoints, justification, finality), 16 (the slot as a schedule), 26
 (hash-based signatures), 27 (aggregation by proofs). Chapter 28 helps but is not required.
@@ -43,22 +43,22 @@ called **`lstar`**, after the placeholder fork name L* of the **strawmap**, the 
 Ethereum Foundation researchers (strawmap.org). Every rule in this chapter is copied from leanSpec at
 commit `0b7d33e` of 2 September 2026, the last commit that changed the specification. On 29 November 2026 leanSpec
 was archived (commit `657c740`). Its README now says: "This repository is archived and no longer maintained. The
-Lean Ethereum specifications continue in EthLib", the Lean 4 library `ethereum/EthLib`. As of 7 December 2026
+Lean Ethereum specifications continue in EthLib", the Lean 4 library `ethereum/EthLib`. As of 23 December 2026
 EthLib holds no lean-consensus modules, so commit `0b7d33e` remains the last text of lean consensus. What this
 chapter quotes from leanSpec stays true as a record of the lean devnets.
 
-> **Status (November 2026).** Lean consensus is a research and devnet track. Six interop devnets, pq-devnet-0 to
-> pq-devnet-5, started between October 2025 and June 2026. The last summarized interop call was in July 2026, but a
-> shared devnet of devnet-5 clients was still running in September 2026 (leanSpec issues #1210 and #1211). The
-> leanSpec specification has not changed since 2 September 2026, and the repository was archived on 29 November
-> 2026. No mainnet fork is scheduled. Since autumn 2026 the work on post-quantum consensus for mainnet happens in
-> `ethereum/consensus-specs` (PQ-Gasper and PQ-DC, since late November 2026 both in the branch `pq`, Chapter 31).
-> They reuse the lean signature scheme, the lean aggregation engine and the lean aggregator role, but they
-> do not use the lean chain or 3SF-mini. Keep the two tracks apart when you read numbers: this chapter gives lean
-> numbers. Keep the names apart too: the small devnet of the PQ-Gasper branch, running in late November 2026, is also
-> called PQ devnet-0 (Chapter 36, Section 36.10.3), and the SEACAST test images of 25 November 2026, tagged
-> `pq-devnet-0-seacast`, are built from a Prysm branch and from Gattaca's Rust client `pq-silver`, not from lean
-> clients (Chapter 35, Section 35.13.3). Neither belongs to the lean track.
+> **Status (23 December 2026).** Lean consensus is a research and devnet track, and it is not the plan for mainnet.
+> Six interop devnets, pq-devnet-0 to pq-devnet-5, started between October 2025 and June 2026. The last summarized
+> interop call was in July 2026, but a shared devnet of devnet-5 clients was still running in September 2026
+> (leanSpec issues #1210 and #1211). No mainnet fork is scheduled for it. For mainnet, the All Core Devs call of the
+> consensus layer (ACDC #194, 22 December 2026) scheduled **PQ Orbit** as the main feature of the fork **Izar**: fewer
+> validators attest in an epoch, and their hash-based signatures go into blocks without aggregation (Chapter 31,
+> Section 31.6). The designs with aggregation, PQ-Gasper and PQ-DC, are not scheduled (Chapter 31). All three use the
+> lean family of signatures; none uses the lean chain or 3SF-mini. Keep the tracks apart when you read numbers: this
+> chapter gives lean numbers. Keep the names apart too: the small devnet of the PQ-Gasper branch, running in late
+> November 2026, is also called PQ devnet-0 (Chapter 36, Section 36.10.3), and the SEACAST test images of 25 November
+> 2026, tagged `pq-devnet-0-seacast`, are built from a Prysm branch and from Gattaca's Rust client `pq-silver`, not
+> from lean clients (Chapter 35, Section 35.13.3). Neither belongs to the lean track.
 
 > **Design decision: a new consensus layer, tested in its own devnet series**
 >
@@ -77,8 +77,8 @@ chapter quotes from leanSpec stays true as a record of the lean devnets.
 >   went from nothing to six devnets in about a year, with about ten client teams in six programming languages. Its
 >   cost was that the result did not fit mainnet directly: the devnets ran with tens to low hundreds of validators, not
 >   hundreds of thousands.
-> - **Status.** Devnet only. As of November 2026 the outcome is option (c): lean components are being moved into
->   beacon-chain drafts (section 29.10).
+> - **Status.** Devnet only. As of December 2026 the outcome is option (c): lean components are being moved into the
+>   beacon-chain specification (section 29.10).
 
 ## 29.2 What lean consensus keeps and what it removes
 
@@ -134,7 +134,7 @@ the stake" becomes "two thirds of the validators". The registry holds at most `V
 >   cannot share one proof) is one plausible contributor, not a confirmed one.
 > - **When they must be revisited.** Any mainnet version needs balances (stake-weighted votes), a changing validator
 >   set, accountable safety through slashing, an execution payload, and committees for a set larger than 4,096. The
->   beacon-chain drafts of Chapter 31 keep all of these from the beacon chain instead of rebuilding them on `lstar`.
+>   beacon-chain designs of Chapter 31 keep all of these from the beacon chain instead of rebuilding them on `lstar`.
 > - **Status.** Specified in leanSpec; devnet only.
 
 ## 29.3 Containers and state
@@ -451,8 +451,9 @@ data per block.
 >   The price of (c) was the main finding of the devnets: one vote per validator per slot means all signatures must
 >   be aggregated inside every slot. Section 29.9 shows the consequences.
 > - **Status.** In the `lstar` specification; devnets pq-devnet-0 to pq-devnet-5. On the beacon-chain side, the
->   decoupled design that leads the November 2026 debate is closer to option (d) (Chapter 31). The strawmap of 2
->   November 2026 shows "1-round finality" in L*.
+>   scheduled PQ Orbit keeps Gasper's Casper FFG, counted over a core of the validators (Chapter 31, Section 31.6); the
+>   decoupled design, PQ-DC, is closer to option (d) and remains a research line. The strawmap of 14 December 2026
+>   shows "1-round finality" in L*.
 
 > **Design decision: the justifiability ladder (δ ≤ 5, squares, pronics)**
 >
@@ -762,7 +763,7 @@ Mallory can start from the earlier of the two. So she may reach the values of a 
 
 Why does the slot make a good leaf number? Every node knows the slot, so the signer needs no memory of its own, and a
 verifier can reject a signature with the wrong leaf at once. The price is the consequence above: one key, one message
-per slot (Section 26.6 compares this rule with the counter that the beacon-chain draft uses today).
+per slot (Section 26.6 compares this rule with the counter that the beacon-chain specification of Izar uses).
 
 > **Design decision: two keys per validator**
 >
@@ -836,7 +837,7 @@ votes count for the head only when the same votes arrive on gossip.
 Third, **the slot was too short for the hardware.** The decision to lengthen the slot (call #45) came too late and was
 never implemented.
 
-## 29.10 Status in November 2026 and where the ideas went
+## 29.10 Status in December 2026 and where the ideas went
 
 ### 29.10.1 A frozen specification
 
@@ -852,48 +853,58 @@ client on the shared devnet "now runs leanVM's BLAKE2s XMSS, whose public key is
 spec's generated fixtures cannot be consumed". Chapter 26 explains these signature instances.
 
 Lean consensus therefore has the status **Devnet**, with a specification that stopped changing in September 2026. It
-is not scheduled for any fork. Until 29 November nobody had said whether the freeze was permanent; the archive
-notice settles it for leanSpec. It names EthLib as the successor, but EthLib has no lean-consensus modules as of
-7 December 2026, so where the text of lean consensus will live next is not stated. (EthLib is not the same project
-as EthCLLib, a Lean 4 framework of the Etheorem project for the beacon-chain specifications.)
+is not scheduled for any fork. The archive notice names EthLib as the successor, but EthLib has no lean-consensus
+modules as of 23 December 2026, so where the text of lean consensus will live next is not stated. (EthLib is not the
+same project as EthCLLib, a Lean 4 framework of the Etheorem project for the beacon-chain specifications.)
 
-### 29.10.2 What moved to the beacon-chain drafts
+### 29.10.2 What moved to the beacon chain
 
-In autumn 2026 the post-quantum work for mainnet moved to `ethereum/consensus-specs`. The machine-generated summary of
-PQ-CL breakout #1 (17 November 2026) records that building the "PQ Gasper" branch on top of Glamsterdam (the choice of base, not of PQ-Gasper itself) was
-decided at Devcon "as an emergency-preparedness measure". On the same day a second branch replaced it with decoupled consensus (PQ-DC). Chapter 31 describes both. Here is what they take from
-the lean track, and what they leave behind:
+In autumn 2026 the post-quantum work for mainnet moved to `ethereum/consensus-specs`, in two steps. First came two
+designs with aggregation, PQ-Gasper and then PQ-DC, both kept in the branch `pq`. Then, in December, a third design
+without aggregation appeared, **PQ Orbit** (EIP-8558), and it was the one scheduled. In PQ Orbit at most 8,192
+validators attest in an epoch: a **core** of 7,168 with the largest balances, whose votes count for finality and fork
+choice, and an **orbit** of 1,024 drawn at random from the others, whose votes are included and paid. That is 256
+votes a slot, on one gossip topic, and each signature goes into a block as it is. PQ-Gasper is now the reference for
+an aggregation step that may follow, and PQ-DC stays the long-term research line; neither is scheduled. Chapter 31
+describes all three. Table 29.9 says what each takes from the lean track.
 
-Table 29.9 - Lean ideas in the beacon-chain post-quantum drafts (November and December 2026)
+Table 29.9 - Lean ideas in the beacon-chain post-quantum designs (December 2026)
 
-| Lean idea | In PQ-Gasper / PQ-DC? | Note |
-|---|---|---|
-| XMSS signatures with stateful leaf indices | yes, changed | renamed leanXMSS, now over Keccak-256 and at a 160-bit security level: a signature of 2,264 bytes and a key of 40 bytes in the `pq` branch since 15 December 2026, under audit (Section 26.8.4). Lean keeps 2,536 and 52 bytes. Lean keeps leaf = slot; since 4-5 December 2026 the beacon-chain draft lets the signer choose the leaf (Section 26.6.4; Chapter 31) |
-| proof-based aggregation (leanVM) | yes | the same engine, with recursion (Chapter 27) |
-| dedicated aggregator role (EIP-8292) | yes, changed | opt-in in lean; in PQ-Gasper exactly 4 aggregators per committee (`AGGREGATORS_PER_COMMITTEE`), sampled in proportion to effective balance and stored in the state |
-| 4 s slots, 5 intervals | no | PQ-Gasper is built on Glamsterdam's 12 s slot; Chapter 31 gives the PQ-DC timing |
-| 3SF-mini and the justifiability ladder | no | PQ-Gasper keeps Casper FFG; PQ-DC has its own finality gadget with 8-slot rounds |
-| every validator votes every slot | no | the arithmetic of section 29.8.3 is the reason |
-| fixed validator set, weight 1, no execution | no | the drafts are built on the full beacon chain |
+| Lean idea | PQ Orbit (scheduled, Izar) | PQ-Gasper and PQ-DC (not scheduled) | Note |
+|---|---|---|---|
+| XMSS signatures | yes, changed | yes, changed | leanXMSS over Keccak-256 at a 160-bit level: signature 2,264 bytes, key 40 bytes; under audit (Section 26.8.4). Lean keeps 2,536 and 52 bytes |
+| leaf = slot | no | no | the beacon signer chooses the leaf and keeps a counter (Section 26.6.4) |
+| proof-based aggregation (leanVM) | no | yes | the same engine, with recursion (Chapter 27) |
+| dedicated aggregator role (EIP-8292) | no | yes, changed | opt-in in lean; in PQ-Gasper 4 aggregators per committee, sampled by effective balance |
+| 4 s slots, 5 intervals | no | no | Orbit and PQ-Gasper keep Glamsterdam's 12 s slot; Chapter 31 gives the PQ-DC timing |
+| 3SF-mini and its ladder | no | no | Orbit and PQ-Gasper keep Casper FFG; PQ-DC has its own gadget with 8-slot rounds |
+| every validator votes every slot | no | no | the arithmetic of section 29.8.3 is the reason |
+| fixed set, weight 1, no execution | no | no | all build on the full beacon chain |
+
+The lean question "how can every validator vote often, when a signature is large?" is therefore postponed, not
+answered. PQ Orbit avoids it by letting fewer validators vote. Its authors call it an interim design, but nothing
+binds a later decision. In the chat of ACDC #194 one idea for the fork after Izar (J*) was to bring leanVM and remove
+the orbit, which would let every validator vote again; it is only an idea.
 
 The lean devnets also left people and code: about ten client teams with post-quantum experience, libp2p-over-QUIC
 stacks in several languages, the `ethereum/lean-pq-bindings` used by beacon-client teams to prototype, and the
-measurements that set the targets for the next step.
+measurements of this chapter. Those measurements, on the cost of aggregation, are part of the background of the choice
+of a design that needs none.
 
-The strawmap of 2 November 2026 places decoupled consensus in fork I*, "leanXMSS PQ attestations" in J* and "1-round
-finality" in L*. Its FAQ still calls L* "an exceptional fork" tied to "the bigger lean consensus fork"; the drawing no
-longer shows that. Read both as plans, not schedules.
+The strawmap of 14 December 2026, drawn eight days before the choice, places "leanXMSS attestations" in fork I*,
+decoupled consensus in J* and "1-round finality" in L*. The fork I* is now called Izar. The drawing does not show PQ
+Orbit, the way in which Izar carries these attestations. Read it as a plan of its date.
 
 ### 29.10.3 Open design questions
 
 - **The finality gadget.** 3SF-mini in the frozen specification; a Goldfish heartbeat with trailing finality
   (Buterin 2025; Zanolini, ethresear.ch/t/24418, 2026); decoupled consensus (EIP-8453); one-round finality on the
-  strawmap. Which measurement would settle it: aggregation time for the full validator set at a realistic size.
+  strawmap. None of these is scheduled.
 - **The ladder.** Should finalization and target selection use the same candidate set (issue #1211)? A written safety
   argument for any change is missing.
-- **Slot length.** 4 s in the specification, 6.4-8 s proposed for devnet-5, 12 s in PQ-Gasper.
-- **Validator set size.** At most 4,096 in `lstar`; a Cambridge talk assumed 2¹⁷ = 131,072 voters per slot; the
-  strawmap's longer-term column says "return to 1M attesters".
+- **Slot length.** 4 s in the specification, 6.4-8 s proposed for devnet-5, 12 s in PQ Orbit and PQ-Gasper.
+- **Validator set size.** At most 4,096 in `lstar`; at most 8,192 attesters an epoch in PQ Orbit; the strawmap's
+  longer-term column says "return to 1M attesters".
 - **Aggregators.** Opt-in, sampled or builders; EIP-8292 specifies no rewards yet.
 - **Accountability.** `lstar` has no slashing; any mainnet version needs it.
 
@@ -905,7 +916,7 @@ combined by hash-based proofs (Chapter 27). Two parts are still classical. The n
 secp256k1 key, and the transport is QUIC with TLS 1.3 (Chapters 30 and 38). The lesson of the track is that the
 signature swap is the easy part. The hard part is the number of signatures per second that the consensus protocol
 asks for, which is a property of the protocol, not of the signature. That is why the next step, Chapter 31, changes
-the protocol.
+the protocol: the scheduled design, PQ Orbit, cuts the number of votes to 256 a slot.
 
 ## Summary
 
@@ -928,8 +939,8 @@ the protocol.
 - One signature per validator per slot means about 196,699 signatures per second at today's validator count, 96 times
   Gasper's rate; the devnets could not aggregate even tens of validators within the 800 ms interval.
 - The leanSpec specification has not changed since 2 September 2026, and the repository was archived on 29 November
-  2026. Its signature scheme, its aggregation engine and its aggregator role now feed the beacon-chain PQ-Gasper and
-  PQ-DC drafts, while 3SF-mini and the 4-second slot stay behind.
+  2026. The scheduled beacon-chain design, PQ Orbit, takes over only the hash-based signature; the aggregation engine
+  and the aggregator role live on in the unscheduled PQ-Gasper and PQ-DC, and 3SF-mini stays behind.
 
 ## Check yourself
 
@@ -948,8 +959,8 @@ the protocol.
    with the 1,024 per second at the `lstar` registry limit.
 9. Explain in your own words how issue #1211's stall sustains itself, and why it is a finality stall but not a
    justification stall.
-10. Which parts of lean consensus appear in the November 2026 PQ-Gasper and PQ-DC drafts, and which do not? Give one
-    reason for each "not".
+10. Which parts of lean consensus appear in PQ Orbit, which only in PQ-Gasper and PQ-DC, and which in none? Give
+    one reason for each part that PQ Orbit leaves out.
 
 ### Answers
 
@@ -974,10 +985,10 @@ the protocol.
    justification jumps past a rung, so the finalization test refuses; finality stays frozen, so the ladder stays sparse
    and the next jump is also long. Justification keeps advancing (fourteen times in the 68-minute episode) while the
    finalized slot does not move.
-10. In: XMSS signatures (leanXMSS), leanVM proof aggregation, a dedicated aggregator role (changed to sampled
-    aggregators in PQ-Gasper). Not in: 3SF-mini (PQ-Gasper keeps Casper FFG; PQ-DC has its own gadget), 4 s slots (too
-    short for post-quantum aggregation), every validator voting every slot (too many signatures per second), the fixed
-    validator set without execution (mainnet needs balances, slashing and payloads).
+10. In PQ Orbit: XMSS signatures (as leanXMSS). Only in PQ-Gasper and PQ-DC: leanVM proof aggregation and a dedicated
+    aggregator role (Orbit has so few voters that it needs neither). In none: 3SF-mini (Orbit keeps Casper FFG), 4 s
+    slots (too short for post-quantum work), every validator voting every slot (too many signatures per second), and
+    the fixed validator set without execution (mainnet needs balances, slashing and payloads).
 
 ## Terms introduced
 
@@ -991,7 +1002,7 @@ the protocol.
 - **leanSpec** - the Python executable specification and test-vector generator of lean consensus; archived on
   29 November 2026 with a pointer to EthLib.
 - **EthLib** - `ethereum/EthLib`, a Lean 4 library of formally verified Ethereum definitions, named in leanSpec's
-  archive notice as its successor; as of 7 December 2026 it has no lean-consensus modules.
+  archive notice as its successor; as of 23 December 2026 it has no lean-consensus modules.
 - **`lstar`** - the single fork defined in leanSpec, named after the strawmap fork L*.
 - **Interval** - one of the five 800 ms phases of a lean slot at which a node performs fixed duties.
 - **Pending pool / counted pool** - the store's `latest_new_aggregated_payloads` (received but not yet counted) and
@@ -1022,7 +1033,7 @@ Primary sources
   `validator_duties.py`, `block_production.py` and `containers/`. The repository was archived on 29 November 2026
   (commit `657c740`); read its README for the archive notice.
 - EthLib, https://github.com/ethereum/EthLib - the Lean 4 library that the archive notice names as the successor;
-  check whether it has gained lean-consensus modules since 7 December 2026.
+  check whether it has gained lean-consensus modules since 23 December 2026.
 - leanSpec issue #1211, https://github.com/leanEthereum/leanSpec/issues/1211 - the measured finality stalls caused by
   the justifiability ladder; read it for the data and the four open questions.
 - `lean_consensus.pdf` (leanSpec repository, February 2026) - the educational companion; rationale for short slots
@@ -1036,18 +1047,18 @@ Primary sources
   and the proving benchmarks quoted in section 29.8.3.
 - leanEthereum/pm, https://github.com/leanEthereum/pm - devnet plans and interop-call notes.
 - leanXMSS, https://github.com/ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) - the signature that the
-  beacon-chain drafts took over from the lean track, in its present form.
+  beacon-chain specification took over from the lean track, in its present form.
 
 Forum posts, blogs and talks
 
 - Justin Drake, "lean Ethereum", https://blog.ethereum.org/2025/07/31/lean-ethereum - the goals in the programme's own
   words.
 - Vitalik Buterin, "LMD GHOST with ~256 validators and a fast-following finality gadget", https://ethresear.ch/t/22856 -
-  the heartbeat idea that lean consensus deferred and the beacon-chain drafts picked up.
+  the heartbeat idea that lean consensus deferred and PQ-DC picked up.
 - Luca Zanolini, "Why Ethereum needs a dynamically available protocol", https://ethresear.ch/t/24418 - the argument for
   an available chain beside a finality gadget.
 - ReamLabs, pq-devnet-0 write-up, https://hackmd.io/@reamlabs/ryYUl04Rle - the first interop, seen by a client team.
 - https://leanroadmap.org and https://pq.ethereum.org - the research tracks and the official post-quantum roadmap page.
-- https://strawmap.org - the draft fork roadmap (revision of 2 November 2026).
+- https://strawmap.org - the draft fork roadmap (revision of 14 December 2026).
 - PQ Interop call summaries #28-#49 (February-July 2026), Forkcast - the decisions on Goldfish, slot length and
   devnet scope quoted in this chapter. They are machine-generated summaries; check important claims in the recordings.

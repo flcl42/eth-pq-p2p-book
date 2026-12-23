@@ -123,7 +123,7 @@ prefix is `0xc0` + 8 = `0xc8`:
 
 ### 3.2.2 A real message: the `eth` `Status`
 
-Now a message you will meet again in Chapter 10. The `eth` protocol specification (`devp2p/caps/eth.md`) defines the
+Now a message you will meet again in Chapter 10. The `eth` protocol specification (`execution/eth.md`) defines the
 first message of a session as
 
 ```text
@@ -865,8 +865,8 @@ proofs - then survive forks.
 The consensus layer adopts these types first. EIP-7688 ("Forward Compatible Consensus Data Structures", Review) is
 part of Gloas: the Gloas specification redefines lists such as `Attestations` as `ProgressiveList[Attestation]`, and
 because progressive lists have no static limit, each of these list types declares its own `LIMIT` (section 3.8). Gloas is
-scheduled for the Glamsterdam fork, which runs on Sepolia since 2026-10-06; mainnet is targeted for January 2027
-(pencilled in for 26 January 2027 on 3 December 2026; not locked).
+scheduled for the Glamsterdam fork, which runs on the test networks Sepolia and Hoodi and starts on mainnet on
+26 January 2027.
 
 > **Design decision: keep RLP on the execution layer, for now**
 >
@@ -902,11 +902,11 @@ same SSZ types (Chapters 29 and 31).
 
 What changes is the size of what the encodings carry, and three points of this chapter feel it:
 
-1. **Fixed-size signature fields.** A BLS signature is a `Bytes96`. A leanXMSS signature is 2,264 bytes in the
-   PQ-Gasper branch since 15 December 2026 (Chapter 26). If only that field changed, a 240-byte `SingleAttestation`
+1. **Fixed-size signature fields.** A BLS signature is a `Bytes96`. A leanXMSS signature, chosen for the Izar fork, is
+   2,264 bytes (Chapter 26). If only that field changed, a 240-byte `SingleAttestation`
    would become 240 - 96 + 2,264 = 2,408 bytes, about ten times larger. Public keys change too: a leanXMSS key is a
-   `Bytes40`, where a BLS key is a `Bytes48`. The branch changes more than these fields, so take the number as an
-   order of magnitude. The scheme is under audit, so its sizes are not final.
+   `Bytes40`, where a BLS key is a `Bytes48`. The new designs change more than these fields, so take the number as
+   an order of magnitude. The scheme is under audit, so its sizes are not final.
 2. **Compression does not help.** Signatures and proofs look random, so Snappy leaves them as literals (Table 3.4).
    Every added kilobyte of signature is a kilobyte on the wire, in every copy that gossip makes.
 3. **Size bounds.** Aggregate proofs are a few hundred kibibytes (leanSpec, archived on 29 November 2026 in favour of
@@ -1069,8 +1069,9 @@ Primary sources:
   and the "Compression/Encoding" part of the design rationale.
 - consensus-specs, phase0 `beacon-chain.md` (`SigningData`, `compute_signing_root`) and Gloas `beacon-chain.md`
   (progressive lists, EIP-7688) in `sources/_clones/consensus-specs/specs/`.
-- devp2p `caps/eth.md` and `rlpx.md`, <https://github.com/ethereum/devp2p/blob/master/rlpx.md> - RLP schemas of
-  `Hello` and `Status`, hashing and re-encoding rules.
+- Networking specifications (the devp2p repository until December 2026), `execution/eth.md` and `transport/rlpx.md`,
+  <https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md> - RLP schemas of `Hello` and `Status`,
+  hashing and re-encoding rules.
 - RLP description, <https://ethereum.org/en/developers/docs/data-structures-and-encoding/rlp> - the five prefix cases
   with examples.
 - EIP-706, <https://eips.ethereum.org/EIPS/eip-706> - Snappy on devp2p, the bandwidth measurement and the

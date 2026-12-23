@@ -16,8 +16,8 @@ catalogue), Chapter 43 (open problems).
 
 ### 40.1.1 The problem in one slot
 
-Take slot N. The replacement studied in this chapter is written against Gloas, the consensus half of the next fork
-(ePBS, not yet on mainnet in November 2026), so we let a builder fill the slot. Alice, a builder, wins the slot with
+Take slot N. The replacement studied in this chapter is written against Gloas, the consensus half of Glamsterdam. That
+fork brings ePBS to mainnet on 26 January 2027, so we let a builder fill the slot. Alice, a builder, wins the slot with
 a payload that carries 21 blobs, the current mainnet maximum. The home node in Lisbon does not download
 those blobs. It downloads 8 of the 128 columns of the extended data and checks every cell it receives: 8 × 21 = 168
 cells. For each cell it checks a 48-byte proof against a 48-byte commitment that the block names. If all 168 cells
@@ -45,19 +45,24 @@ Here is what this chapter needs:
 - Put the extended blobs of a block under each other. **Column** *j* is cell *j* of every blob. There are 128
   columns. A column travels as one `DataColumnSidecar` on its own gossip topic `data_column_sidecar_{subnet_id}`.
 - A full node custodies at least 4 columns (`CUSTODY_REQUIREMENT`) and samples at least 8 (`SAMPLES_PER_SLOT`) by
-  joining their subnets. A node with validators attached custodies one column per 32 ETH of attached balance, at least 8;
-  a node with 4,096 ETH or more custodies all 128 (a **supernode**).
+  joining their subnets. A node with validators attached custodies one column per 32 ETH of attached balance, at least
+  8; a node with 4,096 ETH or more custodies all 128 (a **supernode**).
 - A node that holds 64 or more columns rebuilds the missing ones and publishes them again (**reconstruction**).
 - The sender of a blob transaction computes all 128 cell proofs per blob before the transaction enters the
   execution-layer blob pool (EIP-7594). Consensus clients fetch blobs and proofs from their own execution client with
   `engine_getBlobs` and can build columns from them.
-- Next steps that this chapter meets again: **cell-level dissemination** with gossipsub partial messages (EIP-8136),
-  the **sparse blobpool** (EIP-8070, `eth/72`, in Last Call), and distributed row reconstruction (RowDAS, EIP-8371, Declined for Hegotá).
+- Next steps that this chapter meets again: **cell-level dissemination** with gossipsub partial messages (EIP-8136, in
+  Last Call), the **sparse blobpool** (EIP-8070, `eth/72`, in Last Call), and distributed row reconstruction (RowDAS,
+  EIP-8371, a Draft, declined for Hegotá).
+
+None of the next three forks changes this cryptography. On 23 December 2026 the specifications of Glamsterdam, Hegotá
+and Izar all keep the KZG commitments in the bid and the KZG cell proofs in the column sidecars. Izar, the first fork
+with post-quantum votes (Section 31.6), changes the votes and leaves the blobs as they are.
 
 The security argument of PeerDAS (Chapter 23, section 23.3.5) is about the network, not about one node: an attacker
 who withholds more than half of the columns may be able to fool about 1 % of 10,000 nodes, but not 2 % (the EIP-7594
-bound is 1 at 1 % and 10^-20.04 at 2 %). Every
-step of that argument assumes that a cell which passes its check is the true cell.
+bound is 1 at 1 % and 10^-20.04 at 2 %). Every step of that argument assumes that a cell which passes its check is the
+true cell.
 
 ### 40.1.3 What KZG gives the network
 
@@ -85,8 +90,8 @@ KZG's security has two quantum problems (Chapter 25, section 25.6.3). First, the
 the discrete-logarithm problem on the BLS12-381 curve, which Shor's algorithm solves. Second, KZG uses a **structured
 reference string (SRS)**: public parameters produced by a trusted-setup ceremony, whose secret is a discrete
 logarithm of published points. One run of Shor recovers that secret. After that, forging needs no quantum computer at
-all. The quantum-resource whitepaper discussed in Chapter 25 calls this an **on-setup attack** and names Ethereum's data availability sampling as
-its main blockchain example.
+all. The quantum-resource whitepaper discussed in Chapter 25 calls this an **on-setup attack** and names Ethereum's
+data availability sampling as its main blockchain example.
 
 What can Mallory do with the secret? Two things, and both are network attacks.
 
@@ -203,8 +208,8 @@ The research notes record three directions.
 >   numbers, but every PeerDAS mechanism that re-publishes cells (reconstruction, distributed publishing from the
 >   pool, partial messages) would have to change. In its favour, (b) would avoid a heavy prover: FRIDA and ZODA do
 >   not run a general-purpose proof system over the whole blob.
-> - **Status.** Proposed (LeanDA, benchmarked prototype, 2026); Specified as draft EIP-8479 (open pull request,
->   November 2026).
+> - **Status.** Proposed (LeanDA, benchmarked prototype, 2026); Specified as draft EIP-8479, still an open pull
+>   request on 23 December 2026.
 
 ## 40.3 LeanDA: encode, commit, prove
 
@@ -254,8 +259,7 @@ to pass at that point. So *p* is derived by hashing the commitment (the **Fiat-S
 fix every cell before it learns where it will be tested. Two cautions come with this shortcut.
 
 - The test is probabilistic and the producer can **grind**: try many commitments until one yields a lucky point. The
-  EIP-8479 security section says that "the analysis must account for adaptive grinding over complete blob
-  commitment lists and the resulting classical and quantum oracle-query loss". The bound above is per try.
+  bound above is for one try. EIP-8479 therefore tests every blob at two independent points (Section 40.4.1).
 - The proof does not check full code membership, so the usual pen-and-paper proof of encode-and-prove does not apply
   directly. Wagner published a machine-checked proof in the Lean proof assistant ("Formally Verified Security for
   PQ-DAS", topic 25746, 2026-08-18, code at `b-wagn/fv-pq-da`) that this optimised scheme is **position-binding**
@@ -308,8 +312,10 @@ no formal step from the commitment to full DAS security. The price is a second S
 >   Keeping (a) costs nothing today, and no attack near 2^85.3 queries is published: the figure is a limit of the
 >   proof (our reading), although the reply in topic 25746 shows that this proof cannot do better from
 >   position-binding alone.
-> - **Status.** Proposed (a forum post with a Lean proof, 2026-11-24). No source records that EIP-8479 adopted it
->   by 7 December 2026.
+> - **Status.** Proposed (a forum post with a Lean proof, 2026-11-24). EIP-8479 has not adopted it: on 23 December 2026
+>   it still makes one proof for a batch of blobs. It admits: "The current security analysis does not establish the
+>   full targeted security level for this construction; however, no attack matching the weaker proven bound is
+>   currently known."
 
 ### 40.3.3 What it costs
 
@@ -371,34 +377,36 @@ Keccak-256 and fixes the geometry of today's blobs: 128 KiB of payload per row, 
 commitment, the matrix always padded to 32 rows (leanVM specification, section "Data availability: LeanDA"). Each row
 has its own Merkle tree, and a tree over the 32 row roots gives the commitment, so a sampled cell needs 7 + 5 = 12
 sibling hashes. Commitment and membership test differ from the LeanDA prototype's. The leanVM README benchmarks one
-commitment over 32 blobs (4 MiB of payload, WHIR rate 1/2) on an M4 Max laptop with 12 performance cores, CPU only. In
-the README of 22 December 2026 the proof has 339.5 KiB, proving takes 0.693 s (46.192 blobs/s, 5.774 MiB/s), and
-verification 8.24 ms. The run was faster before: 0.56 s and 288.6 KiB at commit `b813e679` (6 December), 0.643 s and
-289.8 KiB at commit `fa4b4393` (18 November). The main reason is a change of 13 December. leanVM moved from a 128-bit
-to a 192-bit field in order to reach 128-bit soundness, so each field element in the proof became longer and each
-multiplication more expensive.
+commitment over 32 blobs (4 MiB of payload, WHIR rate 1/2) on an M4 Max laptop with 12 performance cores, CPU only. On
+23 December 2026 it reports a proof of 339.5 KiB, a proving time of 0.693 s (46.192 blobs/s, 5.774 MiB/s) and 8.24 ms
+for verification. Two weeks earlier the same run took 0.56 s and gave a proof of 288.6 KiB. The main reason for the
+change is security: on 13 December leanVM moved from a 128-bit to a 192-bit field in order to reach 128-bit soundness,
+so each field element in the proof became longer and each multiplication more expensive.
 
 At 5.774 MiB/s, 21 blobs of 128 KiB (2.625 MiB) would take about 2.625 / 5.774 ≈ 0.45 s. Because the matrix is always
 padded to 32 rows, the measured 0.693 s for 32 blobs is the safer estimate (our arithmetic; the README reports no run
 with 21 blobs). That is about four times less than the prototype's 3.0 s, on a different machine and with a different
-construction, and still not the per-transaction proofs of EIP-8479.
+construction. The circuit is close to that of EIP-8479, but not the same (Section 40.3.4).
 
 ### 40.3.4 From the prototype to the draft
 
-**EIP-8479**, "Post-Quantum PeerDAS and Variable-Size Blobs" (authors Francesco Risitano, Thomas Coratger, Tom
-Wambsgans, Benedikt Wagner; created 2026-10-26; status Draft, opened as EIPs pull request #12604), turns LeanDA into
-a protocol change. Table 40.3 lists how it differs from the prototype.
+**EIP-8479**, "Post-Quantum PeerDAS" (authors Francesco Risitano, Thomas Coratger, Tom Wambsgans, Benedikt Wagner;
+created 2026-10-26, EIPs pull request #12604), turns LeanDA into a protocol change. We follow the text of 8 December
+2026, which is the newest one on 23 December. Table 40.3 lists how it differs from the prototype and from leanVM's
+circuit.
 
-Table 40.3 - The LeanDA prototype and the EIP-8479 draft
+Table 40.3 - Three forms of LeanDA
 
-| | LeanDA prototype (topic 25642) | EIP-8479 draft |
-|---|---|---|
-| Hash | Poseidon | Keccak-256 |
-| Commitment | one root per block, `H(root_row, root_col)` | one `BlobCommitment` per blob: Merkle root of its 128 cells plus byte length |
-| Cells per row | 256 to 4,096 in the sweeps | 128, as in PeerDAS today |
-| Path of one sampled cell | to the block root through a column root | 7 sibling hashes to the blob's root |
-| Who proves | the builder, for the whole block | "a proof producer", per transaction, folded into the block's recursive STARK (EIP-8288) |
-| Who verifies the proof | every sampling node | the execution layer, as part of the block's recursive STARK |
+| | LeanDA prototype (topic 25642) | leanVM's circuit | EIP-8479 draft |
+|---|---|---|---|
+| Hash | Poseidon | Keccak-256 | Keccak-256 |
+| Commitment | one root per block, `H(root_row, root_col)` | one root over up to 32 blobs | one 32-byte root per blob |
+| Cells per row | 256 to 4,096 in the sweeps | 128 | 128, as in PeerDAS today |
+| Path of one sampled cell | to the block root through a column root | 7 + 5 = 12 sibling hashes | 7 sibling hashes to the blob's root |
+| Random points of the membership test | one | one | two |
+| One proof covers | the whole block | up to 32 blobs | a **blob batch**: any list of blobs, also of several transactions |
+| Who proves | the builder | not said | a "proof producer"; the proof is folded into the block's recursive STARK (EIP-8288) |
+| Who verifies the proof | every sampling node | a node that checks blobs | the execution layer, as part of the block's recursive STARK |
 
 The choice of one tree per blob is a networking decision, and the draft explains it.
 
@@ -406,131 +414,128 @@ The choice of one tree per blob is a networking decision, and the draft explains
 >
 > - **The question.** What does a commitment cover: one blob (a row), or a whole block's matrix (with trees per
 >   column, as in the LeanDA prototype)? Decided in the EIP-8479 draft (October 2026).
-> - **The options.** (a) A tree over the 128 cells of each blob; the commitment is the root plus the byte length.
->   (b) Trees over each column of the block and one block-wide root.
+> - **The options.** (a) A tree over the 128 cells of each blob; the commitment is the root. (b) Trees over each column
+>   of the block and one block-wide root.
 > - **The choice and the reason.** (a). The rationale: "Anyone holding a blob can derive and seed any of its cells
 >   and authentication paths without waiting for the other blobs or their ordering to be finalized. A tree over a
 >   block column would make each path depend on that column's final blob set and ordering."
 > - **If we had chosen differently.** With (b), a path is known only after the builder fixes the block's blob list.
 >   Paths could not be computed from a blob in the pool, a node could not build columns from its own pool with
 >   `getBlobs` before the block arrives (distributed publishing, Chapter 23), and every late change to the blob list
->   would invalidate every path. In its favour, (b) gives one commitment per block instead of a 40-byte commitment
+>   would invalidate every path. In its favour, (b) gives one commitment per block instead of a 32-byte commitment
 >   per blob.
-> - **Status.** Specified (draft EIP-8479, November 2026).
+> - **Status.** Specified (draft EIP-8479, December 2026).
 
 ## 40.4 EIP-8479: the draft in detail
 
-### 40.4.1 A blob becomes a code word of variable size
+### 40.4.1 The blob, its commitment and its proof
 
-EIP-8479 changes two things at once: the cryptography, and the size of a blob. Its definition of a blob is new:
-"A byte string representing a rate-1/2 additive Reed–Solomon codeword." The sender hands in the code word, not the
-raw data, and the proof checks that the bytes form a code word. The blob is cut into `NUMBER_OF_COLUMNS = 128` cells
-of equal length, and cell *i* of every blob belongs to column *i*, as today. The number of cells is fixed; their size
-is not.
+EIP-8479 changes the cryptography and keeps the geometry. A blob still has 131,072 bytes of data. It is extended to
+262,144 bytes and cut into 128 cells of 2,048 bytes, and cell *i* of every blob belongs to column *i*. The price of a
+blob and the limits per block stay as they are. What changes is the field, the commitment and the proof.
 
-Table 40.4 - EIP-8479 constants that matter for the network (draft of 2026-10-26)
+Table 40.4 - EIP-8479 constants that matter for the network (draft of 8 December 2026)
 
 | Name | Value | Meaning |
 |---|---|---|
 | `NUMBER_OF_COLUMNS` | 128 | columns, and leaves of each blob's Merkle tree |
-| `MIN_BLOB_BYTES` | 2,048 | smallest blob (16-byte cells) |
-| `MAX_BLOB_BYTES` | 524,288 | largest blob (512 KiB) |
-| `MAX_CELL_BYTES` | 4,096 | largest cell (524,288 / 128) |
+| `BYTES_PER_BLOB` | 131,072 | the data of a blob, as today |
+| `BYTES_PER_EXTENDED_BLOB` | 262,144 | data and extension (rate 1/2) |
+| `CELL_BYTES` | 2,048 | one cell, as today |
 | `MAX_BLOBS_PER_TX` | 6 | as in EIP-7594 |
-| `MAX_BLOB_BYTES_PER_TX` | 786,432 | 6 × 131,072 bytes of code word, which is 3 × 131,072 bytes of data |
 | `MERKLE_DEPTH` | 7 | levels of the 128-leaf tree |
 | `HASH_BYTES` | 32 | Keccak-256 digest |
-| `FIXED_MERKLE_BYTES_SIZE` | 4,064 | 127 internal nodes × 32 bytes, charged as blob gas |
-| `FULL_BLOB_GAS` | 135,136 | 131,072 + 4,064: "one legacy-sized blob and its Merkle tree" |
 | `PQ_VERSION` | `0x02` | first byte of a post-quantum versioned hash (KZG uses `0x01`) |
 | `LEANDA_SCHEME` | `0x12` | scheme identifier of the LeanDA proof in EIP-8288 |
 
-A valid length is a power of two between 2,048 and 524,288 bytes, which gives nine sizes: 2 KiB, 4 KiB, and so on up
-to 512 KiB. A commitment is a `BlobCommitment(blob_merkle_root: Bytes32, blob_byte_length: Uint64)`, 40 bytes. The
-draft explains why the length is part of it: "Signing the blob byte length prevents a root from being interpreted
-under a different blob size." The versioned
-hash that the EVM's `BLOBHASH` returns is `0x02 || keccak256(root || uint64_le(length))[1:]`, with the length as 8
-little-endian bytes.
+**The field.** KZG works with numbers modulo a prime of about 255 bits, so not every 32-byte string is a valid field
+element. EIP-8479 uses a binary field with 2^128 elements, and every 16-byte string is one of them. Rollups can
+therefore use all 131,072 bytes. The price is that the content of a blob is encoded in a new way: old and new blobs
+with the same data have different extensions.
 
-Blob gas becomes one unit per byte plus a fixed charge for the tree: `blob_byte_length + 127 × 32`. The motivation
-is economic: a rollup with less than one blob of data no longer pays for a full blob or waits to fill one.
+**The commitment.** A `BlobCommitment` is the 32-byte root of the blob's Merkle tree. Leaves and inner nodes are hashed
+with different 4-byte prefixes, so that nobody can present an inner node as a cell. The versioned hash that the EVM's
+`BLOBHASH` returns is the commitment with its first byte replaced by `0x02`.
 
-> **Example.** The equivalent of today's blob, 128 KiB of data, is a 262,144-byte code word with 2,048-byte cells.
-> Its gas is 262,144 + 4,064 = 266,208. A 131,072-byte blob has 1,024-byte cells and carries 64 KiB of data; its gas
-> is 135,136, which is `FULL_BLOB_GAS`. The smallest blob, 2,048 bytes, has 16-byte cells and costs
-> 2,048 + 4,064 = 6,112 gas, two thirds of it for the tree.
+**The proof.** One LeanDA proof covers a **blob batch**, a list of blobs that may come from several transactions. The
+prover takes the blobs as private input and shows two things: the tree roots of the batch were computed from these
+blobs, and every blob passes the membership test of Section 40.3.2 at two random points. Both points come from one
+Keccak-256 hash over the batch's list of commitments: the first 16 bytes are point 0, the last 16 bytes point 1.
 
-One point in the draft needs attention. When the fork activates, the draft converts the blob schedule with
-`target_blob_gas = blob_schedule.target * FULL_BLOB_GAS` and `max_blob_gas = blob_schedule.max * FULL_BLOB_GAS`. Its
-constants table defines `FULL_BLOB_GAS` (131,072 + 4,064) as the gas "for one legacy-sized blob and its Merkle tree",
-and it scales the base fee update fraction so as to preserve "the existing fee response per legacy-equivalent blob".
-The same draft defines a blob as "a byte string representing a rate-1/2 additive Reed–Solomon codeword". A legacy
-EIP-4844 blob is 131,072 bytes of *data*, while a 131,072-byte EIP-8479 blob is a code word that carries 65,536 bytes
-of data. So the conversion treats a blob of the same *byte length* as equivalent, not a blob of the same *data*.
-Read as written, a schedule with maximum 21 would allow 21 code words of 131,072 bytes, which is 1,376,256 bytes of
-data instead of today's 2,752,512: half the data capacity. The per-transaction cap is affected in the same way:
-`MAX_BLOB_BYTES_PER_TX` = 786,432 bytes of code word is 3 legacy blobs of data, while EIP-7594 allows 6. The draft
-does not discuss the halving. We cannot tell from the text whether it is intended or an oversight to raise in the
-discussion thread; as of November 2026 the draft does not say. The rest of this
-chapter computes sizes for both cell sizes, 2,048 bytes (today's geometry) and 1,024 bytes.
+> **Example.** A blob has k = 8,192 = 2^13 data symbols, and the field has 2^128 elements. A row that is no code word
+> passes at one random point with probability at most 2^13 / 2^128 = 2^-115, and at two independent points with
+> 2^-230 (our arithmetic, for one try, with the bound of Section 40.3.2). An attacker with 2^128 tries would beat one
+> point, but not two.
+
+**Blobs of other sizes.** The first draft of October also made the blob size variable. In November the authors moved
+this idea to a draft of its own, **EIP-8521**, "Variable-Size Blobs" (open pull request #12720). It builds on EIP-8479
+and does not change it. The reason is economic: a rollup with little data must today pay for a full blob or wait until
+it has filled one. In EIP-8521 a blob may have any extended size that is a power of two from 2,048 bytes to 1 MiB. The
+number of cells stays 128, so the cells have 16 to 8,192 bytes. The commitment then also contains the length, and a
+transaction carries one blob instead of six. A blob costs its data bytes plus 127 × 32 = 4,064 gas for the tree. The
+draft lists open questions on fees, limits and fork rules and says that it "MUST NOT be treated as an activation-ready
+specification" before they are resolved. Section 40.5.1 shows what small blobs would do to the network.
 
 ### 40.4.2 Who computes what, and when
 
 The draft moves blob transactions to **frame transactions** (EIP-8141, the account-abstraction format that Chapter 39
-covers; Scheduled for Inclusion in Hegotá, whose final scope is due on 17 December 2026). The field
-`blob_versioned_hashes` becomes an ordered list `blob_commitments`, so the sender's signature covers every root and
-length. The proof travels through **EIP-8288** ("In-mempool signature and
-proof aggregation", draft), the mechanism that also aggregates post-quantum transaction signatures. Its idea, in
-short: a transaction declares the proofs it depends on in a *dependency frame*, as triples `(scheme, data_hash,
-verification_key_hash)`; nodes in the mempool fold the proofs of pending transactions into one recursive STARK at a
-fixed interval (`AGGREGATION_INTERVAL` of 1,000 ms in the draft); one recursive proof covers every dependency of
-every transaction in the block. The proof travels in the execution payload, and the block header commits only to
-its hash (`dependency_proof_hash`) and to the hash of the block's dependency list (`block_deps_hash`).
+covers; Scheduled for Inclusion in Hegotá). The field `blob_versioned_hashes` becomes an ordered list
+`blob_commitments`, so the sender's signature covers every root. The proof travels through **EIP-8288** ("In-mempool
+signature and proof aggregation", draft), the mechanism that also aggregates post-quantum transaction signatures. Its
+idea, in short: a transaction declares the proofs it depends on in a *dependency frame*, as triples `(scheme,
+data_hash, verification_key_hash)`; nodes in the mempool fold the proofs of pending transactions into one recursive
+STARK at a fixed interval (`AGGREGATION_INTERVAL` of 1,000 ms in the draft); one recursive proof covers every
+dependency of every transaction in the block. The proof travels in the execution payload, and the block header commits
+only to its hash (`dependency_proof_hash`) and to the hash of the block's dependency list (`block_deps_hash`).
 
 For a blob transaction the steps are, in the words of EIP-8479:
 
 1. "A user constructs and signs a blob-carrying frame transaction with a data-availability dependency frame."
 2. "The user submits the signed transaction and blob data to the transaction pool."
-3. "A proof producer generates the LeanDA proof required by the transaction's dependency frame."
+3. "A proof producer includes the referenced blobs in a LeanDA batch proof, which may cover blobs from multiple
+   transactions."
 4. "Blob data may be disseminated before payload inclusion, with Merkle authentication paths authenticating
    individual cells."
-5. EIP-8288 "folds the required LeanDA proof into its block-level recursive aggregate".
-6. "The execution payload contains the blob-carrying frame transaction, and the execution payload bid carries its
-   blob commitments."
+5. The recursive aggregate of EIP-8288 "verifies LeanDA batch proofs and checks that every required per-blob
+   dependency is covered".
+6. The execution payload contains the transaction, and the builder's bid carries its blob commitments.
 
-The proof's public output is a single hash, `data_hash = keccak256(blob_binding_commitment + challenge_seed)`. The
-execution client recomputes the expected value from the signed commitments, outside the proof, and checks it against
-the proof's output. That binds the proof to exactly the roots and lengths the sender signed.
+The dependency of a blob is simple: the triple holds `LEANDA_SCHEME`, the 32-byte commitment and the hash of the
+verification key. It says nothing about the batch. So the same blob can be proven alone or together with others, and
+two transactions that use the same blob need it proven once. The consensus client passes the commitments of the bid to
+the execution client, which checks that every blob of every transaction is in this list. The bid must not name a
+commitment twice, and the order of the list does not matter.
 
 | Role | Today (KZG, EIP-7594) | EIP-8479 draft |
 |---|---|---|
-| sender | blob → 128 cell proofs (FK20) per blob; wrapper version 1 | code word → 128-leaf tree; signs root + length (40 B) |
-| pool | tx + blobs + 128 × 48 B proofs per blob | frame tx; cells + 224 B paths; LeanDA proof by "a proof producer", folded (EIP-8288) |
+| sender | blob → 128 cell proofs (FK20) per blob; wrapper version 1 | blob → extension and 128-leaf tree; signs the root (32 B) |
+| pool | tx + blobs + 128 × 48 B proofs per blob | frame tx in a proof wrapper; cells + 224 B paths on request; LeanDA batch proofs by a "proof producer", folded (EIP-8288) |
 | builder | cuts cells; no proving | cuts cells; paths from trees; block's recursive STARK |
 | any node | 48 B proof per cell | 224 B path per cell; the EL checks the block STARK |
 
-The draft names the role but not the actor. The research notes list the candidates: the blob submitter, a mempool
-aggregator, or the builder. The prototype numbers give each a price.
+The draft names the role but not the actor. The candidates are the sender, a mempool aggregator and the builder. The
+measurements give each a price.
 
 > **Design decision: who produces the LeanDA proof**
 >
-> - **The question.** The proof needs the whole blob as private input and costs seconds of CPU. Who computes it,
->   and when? Open in the EIP-8479 draft (still on 7 December 2026), which says only "a proof producer".
+> - **The question.** The proof needs the whole blob as private input and costs CPU time. Who computes it, and when?
+>   Open in the EIP-8479 draft (still on 23 December 2026), which says only "proof producer".
 > - **The options.** (a) The sender, before submission, as with KZG cell proofs today. (b) Mempool nodes that hold
 >   the full blob, folding proofs at each EIP-8288 interval. (c) The builder, once per block.
-> - **The choice and the reason.** Not made. The draft's structure (a proof per transaction, declared in a
->   dependency frame, folded by EIP-8288) keeps the work out of the slot's critical path, which rules out (c) as the
->   default. Between (a) and (b) the draft is silent.
-> - **If we had chosen differently.** With (c), the prototype rate of about 0.9 MiB/s means about 3 s of a 16-core
->   desktop for 21 blobs after the builder chooses its transactions, growing linearly with the blob count. leanVM's
->   own LeanDA circuit (section 40.3.3) proved 32 blobs in about 0.69 s on an M4 Max laptop (22 December 2026), which
->   makes (c) less costly but still puts it after the builder's choice. With (a), each sender pays: one 2x row (310
->   KiB) took 0.667 s and produced a 277 KB proof, so for a single blob the proof is nearly as large as the data it
->   covers. The LeanDA authors make the same point about per-row proving: it pays only if the row proof is below about
->   278 KiB (2x rows) or 588 KiB (4x rows). Until the proof is folded, that proof must travel through the pool. With
->   (b), only nodes holding the full blob can prove; under the sparse blobpool (section 40.5.5) these are the
->   providers, about 15 % of nodes per transaction, so the design must make sure that enough of them prove.
-> - **Status.** Under debate (draft EIP-8479; listed as an open question in the research notes).
+> - **The choice and the reason.** Not made. Since 8 December 2026 one proof may cover the blobs of several
+>   transactions, so a later actor can cover more blobs with one proof. The pool rules point to an early actor: a blob
+>   transaction travels only inside a proof wrapper, and a node must validate the wrapper before it fetches cells. So a
+>   first proof must exist before the transaction enters the public pool (our reading).
+> - **If we had chosen differently.** With (a), each sender pays: in the prototype one 2x row (310 KiB) took 0.667 s
+>   and produced a 277 KB proof, so for a single blob the proof is larger than the data. The LeanDA authors make the
+>   same point about per-row proving: it pays only if the row proof is below about 278 KiB (2x rows) or 588 KiB (4x
+>   rows). Until the proof is folded, it must travel through the pool. With (b), only nodes holding the full blob can
+>   prove; under the sparse blobpool (section 40.5.5) these are the providers, about 15 % of nodes per transaction, so
+>   the design must make sure that enough of them prove. With (c), one proof covers the block and no proof travels
+>   through the pool, but the pool would need another rule for admission, and the work falls into the slot, after the
+>   builder has chosen its transactions: about 3 s for 21 blobs at the prototype's rate, about 0.69 s for 32 blobs with
+>   leanVM's own circuit on an M4 Max laptop (23 December 2026).
+> - **Status.** Under debate (draft EIP-8479).
 
 ### 40.4.3 Can a cell still be checked alone?
 
@@ -538,41 +543,41 @@ Yes. The check of one cell in a column sidecar, from the draft:
 
 ```python
 def compute_root_from_path(cell, column_index, path) -> Bytes32:
-    value = keccak256(cell)
-    position = int(column_index)
+    value = keccak256(MERKLE_LEAF_DOMAIN_V1 + cell)
+    position = column_index
     for sibling in path:                 # exactly MERKLE_DEPTH = 7 siblings
         if position % 2 == 0:
-            value = keccak256(value + sibling)
+            value = keccak256(MERKLE_NODE_DOMAIN_V1 + value + sibling)
         else:
-            value = keccak256(sibling + value)
+            value = keccak256(MERKLE_NODE_DOMAIN_V1 + sibling + value)
         position //= 2
     return value
 ```
 
-`verify_data_column_sidecar` checks the index, that there is one cell and one path per commitment in the bid, that
-each blob length is valid, that `len(cell) × 128` equals the signed length, and that each cell's computed root equals
-the signed root. Nothing else is needed per cell, and nothing depends on other columns.
+`verify_data_column_sidecar` checks the index, that there is one cell and one path per commitment in the bid, and that
+each cell's computed root equals the commitment. The two `DOMAIN` constants are the 4-byte prefixes of Section 40.4.1.
+Nothing else is needed per cell, and nothing depends on other columns.
 
 What a passing check *means* has changed, though. With KZG, a passing cell proof says "this is the committed
 polynomial's value here", and the polynomial guarantees that the extension is right. With a Merkle path, a passing
 check says "this is the leaf the producer committed to". That the leaves form a code word is a separate fact, proved
-once per transaction by the LeanDA proof and checked once per block, inside the recursive STARK that the execution
-client verifies with the payload. The draft is careful about what that proof gives: "The STARK proves correct encoding
-and commitment derivation, not data availability. Availability continues to depend on PeerDAS custody, sampling,
-reconstruction, and networking assumptions."
+by the LeanDA proof of the blob's batch and checked once per block, inside the recursive STARK that the execution
+client verifies with the payload. The draft is careful about the difference: roots "provide position binding, but do
+not establish that the committed cells form codewords". And neither check says that the data is available. That still
+follows from custody, sampling and reconstruction.
 
 Table 40.5 - KZG and EIP-8479, property by property
 
 | Property | KZG (Fulu, Gloas) | EIP-8479 draft |
 |---|---|---|
-| Commitment per blob | 48 bytes | 40 bytes (root and length) |
+| Commitment per blob | 48 bytes | 32 bytes |
 | Proof per cell | 48 bytes | 224 bytes (7 × 32) |
 | Check one cell alone | yes, pairing-based, batchable | yes, 8 Keccak-256 calls |
 | Extension is correct | by the algebra of the commitment | by the LeanDA proof, inside the block's STARK |
-| Expensive work | sender: 128 cell proofs per blob (FK20) | "a proof producer": LeanDA proof, about 0.9 MiB/s in the prototype |
+| Expensive work | sender: 128 cell proofs per blob (FK20) | a "proof producer": LeanDA proofs for batches of blobs |
 | Proofs for rebuilt cells | computed again from the rebuilt blob (`recover_cells_and_kzg_proofs` returns cells and proofs) | rebuild the blob's tree: 128 leaf hashes and 127 inner hashes |
 | Trusted setup | yes | no |
-| Quantum security | broken by Shor; setup secret recoverable once | "conditional on Keccak-256, the leanVM STARK, the LeanDA guest, and the complete EIP-8288 recursion path" |
+| Quantum security | broken by Shor; setup secret recoverable once | rests on Keccak-256, the soundness of the STARK and its recursion, and the random-oracle heuristic; full level not proven yet |
 
 ## 40.5 What changes for each networking mechanism
 
@@ -584,8 +589,8 @@ commitments are in the bid) and replaces `kzg_proofs` with `authentication_paths
 ```text
 DataColumnSidecar (EIP-8479)                          bytes for b blobs
   index                 ColumnIndex                   8
-  column                DataColumn (List of Cell)     b x s   (s = cell size)
-  authentication_paths  List[MerklePath]              b x 224 (7 x 32 each)
+  column                DataColumn (list of cells)    b x 2,048
+  authentication_paths  CellProofs (list of paths)    b x 224 (7 x 32 each)
   slot                  Slot                          8
   beacon_block_root     Root                          32
 ```
@@ -594,47 +599,53 @@ The Gloas sidecar with KZG has the same fields with `kzg_proofs` of b × 48 byte
 
 Table 40.6 - Column sidecar size, KZG (Gloas) against EIP-8479 (computed from the containers)
 
-| Blobs | Cell size | KZG sidecar | EIP-8479 sidecar | Increase | Paths as share of sidecar |
-|---|---|---|---|---|---|
-| 21 | 2,048 B | 21 × 2,096 + 48 = 44,064 B | 21 × 2,272 + 48 = 47,760 B | +3,696 B (8.4 %) | 9.8 % |
-| 72 | 2,048 B | 72 × 2,096 + 48 = 150,960 B | 72 × 2,272 + 48 = 163,632 B | +12,672 B (8.4 %) | 9.9 % |
-| 21 | 1,024 B | not applicable (KZG cells are 2,048 B) | 21 × 1,248 + 48 = 26,256 B | - | 17.9 % |
-| 464 | 16 B | not applicable | 464 × 240 + 48 = 111,408 B | - | 93.3 % |
+| Blobs | KZG sidecar | EIP-8479 sidecar | Increase | Paths as share of sidecar |
+|---|---|---|---|---|
+| 6 | 6 × 2,096 + 48 = 12,624 B | 6 × 2,272 + 48 = 13,680 B | +1,056 B (8.4 %) | 9.8 % |
+| 21 | 21 × 2,096 + 48 = 44,064 B | 21 × 2,272 + 48 = 47,760 B | +3,696 B (8.4 %) | 9.8 % |
+| 72 | 72 × 2,096 + 48 = 150,960 B | 72 × 2,272 + 48 = 163,632 B | +12,672 B (8.4 %) | 9.9 % |
 
 For the home node, which samples 8 columns, a 21-blob block grows from 8 × 44,064 = 352,512 bytes to 8 × 47,760 =
 382,080 bytes: 29,568 bytes more per slot, before gossip duplicates. A supernode, with all 128 columns, receives
-128 × 21 × (224 − 48) = 473,088 bytes more per slot, about 39 kB/s over 12-second slots. At today's cell size the
-cost is real but modest: the paths add about a tenth to every column.
+128 × 21 × (224 − 48) = 473,088 bytes more per slot, about 39 kB/s over 12-second slots. The cost is real but modest:
+the paths add less than a tenth to every column.
 
-The last row of the table is the case to worry about. The draft bounds the number of commitments per block by the
-cheapest possible blob: `max_blob_commitments_per_block = maximum_scheduled_blob_gas // (MIN_BLOB_BYTES +
-FIXED_MERKLE_BYTES_SIZE)`. With today's maximum of 21 converted at `FULL_BLOB_GAS`, that is
-21 × 135,136 / 6,112 = 2,837,856 / 6,112 ≈ 464 blobs. A block full of 2,048-byte blobs puts 464 cells of 16 bytes,
-each with a 224-byte path, in every column: 111,408 bytes per column, 14.3 MB over all 128 columns. A block of 21
-blobs of 131,072 bytes uses about the same blob gas and needs 26,256 bytes per column, 3.4 MB in total. So, at equal
-blob gas, the small blobs make the column network carry about 111,408 / 26,256 ≈ 4.2 times more bytes, while
-carrying about a third of the data (464 × 1,024 = 475,136 bytes against 21 × 65,536 = 1,376,256 bytes). The cause is
-that the gas charge of 4,064 per blob counts the tree once, while the network carries 128 × 224 = 28,672 bytes of
-paths per blob, one path in each column. The draft says this openly: the charge "is a stable accounting convention
-and does not represent the exact number of authentication-path bytes transmitted", and "Merkle authentication paths
-increase bandwidth and denial-of-service exposure relative to KZG proofs". This arithmetic is ours; the draft
-contains no numbers for the worst case.
+**What small blobs would do.** The path has 224 bytes whatever the size of the cell. EIP-8521, the draft for blobs of
+variable size (Section 40.4.1), allows cells of 16 bytes, and then the path is 14 times larger than the data it
+proves. Take a block full of the smallest blobs, 2,048 bytes extended. The draft proposes 1,024 + 4,064 = 5,088 gas
+for such a blob and 135,136 gas for a full-size one. If the block limit stays at the gas of 21 full-size blobs (our
+arithmetic):
+
+```text
+blobs in the block     21 x 135,136 / 5,088         = 557
+one column             557 x (16 + 224) + 48        = 133,728 B
+                       21 full-size blobs           =  47,760 B
+all 128 columns        128 x 133,728                = 17.1 MB  against 6.1 MB
+data in the blobs      557 x 1,024                  = 0.57 MB  against 2.75 MB
+```
+
+At equal blob gas, the small blobs put 2.8 times more bytes on the column network and carry a fifth of the data. The
+gas charge counts each tree once, while the network carries one path per blob in every column. The draft says so
+itself: the allowance "accounts for unique internal nodes in a complete Merkle tree, not actual per-peer path bytes",
+and it asks for an analysis of the smallest cell before activation. With the sizes in a separate draft, the
+post-quantum change does not have to wait for this question.
 
 ### 40.5.2 Gossip validation
 
 Validation becomes cheaper in computation and stays local. Checking a column of 21 cells costs 21 × 8 = 168
-Keccak-256 calls, one over each 2,048-byte cell and seven over 64-byte pairs. The KZG check is a batched pairing
+Keccak-256 calls, one over each 2,048-byte cell and seven over pairs of hashes. The KZG check is a batched pairing
 equation; measured column verification today has a 95th percentile of 8.8-13.1 ms depending on the client (Chapter
 23). The sources contain no measurement of Merkle-path validation in a client, but a few hundred hash calls are far
 less work than a pairing check. An invalid sidecar is rejected after at most eight hashes per cell, which helps
-against floods of bad columns. The draft adds one order rule: "enforce all size and list bounds before allocating or
-hashing".
+against floods of bad columns. The draft adds one order rule: invalid inputs "MUST be rejected before allocating
+storage for decoded values or performing cryptographic operations".
 
 Two things do not change. First, the sidecar is checked against commitments from the bid, so, as in Gloas, a node
 must have seen the block first or must queue the sidecar. Second, the consensus client does not check the LeanDA
 proof. That proof sits in the execution payload's recursive STARK, and the execution client checks it during
-payload validation; the consensus client passes the versioned hashes, derived from the bid's commitments, in the
-`NewPayload` request. If the STARK fails, the payload is invalid and its columns are worthless anyway.
+payload validation. For this the consensus client passes the full commitments of the bid with the `NewPayload`
+request, not only their versioned hashes as today. If the STARK fails, the payload is invalid and its columns are
+worthless anyway.
 
 **Cell-level dissemination** keeps its shape. `PartialDataColumnSidecar` replaces `kzg_proofs` with
 `authentication_paths`, one per cell present; the bitmap, group ID, negotiation and scoring rules of EIP-8136 are
@@ -644,11 +655,10 @@ fetches 2 KiB instead of 64 KiB per column. With paths, the 2 KiB becomes 2,048 
 
 ### 40.5.3 Sampling
 
-The draft keeps "custody-group mapping, column-subnet mapping, sampling count, recovery threshold, gossip timing,
-retention, and request/response rules". A node still samples 8 of 128 columns, and any 64 columns still rebuild the
-data, so the security bound of EIP-7594 (Table 23.1) carries over, on one condition: the commitments must be
-code-binding, which is what the LeanDA proof provides. Each sample, a column, grows by about 8.4 % at 2,048-byte
-cells (Table 40.6).
+The draft keeps the sampling: "The column count, custody-group selection, and recovery threshold remain unchanged, so
+the existing sampling parameters continue to apply." A node still samples 8 of 128 columns, and any 64 columns still
+rebuild the data, so the security bound of EIP-7594 (Table 23.1) carries over, on one condition: the commitments must
+be code-binding, which is what the LeanDA proof provides. Each sample, a column, grows by about 8.4 % (Table 40.6).
 
 The cost appears when sampling designs change. PeerDAS has several planned directions that make samples smaller:
 EIP-7594 suggests sampling "1/16 or even 1/32" of the data "by reducing the size of samples (increasing the number
@@ -681,14 +691,15 @@ hashing inside the proof. Under KZG this trade did not exist.
 >   cells, for cheaper samples and better sampling, with deeper paths. (c) Fewer, larger cells, with shorter paths.
 > - **The choice and the reason.** (a). The draft does "not change column custody assignments, sampling, subnet
 >   allocation, or recovery thresholds", so the post-quantum change touches only the cryptography and the
->   containers, not the custody and subnet machinery that took years to tune. Variable blob sizes are absorbed by
->   varying the cell size, not the cell count: "Keeping 128 cells per blob preserves the PeerDAS column structure
->   while allowing cell byte lengths to vary."
+>   containers, not the custody and subnet machinery that took years to tune. "Changing the column count, code rate,
+>   recovery threshold, or sampling distribution would require reassessing sample counts and failure probabilities as
+>   well as custody and subnet mappings."
 > - **If we had chosen differently.** With (b) at 256 columns and 1,024-byte cells, each path would be 256 bytes,
 >   25 % of its cell, and every subnet, custody and ENR parameter would change in the same fork as the cryptography.
 >   With (c) at 64 columns and 4,096-byte cells, paths would be 192 bytes (under 5 % of a cell), but each sample
->   would cover 1/64 instead of 1/128 of the data, and a node sampling 8 columns would download twice as much. Option
->   (a) does have a cost of its own: at small blob sizes the 224-byte path dwarfs the cell (section 40.5.1).
+>   would cover 1/64 instead of 1/128 of the data, and a node sampling 8 columns would download twice as much. In
+>   favour of (c), the paths of all columns together would be less than half as large, 64 × 192 instead of 128 × 224
+>   bytes per blob.
 > - **Status.** Specified (draft EIP-8479). The interaction with smaller-cell and 2D plans is open.
 
 ### 40.5.4 Reconstruction
@@ -698,7 +709,7 @@ restores. A node with 64 or more columns decodes each row as today. It then rebu
 leaf hashes and 127 inner hashes, and so obtains a path for every rebuilt cell. Because the proof made the commitment
 code-binding, the rebuilt cells hash to the signed root, and other nodes accept them with the usual path check. The
 draft's rule for the blob pool states the check that a rebuilder can also apply: compute "the complete blob Merkle
-tree and reject the response unless its root equals the corresponding `blob_merkle_root`".
+tree and reject the response unless its root equals the corresponding blob commitment".
 
 Two details are better than with KZG. Recomputing proofs for rebuilt cells is cheap hashing, not polynomial
 arithmetic; with KZG, `recover_cells_and_kzg_proofs` returns proofs that must be computed again (the RowDAS post
@@ -707,16 +718,30 @@ covers one blob, a node responsible for one row can rebuild that row's tree alon
 proposed for Hegotá by its authors and Declined for Inclusion there), where reconstruction is shared by row.
 
 The `getBlobs` path keeps working. `engine_getBlobsV5` returns, per blob, a `BlobCellsAndPathsV1` with up to 128
-cells and their paths, under the same request parameters as `engine_getBlobsV4` and a 500 ms timeout. If all 128
-cells come back, the paths list is empty and the consensus client rebuilds the tree itself and compares the root.
+cells and their paths, under the same request parameters and the same timeout of 1 second as `engine_getBlobsV4`. A
+blob that the execution client does not have is `null` in the answer. If all 128 cells come back, the paths list is
+empty and the consensus client rebuilds the tree itself and compares the root.
 
 ### 40.5.5 The blob pool
 
-The blob pool is where the draft changes the most wire format. The draft read here defines its pool messages as
-`eth/73` on top of the sparse blobpool of EIP-8070 (`eth/72`); since 23 November 2026 its pull request calls them a
-provisional `eth/76` (see the end of this section). Announcements keep their 128-bit `cell_mask`. Transactions travel in the ordinary frame
-transaction encoding; the EIP-7594 wrapper with `blobs`, `commitments` and `cell_proofs` is gone. `GetCells` keeps
-its form, and `Cells` now carries, for each blob, the requested cells and their paths:
+The blob pool is where the draft changes the most wire format. It introduces the version **`eth/76`**, still
+provisional, on top of a chain of drafts: the sparse blobpool of EIP-8070 (`eth/72`), indexed cell requests (EIP-8408,
+`eth/73`), the exchange of dependency proofs (EIP-8512, `eth/74`) and proof wrappers (EIP-8437, `eth/75`). No other
+draft claims `eth/76` on 23 December 2026.
+
+A blob transaction no longer travels in the ordinary transaction messages. It has a dependency, so it travels only
+inside a proof wrapper (Section 39.5.3): clients "MUST NOT send these transactions in `Transactions` or
+`PooledTransactions`". The EIP-7594 form with `blobs`, `commitments` and `cell_proofs` is gone. A node goes through
+three steps before it admits the transaction to its pool:
+
+1. It fetches and validates a wrapper that covers the transaction. The wrapper proves the encoding, not the
+   availability.
+2. It requests cells with `GetCells`, in one of two forms: one mask of columns for all transactions, or a mask per
+   transaction (the indexed form of EIP-8408).
+3. It checks the cells in the `Cells` response against the 32-byte commitments in the transaction, and applies the
+   availability rules of EIP-8070.
+
+The message IDs stay `0x14` and `0x15`. `Cells` now carries, for each blob, the requested cells and their paths:
 
 ```text
 BlobCells        = [cells: [B, ...],
@@ -727,9 +752,9 @@ Cells            = [request_id: P, [transaction_hash_0: B_32, ...],
                     cell_mask: B_16]
 ```
 
-The receiver checks each cell's length against `blob_byte_length // 128`. Below 64 cells per blob, every cell comes
-with a 7-hash path and is checked alone. At 64 cells or more, the paths are omitted: the receiver rebuilds the full
-code word from the cells, checks that every returned cell matches it, computes the full tree and compares the root.
+Below 64 cells per blob, every cell comes with a 7-hash path and is checked alone. At 64 cells or more, the paths are
+omitted: the receiver rebuilds the full code word from the cells, checks that every returned cell matches it, computes
+the full tree and compares the root. With all 128 cells it needs no decoding, only the tree.
 
 > **Design decision: omit paths when the receiver can reconstruct**
 >
@@ -739,35 +764,57 @@ code word from the cells, checks that every returned cell matches it, computes t
 >   are returned, and let the receiver reconstruct and check the root.
 > - **The choice and the reason.** (b). With 64 cells the receiver can rebuild the blob, and one root comparison then
 >   authenticates every cell at once. The draft states the price: "Omitting paths for reconstructable blobpool
->   responses trades authentication bandwidth for reconstruction work before the Merkle-root check can reject
->   invalid data. Clients must bound this work using the signed blob sizes and request/response limits." The rule
+>   responses reduces bandwidth but requires reconstruction before invalid data can be rejected." The rule
 >   "does not apply to `DataColumnSidecar`, because each sidecar contains only one cell from each blob".
 > - **If we had chosen differently.** With (a), a provider in the sparse blobpool, which fetches all 128 cells, would
->   download 128 × 224 = 28,672 bytes of paths per blob: 10.9 % of a 262,144-byte blob, 21.9 % of a 131,072-byte
->   blob, and 14 times the data for a 2,048-byte blob. In its favour, (a) lets a node reject a bad cell after eight
->   hashes instead of after decoding a whole blob, which matters if Mallory sends many large, wrong responses.
+>   download 128 × 224 = 28,672 bytes of paths per blob, 10.9 % of the 262,144 bytes of cells. In its favour, (a) lets
+>   a node reject a bad cell after eight hashes instead of after decoding a whole blob, which matters if Mallory sends
+>   many large, wrong responses.
 > - **Status.** Specified (draft EIP-8479).
 
 How does the pool's proof traffic compare with today? Under EIP-8070, every node receives the transaction with all
 commitments and cell proofs even when the blobs are elided: 128 × 48 = 6,144 bytes of proofs per blob. Under
-EIP-8479, the transaction carries 40 bytes per blob. A provider (probability 0.15 per transaction in EIP-8070)
-fetches all cells without paths. A sampler on a validator node with 8 custody columns plus EIP-8070's one extra
-random column fetches 9 cells with 9 × 224 = 2,016 bytes of paths. So the per-cell authentication bytes in the pool
-*fall*. What is new is the LeanDA proof itself, which travels in EIP-8288 wrappers until it is folded. Those
-wrappers already carry the aggregated proofs of post-quantum signatures; a recent simulation of EIP-8288 found that
-at 15 transactions per second the proof traffic costs a node 11-13 Mbit/s of upload at 6 peers when proofs are
-pushed, and 7.9-8.1 Mbit/s with announce-and-fetch (ethresear.ch topic 26263, 2026-11-18, recursive proofs of 224-262 KiB). The LeanDA dependencies
-join that stream; the sources contain no simulation that includes them.
+EIP-8479, the transaction carries a 32-byte commitment and a 96-byte dependency per blob. A provider (probability 0.15
+per transaction in EIP-8070) fetches all cells without paths. A sampler on a validator node with 8 custody columns
+plus EIP-8070's one extra random column fetches 9 cells with 9 × 224 = 2,016 bytes of paths. So the per-cell
+authentication bytes in the pool *fall*. What is new is the LeanDA proof itself, which travels in EIP-8288 wrappers
+until it is folded. Those wrappers already carry the aggregated proofs of post-quantum signatures; a simulation of
+EIP-8288 found that at 15 transactions per second the proof traffic costs a node 11-13 Mbit/s of upload at 6 peers
+when proofs are pushed, and 7.9-8.1 Mbit/s with announce-and-fetch (ethresear.ch topic 26263, 2026-11-18, recursive
+proofs of 224-262 KiB). The LeanDA dependencies join that stream; the sources contain no simulation that includes them.
 
-The version number moved after the draft of October was written. Until mid-November 2026 three drafts claimed the
-name `eth/73`: this one, EIP-8408 (indexed cell requests) and EIP-8437 (proof wrapper propagation). On 23 November
-2026 the versions were chained: EIP-8408 is `eth/73`, EIP-8512 (dependency proof exchange) is `eth/74`, and EIP-8437
-is `eth/75`, all three merged as Draft EIPs. The same day the pull request of EIP-8479 began to introduce the
-post-quantum pool messages as a provisional `eth/76` that inherits the other three, keeping the `GetCells` and
-`Cells` message IDs `0x14` and `0x15`. A second claimant, EIP-8518 ("eth/76 - Aggregated Proof Propagation",
-pull request #12713), was closed unmerged by its author on 30 November 2026; its content moved into an open pull
-request that makes EIP-8437 an aggregate-only `eth/75` (#12784, 1 December). Since then EIP-8479 is the only
-candidate for `eth/76`.
+The chain below `eth/76` can still move. All three EIPs under it are Drafts, and none is scheduled for a fork. An open
+pull request (#12784) would turn EIP-8437 into a transport for aggregates only.
+
+### 40.5.6 The columns among the other bytes of a slot
+
+How much of a node's traffic are the columns? Csaba Kiraly counted the bytes that a node must receive in a slot, one
+copy of each message, in uncompressed SSZ (ethresear.ch 26527, 23 December 2026). Take the home node with 8 columns
+after Izar, with 21 blobs, 200M gas and PQ Orbit (Section 31.6):
+
+```text
+                                         usual slot     largest
+execution payload with access list        1.06 MB      about 5.6 MB
+beacon block (signatures of the votes)    0.59 MB        2.33 MB
+single votes                              0.62 MB        0.62 MB
+8 columns with KZG proofs                 0.35 MB        0.35 MB
+timeliness votes, bid, preferences        0.08 MB        0.08 MB
+                                          -------        -------
+total                                     2.70 MB      about 9.0 MB
+```
+
+The payload is large because Glamsterdam raises the gas limit to 200M and adds the block access list. Its upper bound
+is Kiraly's own estimate: bytes that do not compress, at the floor price of 64 gas each, plus storage reads that fill
+the access list. The columns are the smallest of the four large items, 13 % of the usual slot, and their size is fixed
+by the blob count. EIP-8479 would raise them from 0.35 to 0.38 MB. So the step to post-quantum blobs costs the network
+far less than the votes did; its cost lies in proving.
+
+For the beacon block there are now proposals that work like the columns do today. EIP-8554 (open pull request) cuts the
+block into chunks that a node can check one by one. A draft of 23 December, "Bitmap-Based Chunk Broadcast" (open pull
+request #13020), adds bitmaps, so that nodes ask only for the chunks they lack, as EIP-8136 does with cells. In
+Kiraly's simulations of 1,000 nodes, 99 % of them then had a block with 2.32 MB of signatures within 3 seconds, also
+from a home proposer. With the forwarding of EIP-8554 alone the limit was 1.16 MB (ethereum-magicians.org topic
+30909).
 
 ## 40.6 Timing: why data availability can come later than signatures
 
@@ -775,23 +822,27 @@ candidate for `eth/76`.
 
 Section 40.1.4 made KZG look like the most urgent item of all. BLS12-381 should be "accessible to the first CRQCs"
 (Chapter 25), and the setup secret falls to one run of Shor, after which forging is classical and permanent. Yet
-every roadmap places post-quantum blobs *after* post-quantum signatures:
+every plan places post-quantum blobs *after* post-quantum signatures. On 23 December 2026 the order of the forks is:
 
-- the strawmap of 2 November 2026 puts "leanDA PQ sampling" as the data-layer headliner of fork J* (dated 2028-29),
-  after "leanVM PQ proofs" and "leanSPHINCS PQ transactions" in I*;
-- pq.ethereum.org (June 2026) placed "PQ blobs" in a fork "M*", later still;
-- the pqai27 proposal (November 2026) wants post-quantum consensus and accounts in Hegotá but post-quantum data
-  availability only in I*, together with EIP-8288;
-- the Ethereum Foundation's post "PQAI #0" (23 November 2026) names three parts of the plan, consensus, user
-  accounts and "Data: Blobs switch to hash-based commitments", without an order or a fork for the third.
+| Fork | Date | What it does about quantum attacks | Blobs |
+|---|---|---|---|
+| Glamsterdam | 26 January 2027 | nothing | KZG |
+| Hegotá | open | signatures of accounts (EIP-8141); registration of validator keys (EIP-8483) | KZG |
+| Izar | open | votes of validators (PQ Orbit, Section 31.6) | KZG |
+| a later fork | open, after leanVM is ready | aggregation of signatures | EIP-8479 is meant to come here |
 
-The dates moved after these documents. PQAI #0 reports that Justin Drake "put forward December 2028 as a target,
-with 2029 still the EF's internal deadline with a timeline review planned for January". At ACDE #250 (3 December
-2026) the developers discussed cutting Hegotá to a minimal post-quantum fork for spring 2027, and the minimal scope
-discussed there did not include EIP-8479. The consensus-layer switch is now planned soon after Hegotá (Chapter 25,
-the account of December
-2026). So the strawmap's dates are superseded in practice, but no new date for post-quantum blobs was set by
-7 December 2026. The order, signatures first and blobs later, stayed the same.
+The last row is the plan of the Ethereum Foundation's post-quantum team (pq.ethereum.org/plan, review draft of 23
+December 2026):
+"Full attestation, leanDA sampling and leanSPHINCS aggregation follow in a later fork, once leanVM is ready." The page
+expects leanVM to be ready at the end of July 2027, after a code freeze, a formal verification and audits. No All Core
+Devs call has placed EIP-8479 in a fork. In the chat of the PQAI community call on 15 December, Ansgar Dietrichs gave
+rollups a rough date: "DA will be fully PQ safe later next year as well" (01:44:46).
+
+Earlier plans had other orders. The strawmap put leanDA sampling into the same fork as the post-quantum votes: J* in its
+version of 2 November 2026, I* in the version of 14 December. The pqai27 proposal of November wanted it in I*, together
+with EIP-8288, one fork after post-quantum accounts and consensus. I* is the old name of Izar, and the choice of PQ
+Orbit on 22 December decided this question in practice: Orbit was chosen because it needs no leanVM, and EIP-8479 cannot
+work without leanVM.
 
 The reason is that urgency depends on three things besides the date of the break: the damage, the fallback, and the
 length of the migration. For data availability, all three point the same way.
@@ -804,21 +855,33 @@ data. Blob data is also short-lived: nodes serve it for 4,096 epochs, about 18 d
 there is no "harvest now, decrypt later" problem (Chapter 25): recording today's blobs gives an attacker nothing.
 
 **There is a fallback.** The pqai27 post states it: "while blobs are not post-quantum, rollups can fall back to
-calldata, and today's blob throughput fits into regular blocks, albeit at higher inclusion cost." Mainnet used fewer
-than 5 blobs per block on average in October 2026, far below the maximum of 21. A rollup that posts its data as
-calldata in the execution payload relies on the execution layer's own data path, not on KZG. Capacity and cost get
+calldata, and today's blob throughput fits into regular blocks, albeit at higher inclusion cost." Mainnet blocks
+carried 6.1 blobs on average from 10 to 16 September 2026 (Kiraly's measurement), far below the maximum of 21. A rollup
+that posts its data as calldata in the execution payload relies on the execution layer's own data path, not on KZG. The
+higher gas limit of Glamsterdam makes this easier. At the floor price of 64 gas per byte (EIP-7976), our arithmetic
+gives:
+
+```text
+6 blobs    6 x 131,072 B x 64 gas    =  50.3M gas    25 % of a 200M-gas block
+                                                     84 % of a 60M-gas block
+21 blobs   21 x 131,072 B x 64 gas   = 176.2M gas    88 % of a 200M-gas block
+```
+
+So the average use of today would take a quarter of a block. The full blob capacity would leave almost no room for
+anything else, and every node would have to download all of the data instead of 8 columns in 128. Capacity and cost get
 worse; safety does not.
 
 **The migration is one fork long.** Signatures belong to people. Every one of hundreds of thousands of validators and
-every account holder must register or move to a new key, which takes years and must begin long before Q-day. A KZG commitment
-belongs to nobody: a new one is made for every blob and expires with it. A fork that switches the scheme ends the
-exposure of new blobs at once. Only blob senders, mainly rollups, must change their software, from type-3
+every account holder must register or move to a new key, which takes years and must begin long before Q-day. A KZG
+commitment belongs to nobody: a new one is made for every blob and expires with it. A fork that switches the scheme
+ends the exposure of new blobs at once. Only blob senders, mainly rollups, must change their software, from type-3
 transactions to frame transactions with signed Merkle commitments.
 
-A fourth reason is a dependency. EIP-8479 lists `requires: 4844, 7594, 7892, 8070, 8136, 8141, 8288`. It reuses the
-frame transactions of EIP-8141 and the recursive proof aggregation of EIP-8288, which are built first for
-post-quantum transaction signatures. Data availability rides on the proving stack of Chapter 27; it cannot arrive
-before that stack is in the protocol.
+A fourth reason is a dependency. EIP-8479 reuses the frame transactions of EIP-8141 and the recursive proof aggregation
+of EIP-8288, and through it leanVM. Hegotá brings the first. No scheduled fork brings the other two, because Izar does
+its work without aggregation. Data availability rides on the proving stack of Chapter 27; it cannot arrive before that
+stack is in the protocol. The draft's list of required EIPs also names FOCIL (EIP-7805), which Hegotá declined, because
+the draft builds on a bid that still contained inclusion lists. That is a detail to repair, not an obstacle.
 
 The objection is the on-setup attack. Once one CRQC exists, anyone who obtains the secret can forge, for as long as
 KZG is in use. If Q-day comes early (Chapter 25 reports experts' estimates moving from 2032 to 2029 within one year),
@@ -826,74 +889,69 @@ the calldata fallback would carry the data at reduced capacity for as long as th
 
 > **Design decision: when to replace KZG**
 >
-> - **The question.** In which fork should post-quantum data availability replace KZG? Under discussion in autumn
->   2026 (strawmap, pqai27 proposal, EIP-8479 draft, PQAI #0).
-> - **The options.** (a) Early, before or with the first post-quantum signatures (Hegotá). (b) Together with
->   EIP-8288, as one cross-layer fork (pqai27: I*, "pq DA + EIP-8288 (+ possibly FOCIL already)"). (c) Later, after
->   post-quantum attestations (strawmap: J*, 2028-29; pq.ethereum.org: M*).
->   The strawmap dates are from 2 November 2026 and are superseded in practice since ACDE #250 (section 40.6.1).
-> - **The choice and the reason.** Not made. Both written plans put it after the signature work, because of the
->   dependency on EIP-8141 and EIP-8288 and because calldata is a safe, if expensive, fallback. pqai27 argues for
->   (b): from Hegotá "Ethereum can keep running safely no matter what, at reduced capacity if necessary", and in I*
->   "Post-quantum DA replaces the calldata fallback".
+> - **The question.** In which fork should post-quantum data availability replace KZG? Discussed since autumn 2026
+>   (strawmap, pqai27 proposal, EIP-8479 draft, plan of the EF's post-quantum team).
+> - **The options.** (a) Early, before or with the first post-quantum signatures (Hegotá). (b) Together with the first
+>   post-quantum consensus fork, Izar, and with EIP-8288 (the pqai27 proposal). (c) Later, in a fork after Izar, when
+>   leanVM is verified and audited.
+> - **The choice and the reason.** No call has decided it, but the work follows (c). The replacement depends on EIP-8288
+>   and leanVM, and calldata is a safe, if expensive, fallback. With PQ Orbit, Izar can come before leanVM is ready, and
+>   (b) would take this advantage away. pqai27 describes the time in between: "Ethereum can keep running safely no
+>   matter what, at reduced capacity if necessary".
 > - **If we had chosen differently.** (a) would need a proof path without EIP-8288: each blob's proof in the block or
 >   in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about 3 s
->   per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (22 December 2026). (c) leaves
->   blobs exposed for longer: if Q-day came in 2029, rollups would live on calldata from then until J*. In its favour,
->   (c) lets the proving stack mature on signatures first, and the draft's benchmarks for "PeerDAS network roles",
->   which it lists as a requirement for activation, could be done on real aggregation traffic.
-> - **Status.** Proposed; no fork includes EIP-8479 as of 7 December 2026, and the minimal Hegotá scope discussed at
->   ACDE #250 (3 December 2026) does not include it.
+>   per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (23 December 2026). (b) would end
+>   the exposure of blobs together with that of the votes, but Izar would wait for the proving stack. The price of (c):
+>   if Q-day came before that later fork, rollups would live on calldata until then. In its favour, the draft's
+>   benchmarks for "PeerDAS network roles", which it lists as a requirement for activation, could be done on real
+>   aggregation traffic.
+> - **Status.** Proposed; no fork includes EIP-8479 on 23 December 2026.
 
 ## 40.7 What changes in the post-quantum era: status and open questions
 
-> **Status (7 December 2026).**
+> **Status (23 December 2026).**
 >
-> - KZG commitments and cell proofs: **Mainnet** since Deneb (2024-03-13) and, for cells, Fulu (2025-12-03).
+> - KZG commitments and cell proofs: **Mainnet** since Deneb (2024-03-13) and, for cells, Fulu (2025-12-03). They stay
+>   in Glamsterdam, Hegotá and Izar.
 > - LeanDA: **Proposed**, with a benchmarked prototype (`LongMeng-Crypto/PQ-DAS`), a Keccak-256 circuit benchmarked in
->   leanVM (0.69 s for 32 blobs, 22 December 2026), and a machine-checked security proof of the abstract scheme
+>   leanVM (0.69 s for 32 blobs), and a machine-checked security proof of the abstract scheme
 >   (`b-wagn/fv-pq-da`; loose bound; a tighter two-SNARK variant was proposed on 2026-11-24, ethresear.ch 26285).
-> - EIP-8479: **Specified** as a draft EIP, created 2026-10-26, still an open pull request (#12604). Its
->   `LEANDA_GUEST_VERIFICATION_KEY_HASH` is "TBD", and "proof and witness serialization are left to the Lean Ethereum
->   cryptography specifications". Not scheduled for any fork. Its pull request moved after this chapter's reading: on
->   23-25 November 2026 the authors split the variable-size blobs off into a separate draft, retitled the pull request
->   "Post-Quantum PeerDAS", and renamed its pool version to a provisional `eth/76`.
-> - Dependencies: EIP-8141 (frame transactions) is Scheduled for Inclusion in Hegotá, whose final scope is due on
->   17 December 2026; EIP-8288 (in-mempool aggregation) is a draft; the sparse blobpool EIP-8070 is in Last Call;
->   cell-level deltas (EIP-8136) are specified and rolling out.
-> - Roadmap: strawmap of 2 November 2026, J* "leanDA PQ sampling" (2028-29), superseded in practice since ACDE #250
->   with no new date; pqai27 proposes I*; PQAI #0 (23 November 2026) lists "Data: Blobs switch to hash-based
->   commitments" without a fork. A talk "leanDA and da.fast" (Risitano)
->   was given at the Cambridge workshop on 2026-10-12.
+> - EIP-8479, "Post-Quantum PeerDAS": **Specified** as a draft EIP, still an open pull request (#12604, last text of 8
+>   December). Its `LEANDA_GUEST_VERIFICATION_KEY_HASH` is "TBD", and proof tests and benchmarks "remain activation
+>   requirements". Not scheduled for any fork.
+> - EIP-8521, "Variable-Size Blobs": **Proposed**, an open pull request (#12720) with open questions on fees and limits.
+> - Dependencies: EIP-8141 (frame transactions) is Scheduled for Inclusion in Hegotá; EIP-8288 (in-mempool aggregation)
+>   and the wire drafts `eth/73` to `eth/75` are Drafts without a fork; the sparse blobpool EIP-8070 and cell-level
+>   deltas (EIP-8136) are in Last Call.
+> - Roadmap: a fork after Izar, once leanVM is ready (plan of the EF's post-quantum team).
 
-What is known: the replacement keeps the PeerDAS structure, costs 224 bytes per cell instead of 48 (about 8.4 % more
-per column at today's cell size), makes per-cell checks cheaper, keeps repairability through a STARK of a few hundred
-kilobytes, and moves seconds of proving work to a "proof producer" that EIP-8288 aggregates outside the slot.
+What is known: the replacement keeps the PeerDAS structure and the size of blobs and cells, costs 224 bytes per cell
+instead of 48 (about 8.4 % more per column), makes per-cell checks cheaper, keeps repairability through a STARK of a few
+hundred kilobytes, and moves the proving work to a "proof producer" whose proofs EIP-8288 aggregates.
 
 What is not known:
 
 1. **Who proves.** The draft names a role, not an actor (section 40.4.2). The answer decides whether senders need
    prover hardware, whether pool providers must prove, and how much proof traffic the pool carries.
 2. **The cost of the draft's own construction.** The prototype benchmarks use Poseidon and a block-wide commitment.
-   Since November 2026 leanVM has numbers for Keccak-256 rows of 128 cells (section 40.3.3), but for one commitment
-   over up to 32 blobs. There are no numbers for the per-transaction proofs, or for folding them in EIP-8288.
-3. **Small blobs and the network.** At equal blob gas, 2,048-byte blobs put about 4.2 times more bytes on the column
-   network than 131,072-byte blobs (section 40.5.1), because the gas charge counts the tree once and the network
-   carries a path per column. Whether the charge or the minimum size should change is not discussed in the draft.
-4. **The schedule conversion.** `FULL_BLOB_GAS` treats a 131,072-byte code word as one legacy blob, although it carries
-   half a legacy blob's data; read as written, the conversion and `MAX_BLOB_BYTES_PER_TX` halve data capacity
-   (section 40.4.1).
-5. **Pool protocol numbering and proof transport.** The post-quantum pool messages now sit in a provisional `eth/76`
-   after a chain of three drafts (Section 40.5.5); since 30 November 2026 no other draft claims `eth/76`, and none
-   of them is scheduled; the EIP-8288 wrapper protocol
-   has its own open questions (push or fetch, number of peers, interval), and LeanDA proofs will share it.
+   leanVM has numbers for Keccak-256 rows of 128 cells (section 40.3.3), but with one random point instead of two and
+   one commitment over up to 32 blobs. There are no numbers for the draft's batches, or for folding them in EIP-8288.
+3. **Small blobs and the network.** If EIP-8521 lets blobs shrink to 2,048 bytes, a block can put 2.8 times more bytes
+   on the column network at equal blob gas (section 40.5.1), because the gas charge counts the tree once and the network
+   carries a path per column. The charge and the minimum size are open.
+4. **Pool protocol numbering and proof transport.** The post-quantum pool messages sit in a provisional `eth/76` after
+   a chain of three drafts (Section 40.5.5), none of which is scheduled. The EIP-8288 wrapper protocol has its own open
+   questions (push or fetch, number of peers, interval), and LeanDA proofs will share it.
+5. **Drafts that must meet again.** EIP-8479 still shows the signature list that EIP-8141 dropped on 5 December and a
+   bid with inclusion lists. EIP-8288, on which it builds, does not know the proof frames of EIP-8141 yet; the open
+   pull request #12787 would add them (Section 39.5.3).
 6. **Smaller cells and 2D.** Every PeerDAS plan that shrinks samples now pays per sample in path bytes and in proving
    time (section 40.5.3).
-7. **The security analysis.** The draft's claim depends on Keccak-256 as a quantum-accessible random oracle, on the
-   grinding analysis of the Fiat-Shamir challenge, and on the whole recursion path; the formal proof covers the
-   abstract scheme, not an implementation. With a 128-bit hash, its bound becomes vacuous near 2^85.3 hash queries
-   (section 40.3.2, Wagner's analysis); the two-SNARK variant removes this loss for the price of a second proof, and
-   no source records that the draft had chosen between them by 7 December 2026.
+7. **The security analysis.** The draft assumes that the STARK is sound in a strong sense, that the tree is
+   position-binding and that Keccak-256 behaves as a random oracle, and it says that the full security level is not
+   established yet. The formal proof covers the abstract scheme, not an implementation. With a 128-bit hash, its bound
+   says nothing beyond about 2^85.3 hash queries (section 40.3.2, Wagner's analysis); the two-SNARK variant removes
+   this loss for the price of a second proof, and the draft has not adopted it.
 
 Back to slot N. The home node in Lisbon still downloads 8 columns and checks 168 cells, now with 224-byte paths and
 eight hash calls each. Mallory's quantum computer gives her nothing to forge: there is no setup secret, and a wrong
@@ -913,22 +971,23 @@ place. In what order all these pieces can be changed on a running network is the
   not force the cells to be a code word, so a malicious producer can make honest reconstructors disagree.
 - LeanDA ("encode + prove") adds a STARK, built in leanVM, that proves the commitment was computed from cells forming
   valid Reed-Solomon code words, using a cheap random-point check whose randomness comes from the commitment.
-- With a 128-bit hash, the machine-checked security bound of LeanDA becomes vacuous near 2^85.3 hash queries; a
+- With a 128-bit hash, the machine-checked security bound of LeanDA says nothing beyond about 2^85.3 hash queries; a
   two-SNARK variant proposed on 24 November 2026 brings it close to 128 bits, at the price of a second proof whose
   cost has not been published.
 - In the prototype the proof is about 277-400 KB, takes seconds to compute (about 0.9 MiB of payload per second on a
-  16-core desktop) and tens of milliseconds to verify; these are prototype numbers, not the draft's. leanVM's own
-  Keccak-256 circuit proved 32 blobs in about 0.69 s on a laptop (22 December 2026), still not the draft's
-  per-transaction proofs.
-- Draft EIP-8479 keeps 128 columns, custody, subnets, sampling and recovery thresholds, uses one Keccak-256 tree per
-  blob, makes blobs variable-size code words from 2 KiB to 512 KiB, and moves blob transactions to frame transactions
-  whose LeanDA proofs are folded by EIP-8288.
-- A column sidecar grows by about 8.4 % at today's cell size, gossip validation becomes cheaper hashing, and the
-  sparse blobpool omits paths when a receiver gets 64 or more cells of a blob and can check the root by reconstruction.
-- At equal blob gas, the smallest blobs can put about four times more bytes on the column network, because each blob
-  costs a 224-byte path in every column while the gas charge counts its tree once.
-- Post-quantum data availability is planned after post-quantum signatures because the damage is bounded, calldata is
-  a fallback, the switch needs no per-user key migration, and the design depends on EIP-8141 and EIP-8288.
+  16-core desktop) and tens of milliseconds to verify. leanVM's own Keccak-256 circuit proved 32 blobs in about 0.69 s
+  on a laptop (23 December 2026). Neither is exactly the draft's construction.
+- Draft EIP-8479 keeps blobs of 128 KiB, 128 columns, custody, subnets, sampling and recovery thresholds. It uses one
+  Keccak-256 tree per blob with a 32-byte root as the commitment, proves blobs in batches, and moves blob transactions
+  to frame transactions whose LeanDA proofs are folded by EIP-8288. Blobs of variable size are a separate draft,
+  EIP-8521.
+- A column sidecar grows by about 8.4 %, gossip validation becomes cheaper hashing, and the sparse blobpool omits
+  paths when a receiver gets 64 or more cells of a blob and can check the root by reconstruction.
+- After Izar, a home node must receive about 2.7 MB in a usual slot, and its 8 columns are 0.35 MB of that. Post-quantum
+  columns would add 0.03 MB.
+- Glamsterdam, Hegotá and Izar all keep KZG. Post-quantum data availability is planned for a later fork, because the
+  damage is bounded, calldata is a fallback, the switch needs no per-user key migration, and the design depends on
+  EIP-8141, EIP-8288 and leanVM.
 
 ## Check yourself
 
@@ -942,8 +1001,8 @@ place. In what order all these pieces can be changed on a running network is the
 5. A sparse-blobpool provider receives all 128 cells of a 262,144-byte blob without paths. What must it do before it
    can trust them, and what does this cost compared with checking paths?
 6. Why does EIP-8479 put one Merkle tree over each blob instead of one tree over each column of the block?
-7. Compute `max_blob_commitments_per_block` for a schedule whose largest maximum is 21, and explain why this number,
-   not 21, bounds the work of a column validator.
+7. EIP-8521 would allow blobs of 2,048 bytes that cost 5,088 blob gas, against 135,136 for a full-size blob. How many of
+   them fit in a block whose limit is the gas of 21 full-size blobs, and what does this do to one column?
 8. Give two reasons why replacing KZG can wait longer than replacing validator signatures, and the strongest argument
    against waiting.
 9. In the proved LeanDA bound the square-root term is about Q · √Q / 2^128. At how many hash queries does the bound
@@ -963,19 +1022,20 @@ place. In what order all these pieces can be changed on a running network is the
 4. If the producer knew the point first, it could choose a non-code-word row whose polynomial identity happens to hold
    at that point. Deriving the point by hashing the commitment (Fiat-Shamir) forces it to fix every cell first. It
    can still grind over many commitments, which the security analysis must account for.
-5. It must decode the code word from the cells (any 64 suffice), check that all received cells match, compute the
-   full Merkle tree (255 hashes) and compare the root with the signed root. This is more computation before it can
-   reject bad data, but saves 128 × 224 = 28,672 bytes of paths.
+5. With all 128 cells it needs no decoding: it computes the full Merkle tree (128 leaf hashes and 127 inner hashes) and
+   compares the root with the signed root. That is less hashing than 128 paths (128 × 8 = 1,024 hashes) and saves
+   128 × 224 = 28,672 bytes. With 64 to 127 cells it must first decode the code word and check that all received cells
+   match, which is more computation before it can reject bad data.
 6. A blob-local tree can be computed by anyone holding the blob, before the block's blob list and order are fixed.
    So cells and paths can be produced from the pool, distributed publishing via `getBlobs` keeps working, and late
    changes to the block do not invalidate paths. A column tree would depend on the final blob set.
-7. 21 × 135,136 = 2,837,856; 2,837,856 // (2,048 + 4,064) = 2,837,856 // 6,112 = 464. Blobs are variable-size, so a
-   block may contain up to 464 small blobs, and each one adds a cell and a 224-byte path to every column; a
-   validator must be ready to hash 464 paths per column.
+7. 21 × 135,136 = 2,837,856; 2,837,856 / 5,088 = 557 (rounded down). Each blob adds a cell of 16 bytes and a 224-byte
+   path to every column, so a column has 557 × 240 + 48 = 133,728 bytes instead of 47,760, 2.8 times more, and a
+   validator must hash 557 paths per column. The blobs carry only a fifth of the data.
 8. Any two of: the damage is bounded (no theft, data kept about 18 days, nothing confidential); calldata is a
-   fallback; no per-user keys must migrate, so one fork switches the scheme; EIP-8479 depends on EIP-8141 and
-   EIP-8288. Against: the on-setup attack makes KZG fall at the first CRQC and permanently, and the fallback cuts
-   rollup capacity.
+   fallback; no per-user keys must migrate, so one fork switches the scheme; EIP-8479 depends on EIP-8141, EIP-8288 and
+   leanVM. Against: the on-setup attack makes KZG fall at the first CRQC and permanently, and the fallback cuts rollup
+   capacity.
 9. The term reaches 1 when Q^1.5 = 2^128, so Q = 2^(128 / 1.5) ≈ 2^85.3. This is a limit of the proof, not an
    attack. The variant hashes a second proof π₀ into the challenge, L = H(com, π₀), so every commitment needs two
    SNARKs instead of one.
@@ -1001,11 +1061,12 @@ place. In what order all these pieces can be changed on a running network is the
 - **Rewinding** - a proof technique that runs an attacker a second time from an earlier point to extract a secret;
   in the LeanDA proof it costs a square root in the bound.
 - **Grinding** - trying many inputs, such as many commitments, until a hash-derived challenge favours the attacker.
-- **`BlobCommitment`** - in EIP-8479, the pair of a blob's 32-byte Merkle root and its 8-byte byte length that
-  replaces the 48-byte KZG commitment.
-- **Variable-size blob** - in EIP-8479, a blob whose code-word length is any power of two from 2,048 to 524,288 bytes,
-  always cut into 128 cells.
-- **Proof producer** - the EIP-8479 role that computes the LeanDA proof for a blob transaction; the draft does not say
+- **`BlobCommitment`** - in EIP-8479, the 32-byte Merkle root over the 128 cells of an extended blob, which replaces the
+  48-byte KZG commitment.
+- **Blob batch** - in EIP-8479, a list of blobs, also from several transactions, that one LeanDA proof covers.
+- **Variable-size blob** - in the draft EIP-8521, a blob whose extended length is any power of two from 2,048 bytes to
+  1 MiB, always cut into 128 cells.
+- **Proof producer** - the EIP-8479 role that computes the LeanDA proof for a batch of blobs; the draft does not say
   who plays it.
 - **Dependency frame** - in EIP-8288, the part of a frame transaction that declares the proofs it depends on, which
   mempool nodes and the block's recursive STARK must cover.
@@ -1016,11 +1077,14 @@ place. In what order all these pieces can be changed on a running network is the
 
 Primary sources:
 
-- EIP-8479 draft, "Post-Quantum PeerDAS and Variable-Size Blobs", https://github.com/ethereum/EIPs/pull/12604 (copy in
-  `sources/raw/pq-transport/eip-pr-12604-pq-peerdas.diff`) - the constants, containers, `eth/73` messages (a
-  provisional `eth/76` since 23 November 2026),
-  `engine_getBlobsV5`, gas rule and security considerations used throughout this chapter. Discussion thread:
+- EIP-8479 draft, "Post-Quantum PeerDAS", https://github.com/ethereum/EIPs/pull/12604 (text of 8 December 2026; a copy
+  of the October draft is in `sources/raw/pq-transport/eip-pr-12604-pq-peerdas.diff`) - the constants, containers,
+  `eth/76` messages, `engine_getBlobsV5` and security considerations used throughout this chapter. Discussion thread:
   https://ethereum-magicians.org/t/eip-8479-post-quantum-peerdas-and-variable-size-blobs/30167.
+- EIP-8521 draft, "Variable-Size Blobs", https://github.com/ethereum/EIPs/pull/12720 - sizes, the proposed gas of small
+  blobs and the list of open questions.
+- Consensus specifications of Izar, `specs/izar/` in https://github.com/ethereum/consensus-specs (tag `upd-1223` in
+  `sources/_clones/consensus-specs`) - they keep `blob_kzg_commitments` in the bid.
 - EIP-7594, PeerDAS, https://eips.ethereum.org/EIPS/eip-7594 - sender-computed cell proofs, the security bound, the
   plan for smaller samples.
 - EIP-8288, in-mempool signature and proof aggregation, https://eips.ethereum.org/EIPS/eip-8288 - dependency frames
@@ -1042,15 +1106,22 @@ Research posts and code:
 - Wagner, tighter code-binding for LeanDA, https://ethresear.ch/t/26285 (2026-11-24) - the 2^85.3 limit of the
   proved bound and the two-SNARK variant (Lean proof on branch `tighterscheme` of `b-wagn/fv-pq-da`).
 - leanVM, README and specification, section "Data availability: LeanDA" (`doc/leanvm/body/10-ethereum.tex`); copy in
-  `sources/_clones/lean/leanVM`, commits `fa4b4393` (18 November 2026), `b813e679` (6 December) and `652b0d5b` (22
-  December) - the Keccak-256 LeanDA circuit and its 32-blob benchmark.
+  `sources/_clones/lean/leanVM`, commit `521e2b25` (23 December 2026) - the Keccak-256 LeanDA circuit and its 32-blob
+  benchmark.
 - Kiraly, "EIP-8288: the networking side of recursive aggregation", https://ethresear.ch/t/26263 - simulated proof
   traffic in an aggregating mempool.
 - Kiraly, RowDAS (EIP-8371), https://ethresear.ch/t/25897 - distributed reconstruction and the KZG recovery cost.
 - Ethlabs, "An Ethlabs view on post-quantum and post-AI timelines (pqai27)",
   https://ethereum-magicians.org/t/an-ethlabs-view-on-post-quantum-and-post-ai-timelines-pqai27/30351 - the calldata
   fallback and the proposed fork for post-quantum data availability.
-- The strawmap, https://strawmap.org (version of 2026-11-02), and https://pq.ethereum.org - the planned forks.
-- Ethereum Foundation, "PQAI #0: Preparing Ethereum for a post-quantum, post-AI world" (Kev Wedderburn,
-  2026-11-23), https://blog.ethereum.org/2026/11/23/pqai-0 - the three parts of the plan and the EF's dates.
+- The Ethereum Foundation's post-quantum team, "The plan", https://pq.ethereum.org/plan/ (read on 23 December 2026) -
+  the order of the forks and the date for leanVM.
+- The strawmap, https://strawmap.org (version of 2026-12-14) - another order of the forks.
+- PQAI community call, 15 December 2026, chat (`one-off-2343/2026-12-15_001` in `sources/_clones/pm`,
+  `.github/ACDbot/artifacts/`) - the answer on data availability for rollups.
+- Csaba Kiraly, "Post-quantum blocks and payloads: how large can they get, and can home nodes keep up?",
+  https://ethresear.ch/t/26527 (2026-12-23), and "What a node must receive in a post-quantum slot",
+  https://notes.ethereum.org/@cskiraly/pq-slot-bytes - the bytes of Section 40.5.6.
+- Csaba Kiraly, "Bitmap-Based Chunk Broadcast", https://ethereum-magicians.org/t/30909 (2026-12-23) - chunks and
+  bitmaps for the beacon block.
 

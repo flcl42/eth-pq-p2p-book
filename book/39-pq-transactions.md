@@ -33,7 +33,7 @@ block at the 60M gas limit carried on average 305 transactions in 79.0 KiB of sn
 Chapter 25 explained why this signature has to go. A quantum computer running Shor's algorithm computes the private
 key from the public key, and the public key is visible from Alice's first transaction onwards. The account then stays
 exposed "at rest" for as long as it holds funds. The replacement signature that the execution-layer community chose in
-2026, **leanSPHINCS**, is 6,772 bytes long, about 104 times the ECDSA signature. This is the state of 22
+2026, **leanSPHINCS**, is 6,772 bytes long, about 104 times the ECDSA signature. This is the state of 23
 December 2026. Two texts fix the size: the scheme's own repository, `ethereum/lean-sphincs`, and the frame-transaction
 EIP, which pins a commit of that repository (Section 39.3.2). The scheme is under audit and may still change. Until 7
 December its draft had 7,740-byte signatures, and some measurements in this chapter were made with that size; the text
@@ -101,7 +101,7 @@ Table 39.1 - Candidate account signatures. Sizes in bytes; gas as stated by the 
 | ML-DSA-65 | lattice | 1,952 | 3,309 | 9,000 gas as precompile | EIP-8355 |
 | ML-DSA-87 | lattice | 2,592 | 4,627 | 13,500 gas as precompile | EIP-8355 |
 | SLH-DSA-128s | stateless hash | 32 | 7,856 | 230,000 gas as precompile (base price in the draft, not yet benchmarked); 145,000-155,000 gas in EVM for the 2^24-signature variant SLH-DSA-SHA2-128-24 | FIPS 205, Table 2; EIP-8538 (Draft); EIPs PR #12644 |
-| leanSPHINCS (state of 22 December 2026) | stateless hash, Keccak | 40 | 6,772 | 23,500 gas native (`LEANSPHINCS_VERIFIER`) | EIP-8141; `ethereum/lean-sphincs` |
+| leanSPHINCS (state of 23 December 2026) | stateless hash, Keccak | 40 | 6,772 | 23,500 gas native (`LEANSPHINCS_VERIFIER`) | EIP-8141; `ethereum/lean-sphincs` |
 | FORS ephemeral keys | few-time hash | - | about 2,400 | about 35,000 gas | PQTS #9 |
 | WOTS ephemeral keys | one-time hash | - | 460 | 93,000 gas | PQTS #7 |
 
@@ -194,8 +194,9 @@ calls. In November 2026 the only formal fork decision in this list is the declin
 > - **Status.** The leanSPHINCS verifier is part of the EIP-8141 Draft text since 5 December 2026 (**Specified**,
 >   Section 39.3.2), and EIP-8141 is Scheduled for Inclusion in Hegotá. The scheme is under audit. Whether the fork
 >   also gets a second verifier for users who need a NIST standard is not settled: on 17 December 2026 ACDE #251
->   declined further verifiers by default and left one last discussion for 29 December. Drafts exist for ML-DSA-44
->   (EIPs PR #12902), for SLH-DSA (EIP-8538) and for two larger classical curves, P-384 and P-521 (PR #12955).
+>   declined further verifiers by default and left one last discussion for 29 December. Three open pull requests
+>   propose such verifiers: ML-DSA-44 (EIPs PR #12902), SLH-DSA (EIP-8562, PR #12945) and the larger classical curves
+>   P-384 and P-521 (PR #12955). Section 39.3.3 explains what the call prefers instead.
 
 ## 39.3 How accounts switch: account abstraction and frame transactions
 
@@ -219,8 +220,8 @@ authorisation. The protocol then only needs a way to run that code before it acc
 
 **EIP-8141, "Frame Transaction"** (created 2026-01-29) is the account-abstraction design that Ethereum scheduled. A
 **frame transaction** (`FRAME_TX_TYPE = 0x06`) is a list of calls, called frames, that run in order. We follow the
-Draft text of 22 December 2026 (EIPs commit `19ca3ab`); the History box below lists what changed in that month. The
-payload of the transaction is the RLP serialisation of:
+Draft text as it stands on 23 December 2026 (EIPs commit `3c628d5`); the History box below lists what changed in that
+month. The payload of the transaction is the RLP serialisation of:
 
 ```text
 [chain_id, nonce_keys, nonce, sender, frames, fees, blob_versioned_hashes]
@@ -267,7 +268,7 @@ Three rules make proof frames work:
   every client evaluates natively, or a contract. A contract verifier runs in a **pure context**: it sees only the
   claim, the proof and its gas limit, and may call only precompiles.
 
-Table 39.2 - Protocol verifiers in EIP-8141 (Draft text of 22 December 2026; the addresses are "provisional devnet
+Table 39.2 - Protocol verifiers in EIP-8141 (Draft text of 23 December 2026; the addresses are "provisional devnet
 assignments").
 
 | Verifier | Address | `key` | `msg` | `proof` | Gas |
@@ -364,6 +365,13 @@ Two properties were written for a future in which signatures leave the transacti
   a transaction is therefore known before anyone sees the signature. The EIP defines the shortened form only for
   hashing. It does not yet accept a transaction whose proof is missing.
 
+**What a later fork may change.** Since 22 December the EIP lists the parts on which wallets and contracts must not
+rely ("Forward Compatibility"). A later fork may add protocol verifiers and signature schemes for the default code,
+fill the reserved nonce keys, remove proofs from transactions, change the gas prices and limits, give a meaning to
+unused frame modes and flags, and raise the limit of 64 frames. Two of these points are traps for wallet code. A
+wallet that inspects the frames before it approves "should reject any mode or flag bit it does not recognize". And a
+wallet that looks only at the first 64 frames "could then approve `SENDER` frames it never looked at".
+
 > **History.** In November 2026, and until 4 December, EIP-8141 carried signatures in a separate list, `signatures =
 > [[scheme, signer, msg, signature], ...]`, between `frames` and `fees`. Each entry named a scheme by number: `0x0`
 > `ARBITRARY` (any bytes, 100 gas), `0x1` `SECP256K1` (2,800 gas) and `0x2` `P256` (6,700 gas). For `ARBITRARY` the
@@ -375,14 +383,16 @@ Two properties were written for a future in which signatures leave the transacti
 > dropped. On 17 December the signature hash grew to 40 bytes of SHAKE256. On 18 and 19 December the base cost fell
 > from 12,000 to 9,000 gas, proof bytes got their own floor price, and the transaction hash became the signature hash.
 > On 21 December came the 40-byte leanSPHINCS key and message, the keyed account, and the rule that public senders pay
-> for themselves. Pull requests #12616 and #12668, written for the old list, are still open.
+> for themselves. Pull requests #12616 and #12668, written for the old list, are still open. Two more, #13011 and
+> #13013 of 22 December, would move the scheme and its verifier out of EIP-8141 into EIPs of their own, with the same
+> address, size and price.
 
 Here is Alice's transfer as a frame transaction with a leanSPHINCS signature, field by field. The sizes are the exact
 RLP sizes of a transfer of 1 ETH by our count, with the fee and nonce fields of the EIP's own size example.
 
 ```mermaid
 flowchart TD
-    T(["<b>frame transaction</b><br/>type 0x06<br/>EIP-8141, 22 Dec 2026"])
+    T(["<b>frame transaction</b><br/>type 0x06<br/>EIP-8141, 23 Dec 2026"])
     subgraph head["plain fields"]
         direction LR
         h1["chain_id, nonce,<br/>sender (20 B), fees<br/>49 B"]
@@ -484,6 +494,24 @@ SPHINCS+ with 2^20 signatures 209,000-223,000). A higher limit would not help th
 excluded. The execution-layer call on post-quantum topics of 8 December wants worst-case benchmarks before any
 increase.
 
+**Users who need a NIST standard.** Some custodians must keep their keys in certified hardware, and that hardware
+implements ML-DSA and SLH-DSA, not leanSPHINCS. At ACDE #251 Mira Belenkiy of Circle said that it "takes 3 to 5 years
+to manufacture any new HSM" for a new scheme (17 December 2026, 01:05:37). An HSM is a hardware security module, a
+device that signs without giving out the key. Two kinds of help are proposed:
+
+- **More protocol verifiers.** EIP-8562 (open pull request #12945) adds SLH-DSA with SHAKE256 at NIST category 5, in
+  two sizes: 29,792 bytes of signature for 215,700 gas, or 49,856 bytes for 447,500 gas. Both exceed
+  `MAX_VERIFY_GAS`, so the public mempool would refuse them until its limit rises. The verifiers for ML-DSA-44, P-384
+  and P-521 (Section 39.2.3) have the same purpose.
+- **One general instruction.** EIP-8563 (open pull request #12961) adds the opcode `KECCAKF1600` (`0x21`): one
+  permutation Keccak-f[1600] over 200 bytes of memory for 60 gas. Contracts could then compute SHAKE256 and all other
+  functions of the family, which `KECCAK256` cannot do, and verify such signatures with less gas.
+
+The call took the opcode as "default in" and the verifiers as "default DFI", which means declined unless somebody
+changes the decision (01:20:49). Neither is final: the last discussion is planned for 29 December, and the opcode is
+not Scheduled for Inclusion yet. A contract that uses the opcode is still a contract verifier, so its transactions
+need a private route.
+
 > **Design decision: the public mempool relays only self-paying senders**
 >
 > - **The question.** Which frame transactions may a node gossip, when the payer can be another account than the
@@ -539,8 +567,8 @@ designs for the same job had been built and measured before the merge.
 > - **Status.** Specified: EIP-8141 Draft since 5 December 2026, verifier addresses provisional. EIP-8141 is Scheduled
 >   for Inclusion in Hegotá; none of the alternatives is scheduled. Still open: the EIP defines the form of a
 >   transaction without its proofs for hashing only, "it does not accept it in a transaction", and it sets no lower
->   price for a removed proof. The adaptation of EIP-8288 to proof frames (PR #12787) and EIP-8504 (PR #12672) were
->   open pull requests on 22 December 2026.
+>   price for a removed proof. The adaptation of EIP-8288 to proof frames (PR #12787) and EIP-8504 (PR #12672) are
+>   open pull requests on 23 December 2026.
 
 ### 39.3.4 The migration path for existing accounts
 
@@ -574,13 +602,13 @@ total                                                 ≈ 588,000 gas
 A later replacement of the key carries two leanSPHINCS proofs, about 13.9 kB, and creates no new state: about 680,000
 gas. These two numbers return in Section 39.8.5.
 
-The pieces and their status on 22 December 2026:
+The pieces and their status on 23 December 2026:
 
 - **EIP-7702** (Final, on mainnet since Pectra) lets an EOA delegate to contract code, but the ECDSA key keeps full
   control: PQTS #10 called it the "7702 revert-to-ECDSA attack vector".
 - **EIP-7851** adds the instruction `SETSELFDELEGATE` (`0xA7`). An account that already runs delegated code uses it to
-  write the marker `0xef0101 || delegate`: the delegation stays, and the ECDSA key is off. ACDE #251 (17 December)
-  moved it from Declined to Scheduled for Inclusion in Hegotá.
+  write the marker `0xef0101 || delegate`: the delegation stays, and the ECDSA key is off. A contract may also use it
+  while it is being created. ACDE #251 (17 December) moved the EIP from Declined to Scheduled for Inclusion in Hegotá.
 - **The default-code operations of EIP-8141** do the same for accounts without code: the **set-delegate** operation
   (since 10 December) moves an account to a wallet contract, and the **set-key** operation (since 21 December, pull
   request #12975) makes it a keyed account. The idea of set-key came from Toni Wahrstätter's pull request #12803 of 3
@@ -593,12 +621,16 @@ The pieces and their status on 22 December 2026:
   the **vouch operation** of the default code, can name one exact ECDSA signature for which `ecRecover` returns the
   address after all. The permission ends with the transaction. ACDT #108 (21 December) added the EIP to the test
   network hegota-devnet-1; it is **Proposed** for the fork.
+- **EIP-4758** (`SELFDESTRUCT` only moves the balance) closes a replay hole of frame transactions. Today an account
+  that is created and destroyed in one transaction loses its code and its nonce returns to zero, so the same
+  transaction could be included again and again. With the EIP nothing is deleted. ACDC #194 (22 December) moved it to
+  Scheduled for Inclusion, although at least one application breaks and the analysis goes on.
 - **EIP-8298** (`SETCODEFROM`), the main candidate until early December, was declined for Hegotá at ACDE #251.
   **EIP-8476** (a permanent opt-out from delegation), **EIP-8164** (native delegation to an ML-DSA-44 key) and
   **EIP-8130** (Keystore Accounts) remain Drafts outside the fork.
 
-The fork's list, EIP-8081, did not yet show the decisions of 17 December on 22 December; the update is pull
-request #12989.
+The fork's list, EIP-8081, does not show these decisions yet on 23 December. The update is the open pull request
+#12989.
 
 **What breaks.** A **permit** is a signed message by which a token owner lets somebody else move tokens. Many tokens
 check it with `ecRecover` alone. A probe of 6-7 December 2026 found that 359 of 406 permit-capable tokens accept an
@@ -614,9 +646,10 @@ asked for ERC-1271 support in it (ACDE #251), and the text of 21 December does n
 **Other designs.** Three posts of December 2026 argue for different roads. Babel and Camenisch propose to store the
 keys in one protocol **keystore** and to leave the account without code (ethresear.ch 26508). A new account would take
 its address from a hash of verifier and key, EIP-7702 delegations would keep working, and `ecRecover` itself would
-look for a proven claim. bernalli simulated a migration at the same address with four SLH-DSA signatures and measured
-4,112,212 gas, unaudited (ethresear.ch 26490). E-SHRINCS replaces most signatures by small one-time signatures
-(Section 39.8.4).
+look for a proven claim. bernalli simulated a migration at the same address that installs two replacement keys and
+checks four SLH-DSA signatures. The estimate is 4,112,212 gas before refunds: 4,078,112 measured on a local machine
+plus the fixed transaction costs. The code is unaudited, and there is no result from a test network (ethresear.ch
+26490). E-SHRINCS replaces most signatures by small one-time signatures (Section 39.8.4).
 
 Chapter 41 treats the migration of accounts in full. For the network, all of these converge on one fact: post-quantum
 transactions arrive as frame transactions, type `0x06`, with proof frames that the pool must parse and, for protocol
@@ -788,9 +821,11 @@ proof would start to matter only above 216,704 gas, that is 32 gas per signature
 The same post counts one proof frame and the base cost alone at 334,056 gas, or 179 per 60M-gas block. At the old
 uniform price of 64 gas the transfer would cost 453,000 gas.
 
-One warning about sources: the rationale of EIP-8141 (22 December) says that the floor of a simple leanSPHINCS
+Two warnings about sources. The rationale of EIP-8141 still says on 23 December that the floor of a simple leanSPHINCS
 transfer is "about 290,000" gas, and "about 380,000" at the old rate. These figures fit the 5,646-byte signature of 9
-to 14 December. They were not updated for 6,772 bytes.
+to 14 December. They were not updated for 6,772 bytes. And the test network hegota-devnet-1 still charges a base cost
+of 12,000 gas. The new value of 9,000 waits for benchmarks and for hegota-devnet-2 (its specification, 22 December),
+so a transfer costs 3,000 gas more there.
 
 So, for leanSPHINCS transfers:
 
@@ -806,14 +841,14 @@ at 519,009 gas each, 2.920 MiB (about 3.06 MB) in total. The formula with those 
 other three designs of Section 39.3.3 held 383 (A1, A3) and 270 (A4). The measurement comes from one client on one
 machine, with the provisional gas schedule of each design. Their baseline, the same transfer authorised by a secp256k1
 signature, cost 26,038 gas, so 7,677 transfers fitted in the block. Nobody has published a measurement with the
-constants of 22 December yet, as far as we know.
+constants of 23 December yet, as far as we know.
 
 The median mainnet block that was at least 95 % full carried about 390 transactions over one day of blocks in November
 2026 (ethresear.ch 26263). At today's 60M gas limit, post-quantum signatures would cut the number of simple transfers
-per block to less than half of that. At the 200M limit that Glamsterdam aims for (Sepolia runs it since 2026-10-06),
-the block would hold about one and a half times as many transfers as a full block today, and nearly all the extra gas
-would be spent on carrying signatures. In Kiraly's words: "On chain, a signature costs more to carry than to check":
-23,500 gas to verify against 325,056 gas of data.
+per block to less than half of that. Glamsterdam raises the limit to 200M on 26 January 2027 (Sepolia runs it since 6
+October 2026, Hoodi since 15 December). Then the block would hold about one and a half times as many transfers as a
+full block today, and nearly all the extra gas would be spent on carrying signatures. In Kiraly's words: "On chain, a
+signature costs more to carry than to check": 23,500 gas to verify against 325,056 gas of data.
 
 The block also grows in bytes. A block of 174 leanSPHINCS transfers is about 1.2 MB of transaction data, against an
 average execution payload of 79.0 KiB compressed today, and signatures do not compress. At 200M gas it would be about
@@ -911,8 +946,8 @@ the triples with `FRAMEDATACOPY` and check that the declared public key is the a
 is not in the transaction at all.
 
 The idea and the proof frames of EIP-8141 fit together: a triple `(scheme, data_hash, verification_key_hash)` is a
-claim `(verifier, msg, key)`, down to the zero message. The field sizes do not fit any more. EIP-8288 was not changed
-between 7 and 22 December 2026. It still describes a leanSPHINCS key as "`PK.seed` (16 bytes) || `PK.root` (16 bytes)"
+claim `(verifier, msg, key)`, down to the zero message. The field sizes do not fit any more. EIP-8288 has not changed
+since 5 December 2026. It still describes a leanSPHINCS key as "`PK.seed` (16 bytes) || `PK.root` (16 bytes)"
 and gives each field 32 bytes. EIP-8141 says so itself: "its scheme identifier is not a verifier address and its
 32-byte fields cannot hold the 40-byte leanSPHINCS key and message". So EIP-8288 needs a new layout before it can work
 with today's signature. A layout with the full claim, for example, would take 20 + 82 = 102 bytes per signature
@@ -921,13 +956,13 @@ EIP-8288 to proof frames, so that "blocks and mempool aggregates may strip those
 We keep the 96 bytes of the draft in the arithmetic below; a few bytes more change no conclusion.
 
 **2. One proof per block.** The block header gains two 32-byte fields: `dependency_proof_hash`, the Keccak-256 hash
-of the block's recursive STARK, and `block_deps_hash`. The proof itself travels beside the block, as a field of the
-execution payload in the Engine API. `block_deps_hash` is a hash over the sorted, deduplicated dependencies of all
-transactions in the block, and the
-proof must verify against it and a fixed protocol constant `AGGREGATED_VK` (the verification key of the aggregation
-program). A block is valid only if the proof verifies. The circuit "does not understand the structure of
-transactions or blocks": it sees a flat list of triples, their witnesses (signatures or STARKs), nested recursive
-proofs, and a list of discards for transactions that are no longer valid.
+of the block's recursive STARK, and `block_deps_hash`. The proof itself travels beside the block, as the field
+`dependency_proof` of the execution payload, at most 1 MiB (`MAX_DEPENDENCY_PROOF_BYTES`). `block_deps_hash` is a hash
+over the sorted, deduplicated dependencies of all transactions in the block, and the proof must verify against it and
+a fixed protocol constant `AGGREGATED_VK` (the verification key of the aggregation program). A block is valid only if
+the proof verifies. The circuit "does not understand the structure of transactions or blocks": it sees a flat list of
+triples, their witnesses (signatures or STARKs), nested recursive proofs, and a list of discards for transactions that
+are no longer valid.
 
 **3. Gas.** A dependency frame costs `LEANSPHINCS_VERIFICATION_GAS = 3,000` per signature triple (or
 `LEANSTARK_VERIFICATION_GAS = 30,000` per STARK triple), and each triple also pays `LEANSTARK_VERIFICATION_GAS` for
@@ -939,8 +974,8 @@ its share of the block proof. In Kiraly's summary, a transaction "carries a 96-b
 ```text
 wrapper = [transactions, mode, content]
   transactions : frame transactions, or their hashes if already sent
-  mode 0       : content = [deps, proofs]          direct proofs (users)
-  mode 1       : content = [deps, recursive_stark] one proof for all (nodes)
+  mode 0       : content = [deps, proofs]           direct proofs (users)
+  mode 1       : content = [deps, dependency_proof] one proof for all (nodes)
 ```
 
 Users send mode 0 wrappers: the transaction plus its signature. A mempool node validates what it receives, and
@@ -1009,7 +1044,7 @@ floor. Capacity grows with aggregation only if a later EIP prices a stripped pro
 
 The block carries one proof instead of 6,716 extra bytes per transaction (6,812 bytes of key and signature minus the
 96-byte triple). How large is the proof? Kiraly's model used 224-262 KiB, and we compute with 256 KiB, as he does. The
-leanVM of 22 December makes larger proofs, because its field and its soundness target grew: its README reports 362.0
+leanVM of 23 December makes larger proofs, because its field and its soundness target grew: its README reports 362.0
 KiB for 500 leanSPHINCS signatures (Section 39.6.2). The break-even point moves with the proof:
 
 ```text
@@ -1046,8 +1081,8 @@ change EIP-8288 itself (Chapter 10 lists the versions in full). Until mid-Novemb
 - Updates to EIP-8288 itself were proposed and not merged. **#12595** (closed 25 November) would have let an
   aggregator reuse an existing proof of the same dependencies. **#12590** (closed 1 December) would have let a node
   split its pool across several wrappers, with at most 256 dependencies per wrapper and per block, including at most
-  16 STARKs. **#12664**, which batches generic proof dependencies, and **#12787**, which adapts the EIP to proof
-  frames, were open on 22 December 2026.
+  16 STARKs. **#12664**, which batches generic proof dependencies, **#12787**, which adapts EIP-8288 to proof frames,
+  and **#12784**, which would reduce EIP-8437 to aggregates only, are open on 23 December 2026.
 
 > **Design decision: aggregate in the mempool rather than in the block or at the builder**
 >
@@ -1059,9 +1094,10 @@ change EIP-8288 itself (Chapter 10 lists the versions in full). Until mid-Novemb
 >   node folds what it holds into a recursive STARK on a fixed tick.
 > - **The choice and the reason.** (e). STARK witnesses of 128-512 kB cannot be gossiped per transaction under
 >   any pool rule in use; the proving overhead per peer is constant in the number of transactions; the block
->   carries one proof; inclusion lists (FOCIL) can carry the same proof format; and the circuit is the one the
->   consensus layer will use for its
->   own signatures (EIP-8288 rationale: the use case "is almost identical to the consensus layer's use case").
+>   carries one proof; inclusion lists (FOCIL) could carry the same proof format; and aggregated validator
+>   signatures need almost the same circuit (EIP-8288 rationale: the use case "is almost identical to the consensus
+>   layer's use case"). The last argument became weaker on 22 December 2026: the first post-quantum consensus fork,
+>   Izar, will not aggregate at all (Section 31.6).
 > - **If we had chosen differently.** With (a), a 60M-gas block holds about 174 transfers instead of about 1,180,
 >   and privacy proofs do not fit in a transaction at all; but no node has to prove anything, and Kiraly's runs show
 >   the pool carries today's signature load at about 1 Mbit/s per node, an order of magnitude below the standing cost
@@ -1069,8 +1105,11 @@ change EIP-8288 itself (Chapter 10 lists the versions in full). Until mid-Novemb
 >   proofs still cannot travel. With (c), the network change is smallest, but one builder held only 3-9 privacy
 >   transactions per second in simulation, and proving power concentrates at builders. With (d), signatures would be
 >   smaller, but Ethereum would run a second cryptographic family and its verifiers.
-> - **Status.** EIP-8288 is a Draft EIP (**Specified**), not scheduled for any fork; the strawmap places it with
->   "leanSPHINCS PQ transactions" in fork I*. Prototypes exist in ethrex (branch `eip-8288`) and Nethermind; the
+> - **Status.** EIP-8288 is a Draft EIP (**Specified**) and not scheduled for any fork on 23 December 2026. On 15
+>   December Vitalik Buterin wrote in the chat of the PQAI community call: "tentative internal plan is to do 8288 in
+>   I* and make I* also a really quick single-issue fork that can happen very soon after H*" (00:20:35). I* is the old
+>   name of Izar, the fork after Hegotá. One week later ACDC #194 made PQ Orbit the main feature of Izar, and no call
+>   has placed EIP-8288 in a fork since. Prototypes exist in ethrex (branch `eip-8288`) and Nethermind; the
 >   daisugi testnet v0.3 ran one transaction with a STARK over 20 SPHINCS signatures (PQTS #17, 2026-10-28), aggregating
 >   once per block rather than per interval (PQTS #16 decision) (**Devnet**). Its wire protocol exists as two Draft
 >   EIPs merged on 2026-11-23, EIP-8512 (`eth/74`) and EIP-8437 (`eth/75`) (**Specified**), with provisional message
@@ -1136,7 +1175,7 @@ signature load raw for about 1.3 Mbit/s. Pushed proofs cost more than raw signat
 about ten times today's rate (our arithmetic, 6 peers). Below that rate, aggregation buys block space and privacy
 transactions; it does not save bandwidth in the pool.
 
-These numbers use proofs of 256 KiB. The leanVM of 22 December 2026 reports 321.4 KiB for a proof that merges two
+These numbers use proofs of 256 KiB. The leanVM of 23 December 2026 reports 321.4 KiB for a proof that merges two
 others (Section 39.6.2). With that size the same formula gives 15.8 Mbit/s for 6 peers and 21.1 Mbit/s for 8, more
 than the home node in Lisbon has. The simulation has not been repeated with the new sizes, so the results below are
 those of November.
@@ -1211,7 +1250,7 @@ Table 39.5 - 500 leanSPHINCS signatures in one leanVM proof (leanVM README, M4 M
 | State | Signature (B) | Permutations to verify | Proving time | Signatures per second | Proof | Verifying the proof |
 |---|---|---|---|---|---|---|
 | 7 December 2026 | 7,740 | 515 | 0.723 s | 691 | 282.9 KiB | 6.2 ms |
-| 22 December 2026 | 6,772 | 920 | 1.238 s | 404 | 362.0 KiB | 8.3 ms |
+| 23 December 2026 | 6,772 | 920 | 1.238 s | 404 | 362.0 KiB | 8.3 ms |
 
 Proving became 1.7 times slower for two reasons. Each signature needs 1.8 times as many permutations. And leanVM moved
 to a larger field (192 bits) and to 128-bit soundness on 13 December, which makes the proof system itself slower and
@@ -1242,7 +1281,7 @@ Aggregation does not remove verification; it changes what is verified and where.
 - **for a mode 0 wrapper**, checks the deps list against the transactions and verifies each signature directly
   (natively, 920 Keccak permutations each) or each user STARK;
 - **for a mode 1 wrapper**, checks that the proof's public input equals the hash of the deps list, verifies one
-  recursive STARK (9.2 ms in Kiraly's prices; 12.3 ms in the leanVM README of 22 December), and checks the per-wrapper
+  recursive STARK (9.2 ms in Kiraly's prices; 12.3 ms in the leanVM README of 23 December), and checks the per-wrapper
   limits.
 
 With six peers each sending one proof per second, verification costs 6 × 9.2 ms = 55 ms per second, about 5.5 % of
@@ -1281,10 +1320,10 @@ connect the two paths; Kiraly suggests announcements might also carry the sender
 >   26347, unaudited). The honest case for (a): ML-DSA keys already live in cloud key services and hardware security
 >   modules, and a precompile would let accounts use them directly (EIP-8355 motivation).
 > - **Status.** EIP-8355 **Declined** for Hegotá (ACDE #247, 2026-10-08). EIP-8538 (SLH-DSA-SHA2 precompiles, 230,000
->   to 710,000 gas) is a Draft of December 2026 without a place in a fork; like all further verifiers it is declined
->   by default until the call of 29 December. Option (d) is in the EIP-8141 Draft since 5 December 2026
->   (**Specified**). EIP-8288 is a Draft (**Specified**), not scheduled: a community call on 15 December placed
->   aggregation in the fork after Hegotá.
+>   to 710,000 gas) is a Draft of December 2026 without a place in a fork. Further protocol verifiers, such as EIP-8562
+>   for SLH-DSA, are declined by default until the call of 29 December; for (c), the opcode `KECCAKF1600` is planned by
+>   default (Section 39.3.3). Option (d) is in the EIP-8141 Draft since 5 December 2026 (**Specified**). EIP-8288 is a
+>   Draft (**Specified**) and not scheduled for any fork (Section 39.5.5).
 
 ### 39.6.4 What happens to propagation delay
 
@@ -1314,14 +1353,12 @@ the block, which takes at least one recursive fold (303 ms on the fast prover) o
 
 The EIP claims that recursive aggregation "preserves FOCIL's censorship resistance properties". **FOCIL**
 (fork-choice enforced inclusion lists, EIP-7805) lets a committee of validators publish lists of transactions that
-the next block must include (Chapter 16). In November 2026 it was the headliner of Hegotá on the consensus side. On
-3 December 2026, at ACDE #250, its two champions withdrew their support for FOCIL as headliner, and all six
-execution-layer client teams on the call agreed with its removal. The formal consensus-layer decision is due at
-ACDC #193 on 10 December, and the final Hegotá scope on 17 December 2026. Chapter 25, the account of December 2026,
-tells the events behind this turn. Under EIP-8288 an inclusion
-list becomes `[transactions, recursive_stark]`, and attesters "must validate all transactions in each FOCIL, and
-verify their dependencies by verifying the recursive proof in that FOCIL". Four consequences follow, and the EIP
-states only the first:
+the next block must include (Chapter 16). No scheduled fork contains it. It was the headliner of Hegotá on the
+consensus side until its champions withdrew it, and ACDC #193 declined it on 10 December 2026 (Chapter 25 tells the
+events behind this turn). The two designs could still meet in a later fork, so the consequences are worth knowing.
+Under EIP-8288 an inclusion list becomes `[transactions, deps_hash, dependency_proof]`, and attesters "must validate
+all transactions in each FOCIL, and verify their dependencies by verifying the recursive proof in that FOCIL". Three
+consequences would follow, and the EIP states only the first:
 
 1. **Inclusion-list members must prove.** Building an inclusion list now means producing a recursive STARK. A
    validator that wants to force a transaction into a block needs a prover, or a mempool node's proof that covers
@@ -1332,8 +1369,8 @@ states only the first:
    A forum analysis (ethresear.ch 26292, 2026-11-25) computes that 16 lists, each with a recursive proof, need
    42.88 Mbit/s of download if they must arrive within 1 s, and calls propagation within 3 s "difficult"; it suggests
    enforcing the lists one slot later or halving the committee to 8.
-4. **The status is uncertain.** ACDC #191 (2026-11-12) recorded that FOCIL's status is "contested ... PQ interaction
-   and DC compatibility unclear". Since 3 December its removal from Hegotá is pending (see above).
+
+Without FOCIL, a transaction that builders ignore has no protocol rule on its side, with or without aggregation.
 
 Inside the mempool, the fold order matters for censorship. A node short of proving time takes its own aggregate
 first, then peers' aggregates, then users' transactions "in descending order of priority fee". Under load, low-fee
@@ -1404,8 +1441,13 @@ The network consequences are ours to derive; the text discusses only part of the
   leanSTARK dependency (EIP-8288's `LEANSTARK_SCHEME`); the proof could then be folded like a signature (our reading).
   Earlier provers shown in PQTS #15 (2026-09-16) produced proofs of 1.2 MB to about 1 GB.
 - **Migration transactions are themselves exposed.** An account that migrates sends a last ECDSA-signed transaction.
-  Chapter 25 explained that an "on-spend" attack, which must break the key within the 12-second settlement window, is
-  out of reach of early machines. The retirement date is the day when that assumption stops being needed.
+  Chapter 25 explained that an "on-spend" attack, which must break the key while the transaction waits for its block,
+  is out of reach of early machines. A paper of 8 December 2026 makes the margin smaller. Its authors, among them
+  Craig Gidney and Martin Ekerå, split the work over several machines and do most of it before the key is known. They
+  estimate that 13 fast-clock machines with quantum links between them, or 37 with ordinary links, need about 21
+  seconds after they see a secp256k1 key (Khattar et al., arXiv 2612.13694). No such machine exists, and 21 seconds
+  are still more than one slot, but a transaction that waits two slots would be in danger. The retirement date is the
+  day when the assumption stops being needed.
 - **The retirement is a flag day for the pool.** At `SECP256K1_RETIREMENT_TIME`, every pending ECDSA transaction
   becomes invalid at once. Pools must drop them; wallets must already have moved to frame transactions.
 
@@ -1497,7 +1539,7 @@ The price is known: a signature grows with the square of the security level, (16
 **What is still discussed.** A forum proposal of mid-December wants 18 FORS trees instead of 17 and a tree of 16+6+6
 levels instead of 20+5+5. The author measured the effects (ethresear.ch 26451). The signature would grow by 180 bytes
 (2.7 %), and signing would be slower. In exchange, a full key would be 16 times cheaper to make, and a standard key
-would live about twice as long. It was not adopted by 22 December. Zcash (Bonsai, about 2.92 million signatures) and
+would live about twice as long. It was not adopted by 23 December. Zcash (Bonsai, about 2.92 million signatures) and
 Bitcoin (the candidate SHRINCS, 2^40 signatures at 128 bits) use other sets of the same family.
 
 A competition was meant to choose the scheme in public. The repository `leanEthereum/sig.golf-dev` scores complete,
@@ -1607,7 +1649,7 @@ the string "leanSPHINCS seed". The derivation is outside the scope of the audit 
 When a wallet makes the key, it chooses a **profile**. The choice cannot be changed later, and the same S gives a
 different public key for each profile.
 
-Table 39.6 - The two profiles of a leanSPHINCS key (`ethereum/lean-sphincs`, 22 December 2026).
+Table 39.6 - The two profiles of a leanSPHINCS key (`ethereum/lean-sphincs`, 23 December 2026).
 
 | | Standard profile | Automated profile |
 |---|---|---|
@@ -1816,35 +1858,39 @@ These are full blocks with nothing else in them (our arithmetic). The bytes are 
 traffic, about 4 MB per block. Real migrations will share the blocks with normal use and will take months; Chapter 41
 plans them.
 
-> **Status (22 December 2026).** leanSPHINCS is **Specified** in `ethereum/lean-sphincs` (FORS with 17 trees under a
+> **Status (23 December 2026).** leanSPHINCS is **Specified** in `ethereum/lean-sphincs` (FORS with 17 trees under a
 > hypertree of 20+5+5 levels, 6,772-byte signatures, 920 permutations). The normative text is a Lean program with a
 > machine-checked proof of 159 bits for one user. It is "under audit" and "may change for security reasons. Do not use
-> in production." EIP-8141 pins commit `27c690a` of the repository; the newest commit that we read is `c0a5af0`, and
+> in production." EIP-8141 pins commit `27c690a` of the repository; the newest commit that we read is `395169f`, and
 > the scheme itself did not change between them. The earlier Ethereum variant SPHINCS- is "now sunset"
-> (ethereum-magicians.org topic 30776). The test network hegota-devnet-0 (14 December) still runs the 144-bit set;
-> hegota-devnet-1 gets the 160-bit set. If the audit changes the parameters, Tables 39.1, 39.3 and 39.6 change with
-> them.
+> (ethereum-magicians.org topic 30776). The test network hegota-devnet-0 (14 December) runs the 144-bit set.
+> Hegota-devnet-1 has the 160-bit set; its launch was planned for 22 to 23 December. If the audit changes the
+> parameters, Tables 39.1, 39.3 and 39.6 change with them.
 
 ## 39.9 What changes in the post-quantum era
 
 This chapter is itself about the post-quantum era, so this section collects the status of each piece and closes the
-loop.
+loop. Two forks matter. **Hegotá** is the first fork with post-quantum signatures for accounts. It has no date yet;
+its specification freeze is planned for 29 December 2026. **Izar**, the fork after it, brings post-quantum votes of
+validators (PQ Orbit, Section 31.6) and has no date either. The aggregation of transaction signatures is in neither.
 
-Table 39.7 - Status of the post-quantum transaction pieces (22 December 2026).
+Table 39.7 - Status of the post-quantum transaction pieces (23 December 2026).
 
 | Piece | What it does | Status |
 |---|---|---|
 | EIP-8141 frame transactions | account abstraction; proof frames and protocol verifiers; proofs hidden from the EVM; 40-byte signature hash | **Scheduled** for Hegotá (ACDE #244, 2026-08-27); the text still changes, spec freeze planned for 2026-12-29 |
-| `LEANSPHINCS_VERIFIER` in EIP-8141 | leanSPHINCS as a protocol verifier, 6,772 B, 40-byte key and message, 23,500 gas | in the Draft (**Specified**); hegota-devnet-0 runs the older 144-bit set (**Devnet**) |
+| `LEANSPHINCS_VERIFIER` in EIP-8141 | leanSPHINCS as a protocol verifier, 6,772 B, 40-byte key and message, 23,500 gas | in the Draft (**Specified**); hegota-devnet-0 runs the older 144-bit set (**Devnet**), hegota-devnet-1 gets the 160-bit set; open PRs #13011 and #13013 would give scheme and verifier their own EIPs |
 | leanSPHINCS as the account scheme | stateless hash-based signatures, 160 bits, two key profiles | **Specified** in `ethereum/lean-sphincs`; under audit |
 | Keyed account, set-key and set-delegate in EIP-8141 | an EOA keeps its address and changes from ECDSA to a stored key or a wallet | in the Draft since 2026-12-21 and 2026-12-10 (**Specified**) |
 | EIP-7851 + EIP-8151 | the marker that turns ECDSA off; `ecRecover` obeys it | **Scheduled** for Hegotá (ACDE #251, 2026-12-17) |
+| EIP-4758 | `SELFDESTRUCT` deletes nothing, so no frame transaction can be replayed after it | **Scheduled** for Hegotá (ACDC #194, 2026-12-22); its effect on applications is still studied |
 | EIP-8565 `VOUCH` | one old-style signature at a time for contracts that know only `ecRecover` | in hegota-devnet-1 (ACDT #108, 2026-12-21); **Proposed** |
 | EIP-8298 `SETCODEFROM` | earlier migration path | **Declined** for Hegotá (ACDE #251) |
 | EIP-8504 (PR #12672) | dependency frame with a segregated witness for leanSPHINCS | open pull request (**Proposed**) |
-| Further verifiers: SLH-DSA (EIP-8538), ML-DSA-44 (PR #12902), P-384 and P-521 (PR #12955) | alternatives for users who need NIST standards | **Declined** by default at ACDE #251, last discussion on 2026-12-29; the ML-DSA precompiles of EIP-8355 were declined on 2026-10-08 |
+| Further verifiers: SLH-DSA (EIP-8562, PR #12945), ML-DSA-44 (PR #12902), P-384 and P-521 (PR #12955) | alternatives for users who need NIST standards | open pull requests (**Proposed**); declined by default at ACDE #251, last discussion on 2026-12-29; the ML-DSA precompiles of EIP-8355 were declined on 2026-10-08 |
+| EIP-8563 `KECCAKF1600` (PR #12961) | the bare permutation as an opcode, 60 gas; cheaper SHAKE256 in contracts | open pull request (**Proposed**); "default in" for Hegotá at ACDE #251, not Scheduled for Inclusion yet |
 | Wallet key derivation | 24 words to a leanSPHINCS seed with HMAC-SHA512 | document in `ethereum/lean-sphincs` since 2026-12-18 (**Specified**), outside the audit |
-| EIP-8288 in-mempool aggregation | dependency frames, block proof, wrappers | Draft EIP (**Specified**), still with 32-byte keys; planned for the fork after Hegotá; daisugi testnet v0.3 (**Devnet**) |
+| EIP-8288 in-mempool aggregation | dependency frames, block proof, wrappers | Draft EIP (**Specified**), still with 32-byte keys; not scheduled for any fork; daisugi testnet v0.3 (**Devnet**) |
 | EIP-8512 (eth/74) and EIP-8437 (eth/75) | wire messages for block proofs and wrappers | Draft EIPs merged 2026-11-23 (**Specified**); version numbers and message IDs provisional; open PR #12784 (2026-12-01) would make EIP-8437 an aggregate-only transport |
 | EIP-8425 retirement of secp256k1 and recovery | rules for unmigrated accounts; seed-proof recovery only since 2026-11-27 | Draft EIP (**Specified**), activation time TBD |
 
@@ -1894,8 +1940,9 @@ deployed.
 - Simulation shows the 1,000 ms interval works on a fast prover and fails under privacy load on four laptop cores;
   mean inclusion delay rises from a 6 s ideal to about 8 s, and much more under privacy load or with one builder. The
   proof system has become slower since that simulation.
-- EIP-8288 claims FOCIL compatibility, but inclusion lists must then carry proofs, nodes can silently omit
-  transactions from aggregates, and the wire protocol, push degree, interval and prover class are all still open.
+- EIP-8288 is not scheduled for any fork. Its wire protocol, push degree, interval and prover class are still open,
+  and a node can silently leave a transaction out of an aggregate. Inclusion lists (FOCIL), which could force a
+  transaction into a block, are declined for Hegotá.
 - A leanSPHINCS key may answer 130,687 signing requests (standard profile) or 33,981,680 (automated). The wallet
   counts, nobody checks, and security falls slowly above the limit: about 141 to 144 bits at ten times the limit.
 - All keys come from one 24-word phrase by HMAC-SHA512 alone. The phrase does not restore the count, so after a
@@ -2042,17 +2089,23 @@ deployed.
 Primary sources:
 
 - EIP-8141, Frame Transaction - https://eips.ethereum.org/EIPS/eip-8141 - transaction format, claims, signature hash,
-  protocol verifiers, default code, gas formulas, signing limit, mempool rules. We used the text of 22 December 2026
-  (commit `19ca3ab`; in the EIPs clone: `git -C sources/_clones/EIPs show upd-1222:EIPS/eip-8141.md`). Older states: 7
+  protocol verifiers, default code, gas formulas, signing limit, mempool rules. We used the text of 23 December 2026
+  (commit `3c628d5`; in the EIPs clone: `git -C sources/_clones/EIPs show upd-1223:EIPS/eip-8141.md`). Older states: 7
   December 2026 in `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`, and the November text with the
   signature list in `sources/raw/pq-transport/eips/eip-8141.md`.
-- The leanSPHINCS repository - https://github.com/ethereum/lean-sphincs (commit `c0a5af0`) - the scheme as a Lean
+- The leanSPHINCS repository - https://github.com/ethereum/lean-sphincs (commit `395169f`) - the scheme as a Lean
   program, the security theorem, the two profiles; `audit/` on what the proof does not cover, and
   `wallet/key-derivation.md` for the path from the phrase to the key, with test vectors.
 - sphincs.art - https://sphincs.art/ and https://sphincs.art/data.json - the parameter page: costs per profile, speeds
   of hardware wallets, estimates above the limit.
-- leanVM - https://github.com/leanEthereum/leanVM - the README's benchmark table behind Table 39.5 (states of 7 and 22
+- leanVM - https://github.com/leanEthereum/leanVM - the README's benchmark table behind Table 39.5 (states of 7 and 23
   December 2026).
+- EIP-8562, SLH-DSA protocol verifiers (open pull request) - https://github.com/ethereum/EIPs/pull/12945 - sizes and
+  gas of the standard hash-based scheme in a proof frame.
+- EIP-8563, Keccak-f[1600] Permutation Opcode (open pull request) - https://github.com/ethereum/EIPs/pull/12961 - the
+  opcode `0x21`; discussion at https://ethereum-magicians.org/t/add-eip-keccak-f-opcode/30827.
+- EIPs pull request #12989 (EIP-8081 after ACDE #251, open) - https://github.com/ethereum/EIPs/pull/12989 - the list
+  of scheduled and declined EIPs of Hegotá.
 - EIPs pull request #12714 (proof frames, merged 2026-12-05 as commit `7188434`) -
   https://github.com/ethereum/EIPs/pull/12714 - the change from the signature list to proof frames.
 - EIP-8288, In-mempool signature and proof aggregation - https://eips.ethereum.org/EIPS/eip-8288 - dependency frames,
@@ -2080,9 +2133,9 @@ Primary sources:
 - EIP-8052 (Falcon) and EIP-8051 (ML-DSA) precompile drafts - `sources/raw/pq-transport/eips/` - earlier lattice
   proposals and their sizes.
 - EIP-8425, secp256k1 Retirement and Account Recovery - EIPs clone, `git -C sources/_clones/EIPs show
-  upd-1222:EIPS/eip-8425.md` (the September text: `sources/raw/pq-transport/eips/eip-8425.md`).
+  upd-1223:EIPS/eip-8425.md` (the September text: `sources/raw/pq-transport/eips/eip-8425.md`).
 - EIP-7851 (turning off ECDSA), EIP-8151 (`ecRecover` obeys it), EIP-8565 (`VOUCH`) and EIP-8538 (SLH-DSA
-  precompiles) - EIPs clone at `upd-1222`, `EIPS/eip-7851.md` and so on - the migration path and the NIST alternative.
+  precompiles) - EIPs clone at `upd-1223`, `EIPS/eip-7851.md` and so on - the migration path and the NIST alternative.
   EIP-7702: `sources/raw/pq-transport/eips/`.
 - leanEthereum `sig.golf-dev` README - `sources/_clones/lean/sig.golf-dev/README.md` - competition rules and status.
 
@@ -2141,9 +2194,13 @@ Forum posts and calls:
   FOCIL withdrawn as headliner, the minimal Hegotá scope, EIP-8151 and `SETCODEFROM`, leanSPHINCS parameters.
 - PQ-EL call #1 (2026-12-08), ACDT #107 (2026-12-14), ACDE #251 (2026-12-17) and ACDT #108 (2026-12-21), records
   `pqel/2026-12-08_001`, `acdt/2026-12-14_107`, `acde/2026-12-17_251` and `acdt/2026-12-21_108` in the same folder at
-  `upd-1222` - limits of validation gas, times on hardware wallets, EIP-7851 and EIP-8151 scheduled, the scope of
+  `upd-1223` - limits of validation gas, times on hardware wallets, EIP-7851 and EIP-8151 scheduled, the scope of
   hegota-devnet-1.
-- PQAI community call (2026-12-15) -
+- ACDC #193 (2026-12-10) and #194 (2026-12-22), records `acdc/2026-12-10_193` and `acdc/2026-12-22_194` in the same
+  folder - FOCIL declined for Hegotá, PQ Orbit as the main feature of Izar, EIP-4758 scheduled.
+- PQAI community call (2026-12-15), record `one-off-2343/2026-12-15_001` in the same folder -
   https://ethereum-magicians.org/t/pqai-community-call-app-and-wallet-impact-december-15-2026/30723 - effects on
-  applications and wallets.
+  applications and wallets, and the plan for EIP-8288 in the chat.
+- Khattar, Zalcman, Ekerå, Babbush, Gidney, "Quantum attacks on elliptic curve cryptography within the block times of
+  most cryptocurrencies" - https://arxiv.org/abs/2612.13694 (2026-12-08) - on-spend attacks with several machines.
 

@@ -759,10 +759,10 @@ The number of chunks is a knob too. In the simulator, k = 16 gave the best 2 MB 
 chunks only added round trips (RS t50 0.43 s at k = 8 and 1.69 s at k = 64), while RLNC control messages grow as
 k × D (638 per node at k = 64).
 
-How does this compare with the project that inspired the model? ethp2p's own simulation (a ring of degree 4, 50 Mbit/s
-for every node, 500 nodes, one 2 MiB message) found gossipsub 4.2 times slower than its Reed-Solomon strategy at the
-median; this model, all home nodes, finds 3.7 times. The absolute times differ tenfold because the overlays differ, so
-only the ratio means anything. Chapter 33 examines ethp2p's numbers and claims, and Chapter 35 (Section 35.10)
+How does this compare with the project that inspired the model? ethp2p's own simulation of December 2026 (500 nodes with
+about 10 connections each, almost all at 50 Mbit/s, one message of 2 MiB) found gossipsub 5.2 times slower than its
+Reed-Solomon scheme at the median; this model, all home nodes, finds 3.7 times. The networks differ, so only the size
+of the ratio means anything. Chapter 33 examines ethp2p's numbers and claims, and Chapter 35 (Section 35.10)
 compares ethp2p's coded broadcast, SEACAST and gossipsub in one simulator.
 
 ### 5.10.5 What coding costs
@@ -773,10 +773,11 @@ Coding is not free, and the costs are the reason it is not yet used for Ethereum
   decoding of everybody downstream. Reed-Solomon chunks can be checked against a list of hashes or a Merkle root
   signed by the publisher: Turbine uses a Merkle root signed by the leader, and Monad's RaptorCast signs one Merkle root
   per range of chunks. RLNC is harder, because recoded chunks are new: they appear in no list. Checking them needs
-  commitments that survive linear combination. The ethp2p RLNC specification states that "homomorphic commitment
-  schemes (KZG or Pedersen) are required" for production use.
-- **Patents and maturity.** ethp2p's RLNC specification also says: "RLNC is specified and implemented here for
-  comparative benchmarking only. It is patent-encumbered and not a candidate for deployment."
+  commitments that survive linear combination. ethp2p's RLNC specification of March 2026 stated that "homomorphic
+  commitment schemes (KZG or Pedersen) are required" for production use.
+- **Patents and maturity.** The same text said: "RLNC is specified and implemented here for comparative benchmarking
+  only. It is patent-encumbered and not a candidate for deployment." In December 2026 the project removed it
+  completely (Chapter 33, Section 33.6).
 - **CPU and control traffic.** The RLNC proof of concept in ethresear.ch post 21370 (potuz, 2025-01-07) measured
   26 ms extra for the proposer single-threaded (under 2 ms in parallel), 2.6 ms to verify a chunk and 1.4 ms to decode,
   on an Apple M4 Pro. In the simulator RLNC sent 160 control messages per node against 66 for the mesh.
@@ -883,9 +884,9 @@ Solomon codes and RLNC are arithmetic and graph rules; gossipsub's message ident
 SHA-256 hash, which a quantum computer does not break in any practical sense (Chapter 25). What the post-quantum
 transition changes is the **size of the messages** and the **authentication of pieces**.
 
-**Sizes move to the right of every table.** Today's BLS signature is 96 bytes. The leanXMSS signature used in the
-PQ-Gasper specification branch is 2,264 bytes since 15 December 2026, about 24 times larger (2,264 / 96 ≈ 23.6). The
-scheme is under audit, so this size is not final (Chapter 26). Replacing the signature in today's attestation of about
+**Sizes move to the right of every table.** Today's BLS signature is 96 bytes. The leanXMSS signature, which
+replaces it in the Izar fork, is 2,264 bytes, about 24 times larger (2,264 / 96 ≈ 23.6). The scheme is under audit,
+so this size is not final (Chapter 26). Replacing the signature in today's attestation of about
 240 bytes (Chapter 1) gives about 240 − 96 + 2,264 = 2,408 bytes per vote, a rough estimate that ignores the other
 changes of the new formats. Aggregates become proofs of a few hundred KiB: 252 KiB for 1,300 signatures in the leanVM
 benchmark of 22 December 2026. (leanSpec, archived on 29 November 2026 in favour of EthLib, sets a hard bound of 512
@@ -895,14 +896,15 @@ The two kinds of message move differently. One vote stays near the 1 kB rows, wh
 bytes leave a 20 Mbit/s uplink in about 1 ms (2,408 × 8 / 20,000,000 = 0.96 ms), and even eight copies need only 8 ms.
 What hurts is the number of votes. The 24,600 votes of one slot are 24,600 × 2,408 = 59.2 MB. Sending each of them
 once would occupy the same uplink for 23.7 s (59.2 × 8 / 20), almost two slots, so a home node that relays every vote
-falls further behind with each slot. That is why votes must stay on subnets and be aggregated early. Aggregates move
-to the 100 kB-1 MB rows, where a single copy costs upload time on home nodes and where `IDONTWANT`, announcements
-and coding start to pay. Chapter 28 redesigns the attestation pipeline and Chapter 31 computes the per-slot load of
-PQ-Gasper and PQ-DC with these numbers.
+falls further behind with each slot. There are two ways out. One keeps all the voters: votes stay on subnets and are
+aggregated early (Chapter 28). Aggregates move to the 100 kB-1 MB rows, where a single copy costs upload time on home
+nodes and where `IDONTWANT`, announcements and coding start to pay. The other way has fewer voters. The Izar fork takes
+it first: PQ Orbit has 256 votes per slot, 256 × 2,408 = 616,448 bytes, so every node can carry all of them on one
+topic. Then the block grows instead, because it carries the signatures. Chapter 31 computes the load of each design.
 
 **Chunk authentication must be rebuilt.** Hash lists and Merkle roots stay safe, but anything signed with an
 elliptic-curve or pairing-based key does not. Turbine's leader signs its Merkle roots with a classical key; the
-homomorphic commitments that RLNC needs (KZG or Pedersen, per the ethp2p specification) rely on elliptic curves; and
+homomorphic commitments that RLNC needs (KZG or Pedersen) rely on elliptic curves; and
 ethp2p's own identity keys are classical. A post-quantum coded broadcast would sign one Merkle root per message with
 a hash-based signature (thousands of bytes, but only once per message) or find a post-quantum homomorphic scheme.
 Chapter 33 discusses chunk authentication for ethp2p, Chapter 40 data availability after KZG, and Chapter 38 the
@@ -1054,7 +1056,7 @@ Primary sources:
   entire objects in the pubsub and not just hashes?".
 - libp2p specifications, `pubsub/gossipsub/gossipsub-v1.0.md`, `-v1.1.md`, `-v1.2.md`, `episub.md`, and the floodsub
   description, https://github.com/libp2p/specs - mesh, lazy gossip, `IDONTWANT`, the Plumtree draft.
-- devp2p, `caps/eth.md`, https://github.com/ethereum/devp2p - transaction exchange and the old block propagation rule
+- devp2p, `execution/eth.md`, https://github.com/ethereum/network-specs - transaction exchange and the old block propagation rule
   (square root of peers).
 - BIP152, Compact Block Relay, https://github.com/bitcoin/bips/blob/master/bip-0152.mediawiki - short IDs, high- and
   low-bandwidth modes.

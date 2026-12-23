@@ -1,25 +1,23 @@
 # Appendix D. Parameters and constants
 
-Every value is copied from a specification file, read at these commits: `consensus-specs` 2ea9d96 (2026-11-17), `devp2p`
-88f1c80 (2026-10-30), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p `main` 63111f7
-(2026-10-19) and branch `raulk/site` 3636e48 (2026-10-21), and the post-quantum draft branches `pq` ee867e9 and `pq-dc`
-bde2349 (both 2026-11-17). The aggregation constants that the `pq` branch added on 18-20 November 2026 are read at `pq`
-b73c695 (2026-11-26) and marked with their commit. Rows changed for the update of 8 December 2026 are read at
-`consensus-specs` 02c6914 (2026-12-05, tag `upd-new`), `pq` 67c1688 (2026-12-07, tag `upd-new` of the clone `cs-pq`) and
-EIP-8529 at d8b7046 (2026-12-04, ethereum/EIPs pull request #12792); each changed caption names its commit and date.
-Names are written as in the specification. Source paths are relative to `sources/_clones/`, except the draft branches of
-17 November, which are saved in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`; a path that starts
-with `cs-pq/` is read in the clone at 67c1688, or at the commit that the caption names. A derived value says how it is
-computed, and a value that no specification states is marked "our arithmetic". Status words follow the book's list; the
-state is November 2026, with the changes that the captions name. Appendix E indexes the EIPs named here. Appendix C
-holds the message catalogues.
+Every value is copied from a specification file. All rows were checked again on **23 December 2026**, against these
+commits: `consensus-specs` b0ed6f5 (master, 22 December), `ethereum/network-specs` 42ceb27 (22 December), the branch
+`pq` of `consensus-specs` at 4aa9b2e (15 December), `libp2p-specs` d017f46 (14 December), `ethereum/EIPs` 255a0b1 (22
+December) and `leanSpec` 657c740 (29 November, when its repository was archived). The ethp2p rows were read at `ethp2p`
+22d4397 (17 December). Where a caption or a row
+names another commit, the value is historical or was read there.
 
-For the update of 22 December 2026 these sources were read again: the `pq` branch at 4aa9b2e (2026-12-15),
-`ethereum/lean-xmss` at d0c79c5 and `ethereum/lean-sphincs` at c0a5af0 (both 2026-12-22, Section D.12), and the
-discovery documents of `ethereum/network-specs` at 9a2eb4d (2026-12-11, saved in `sources/raw/discv5-topic-discovery/`).
-`network-specs` is the renamed `ethereum/devp2p`. On 4 December 2026 (commit f64ab67) its files moved: `discv4.md`,
-`enr.md` and `discv5/` to `discovery/`, `caps/eth.md` and `caps/snap.md` to `execution/`, and `rlpx.md` to `transport/`.
-A path that starts with `devp2p/` is the old one, read at 88f1c80.
+`network-specs` is the renamed `ethereum/devp2p`. Its files moved on 4 December 2026: `discv4.md`, `enr.md` and
+`discv5/` are now in `discovery/`, `caps/eth.md` and `caps/snap.md` in `execution/`, and `rlpx.md` in `transport/`.
+Names are written as in the specification. Source paths are relative to `sources/_clones/` (the clone of `network-specs`
+is `devp2p/`, and the clone of the `pq` branch is `cs-pq/`), except the draft branches of 17 November, which are saved
+in `sources/raw/consensus-evolution/spec-pq-gasper/` and `spec-pq-dc/`. A derived value says how it is computed, and a
+value that no specification states is marked "our arithmetic". Status words follow the book's list. Appendix E indexes
+the EIPs named here. Appendix C holds the message catalogues.
+
+The forks behind the status words: Phase 0 to Fulu are Mainnet. **Gloas** is scheduled on mainnet for 26 January 2027;
+**Heze** (Hegotá) and **Izar** have no date. The design that is scheduled for Izar is PQ Orbit (Section D.13). The `pq`
+and `pq-dc` drafts of Section D.8 are not scheduled.
 
 ## D.1 Time
 
@@ -32,8 +30,14 @@ Table D.1 - slot and epoch (`consensus-specs/configs/mainnet.yaml`, `presets/mai
 | `SLOT_DURATION_MS_EIP8198` | 10000 | ms | slot length proposed by EIP-8198 (declined for Hegotá, Chapter 16); not active | `configs/mainnet.yaml` | 16 |
 | `MAXIMUM_GOSSIP_CLOCK_DISPARITY` | 500 | ms | clock difference assumed between honest nodes | `configs/mainnet.yaml` | 19, 21 |
 | `ATTESTATION_PROPAGATION_SLOT_RANGE` | 32 | slots | slots during which an attestation may propagate | `configs/mainnet.yaml` | 21 |
+| `GLOAS_FORK_VERSION`, `GLOAS_FORK_EPOCH` | `0x07000000`, 505600 | - | Glamsterdam on mainnet: 26 January 2027, 14:40:23 UTC (Scheduled) | `configs/mainnet.yaml` | 16 |
+| `HEZE_FORK_VERSION`, `HEZE_FORK_EPOCH` | `0x08000000`, 18446744073709551615 | - | Hegotá; no epoch yet | `configs/mainnet.yaml` | 41 |
+| `IZAR_FORK_VERSION`, `IZAR_FORK_EPOCH` | `0x09000000`, 18446744073709551615 | - | Izar; no epoch yet | `configs/mainnet.yaml` | 31, 41 |
+| `GAS_LIMIT_SCHEDULE` | epoch 505600: 200,000,000 | gas | block gas limit from the Gloas fork (EIP-8261) | `configs/mainnet.yaml` | 16, 41 |
 
-Table D.2 - slot deadlines in basis points of `SLOT_DURATION_MS` (`consensus-specs/configs/mainnet.yaml`). The time is `(bps × SLOT_DURATION_MS + BASIS_POINTS // 2) // BASIS_POINTS` with `BASIS_POINTS` = 10000 (`specs/phase0/fork-choice.md`, `get_slot_component_duration_ms`), rounded to the millisecond.
+Table D.2 - slot deadlines in basis points of `SLOT_DURATION_MS` (`consensus-specs/configs/mainnet.yaml`). The time is
+`(bps × SLOT_DURATION_MS + BASIS_POINTS // 2) // BASIS_POINTS` with `BASIS_POINTS` = 10000
+(`specs/phase0/fork-choice.md`, `get_slot_component_duration_ms`), rounded to the millisecond.
 
 | Name | Value (bps) | Time in a 12 s slot | Fork | Meaning | Chapter |
 |---|---|---|---|---|---|
@@ -42,13 +46,13 @@ Table D.2 - slot deadlines in basis points of `SLOT_DURATION_MS` (`consensus-spe
 | `AGGREGATE_DUE_BPS` | 6667 | 8000 ms | Phase 0 to Fulu (Mainnet) | latest time to publish an aggregate | 16 |
 | `SYNC_MESSAGE_DUE_BPS` | 3333 | 4000 ms | Altair to Fulu (Mainnet) | sync-committee message deadline | 16 |
 | `CONTRIBUTION_DUE_BPS` | 6667 | 8000 ms | Altair to Fulu (Mainnet) | sync-committee contribution deadline | 16 |
-| `ATTESTATION_DUE_BPS_GLOAS` | 2500 | 3000 ms | Gloas (Specified) | attestation deadline with enshrined builders | 16 |
-| `AGGREGATE_DUE_BPS_GLOAS` | 5000 | 6000 ms | Gloas (Specified) | aggregate deadline | 16 |
-| `SYNC_MESSAGE_DUE_BPS_GLOAS` | 2500 | 3000 ms | Gloas (Specified) | sync-committee message deadline | 16 |
-| `CONTRIBUTION_DUE_BPS_GLOAS` | 5000 | 6000 ms | Gloas (Specified) | contribution deadline | 16 |
-| `PAYLOAD_DUE_BPS` | 5000 | 6000 ms | Gloas (Specified) | the payload must be seen by this time to count as timely | 16 |
-| `PAYLOAD_ATTESTATION_DUE_BPS` | 7500 | 9000 ms | Gloas (Specified) | payload timeliness votes due | 16 |
-| `INCLUSION_LIST_DUE_BPS` | 7500 | 9000 ms | EIP-7805 feature built on Heze (Specified); listed under `# EIP7805` in `configs/mainnet.yaml` since 3389435 (2026-12-05), before that under Heze | inclusion lists due | 16 |
+| `ATTESTATION_DUE_BPS_GLOAS` | 2500 | 3000 ms | Gloas (Scheduled) | attestation deadline with enshrined builders | 16 |
+| `AGGREGATE_DUE_BPS_GLOAS` | 5000 | 6000 ms | Gloas (Scheduled) | aggregate deadline | 16 |
+| `SYNC_MESSAGE_DUE_BPS_GLOAS` | 2500 | 3000 ms | Gloas (Scheduled) | sync-committee message deadline | 16 |
+| `CONTRIBUTION_DUE_BPS_GLOAS` | 5000 | 6000 ms | Gloas (Scheduled) | contribution deadline | 16 |
+| `PAYLOAD_DUE_BPS` | 5000 | 6000 ms | Gloas (Scheduled) | the payload must be seen by this time to count as timely | 16 |
+| `PAYLOAD_ATTESTATION_DUE_BPS` | 7500 | 9000 ms | Gloas (Scheduled) | payload timeliness votes due | 16 |
+| `INCLUSION_LIST_DUE_BPS` | 7500 | 9000 ms | EIP-7805 feature built on Heze (Specified); listed under `# EIP7805` in `configs/mainnet.yaml` (FOCIL is declined for Hegotá) since 3389435 (2026-12-05), before that under Heze | inclusion lists due | 16 |
 
 Table D.3 - rounds and slot components in the post-quantum drafts (Specified drafts, not merged). Rows of EIP-8453 read
 at `pq` 67c1688 (2026-12-07); the feature entered the `pq` branch with commit 241e84f (2026-11-29).
@@ -78,7 +82,8 @@ rows above; at `ee867e9` (2026-11-17) all four aggregators of a committee broadc
 
 ## D.2 Gossipsub parameters as Ethereum sets them
 
-Table D.4 - parameters of `/meshsub/1.1.0` on the consensus layer (`consensus-specs/specs/phase0/p2p-interface.md`, "Gossipsub Parameters"). Mainnet. Derived time values use the heartbeat of 0.7 s.
+Table D.4 - parameters of `/meshsub/1.1.0` on the consensus layer (`consensus-specs/specs/phase0/p2p-interface.md`,
+"Gossipsub Parameters"). Mainnet. Derived time values use the heartbeat of 0.7 s.
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -93,7 +98,8 @@ Table D.4 - parameters of `/meshsub/1.1.0` on the consensus layer (`consensus-sp
 | `seen_ttl` | `milliseconds_to_seconds(SLOT_DURATION_MS * SLOTS_PER_EPOCH * 2)` = 768 | s | lifetime of a seen message ID (two epochs) | `phase0/p2p-interface.md` | 19 |
 | Protocol ID | `/meshsub/1.1.0` | - | gossipsub version Ethereum mandates (v1.0 and the v1.1 extension) | `phase0/p2p-interface.md` | 19 |
 
-Table D.5 - gossipsub parameters of version 1.1 that Ethereum does not set. "Not set" means `phase0/p2p-interface.md` gives no value ("currently under investigation"). The default is the libp2p default.
+Table D.5 - gossipsub parameters of version 1.1 that Ethereum does not set. "Not set" means `phase0/p2p-interface.md`
+gives no value ("currently under investigation"). The default is the libp2p default.
 
 | Name | libp2p default | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -104,7 +110,8 @@ Table D.5 - gossipsub parameters of version 1.1 that Ethereum does not set. "Not
 | `D_score` | 4 or 5 for a `D` of 6 | peers | peers kept by score when pruning | `gossipsub-v1.1.md` | 19, 20 |
 | `D_out` | 2 for a `D` of 6 | peers | outbound mesh connections to keep; below `D_low` and at most `D`/2 | `gossipsub-v1.1.md` | 19, 20 |
 
-The libp2p defaults of v1.0 are `D` 6, `D_low` 4, `D_high` 12, `heartbeat_interval` 1 second, `fanout_ttl` 60 seconds, `mcache_len` 5, `mcache_gossip` 3 and `seen_ttl` 2 minutes (`gossipsub-v1.0.md`).
+The libp2p defaults of v1.0 are `D` 6, `D_low` 4, `D_high` 12, `heartbeat_interval` 1 second, `fanout_ttl` 60 seconds,
+`mcache_len` 5, `mcache_gossip` 3 and `seen_ttl` 2 minutes (`gossipsub-v1.0.md`).
 
 ## D.3 Size limits
 
@@ -127,29 +134,33 @@ Table D.6 - size limits (bytes unless stated).
 | `MAX_REQUEST_INCLUSION_LIST` | `Uint64(2**4)` = 16 | lists | inclusion lists per request (EIP-7805 feature built on Heze; in Heze until 3389435, 2026-12-05) | `specs/_features/eip7805/p2p-interface.md` at 02c6914 | 22 |
 | `MAX_REQUEST_LIGHT_CLIENT_UPDATES` | `Uint64(2**7)` = 128 | updates | light-client updates per request | `altair/light-client/p2p-interface.md` | 22 |
 | `MAX_CONCURRENT_REQUESTS` | `Uint64(2)` | requests | concurrent requests per protocol ID that a client may issue | `phase0/p2p-interface.md` | 22 |
+| `MIN_TRANSACTION_GAS` | `Uint64(2**12)` = 4,096 | gas | smallest gas of a transaction; bounds the number of transactions that gossip accepts in an envelope (Gloas) | `gloas/p2p-interface.md`, `configs/mainnet.yaml` | 16 |
 | `LIMIT` of a progressive list type | one per type; for example `MAX_ATTESTATIONS_ELECTRA` for `Attestations` | elements | the SSZ decoder rejects a longer list; since commit 2465d6c (2026-12-08, pull request #5642) this replaces the constants of the next three rows, in Gloas and in the features built on it | `gloas/beacon-chain.md` at 2465d6c | 3 |
 | largest `SignedAggregateAndProof` | 16,829 | bytes | follows from the types of Gloas; the constant `MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE` until 2026-12-08 | `gloas/p2p-interface.md` at 02c6914 | 19 |
 | largest `AttesterSlashing` | 2,097,616 | bytes | the same; `MAX_ATTESTER_SLASHING_SIZE` until 2026-12-08 | same | 19 |
 | largest `SignedExecutionPayloadBid` | 196,932; EIP-7805: 196,934 | bytes | the same; `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE` and `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_EIP7805` until 2026-12-08 | same; `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
 | `MAX_SIGNED_INCLUSION_LIST_SIZE` | `Uint64(41112)` | bytes | SSZ bound, EIP-7805 (Heze until 3389435, 2026-12-05); still a constant after 2465d6c | `specs/_features/eip7805/p2p-interface.md`, `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
 | `MAX_TRANSACTIONS_BYTES_PER_INCLUSION_LIST` | `Uint64(2**13)` = 8,192 | bytes | transactions in one inclusion list (EIP-7805; Heze until 3389435, 2026-12-05) | `specs/_features/eip7805/p2p-interface.md` at 02c6914 | 16 |
-| RLPx decompressed message limit | 16 MiB | bytes | "Messages carrying uncompressed data larger than 16 MiB should be rejected" | `devp2p/rlpx.md` | 9 |
-| RLPx `frame-size` | 24-bit big-endian; at most 16,777,215 | bytes | size of the frame data, compressed | `devp2p/rlpx.md` | 9 |
-| `eth` practical message limit | typically 10 MiB | bytes | larger messages: disconnect the peer | `devp2p/caps/eth.md` | 10 |
-| `eth` response soft limit | 2 MiB | bytes | headers, bodies, receipts, access lists, cells | `devp2p/caps/eth.md` | 10 |
-| `NewPooledTransactionHashes` soft limit | 4096 items (about 150 KiB) | items | one announcement | `devp2p/caps/eth.md` | 11 |
-| `GetPooledTransactions` soft limit | 256 hashes (8 KiB) | hashes | one request | `devp2p/caps/eth.md` | 11 |
-| `GetCells` soft limit | 64 hashes | hashes | one request | `devp2p/caps/eth.md` | 11 |
-| `snap` `BlockAccessLists` soft limit | 2 MiB | bytes | one response | `devp2p/caps/snap.md` | 12 |
+| RLPx decompressed message limit | 16 MiB | bytes | "Messages carrying uncompressed data larger than 16 MiB should be rejected" | `network-specs/transport/rlpx.md` | 9 |
+| RLPx `frame-size` | 24-bit big-endian; at most 16,777,215 | bytes | size of the frame data, compressed | `network-specs/transport/rlpx.md` | 9 |
+| `eth` practical message limit | typically 10 MiB | bytes | larger messages: disconnect the peer | `network-specs/execution/eth.md` | 10 |
+| `eth` response soft limit | 2 MiB | bytes | headers, bodies, receipts, access lists, cells | `network-specs/execution/eth.md` | 10 |
+| `NewPooledTransactionHashes` soft limit | 4096 items (about 150 KiB) | items | one announcement | `network-specs/execution/eth.md` | 11 |
+| `GetPooledTransactions` soft limit | 256 hashes (8 KiB) | hashes | one request | `network-specs/execution/eth.md` | 11 |
+| `GetCells` soft limit | 64 hashes | hashes | one request | `network-specs/execution/eth.md` | 11 |
+| `snap` `BlockAccessLists` soft limit | 2 MiB | bytes | one response | `network-specs/execution/snap.md` | 12 |
 | maximum node record (ENR) | 300 | bytes | larger records must be rejected | `network-specs/discovery/enr.md` | 4, 8 |
 | discv4 packet | at most 1,280 | bytes | UDP datagram | `network-specs/discovery/discv4/discv4.md` | 8 |
 | discv5 packet | at most 1,280; at least 63 | bytes | UDP datagram; smaller ones are rejected | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
 | discv5 `request-id` | at most 8 | bytes | RLP byte array chosen by the requester | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
-| `MAX_BROADCAST_FRAME` | 1 MiB | bytes | payload of every frame of the broadcast protocol (`raulk/site`) | ethp2p `specs` (site branch) `03-broadcast_01-broadcast-framework.md` | 33 |
-| `MAX_CONTROL_FRAME` | 16384 | bytes | control frame of ethp2p (`raulk/site`) | `05-control_01-control.md` | 32 |
-| `MAX_RECORD_SIZE` | 300 | bytes | node record in the ethp2p `HELLO` | `05-control_01-control.md` | 32 |
+| ethp2p `maxHelloFrame` | 16 KiB | bytes | the `HELLO` frame, checked before allocation | `specs/01-transport/03-hello.md`; `hello.go` | 32 |
+| ethp2p `MaxRecordSize` | 300 | bytes | node record in the `HELLO` | `enr/enr.go` | 32 |
+| ethp2p `maxShardHeadFrame`, `maxTopicIDLen` | 32 KiB, 128 | bytes | head of a coded piece; topic name | `broadcast/wire.go` | 32 |
+| ethp2p `defaultMaxObjectSize` | 16 MiB | bytes | one broadcast object; configurable | `broadcast/wire.go` | 32 |
+| ethp2p `defaultMaxDatagramSize` | 1,152 | bytes | budget of one QUIC datagram | `transport/conn.go` | 32 |
 
-The payload bound of a message is the lower of `MAX_PAYLOAD_SIZE` and its type-specific SSZ bound (`phase0/p2p-interface.md`, "Gossipsub size limits").
+The payload bound of a message is the lower of `MAX_PAYLOAD_SIZE` and its type-specific SSZ bound
+(`phase0/p2p-interface.md`, "Gossipsub size limits").
 
 ## D.4 Attestation and committee constants
 
@@ -169,18 +180,20 @@ Table D.7 - attestation, committee and subnet constants (Mainnet unless the fork
 | `MAX_ATTESTATIONS` | 128 | attestations | per block, Phase 0 to Deneb | `presets/mainnet/phase0.yaml` | 21 |
 | `MAX_ATTESTATIONS_ELECTRA` | 8 | attestations | per block since Electra | `presets/mainnet/electra.yaml` | 21 |
 | `MAX_ATTESTER_SLASHINGS` | 2 | slashings | per block, Phase 0 to Deneb | `presets/mainnet/phase0.yaml` | 21 |
-| `MAX_ATTESTER_SLASHINGS_ELECTRA` | 1 | slashings | per block since Electra | `presets/mainnet/electra.yaml` | 21 |
+| `MAX_ATTESTER_SLASHINGS_ELECTRA` | 1 | slashings | per block since Electra; from Gloas until Izar a block with one is rejected (EIP-8560) | `presets/mainnet/electra.yaml`, `gloas/p2p-interface.md` | 21 |
 | `SYNC_COMMITTEE_SIZE` | 512 | validators | sync committee | `presets/mainnet/altair.yaml` | 21 |
 | `SYNC_COMMITTEE_SUBNET_COUNT` | `Uint64(2**2)` = 4 | subnets | sync-committee subnets | `specs/altair/validator.md` | 21 |
 | `TARGET_AGGREGATORS_PER_SYNC_SUBCOMMITTEE` | `Uint64(2**4)` = 16 | validators | expected aggregators per sync subcommittee | `specs/altair/validator.md` | 21 |
-| `PTC_SIZE` | 512 | validators | payload timeliness committee (Gloas, Specified) | `presets/mainnet/gloas.yaml` | 16 |
-| `MAX_PAYLOAD_ATTESTATIONS` | 4 | attestations | per block (Gloas, Specified) | `presets/mainnet/gloas.yaml` | 16 |
+| `PTC_SIZE` | 512 | validators | payload timeliness committee (Gloas, Scheduled) | `presets/mainnet/gloas.yaml` | 16 |
+| `MAX_PAYLOAD_ATTESTATIONS` | 4 | attestations | per block (Gloas, Scheduled) | `presets/mainnet/gloas.yaml` | 16 |
+| `PAYLOAD_TIMELY_THRESHOLD_DENOMINATOR`, `DATA_AVAILABILITY_THRESHOLD_DENOMINATOR` | `Uint64(2)`, `Uint64(2)` | - | a payload is timely, or its data available, with more than half of the PTC (Gloas) | `gloas/fork-choice.md` | 16 |
 | `INCLUSION_LIST_COMMITTEE_SIZE` | 16 | validators | inclusion list committee (EIP-7805 feature built on Heze, Specified; in `heze.yaml` until 3389435, 2026-12-05) | `presets/mainnet/eip7805.yaml` at 02c6914 | 16 |
 | `PROPOSER_SCORE_BOOST` | 40 | percent | fork-choice weight of a timely block | `configs/mainnet.yaml` | 14 |
 
 ## D.5 Data availability
 
-Table D.8 - blob, cell, column and custody constants (Fulu, Mainnet). Derived sizes: a blob is 4096 × 32 = 131,072 bytes; an extended blob is 8192 × 32 = 262,144 bytes; a cell is 64 × 32 = 2,048 bytes.
+Table D.8 - blob, cell, column and custody constants (Fulu, Mainnet). Derived sizes: a blob is 4096 × 32 = 131,072
+bytes; an extended blob is 8192 × 32 = 262,144 bytes; a cell is 64 × 32 = 2,048 bytes.
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -206,7 +219,8 @@ Table D.8 - blob, cell, column and custody constants (Fulu, Mainnet). Derived si
 | `MIN_BLOB_DATA_RETENTION_MS` | 1572864000 | ms | the same window in time; used by EIP-8198 (not active) | `configs/mainnet.yaml` | 16, 23 |
 | `cgc` | `Uint64`, big endian, no leading zero bytes | ENR key | custody group count of the node | `specs/fulu/p2p-interface.md` | 23 |
 
-Table D.9 - blob counts per block (`configs/mainnet.yaml`, `BLOB_SCHEDULE`; the dates are the comments of the file). The latest entry whose epoch has passed applies.
+Table D.9 - blob counts per block (`configs/mainnet.yaml`, `BLOB_SCHEDULE`; the dates are the comments of the file). The
+latest entry whose epoch has passed applies.
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -217,7 +231,8 @@ Table D.9 - blob counts per block (`configs/mainnet.yaml`, `BLOB_SCHEDULE`; the 
 
 ## D.6 Discovery
 
-Table D.10 - discovery parameters, as the specifications state them. "Unspecified" means the specification gives no value.
+Table D.10 - discovery parameters, as the specifications state them. "Unspecified" means the specification gives no
+value.
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -235,33 +250,35 @@ Table D.10 - discovery parameters, as the specifications state them. "Unspecifie
 | discv5 handshake timeout | 1 | s | "good" timeout of the handshake | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
 | discv5 `protocol-id`, `version` | `"discv5"`, `0x0001` | - | fixed fields of the static header; packets with another `protocol-id` get no answer | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
 | discv5 `masking-key` | `dest-id[:16]` | 16 bytes | AES-128-CTR key of the header mask | `network-specs/discovery/discv5/discv5-wire.md` | 8 |
-| TopDisc `K_register` | 5 | registrations per bucket | target active or pending registrations; draft PR #338: 10 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `K_lookup` | 5 | queries per bucket | registrar queries per bucket in a lookup; draft PR #338: replaced by an adaptive search | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `F_return` | 10 | advertisements | returned by one registrar; draft PR #338: 16 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `F_lookup` | 30 | advertisers | target of distinct advertisers in a lookup; draft PR #338: removed, the caller decides | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `E` | 15 | min | advertisement expiry; the same in draft PR #338 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `C` | 1000 | advertisements | registrar ad cache capacity; the same in draft PR #338, as a hard limit | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `δ` | TBD | - | registration retry window; draft PR #338: 5 s | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `Pocc` | 10 | - | occupancy exponent of the waiting-time function; the same in draft PR #338 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
-| TopDisc `G` | 10^-7 | - | safety constant of the waiting-time function; the same in draft PR #338, without a lower bound | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `K_register` | 5 | registrations per bucket | target active or pending registrations; open PR #338: 10 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `K_lookup` | 5 | queries per bucket | registrar queries per bucket in a lookup; open PR #338: replaced by an adaptive search | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `F_return` | 10 | advertisements | returned by one registrar; open PR #338: 16 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `F_lookup` | 30 | advertisers | target of distinct advertisers in a lookup; open PR #338: removed, the caller decides | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `E` | 15 | min | advertisement expiry; the same in open PR #338 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `C` | 1000 | advertisements | registrar ad cache capacity; the same in open PR #338, as a hard limit | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `δ` | TBD | - | registration retry window; open PR #338: 5 s | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `Pocc` | 10 | - | occupancy exponent of the waiting-time function; the same in open PR #338 | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
+| TopDisc `G` | 10^-7 | - | safety constant of the waiting-time function; the same in open PR #338, without a lower bound | `network-specs/discovery/discv5/discv5-theory.md` | 8, 46 |
 | `NODE_ID_BITS` | `Uint64(256)` | bits | node ID width on the discovery network | `consensus-specs/specs/phase0/p2p-interface.md` (not in `configs/mainnet.yaml`) | 18 |
-| RLPx `Disconnect` grace | 2 | s | a sender waits this long for the peer to disconnect first | `devp2p/rlpx.md` | 9 |
-| `CLASSIFY_TIMEOUT` | 5 | s | first byte of an ethp2p stream header (`raulk/site`) | ethp2p site branch `01-transport_02-streams.md` | 32 |
-| `MAX_STREAMS_PENDING_CLASSIFY` | 4 | streams per direction | unclassified streams on one connection | `01-transport_02-streams.md` | 32 |
-| `HELLO_TIMEOUT` | 5 | s | time to the peer's `HELLO` | ethp2p site branch `05-control_01-control.md` | 32 |
-| `GOAWAY_TIMEOUT` | 1 | s | time to write `GOAWAY` and FIN | `05-control_01-control.md` | 32 |
-| `MAX_PROTOCOLS` | 1024 | protocols | entries in `Hello.protocols` | `05-control_01-control.md` | 32 |
-| broadcast handshake deadline | 10 | s | `HANDSHAKE` exchange | ethp2p site branch `03-broadcast_02-broadcast-protocol.md` | 33 |
-| ethp2p Reed-Solomon `DataShards`, `ParityShards` | 16, 16 | shards | default coding (k, n-k) | ethp2p `specs/003-ec-broadcast-rs.md` | 33 |
-| ethp2p Reed-Solomon `BitmapThreshold`, `ForwardMultiplier` | 50, 4 | percent, sends | bitmap after 50 % of shards; sends per shard per relay | `specs/003-ec-broadcast-rs.md` | 33 |
-| ethp2p RLNC `NumChunks`, `NumChunksPerGeneration` | 8, 8 | chunks | basis size | `specs/004-ec-broadcast-rlnc.md` | 33 |
-| ethp2p RLNC `TargetChunkSize`, `OriginRedundancy`, `ForwardMultiplier` | 16384, 16, 4 | bytes, factor, factor | chunk size; origin multiplier; relay forward budget | `specs/004-ec-broadcast-rlnc.md` | 33 |
+| RLPx `Disconnect` grace | 2 | s | a sender waits this long for the peer to disconnect first | `network-specs/transport/rlpx.md` | 9 |
+| ethp2p `defaultClassifyTimeout` | 5 | s | first byte of a stream under `ethp2p_0p` | `transport/endpoint.go` | 32 |
+| ethp2p `maxStreamsPendingClassify` | 4 | streams per direction | streams not yet assigned to a stack | `transport/prefix.go` | 32 |
+| ethp2p `defaultHelloTimeout`, `defaultHeaderTimeout` | 5, 5 | s | the peer's `HELLO`; a stream header | `stack.go` | 32 |
+| ethp2p `maxProtocols` | 1,024 | protocols | entries in `Hello.protocols` | `hello.go` | 32 |
+| ethp2p `maxQueuedUniStreams`, `maxQueuedBidiStreams` | 256, 64 | streams | unread streams per peer and protocol | `peer.go` | 32 |
+| ethp2p `defaultMaxPending`, `defaultMaxBytes` | 32, 64 MiB | objects, bytes | broadcast objects waiting for the application | `broadcast/wire.go` | 32 |
+| ethp2p Reed-Solomon `DataShards`, `ParityShards` | 16, 16 | shards | default coding (k, p) | `broadcast/rs/rs.go` | 32 |
+| ethp2p Reed-Solomon `ForwardMultiplier` | 4 | peers | a relay sends a piece to at most this many; the origin has no cap | `broadcast/rs/rs.go` | 32 |
+| ethp2p `pieceReaderLease`, `busyLifetime` | 300, 350 | ms | slow-sender check; life of a `receiving` bitmap | `broadcast/reservation.go`; `broadcast/rs/rs.go` | 32 |
 
-The TopDisc rows give the merged text. Pull request #338 (open draft, 13 December 2026) also adds parameters that the
-merged text does not name, such as a base factor `Wbase` of 0.1 and tables of 18 buckets. Chapter 46, Table 46.9 lists
-all of them.
+The TopDisc rows give the merged text. Pull request #338 (open and no longer a draft, last changed on 15 December 2026)
+also adds parameters that the merged text does not name, such as a base factor `Wbase` of 0.1 and tables of 18 buckets.
+Chapter 46, Table 46.9 lists all of them.
 
 ## D.7 Lean consensus
+
+The repository `leanSpec` was archived on 29 November 2026 and points to its successor, EthLib. Tables D.11 to D.13 give
+its last state, 657c740. The constants in these files did not change after 0b7d33e (2 September 2026).
 
 Table D.11 - lean chain constants (`leanSpec/src/lean_spec/spec/forks/lstar/config.py`). Devnet.
 
@@ -278,7 +295,8 @@ Table D.11 - lean chain constants (`leanSpec/src/lean_spec/spec/forks/lstar/conf
 | `VALIDATOR_REGISTRY_LIMIT` | 2**12 = 4,096 | validators | registry limit | `lstar/config.py` | 29 |
 | `MAX_ATTESTATIONS_DATA` | 8 | entries | distinct attestation data per block | `lstar/config.py` | 29 |
 
-Table D.12 - lean networking and sync constants (`leanSpec/src/lean_spec/node/networking/config.py`, `gossipsub/parameters.py`, `node/sync/config.py`). Devnet.
+Table D.12 - lean networking and sync constants (`leanSpec/src/lean_spec/node/networking/config.py`,
+`gossipsub/parameters.py`, `node/sync/config.py`). Devnet.
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -300,7 +318,8 @@ Table D.12 - lean networking and sync constants (`leanSpec/src/lean_spec/node/ne
 | ENR `MAX_SIZE` | 300 | bytes | largest ENR | `networking/enr/enr.py` | 30 |
 | `LIBP2P_ALPN_PROTOCOL` | `"libp2p"` | - | ALPN value in the QUIC handshake | `networking/config.py` | 30 |
 
-Table D.13 - lean XMSS instance `PROD_CONFIG` (`leanSpec/src/lean_spec/spec/crypto/xmss/constants.py`; Poseidon over the KoalaBear field, `P_BYTES` = 4). Devnet.
+Table D.13 - lean XMSS instance `PROD_CONFIG` (`leanSpec/src/lean_spec/spec/crypto/xmss/constants.py`; Poseidon over the
+KoalaBear field, `P_BYTES` = 4). Devnet.
 
 | Name | Value | Unit | Meaning | Source file | Chapter |
 |---|---|---|---|---|---|
@@ -321,12 +340,15 @@ Table D.13 - lean XMSS instance `PROD_CONFIG` (`leanSpec/src/lean_spec/spec/cryp
 
 ## D.8 Post-quantum drafts
 
+These drafts are **not scheduled**. PQ Orbit (Section D.13) is what Izar will run. PQ-Gasper is now the reference for an
+aggregation step that may follow it, and EIP-8453 (decoupled consensus) is a research line.
+
 Table D.14 - constants of the `pq` branch (PQ-Gasper, EIP-8530) and of EIP-8453, which the same branch carries since
-commit 241e84f (2026-11-29) in `specs/_features/eip8453/`. Read at `pq` 4aa9b2e (2026-12-15), except the row
-`PTC_SIZE_PQ`, which gives the value of 67c1688 (2026-12-07). Source paths start at `cs-pq/specs/_features/`, presets at
-`cs-pq/presets/mainnet/`. Two rows marked Heze come from consensus-specs master at 02c6914 (2026-12-05) and say so. All
-are Specified drafts, not merged. The signature scheme is leanXMSS over Keccak with 20-byte hash values. Section D.12
-gives all of its parameters; it is not the leanSpec instance of Table D.13. It is under audit and may change.
+commit 241e84f (2026-11-29) in `specs/_features/eip8453/`. Read at `pq` 4aa9b2e (2026-12-15). Source paths start at
+`cs-pq/specs/_features/`, presets at `cs-pq/presets/mainnet/`. Two rows marked Heze come from consensus-specs master and
+say so. All are Specified drafts, not merged. The signature scheme is leanXMSS over Keccak with 20-byte hash values.
+Section D.12 gives all of its parameters; it is not the leanSpec instance of Table D.13. It is under audit and may
+change.
 
 | Name | Value | Unit | Meaning | Branch and source file | Chapter |
 |---|---|---|---|---|---|
@@ -336,20 +358,21 @@ gives all of its parameters; it is not the leanSpec instance of Table D.13. It i
 | `VRF_TREE_DEPTH` | `Uint64(32)` | levels | depth of the tree whose leaf for a slot commits to the validator's secret for that slot. The RANDAO reveal is a `VRFProof`: the secret followed by the leaf's branch, `VRF_TREE_DEPTH + 1` = 33 values of 40 bytes, 1,320 bytes in all | `pq`, `pq/beacon-chain.md` | 31 |
 | `VRFRoot` | `Bytes40` | bytes | root of that tree, stored in the validator record; the tree hashes with SHAKE256, read to 40 bytes | `pq`, `pq/beacon-chain.md` | 31 |
 | `VRF_LEAF_DOMAIN`, `XMSS_DEPOSIT_PREFIX` | `b"VRF_LEAF"`, `Bytes8()` | bytes | domain of a leaf of that tree; 8 zero bytes that turn a 40-byte key into the 48-byte `pubkey` field of a deposit | `pq`, `pq/beacon-chain.md` | 31, 41 |
-| `VALIDATOR_PREREGISTRATION_REQUEST_TYPE`, `BUILDER_PREREGISTRATION_REQUEST_TYPE`, `VOLUNTARY_EXIT_REQUEST_TYPE` | `0x07`, `0x08`, `0x09` | request type | execution-layer requests of the PQ fork | `pq`, `pq/beacon-chain.md` | 28, 41 |
-| `MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | 64, 4, 16 | requests | per execution payload | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
+| `VALIDATOR_PREREGISTRATION_REQUEST_TYPE`, `BUILDER_PREREGISTRATION_REQUEST_TYPE`, `VOLUNTARY_EXIT_REQUEST_TYPE` | `0x07`, `0x08`, `0x09` | request type | execution-layer requests of the PQ-Gasper draft; Izar has no preregistration and uses `0x07` for exits and `0x08` for sweep thresholds (Section D.13) | `pq`, `pq/beacon-chain.md` | 28, 41 |
+| `MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | 64, 4, 16 | requests | per execution payload; Izar keeps only the last one | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
 | `PREREGISTRATIONS_LIMIT` | `Uint64(2**19)` = 524,288 | entries | preregistrations kept in the state | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
 | `PREREGISTRATION_EXPIRY_EPOCHS` | `Epoch(2**13)` = 8,192 | epochs | lifetime of a preregistration; derived: 8,192 × 384 s, about 36 days; replaces `PREREGISTRATION_EXPIRY_SLOTS` = `Slot(2**18)` of b73c695 (2026-11-26) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
-| `VALIDATOR_PQ_REGISTRATION_REQUEST_TYPE`, `BUILDER_PQ_REGISTRATION_REQUEST_TYPE` | `0x05`, `0x06` | request type | PQ key registration requests of EIP-8483, which consensus-specs master holds in Heze since 02c6914 (2026-12-05); not the `pq` branch | Heze, `consensus-specs/specs/heze/beacon-chain.md` at 02c6914 | 41 |
-| `MAX_VALIDATOR_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD` | `Uint64(2**10)` = 1,024, `Uint64(2**10)` = 1,024 | requests | per execution payload | Heze, same, `presets/mainnet/heze.yaml` at 02c6914 | 41 |
+| `VALIDATOR_PQ_REGISTRATION_REQUEST_TYPE`, `BUILDER_PQ_REGISTRATION_REQUEST_TYPE` | `0x05`, `0x06` | request type | PQ key registration requests of EIP-8483, which consensus-specs master holds in Heze (the fee of a request is zero since 22 December 2026; the EIP text still says 0.0005 ETH); not the `pq` branch | Heze, `consensus-specs/specs/heze/beacon-chain.md` | 41 |
+| `MAX_VALIDATOR_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD` | `Uint64(2**10)` = 1,024, `Uint64(2**10)` = 1,024 | requests | per execution payload | Heze, same, `presets/mainnet/heze.yaml` | 41 |
 | `UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | `Epoch(2**14)` = 16,384 | epochs | withdrawability delay of a validator without a PQ registration | `pq`, `pq/beacon-chain.md` | 41 |
 | `AGGREGATORS_PER_COMMITTEE` | `Uint64(2**2)` = 4 | validators | sampled aggregators per committee | `pq`, `pq/beacon-chain.md` | 27, 28 |
 | `MIN_ATTESTATION_INCLUSION_DELAY_PQ` | `Slot(2**1)` = 2 | slots | earliest inclusion of an attestation; the timely head flag requires a delay of exactly 2 | `pq`, `pq/beacon-chain.md`, `pq.yaml` (commit ec4e216, 2026-11-18) | 28, 31 |
 | `X_MAX_COMMITTEE_COUNT_PER_SLOT` | `Uint64(2**4)` = 16 | committees | temporary, testing-only cap on committees per slot, so that a small devnet gets fewer, larger committees; may not exceed `MAX_COMMITTEES_PER_SLOT_PQ` | `pq`, `pq/beacon-chain.md`, `configs/mainnet.yaml` (commit af898d0, 2026-11-20) | 28 |
 | `X_COMMITTEE_COUNTS` | `tuple[Uint64, ...](())`; `[]` in `configs/mainnet.yaml` | committees | experimental rotation of committee counts, each entry held for eight epochs; the empty list keeps the cap rule; "supported only on a fresh PQ-from-genesis devnet"; example `[16, 8, 4, 2, 1]` for 65,536 validators (commit 66f143e, 2026-12-01) | `pq`, `pq/beacon-chain.md`, `configs/mainnet.yaml` | 28 |
 | `MAX_COMMITTEES_PER_SLOT_PQ` | `Uint64(2**4)` = 16 | committees | committees per slot | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 28, 31 |
-| `PTC_SIZE_PQ` | `Uint64(2**7)` = 128 | validators | payload timeliness committee of the PQ fork, against 512 in Gloas (Table D.7) (commit 3105519, 2026-12-05); a payload counts as timely or available with more than half of the block's committee (`len(...) // 2`, `pq/fork-choice.md`) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 16, 28 |
+| `PTC_SIZE_PQ` | `Uint64(2**5)` = 32 | validators | payload timeliness committee of the PQ fork, against 512 in Gloas (Table D.7); 128 until commit b530f07 (2026-12-07); a payload counts as timely or available with more than half of the block's committee (`len(...) // 2`, `pq/fork-choice.md`) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 16, 28 |
 | `ATTESTATION_SUBNET_COUNT_PQ` | `Uint64(2**4)` = 16 | subnets | attestation subnets | `pq`, `pq/p2p-interface.md` | 28, 31 |
+| `SUBNETS_PER_NODE_PQ` | `Uint64(1)` | subnets | subnets a node subscribes to, against 2 before the fork (commit 780d3d1, 2026-12-07) | `pq`, `pq/p2p-interface.md`, `configs/mainnet.yaml` | 28 |
 | `MAX_ATTESTATIONS_PQ` | `Uint64(2**4)` = 16 | attestations | per block | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
 | `MAX_STARK_PROOF_SIZE` | `Uint64(2**20)` = 1,048,576 | bytes | placeholder for a STARK proof; fits at most `MAX_STARK_PROOF_SIZE // XMSS_SIGNATURE_SIZE` = 463 reference signatures (our arithmetic) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 27, 28 |
 | `PQ_FORK_VERSION`, `PQ_FORK_EPOCH` | `0xe0000000`; `18446744073709551615` **TBD** | - | fork identity; no epoch yet | `pq`, `configs/mainnet.yaml` | 28, 31 |
@@ -375,10 +398,10 @@ leaf index. The validator guide gives `XMSSLeafCounter` and `get_next_xmss_leaf_
 leaf management" (`pq/validator.md`).
 
 **History, removed size bounds.** Until 8 December 2026 the `pq` branch set a largest message size per type:
-`MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ`, `MAX_ATTESTER_SLASHING_SIZE_PQ`, `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ` and
-`MAX_ATTESTER_SLASHING_SIZE_EIP8453`. Commit 2465d6c (consensus-specs pull request #5642) removed them all; the limits
-are now in the list types (Table D.6). The largest `SignedAggregateAndProof` still follows from the types: 1,048,576
-bytes of proof, 2,264 of signature and 4,251 of other fields, together 1,055,091 bytes (our arithmetic).
+`MAX_SIGNED_AGGREGATE_AND_PROOF_SIZE_PQ`, `MAX_ATTESTER_SLASHING_SIZE_PQ`, `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ`
+and `MAX_ATTESTER_SLASHING_SIZE_EIP8453`. Commit 2465d6c (consensus-specs pull request #5642) removed them all; the
+limits are now in the list types (Table D.6). The largest `SignedAggregateAndProof` still follows from the types:
+1,048,576 bytes of proof, 2,264 of signature and 4,251 of other fields, together 1,055,091 bytes (our arithmetic).
 
 **History, the `pq-dc` branch.** The branch `pq-dc` keeps its version of 17 November 2026 (`bde2349`, unchanged since);
 the `pq` branch now carries its successor, EIP-8453. That older version has a head-vote committee of `Uint64(2**10)` =
@@ -400,7 +423,8 @@ finality vote        = 105 + 2,264                  =      2,369 B
 
 ## D.9 The book's reference values
 
-These are the values the chapters use for arithmetic. They are not specification constants. Sources: `book/STYLE.md` section 7 and `book/01-the-map.md`.
+These are the values the chapters use for arithmetic. They are not specification constants. Sources: `book/STYLE.md`
+section 7 and `book/01-the-map.md`.
 
 Table D.15 - reference values.
 
@@ -411,6 +435,7 @@ Table D.15 - reference values.
 | Gossip mesh degree | 8 | peers | `D` | `STYLE.md` section 7 | 19 |
 | One-way latency | 50-100 (typical), up to 150-200 (between continents) | ms | between peers | `STYLE.md` section 7 | 5, 19 |
 | Active validators | 786,795 on 2026-11-18 (about 790,000) | validators | mainnet, beacon API | `STYLE.md` section 7; `01-the-map.md` | 1, 21 |
+| Active validators, latest count | 679,424 on 2026-12-23 | validators | mainnet, beacon API, epoch 497,948; 21,232 votes per slot; the worked examples keep the count of 2026-11-18 | `14-gasper-1-lmd-ghost.md` | 14, 21 |
 | Design assumption | 1,000,000 | validators | many design documents assume it; it is not today's count | `STYLE.md` section 7 | 21, 28, 31 |
 | Attestations per slot | about 24,600 | attestations | 786,795 / 32 = 24,587 | `01-the-map.md` | 1, 21 |
 | Attestation size | 240 | bytes | one `SingleAttestation` | `01-the-map.md` | 1, 21 |
@@ -427,13 +452,17 @@ Table D.15 - reference values.
 
 ## D.10 The Waggle bindings
 
-The Waggle draft itself (libp2p/specs PR #732 at `9328b68`) contains no number: no fanout, interval, timeout or size
-limit (Chapter 34, Section 34.2.5). The numbers live in the bindings: three open pull requests to the EIPs repository.
-Read at ethereum/EIPs PR #12671, commit `cb6bac6`, PR #11905, commit `f7f0cfb`, and, for WOOF, PR #12792, commit
-`d8b7046` (2026-12-04). Until early December WOOF was a draft outside the EIPs repository
-(notes.ethereum.org/@kamilsa/rk_I4TMJme, fetched 2026-12-02); since then it is EIP-8529.
+The Waggle specification was merged into `network-specs` on 11 December 2026 as `broadcast/waggle.md` (status
+"experimental"). It sets no fanout, interval or timeout. Its limit is on a topic ID: at most 1,024 bytes. It also gives
+two stream error codes, `UNSUBSCRIBE` `0x8ef53bcf` and `NOT_INTERESTED` `0x8ef53bd0`. The older libp2p/specs PR #732 is
+still open (Chapter 34). The numbers live in the bindings: three open pull requests to the EIPs repository. Read at
+ethereum/EIPs PR #12671, commit `cb6bac6`, PR #11905, commit `f7f0cfb`, and, for WOOF, PR #12792, commit `2d8a596`
+(2026-12-11). Until early December WOOF was a draft outside the EIPs repository (notes.ethereum.org/@kamilsa/rk_I4TMJme,
+fetched 2026-12-02); since then it is EIP-8529.
 
-Table D.16 - EIP-8411 over Waggle (PR #12671; open draft pull request, Proposed). The dissemination values are "Recommended value[s]", "not part of consensus"; nodes "SHOULD NOT use a lower `PUSH_PEERS`, nor a different `MAX_REQUESTS_PER_PEER`".
+Table D.16 - EIP-8411 over Waggle (PR #12671; open draft pull request, Proposed). The dissemination values are
+"Recommended value[s]", "not part of consensus"; nodes "SHOULD NOT use a lower `PUSH_PEERS`, nor a different
+`MAX_REQUESTS_PER_PEER`".
 
 | Name | Value | Unit | Meaning | Chapter |
 |---|---|---|---|---|
@@ -452,7 +481,8 @@ Table D.16 - EIP-8411 over Waggle (PR #12671; open draft pull request, Proposed)
 | Waggle message limit | `max_compressed_len(max_chunk_length) + 1024` = 192,432 | bytes | derived: `max_chunk_length` = 197 + 163,840 = 164,037; `max_compressed_len(n)` = 32 + n + n // 6 = 191,408; "Nodes MUST set the maximum message size of Waggle for the topic to this limit" | 34 |
 | Tracking window | until `MAXIMUM_GOSSIP_CLOCK_DISPARITY` (500 ms) after the end of the slot after the block's slot | - | derived: t = 24.5 s from the start of slot N | 34 |
 
-Table D.17 - EIP-8334 over Waggle (PR #11905; Draft EIP in an open pull request, Specified). The configuration parameters are "RECOMMENDED. Nodes MAY use other values".
+Table D.17 - EIP-8334 over Waggle (PR #11905; Draft EIP in an open pull request, Specified). The configuration
+parameters are "RECOMMENDED. Nodes MAY use other values".
 
 | Name | Value | Unit | Meaning | Chapter |
 |---|---|---|---|---|
@@ -462,13 +492,14 @@ Table D.17 - EIP-8334 over Waggle (PR #11905; Draft EIP in an open pull request,
 | `ATTESTATION_METADATA_ADVERTISE_FACTOR` | 2 | peers | "Number of random peers that get metadata in each advertise interval" | 34 |
 | `ATTESTATION_METADATA_ADVERTISE_INTERVAL` | 100 | ms | "Interval between metadata advertisements" | 34 |
 
-The EIP sets no request timeout, retry or retention rule. Prysm's prototype uses its own (500 ms request timeout, at most 2 open requests per vote); they are implementation values, not specification values (Chapter 34, Section 34.5.4).
+The EIP sets no request timeout, retry or retention rule. Prysm's prototype uses its own (500 ms request timeout, at
+most 2 open requests per vote); they are implementation values, not specification values (Chapter 34, Section 34.5.4).
 
 Table D.18 - WOOF, EIP-8529 "Fast leanVM Proof Broadcast (WOOF)" (Draft, created 2026-11-23, requires EIP-8450;
-ethereum/EIPs PR #12792 at `d8b7046`, 2026-12-04, saved as
-`sources/raw/update-2026-12/networking/EIPs-pr12792_eip-8529-woof_d8b7046df4.md`; Proposed). The dissemination values
-are not part of consensus, with the same SHOULD NOT as Table D.16. The EIP still says they "are those proposed for
-execution payloads over Waggle, and were not tuned for proofs".
+ethereum/EIPs PR #12792 at `2d8a596`, 2026-12-11;
+Proposed). A matching open pull request to `network-specs`, #343, was opened on 22 December. The dissemination values
+are not part of consensus, and nodes SHOULD NOT use a lower `PUSH_PEERS` or `ANNOUNCE_PEERS`, nor a different
+`MAX_REQUESTS_PER_PEER`.
 
 | Name | Value | Unit | Meaning | Chapter |
 |---|---|---|---|---|
@@ -479,7 +510,8 @@ execution payloads over Waggle, and were not tuned for proofs".
 | `ChunkIndex` | `uint8` | type | as in EIP-8411 over Waggle | 34 |
 | `PUSH_PEERS` | `2` | peers | "Number of peers each valid chunk is pushed to"; the peers need not have announced the aggregate | 34 |
 | `PUSH_PHASE` | `0` | ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks"; does not apply to the aggregator; 250 ms until commit 1056c93 (2026-12-03) | 34 |
-| `ANNOUNCE_INTERVAL` | `50` | ms | "Longest time a node waits after a chunk becomes valid before it announces the chunk, so that one announcement covers several chunks" | 34 |
+| `ANNOUNCE_INTERVAL` | `50` | ms | "Time between rounds of announcements of an aggregate, so that one announcement covers several chunks" | 34 |
+| `ANNOUNCE_PEERS` | `6` | peers | "Maximum number of peers a node announces an aggregate to in each round of announcements" (new in 2d8a596) | 34 |
 | `MAX_REQUESTS_PER_PEER` | `1` | chunks | "Maximum number of chunks of an aggregate requested from a peer at a time, beyond which the peer need not serve requests" | 34 |
 | `REQUEST_DELAY` | `0` | ms | "Time after a node starts tracking an aggregate before it requests missing chunks"; 100 ms until commit 1ba46bf (2026-12-03) | 34 |
 | `REQUEST_TIMEOUT` | `500` | ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | 34 |
@@ -498,7 +530,10 @@ simulation values (Chapter 34, Section 34.6.7).
 
 ## D.11 SEACAST
 
-SEACAST is Proposed: it is specified only in its author's repository `cskiraly/seacast-spec`. The values below are from **release v0.12.0** (2026-11-22) of `seacast-lite.md`, §1, §2 and §8.3; the release candidate v0.13.0-rc.1 and `main` `de083e75` change no rule. The research implementation behind the measurements of Chapter 35 differs from the text in places (Chapter 35, Section 35.12.3).
+SEACAST is Proposed: it is specified only in its author's repository `cskiraly/seacast-spec`. The values below are from
+**release v0.12.0** (2026-11-22) of `seacast-lite.md`, §1, §2 and §8.3; the release candidate v0.13.0-rc.1 and `main`
+`de083e75` change no rule. The research implementation behind the measurements of Chapter 35 differs from the text in
+places (Chapter 35, Section 35.12.3).
 
 Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.12.0).
 
@@ -531,15 +566,19 @@ Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.12.0).
 | Heartbeat, mesh, cache | 700 ms; D = 8, Dlo = 6, Dhi = 12; 6 / 3 heartbeats | - | Prysm's gossipsub settings | 35 |
 | `GROUP_TTL`, `LIVE_WINDOW`, `TOMBSTONE_TTL` | not fixed | - | bounded in the text, no value given | 35 |
 
-In `seacast.md` the ask window follows the uplink, `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s / uplink) (1 s at 10 Mbit/s), and the window counts bytes over all object types (Chapter 35, Section 35.9.3). The message bounds of `seacast-bindings.md` are in Appendix C, Table C.24.
+In `seacast.md` the ask window follows the uplink, `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s / uplink) (1 s at 10
+Mbit/s), and the window counts bytes over all object types (Chapter 35, Section 35.9.3). The message bounds of
+`seacast-bindings.md` are in Appendix C, Table C.24.
 
 ## D.12 The signature schemes: leanXMSS and leanSPHINCS
 
 Both schemes are Specified and under audit; their repositories warn that they "may change for security reasons". The
 normative text is `formal/Scheme/Spec.lean` in each repository. leanXMSS is read at `ethereum/lean-xmss` d0c79c5 and
-leanSPHINCS at `ethereum/lean-sphincs` c0a5af0 (both 2026-12-22). Chapter 26 explains every value: Section 26.8.4 for
-leanXMSS, Section 26.11.2 for leanSPHINCS, Section 26.9 for the choice of 160 bits. `P` is the public parameter, `S` the
-secret seed, `R` the randomizer, `m` the message, and `||` joins byte strings.
+leanSPHINCS at `ethereum/lean-sphincs` c0a5af0 (both 2026-12-22). A commit of 23 December to `lean-xmss` (85ea0cc)
+extends the quantum security proofs and leaves the scheme as it is. The leanXMSS design is frozen except for audit
+findings; the first of three audits starts on 23 December and the last on 4 January 2027. Chapter 26 explains every
+value: Section 26.8.4 for leanXMSS, Section 26.11.2 for leanSPHINCS, Section 26.9 for the choice of 160 bits. `P` is the
+public parameter, `S` the secret seed, `R` the randomizer, `m` the message, and `||` joins byte strings.
 
 Table D.20 - values that both schemes share.
 
@@ -597,3 +636,57 @@ Table D.22 - leanSPHINCS, for accounts. Stateless: the signer keeps no counter, 
 | Security, one user | 159 | bits | strong unforgeability in the random permutation model, for both profiles up to the limit | `lean-sphincs/README.md`, `formal/README.md` | 26 |
 | EVM verifier | about 80,800; 7,108 | gas; bytes of calldata | reference verifier in Geas, warm call | `lean-sphincs/README.md`, `evm/README.md` | 26, 39 |
 | `LEANSPHINCS_VERIFIER` in EIP-8141 | 23,500 | gas | 920 permutations × 25.5 = 23,460, rounded up (draft, since 2026-12-21) | EIP-8141 | 39 |
+
+## D.13 The Izar parameters (PQ Orbit)
+
+Izar is the fork after Hegotá. Its main feature is **PQ Orbit** (EIP-8558), scheduled on 22 December 2026: only a core
+of large validators and a rotating orbit of others vote in an epoch (Chapter 31, Section 31.6). The values are those of
+`consensus-specs` b0ed6f5. The specification says that they are configurable, so they may still change. The EIP text of
+15 December has older values.
+
+Table D.23 - every constant of `presets/mainnet/izar.yaml` and of the Izar part of `configs/mainnet.yaml`. "Replaces"
+names what plays the role today or in Gloas; "new" means that nothing does.
+
+| Name | Value | Unit | Meaning | Replaces | Source file | Chapter |
+|---|---|---|---|---|---|---|
+| `PTC_SIZE_IZAR` | `Uint64(2**5)` = 32 | validators | payload timeliness committee; its votes are no longer put in blocks | `PTC_SIZE` 512 | `presets/mainnet/izar.yaml` | 31 |
+| `ATTESTING_SET_EPOCHS` | `Uint64(3)` | epochs | epochs whose attesting sets the state holds | new | `presets/mainnet/izar.yaml` | 31 |
+| `ATTESTING_SET_LIMIT` | `Uint64(2**14)` = 16,384 | validators | list limit of one attesting set; `CORE_SIZE + ORBIT_SIZE` must not exceed it | new | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_EFFECTIVE_BALANCE_IZAR` | `Gwei(2**13 * 10**9)` | Gwei | 8,192 ETH, the largest effective balance (EIP-8561) | `MAX_EFFECTIVE_BALANCE_ELECTRA` 2,048 ETH | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_ATTESTATIONS_IZAR` | `Uint64(2**4)` = 16 | attestations | per block | `MAX_ATTESTATIONS_ELECTRA` 8 | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_ATTESTATION_SIGNATURES_PER_BLOCK` | `Uint64(2**10)` = 1,024 | signatures | signatures of attestations and attester slashings together; 1,024 × 2,264 = 2,318,336 B (our arithmetic) | new | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_ATTESTER_SLASHING_SIGNATURES_PER_BLOCK` | `Uint64(2**7)` = 128 | signatures | the part of the above that attester slashings may use | new | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_ORBIT_ATTESTATION_SIGNATURES_PER_BLOCK` | `Uint64(2**7)` = 128 | signatures | orbit signatures in the attestations of a block | new | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_ATTESTER_SLASHINGS_IZAR` | `Uint64(2**6)` = 64 | slashings | per block; slashings are enabled again | `MAX_ATTESTER_SLASHINGS_ELECTRA` 1 (none accepted from Gloas) | `presets/mainnet/izar.yaml` | 31 |
+| `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | `Uint64(2**4)` = 16 | requests | exits as execution-layer requests (EIP-8531) | `MAX_VOLUNTARY_EXITS` 16 operations in the block body | `presets/mainnet/izar.yaml` | 41 |
+| `MAX_SET_SWEEP_THRESHOLD_REQUESTS_PER_PAYLOAD` | `Uint64(2**4)` = 16 | requests | requests that set a validator's sweep threshold (EIP-8148) | new | `presets/mainnet/izar.yaml` | 41 |
+| `CORE_SIZE` | `Uint64(7 * 2**10)` = 7,168 | validators | seats of the core, ranked by effective balance | new: today every active validator votes once an epoch | `configs/mainnet.yaml` | 31 |
+| `ORBIT_SIZE` | `Uint64(1 * 2**10)` = 1,024 | validators | others drawn anew each epoch | new | `configs/mainnet.yaml` | 31 |
+| `ATTESTATION_SUBNET_COUNT_IZAR` | `Uint64(1)` | subnets | one subnet, `beacon_attestation_0` | `ATTESTATION_SUBNET_COUNT` 64 | `configs/mainnet.yaml` | 28, 31 |
+| `SUBNETS_PER_NODE_IZAR` | `Uint64(1)` | subnets | every node subscribes to it | `SUBNETS_PER_NODE` 2 | `configs/mainnet.yaml` | 28, 31 |
+| `UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | `Epoch(2**14)` = 16,384 | epochs | wait before a validator without a registration can withdraw; 72.8 days | new | `configs/mainnet.yaml` | 41 |
+| `IZAR_FORK_VERSION`, `IZAR_FORK_EPOCH` | `0x09000000`, 18446744073709551615 | - | fork identity; no epoch yet | new | `configs/mainnet.yaml` | 41 |
+
+Table D.24 - constants that `specs/izar/beacon-chain.md` itself adds (not presets).
+
+| Name | Value | Meaning | Chapter |
+|---|---|---|---|
+| `TIMELY_SOURCE_WEIGHT_IZAR` | `Uint64(15)` | reward weight of a timely source; was 14 | 31 |
+| `TIMELY_HEAD_WEIGHT_IZAR` | `Uint64(15)` | reward weight of a timely head; was 14 | 31 |
+| `DOMAIN_ORBIT` | `0x12000000` | domain of the orbit sampling seed | 31 |
+| `XMSS_SIGNATURE_SIZE` | `Uint64(2264)` | bytes of one signature; replaces a 96-byte BLS signature | 26, 31 |
+| `VRF_TREE_DEPTH` | `Uint64(32)` | depth of the tree behind the RANDAO reveal; a `VRFProof` is 1,320 bytes | 31 |
+| `VRF_LEAF_DOMAIN`, `XMSS_DEPOSIT_PREFIX` | `b"VRF_LEAF"`, `Bytes8()` | leaf domain; 8 zero bytes before a 40-byte key in a deposit | 31, 41 |
+| `VOLUNTARY_EXIT_REQUEST_TYPE`, `SWEEP_THRESHOLD_REQUEST_TYPE` | `0x07`, `0x08` | execution-layer request types | 41 |
+
+The weights still add to `WEIGHT_DENOMINATOR` = 64: source 15, target 26, head 15, proposer 8. The 2 of the sync
+committee went to the source and head flags. With these constants, by our arithmetic:
+
+```text
+votes a slot          = (7,168 + 1,024) / 32      =        256
+  from the core       = 7,168 / 32                =        224
+  from the orbit      = 1,024 / 32                =         32
+signatures of a slot  = 256 x 2,264               =    579,584 B
+whole votes of a slot = 256 x 2,408               =    616,448 B
+PTC votes of a slot   = 32 x 2,314                =     74,048 B
+```

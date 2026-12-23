@@ -1,12 +1,13 @@
 # Chapter 30. Lean networking: specification and devnets
 
-> **In one paragraph.** Chapter 29 described the lean chain: 4-second slots, a vote from every validator in every
-> slot, hash-based signatures (2,536 bytes in the specification, about 1.2 KB on the later devnets) and aggregate proofs of a few hundred kilobytes. This chapter describes
-> the network that carried that chain on its devnets from October 2025 to the autumn of 2026. It is a cut-down copy of the beacon-chain
-> network of Part IV: libp2p over QUIC only, gossipsub 1.2 without peer scoring, no discovery, three request/response
-> protocols, and a new topic layout for votes and aggregates. For every difference from the beacon chain we give the
-> reason when the sources state one. Then we follow the six devnets and their measurements, which show where a
-> beacon-style network stops working for post-quantum objects. Chapters 31 to 33 start from these results.
+> **In one paragraph.** Chapter 29 described the lean chain: 4-second slots, a vote from every validator in every slot,
+> hash-based signatures (2,536 bytes in the specification, about 1.2 KB on the later devnets) and aggregate proofs of a
+> few hundred kilobytes. This chapter describes the network that carried that chain on its devnets from October 2025 to
+> the autumn of 2026. It is a cut-down copy of the beacon-chain network of Part IV: libp2p over QUIC only, gossipsub 1.2
+> without peer scoring, no discovery, three request/response protocols, and a new topic layout for votes and aggregates.
+> For every difference from the beacon chain we give the reason when the sources state one. Then we follow the six
+> devnets and their measurements, which show where a beacon-style network stops working for post-quantum objects.
+> Chapters 31 to 33 start from these results.
 
 **You need:** Chapters 17 (libp2p), 18 (discovery and peer management), 19 and 20 (gossipsub), 21 (attestation
 subnets and aggregation), 22 (request/response), 27 (aggregation by proofs), 29 (lean consensus).
@@ -33,14 +34,14 @@ Table 30.1 - Objects on the wire: beacon chain (mainnet, November 2026) and lean
 
 Two simple answers were available, and both fail.
 
-**Naive answer 1: copy the beacon-chain network specification as it is.** The phase0-to-Fulu `p2p-interface.md`
-is the most tested peer-to-peer specification in Ethereum. But it serves a different chain. It defines discovery
-with discv5 and subnet advertisement, about 200 gossip topics on Fulu (64 attestation subnets, 4 sync-committee
-subnets, 128 data-column subnets, and global topics for blocks, aggregates, exits, slashings and light-client
-updates), a peer-scoring function tuned for those topics, and more than a dozen request/response protocols. Most of these serve mechanisms that the lean chain does not have: epochs,
-sync committees, execution payloads, blobs, deposits and exits (Chapter 29, section 29.2). A team that copied all of
-it would spend months on code that the devnet never uses, and every unused rule is one more place where two clients
-can disagree.
+**Naive answer 1: copy the beacon-chain network specification as it is.** The phase0-to-Fulu `p2p-interface.md` is the
+most tested peer-to-peer specification in Ethereum. But it serves a different chain. It defines discovery with discv5
+and subnet advertisement, about 200 gossip topics on Fulu (64 attestation subnets, 4 sync-committee subnets, 128
+data-column subnets, and global topics for blocks, aggregates, exits, slashings and light-client updates), a
+peer-scoring function tuned for those topics, and more than a dozen request/response protocols. Most of these serve
+mechanisms that the lean chain does not have: epochs, sync committees, execution payloads, blobs, deposits and exits
+(Chapter 29, section 29.2). A team that copied all of it would spend months on code that the devnet never uses, and
+every unused rule is one more place where two clients can disagree.
 
 **Naive answer 2: design a new network for the new objects.** The EF peer-to-peer team was already working on such a
 stack (ethp2p, Chapters 32 and 33). But in 2025 it was research code with one implementation. Ten teams cannot
@@ -72,15 +73,15 @@ Table 30.2 - The lean network compared with the beacon-chain network (leanSpec `
 | Req/resp framing | response code + varint + snappy frames | same | kept | 30.7 |
 | ENR | `eth2`, `attnets`, `syncnets`, `cgc`, `quic` ... | `eth2`, `attnets`, `quic`, new `is_aggregator` | `is_aggregator` added | 30.4 |
 
-> **Status (November 2026).** Everything in this chapter is **Devnet** status. The lean network ran on the pq-devnet-0
-> to pq-devnet-5 test networks from October 2025; the interop calls ended in July 2026, and a shared devnet of three
-> clients still ran in September 2026 (leanSpec issues #1210 and #1211). The specification is leanSpec
+> **Status (23 December 2026).** Everything in this chapter is **Devnet** status. The lean network ran on the
+> pq-devnet-0 to pq-devnet-5 test networks from October 2025; the interop calls ended in July 2026, and a shared devnet
+> of three clients still ran in September 2026 (leanSpec issues #1210 and #1211). The specification is leanSpec
 > (`leanEthereum/leanSpec`), whose specification has not changed since commit `0b7d33e` of 2 September 2026. On 29
-> November 2026 the repository was archived (commit `657c740`), with a pointer to EthLib, a Lean 4 library that as of 7
+> November 2026 the repository was archived (commit `657c740`), with a pointer to EthLib, a Lean 4 library that as of 23
 > December 2026 has no lean-consensus modules (Chapter 29, Section 29.1). What this chapter quotes from leanSpec stays
-> true as a record of the lean devnets. No mainnet fork uses this network. The beacon-chain post-quantum drafts of
-> Chapter 31 reuse some of its ideas (an aggregator role, proofs on gossip topics), but on the beacon-chain network, not
-> on this one.
+> true as a record of the lean devnets. No mainnet fork uses this network. The scheduled post-quantum design, PQ Orbit
+> (fork Izar), needs no aggregator and no proof on gossip (Chapter 31, Section 31.6). The unscheduled designs with
+> aggregation, PQ-Gasper and PQ-DC, reuse some ideas of this chapter on the beacon-chain network.
 
 ## 30.2 The stack in one picture
 
@@ -138,8 +139,9 @@ The lean specification has exactly one transport:
 - **Identity**: a secp256k1 key pair. The public key is sent compressed (33 bytes). The libp2p **PeerId** is derived
   from the protobuf encoding of that key, exactly as on the beacon chain (Chapter 17).
 
-There is no TCP code path in the current specification. The educational PDF of February 2026 still describes a "TCP-based
-fallback" with Noise and yamux; the code of September 2026 has none. Where the two disagree, the code is current.
+There is no TCP code path in the current specification. The educational PDF of February 2026 still describes a
+"TCP-based fallback" with Noise and yamux; the code of September 2026 has none. Where the two disagree, the code is
+current.
 
 > **Example.** How much time does QUIC save on a new connection? Chapter 17 counted the round trips (RTT) before the
 > first gossip or request byte can flow. Over TCP: the TCP handshake (1), multistream-select for `/noise` (1), the
@@ -217,11 +219,11 @@ Table 30.3 - ENR keys in the lean specification
 | `attnets` | subnet bitvector, 8 bytes (`Bitvector[64]`) | no | same |
 | `is_aggregator` | 1 byte, `0x00` or `0x01` | no | **new** |
 
-There is no `tcp` key, because there is no TCP. The devnet-0 text listed only `secp256k1`, `ip` and `quic`, although
-its example ENRs, made with beacon-chain tooling, still carried `eth2` and `attnets`. Both keys came back into the
-specification later, as the code grew towards the beacon-chain shape. The new key `is_aggregator` arrived with pq-devnet-3, in the
-words of its plan: "A boolean ENR record indicating whether the validator has the aggregator duty in its attestation
-subnet". Section 30.6 explains the aggregator role.
+There is no `tcp` key, because there is no TCP. The devnet-0 text listed only `secp256k1`, `ip` and `quic`, although its
+example ENRs, made with beacon-chain tooling, still carried `eth2` and `attnets`. Both keys came back into the
+specification later, as the code grew towards the beacon-chain shape. The new key `is_aggregator` arrived with
+pq-devnet-3, in the words of its plan: "A boolean ENR record indicating whether the validator has the aggregator duty in
+its attestation subnet". Section 30.6 explains the aggregator role.
 
 The static list had a practical cost. ENRs are signed by the node key, so the deployment tools had to generate node
 keys first, then build and sign an ENR for every node with its planned IP address and QUIC port, and only then write
@@ -496,10 +498,10 @@ gantt
     next proposer needs them before 4000        :crit, milestone, 4000, 4000
 ```
 
-Each section is one interval of 800 ms. The bar is the duty of the interval, and the diamond at its end is the
-delivery deadline that the duty sets. Each duty uses the result of the one before: the block, then the votes
-(gossiped on `attestation_{subnet_id}`), then the aggregates (gossiped on `aggregation`). The aggregates have two deadlines: the safe target at 2,400 ms and
-the new head at 3,200 ms both use them (Chapter 29, section 29.4).
+Each section is one interval of 800 ms. The bar is the duty of the interval, and the diamond at its end is the delivery
+deadline that the duty sets. Each duty uses the result of the one before: the block, then the votes (gossiped on
+`attestation_{subnet_id}`), then the aggregates (gossiped on `aggregation`). The aggregates have two deadlines: the safe
+target at 2,400 ms and the new head at 3,200 ms both use them (Chapter 29, section 29.4).
 
 The network budget for each message follows from the figure. A block must reach most validators within about 800 ms;
 a validator waits at most 8 × 50 ms = 400 ms more for it. A vote has about 800 ms on the subnet mesh. An aggregate is
@@ -529,16 +531,16 @@ could become a bottleneck". Section 30.9 shows that the warning was right.
 >   and the specification stayed on off-the-shelf gossipsub (section 30.11).
 > - **If we had chosen differently.** With (a) at 4,096 validators, every node receives about 21.9 Mbit/s of votes
 >   before duplicates (section 30.6.2), and the proposer must prove all signatures within its interval. With (c), the
->   global topic would carry one proof per slot instead of one per subnet, but every slot would need a second
->   proving step. The Cambridge workshop material (October 2026) assumes 0.3 s for a 2-to-1 merge and 1.2 s for 8-to-1
->   (values on a slide titled "Assumptions", not measurements), and interop call #40 (20 May 2026) estimated that a multi-subnet topology "may require an additional
->   ~1-1.2s aggregation interval". With (b), the cost moves to the global aggregation topic: every node receives
->   every subnet's proof. With k subnets and about 230 KiB per proof, that is k × 230 KiB per slot. For 8 subnets:
->   8 × 230 KiB = 1,840 KiB, and 1,840 × 1,024 × 8 bits / 4 s = about 3.8 Mbit/s for the first copies only. Gossipsub
->   duplicates multiply this, as section 30.9 measures. The beacon-chain post-quantum draft meets the
->   same problem at a larger scale: up to 64 proofs on one global topic. That is about 6.25 MiB per slot if each
->   proof is 100 KiB, as its first breakout call assumed, and 15.75 MiB with the 252 KiB measured in December 2026.
->   The machine-generated summary of that call names it the "main open blocker" (Chapter 31).
+>   global topic would carry one proof per slot instead of one per subnet, but every slot would need a second proving
+>   step. The Cambridge workshop material (October 2026) assumes 0.3 s for a 2-to-1 merge and 1.2 s for 8-to-1 (values
+>   on a slide titled "Assumptions", not measurements), and interop call #40 (20 May 2026) estimated that a multi-subnet
+>   topology "may require an additional ~1-1.2s aggregation interval". With (b), the cost moves to the global
+>   aggregation topic: every node receives every subnet's proof. With k subnets and about 230 KiB per proof, that is k ×
+>   230 KiB per slot. For 8 subnets: 8 × 230 KiB = 1,840 KiB, and 1,840 × 1,024 × 8 bits / 4 s = about 3.8 Mbit/s for
+>   the first copies only. Gossipsub duplicates multiply this, as section 30.9 measures. The PQ-Gasper draft would meet
+>   the same problem at a larger scale: up to 64 proofs on one global topic. That is about 6.25 MiB per slot if each
+>   proof is 100 KiB, as its first breakout call assumed, and 15.75 MiB with the 252 KiB measured in December 2026. The
+>   machine-generated summary of that call names it the "main open blocker" (Chapter 31).
 > - **Status.** Devnet (pq-devnet-3 to pq-devnet-5, leanSpec `lstar`). Multi-subnet devnets never ran stably (section
 >   30.9).
 
@@ -563,11 +565,11 @@ Table 30.6 - Request/response protocols of the lean specification (`reqresp/mess
 
 A `Checkpoint` is a block root (32 bytes) and a slot (8 bytes), so `Status` is 2 × 40 = 80 bytes. The dialer sends
 `Status` as soon as a connection opens. The devnet-0 text adds that if the peer's finalized checkpoint is not on the
-local chain, the peers SHOULD disconnect. Otherwise the side that is behind requests blocks. `BlocksByRoot` serves the common case of a missing
-parent: a node receives a block or a vote that refers to a block it does not have, and asks for that root. The Zeam
-team argued for it at the first interop call: "if you miss the parent block via gossip, it could become a deadlock".
-`BlocksByRange` serves catch-up after a restart; it arrived later, without the `step` field of the beacon chain ("The
-legacy step field is omitted").
+local chain, the peers SHOULD disconnect. Otherwise the side that is behind requests blocks. `BlocksByRoot` serves the
+common case of a missing parent: a node receives a block or a vote that refers to a block it does not have, and asks for
+that root. The Zeam team argued for it at the first interop call: "if you miss the parent block via gossip, it could
+become a deadlock". `BlocksByRange` serves catch-up after a restart; it arrived later, without the `step` field of the
+beacon chain ("The legacy step field is omitted").
 
 The wire format is the beacon chain's, byte for byte (`reqresp/codec.py`):
 
@@ -586,8 +588,9 @@ error payload   at most MAX_ERROR_MESSAGE_SIZE = 256 bytes
 
 The limits are set for 4-second slots. `MAX_REQUEST_BLOCKS` = 1,024 blocks per request. A responder must keep
 `MIN_SLOTS_FOR_BLOCK_REQUESTS` = 3,600 slots, which is 3,600 × 4 s = 14,400 s = 4 hours; older requests get
-`RESOURCE_UNAVAILABLE`. The beacon chain must serve 33,024 epochs, about 146 days. `RESP_TIMEOUT` = 10 s covers the whole
-response, all chunks included. A requester sends at most `MAX_CONCURRENT_REQUESTS` = 2 requests to one peer at a time.
+`RESOURCE_UNAVAILABLE`. The beacon chain must serve 33,024 epochs, about 146 days. `RESP_TIMEOUT` = 10 s covers the
+whole response, all chunks included. A requester sends at most `MAX_CONCURRENT_REQUESTS` = 2 requests to one peer at a
+time.
 
 Long-range sync does not use the peer-to-peer network at all. A new node starts from a finalized state that it
 downloads over HTTP from a trusted node (checkpoint sync, leanSpec PR #279). For the devnets the Zeam team ran
@@ -647,9 +650,10 @@ specification described the `BlocksByRoot` response as a list, while Zeam and Re
 
 The beacon framing won. The current codec documents "Response format: `[response_code: 1 byte][varint:
 uncompressed_length][snappy_framed_ssz_payload]`", and the client-status table of interop call #25 (4 February 2026)
-records "Fixed sync protocol discrepancy between spec, Zeam, and Ream - PR merged". Related clean-ups followed: Lantern removed a `lean_` prefix from protocol
-names (Zeam logs still show `/leanconsensus/req/lean_blocks_by_root/1/ssz_snappy`), ethlambda "Added support for Zeam's
-blocks-by-root container message format", and Lantern "Added fallback handling for non-spec-compliant SSZ responses".
+records "Fixed sync protocol discrepancy between spec, Zeam, and Ream - PR merged". Related clean-ups followed: Lantern
+removed a `lean_` prefix from protocol names (Zeam logs still show
+`/leanconsensus/req/lean_blocks_by_root/1/ssz_snappy`), ethlambda "Added support for Zeam's blocks-by-root container
+message format", and Lantern "Added fallback handling for non-spec-compliant SSZ responses".
 
 > **Design decision: reuse the beacon-chain wire formats**
 >
@@ -691,7 +695,7 @@ Two numbers in the table do not agree with the devnets. On 22 September 2026 lea
 client on the shared devnet now runs leanVM's BLAKE2s XMSS, whose public key is the bare 32-byte root", so "the spec's
 generated fixtures cannot be consumed". The deployed devnet signature (about 1.2 KB, 32-byte key) differs from the
 frozen specification (2,536 bytes, 52-byte key). When you compute bandwidth for the lean devnets of summer 2026, use
-the smaller value and say so. Neither size is that of the beacon-chain drafts. Their leanXMSS has a 2,264-byte
+the smaller value and say so. Neither size is that of the beacon-chain specification. Its leanXMSS has a 2,264-byte
 signature and a 40-byte key since December 2026, because its hash values are wider (Sections 25.4.4 and 26.8.4).
 
 The specification treats every signature as an opaque byte string of fixed length. This was a networking decision
@@ -945,7 +949,7 @@ more specific, but it could not confirm what ethlambda merged. Chapters 32 and 3
 >   copies of a 230 KiB proof, and the 60 MB per slot of section 30.9 is exactly what it targets. But no lean
 >   measurement compared the two, so the size of the gain for lean traffic is unknown.
 > - **Status.** libp2p/gossipsub: Devnet (leanSpec `lstar`). ethp2p in Zeam and ethlambda: experimental, off by
->   default, not in leanSpec. On the strawmap of 2 November 2026, "ethp2p unification" appears in fork L*
+>   default, not in leanSpec. On the strawmap of 14 December 2026, "p2p unification" appears in fork L*
 >   (Proposed).
 
 ## 30.12 What is temporary
@@ -953,20 +957,20 @@ more specific, but it could not confirm what ethlambda merged. Chapters 32 and 3
 Many choices in this chapter were made for small, friendly devnets. Table 30.12 separates them from the choices that
 the sources treat as lasting.
 
-Table 30.12 - Temporary and lasting parts of the lean network (as of November 2026)
+Table 30.12 - Temporary and lasting parts of the lean network (as of December 2026)
 
 | Element | Why it is temporary, or why it may last |
 |---|---|
 | Static peer list, no discovery | fixed devnet membership; no design for a public network exists |
 | No peer scoring | devnets had no attackers; a public network needs a defence |
 | `ATTESTATION_COMMITTEE_COUNT = 1`, subnet = index modulo count | "to ease debugging. In future devnets it will be replaced by the random assignment" |
-| Opt-in aggregators, flagged in the ENR | EIP-8292 keeps opt-in; the beacon-chain draft of November 2026 samples aggregators instead (Chapter 31) |
+| Opt-in aggregators, flagged in the ENR | EIP-8292 keeps opt-in; PQ-Gasper samples aggregators instead; PQ Orbit has none (Chapter 31) |
 | `GOSSIP_DIGEST = "12345678"` | a placeholder, not a real fork digest |
 | No Ping, MetaData, Goodbye | nothing in the lean chain needed them yet |
 | HTTP checkpoint sync | "Not in scope for Devnet-3 or Devnet-4"; a libp2p-native sync was argued for |
 | 4 s slots, 5 × 800 ms | the decision of 24 June 2026 to lengthen slots was never written into the specification |
-| QUIC only | likely to last: the beacon chain made QUIC primary in July 2026 |
-| Beacon wire formats (SSZ, snappy, message-id, response codes) | likely to last; the beacon-chain drafts use them anyway |
+| QUIC only | likely to last: the beacon chain made QUIC primary in July 2026 and requires it from Glamsterdam |
+| Beacon wire formats (SSZ, snappy, message-id, response codes) | likely to last; the beacon chain uses them anyway |
 | secp256k1 identity, classical TLS certificates | lasts until the identity migration of Chapter 38 |
 
 ## 30.13 What changes in the post-quantum era
@@ -979,16 +983,21 @@ TLS libraries negotiate the hybrid X25519MLKEM768 key exchange that many consens
 Chapter 38 covers both questions: post-quantum key exchange and the problem that no post-quantum signature fits the
 300-byte ENR limit.
 
-The more important change is where the lessons go. As of November 2026 the mainnet path to post-quantum consensus is
-not the lean chain but the beacon-chain branches of Chapter 31. They take over the lean ideas that this chapter
-measured: an aggregator role, proofs gossiped on a global topic, fewer subnets (16 instead of 64), and the removal
-of gossip messages that would carry large XMSS signatures, such as voluntary exits. They also inherit the lean
-problems in a larger form. The PQ-Gasper draft must carry up to 64 proofs on one global topic. Its first breakout
-(17 November 2026) assumed about 100 KiB per proof, about 6.25 MiB per slot, and its machine-generated summary calls
-this the "main open blocker". The leanVM benchmarks of 22 December 2026 give about 252 KiB per proof (258,048 bytes), so
-the real load may be 64 × 258,048 = 16,515,072 bytes, about 16.5 MB per slot (Chapter 31). On 17 November the PQ-DC
-branch moved most votes off the critical path. Chapter 28 redoes the pipeline arithmetic for those numbers, and
-Chapter 33 asks whether coded broadcast can remove the duplicates that gossipsub could not.
+The more important change is where the lessons go. The mainnet path to post-quantum consensus is not the lean chain.
+On 22 December 2026 the consensus-layer call ACDC #194 scheduled PQ Orbit for the fork Izar. It takes the opposite
+route to lean consensus: so few validators attest that nothing needs aggregating. All of them publish whole
+`SingleAttestation` messages of 2,408 bytes on one topic, `beacon_attestation_0`, which every node subscribes to, and
+there is no aggregate topic at all. At 8,192 attesters in an epoch of 32 slots that is 256 votes, or
+256 × 2,408 = 616,448 bytes, a slot (our arithmetic). No new P2P protocol is required: gossipsub as today is the base
+case (Chapter 31, Section 31.6).
+
+The designs with aggregation are the later, unscheduled step. They take over the lean ideas that this chapter measured:
+an aggregator role and proofs gossiped on a global topic. They also inherit the lean problems in a larger form. The
+PQ-Gasper draft must carry up to 64 proofs on one global topic. Its first breakout (17 November 2026) assumed about
+100 KiB per proof, about 6.25 MiB per slot, and its machine-generated summary calls this the "main open blocker". The
+leanVM benchmarks of 22 December 2026 give about 252 KiB per proof (258,048 bytes), so the real load may be
+64 × 258,048 = 16,515,072 bytes, about 16.5 MB per slot (Chapter 31). Chapter 28 redoes the pipeline arithmetic for
+those numbers, and Chapter 33 asks whether coded broadcast can remove the duplicates that gossipsub could not.
 
 ## Summary
 
@@ -1048,10 +1057,10 @@ Chapter 33 asks whether coded broadcast can remove the duplicates that gossipsub
    the code byte as the start of the length.
 6. 24 Mbit/s × 4 s = 96 Mbit = 12 MB per slot. 13 × 2,672 bytes = about 35 KB, 0.3 % of that. The rest is proofs in
    aggregates and blocks, their duplicates and control traffic.
-7. With k subnets the global topic would carry one proof per slot instead of k, so for 8 subnets about 1.6 MiB less
-   (7 × 230 KiB) before duplicates. They pay a second proving step: the Cambridge material assumes 0.3 s
-   (2-to-1) to 1.2 s (8-to-1) per merge, and call #40 estimated an extra 1-1.2 s interval, on top of an aggregation that already took
-   3-4 s.
+7. With k subnets the global topic would carry one proof per slot instead of k, so for 8 subnets about 1.6 MiB less (7 ×
+   230 KiB) before duplicates. They pay a second proving step: the Cambridge material assumes 0.3 s (2-to-1) to 1.2 s
+   (8-to-1) per merge, and call #40 estimated an extra 1-1.2 s interval, on top of an aggregation that already took 3-4
+   s.
 8. The beacon weights assume 12 s slots, 64 subnets and expected message rates per topic, none of which hold, so
    honest peers could be penalised. Without scoring, Mallory can flood or send invalid 500 KB "proofs" that every
    receiver must decode and verify, and is never removed from the mesh.
@@ -1102,7 +1111,8 @@ Devnet plans, retrospectives and call notes
 - leanEthereum/pm, https://github.com/leanEthereum/pm - devnet plans pq-devnet-0 to pq-devnet-4 and interop breakout notes 1-10 (2025).
 - lean-quickstart, https://github.com/blockblaz/lean-quickstart - the deployment tool that generated ENRs and genesis files.
 - Forkcast, https://forkcast.org - summaries of PQ Interop calls #28-#49 (February-July 2026); AI-generated, so check key claims against recordings.
-- ReamLabs devnet-0 write-up, the devnet-1 retrospective, the Qlean Shadow analysis of 17 December 2025 and the BEAMSIM report - copies in `sources/raw/discord-post-quantum/hackmd/`.
+- ReamLabs devnet-0 write-up, the devnet-1 retrospective, the Qlean Shadow analysis of 17 December 2025 and the BEAMSIM
+  report - copies in `sources/raw/discord-post-quantum/hackmd/`.
 
 Clients and ethp2p
 - Zeam, https://github.com/blockblaz/zeam - the optional ethp2p broadcast adapter.

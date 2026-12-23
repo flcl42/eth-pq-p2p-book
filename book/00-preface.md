@@ -8,7 +8,7 @@ elliptic-curve cryptography stops being safe.
 It covers both of Ethereum's peer-to-peer networks. The execution-layer network (devp2p) carries transactions and
 serves state. The consensus-layer network (libp2p) carries blocks, votes and blob data. The book explains each of
 them from the first packet of discovery to the last byte of a block, and then follows the work of 2025 and 2026 on a
-post-quantum Ethereum: hash-based signatures, proof-based aggregation, lean consensus, the two competing drafts for a
+post-quantum Ethereum: hash-based signatures, proof-based aggregation, lean consensus, the three competing designs for a
 post-quantum consensus layer (PQ-Gasper and PQ-DC), the new network stack ethp2p, and what changes for handshakes,
 transactions and data availability.
 
@@ -43,42 +43,33 @@ After the book you should be able to:
 - take a new proposal, write down its constants, do the arithmetic, and place the result on the time line of a slot;
 - say exactly which parts of Ethereum a quantum computer breaks, what replaces each part, and what the replacement
   costs the network;
-- read the two post-quantum consensus drafts and the debate around them, and form your own opinion.
+- read the three post-quantum consensus designs and the debate around them, and form your own opinion.
 
-## The state of the world: November 2026
+## The state of the world: December 2026
 
-The book describes Ethereum as it was in the second half of November 2026. Most chapters were researched on 18 and 19
-November 2026. The list of security measures in Chapter 10 (Section 10.17) and the revision of Chapters 28 and 31
-were researched on 27 November 2026. The parts that move fastest were researched again on 2 December 2026: the
-stateless signatures of Chapter 26 (Sections 26.10 and 26.11), the broadcast designs of Chapters 33 to 37, and the
-open problems of Chapter 43. Where the dates give different answers, the text says which date it describes. Much
-of Part V describes work that is unfinished, so some of it will be out of date when you read it.
+The book was written in November 2026 and has been checked against its sources several times since then. The last full
+check of the chapters on consensus and execution was on 23 December 2026. Where a passage describes another date, it
+says so. Much of Part V describes work that is unfinished, so some of it will be out of date when you read it.
 
-The first week of December 2026 moved several foundations of Part V, so the whole book was checked again on
-7 December 2026. Four things changed:
+December 2026 moved several foundations of Part V. Six facts help you to read the rest:
 
-- The validators' signature scheme, leanXMSS, became one Merkle tree (Chapter 26).
-- The post-quantum consensus draft stopped deriving the one-time key from the slot. The validator now counts its own
-  signatures (Chapters 26 and 31).
-- On 2 and 5 December 2026 the government of the United States and two AI companies said that weaknesses were found
-  in some cryptography in use today. On 3 December an Ethereum Foundation researcher said that a classical attack on
-  elliptic curves exists. These are claims by named people and bodies. No attack is published, and no key is known
-  to be broken (Section 25.9.3).
-- The fork after Glamsterdam, Hegotá, may be cut down to a small post-quantum fork. The champions of FOCIL withdrew
-  it from Hegotá on 3 December 2026, and the final contents of Hegotá are due on 17 December 2026 (Sections 25.9.3
-  and 25.10.2).
+- **Some cryptography in use today is in doubt.** On 2 and 5 December the government of the United States and two AI
+  companies said that weaknesses were found in it. On 3 December an Ethereum Foundation researcher said that a
+  classical attack on elliptic curves exists. These are claims by named people and bodies. No attack is published, and
+  no key is known to be broken (Section 25.9.3).
+- **The signatures have their sizes.** A validator's signature (leanXMSS) is 2,264 bytes, an account's signature
+  (leanSPHINCS) is 6,772 bytes, and the public keys of both schemes are 40 bytes. All calculations in the book use
+  these sizes. Both schemes are under audit, so they can still change (Chapter 26).
+- **Glamsterdam has a date.** The next fork reaches mainnet on 26 January 2027 (Chapter 16).
+- **Hegotá, the fork after it, became a small post-quantum fork.** It brings accounts with post-quantum signatures and
+  a registry of post-quantum validator keys. The inclusion lists (FOCIL) were removed from it (Chapters 39 and 41).
+- **The first post-quantum consensus is chosen.** On 22 December the developers chose **PQ Orbit** for the fork
+  called Izar. It limits how many validators vote and puts their signatures into the block, without aggregation. The
+  two designs that aggregate votes with proofs, PQ-Gasper and PQ-DC, are now candidates for a later fork (Chapter 31).
+- **Neither Hegotá nor Izar has a date.**
 
-Where a fact changed in that week, the text gives the date, for example "since 7 December 2026". The earlier design
-stays in the book as the alternative that was not chosen, because the reasons for a change are part of the story.
-
-The signatures were checked once more on 22 December 2026, because both of Ethereum's hash-based signatures grew to a
-higher security level on 14 December. The hash values inside them now have 20 bytes instead of 16. A validator's
-signature (leanXMSS) is 2,264 bytes, an account's signature (leanSPHINCS) is 6,772 bytes, and the public keys of both
-schemes are 40 bytes. All calculations in the book use these sizes. Both schemes are under audit, so the sizes can
-still change (Chapter 26).
-
-Only the signatures and the numbers that follow from them have this later date. The consensus protocol and the plan of
-the forks (above all Chapters 28, 31, 36 and 41) are still described as of 7 December 2026.
+The designs that were not chosen stay in the book, because the reasons for a choice are part of the story, and because
+the aggregation of post-quantum votes is still the plan for the time after PQ Orbit.
 
 To help you, every mechanism carries one of these status labels, with a fork or a date:
 
@@ -111,7 +102,7 @@ attestation subnets and BLS aggregation, request/response and sync, blobs and da
 privacy and measurement.
 
 **Part V, The post-quantum era (Chapters 25-41).** The threat, hash-based signatures, aggregation by proofs, the
-redesigned vote pipeline, lean consensus and its network, the two roads to post-quantum finality, ethp2p in two
+redesigned vote pipeline, lean consensus and its network, the roads to post-quantum finality, ethp2p in two
 chapters, the other new broadcast designs (Waggle with its bindings, informed diffusion and SEACAST), the simulations
 that ask whether the network can carry post-quantum votes and proofs, a chapter that puts all the broadcast designs
 side by side for the reader who has to choose between them, secure channels and node identity, transactions, data

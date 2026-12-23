@@ -220,7 +220,8 @@ QUIC is the primary transport, and a client SHOULD prefer a peer's QUIC address 
 ### 18.3.3 A full Fulu record, and the 300-byte budget
 
 The experiment also builds a synthetic record: the Lighthouse bootnode above with every consensus field that a
-mainnet Fulu node carries in November 2026.
+mainnet Fulu node carries in November 2026. It was built before the Glamsterdam epoch was set, so its next-fork fields
+show that no fork is planned (section 18.4.3 gives today's values).
 
 ```text
 == Synthetic record: Lighthouse bootnode + eth2/attnets/syncnets/cgc/nfd/quic of a Fulu node: 234 B
@@ -292,8 +293,8 @@ together: if `MetaData.attnets` has any non-zero bit, "the ENR MUST include the 
 >   can lag by minutes, to learn facts that the peer could tell it directly. The cost of (d): the same facts live in
 >   two places with two sequence numbers, and the specification must keep them equal.
 > - **Status.** Mainnet since genesis (`MetaData` v1), v2 in Altair (adds `syncnets`), v3 in Fulu (adds
->   `custody_group_count`). Since 3 December 2026 the `pq` draft branch defines `MetaData` v4 without `syncnets`
->   (Section 18.5.4); mainnet still uses v3.
+>   `custody_group_count`). The specification of Izar, the post-quantum fork, defines `MetaData` v4 without
+>   `syncnets` (Section 18.5.4); mainnet still uses v3.
 
 ## 18.4 Staying on the right chain: the fork digest
 
@@ -410,13 +411,12 @@ gives two rules for dialling: clients SHOULD connect to peers whose three fields
 with the same `fork_digest` but a different next fork. The second kind of peer is useful today and becomes useless
 "starting at the earlier `next_fork_epoch`", unless one side updates.
 
-> **Example.** The home node on 19 November 2026. Its wall-clock epoch is after BPO 2, so `fork_digest` = `8c9f62fe`.
-> The next fork, Gloas, has a version (`GLOAS_FORK_VERSION` = `0x07000000`) but no epoch in the mainnet configuration
-> of the specification: `GLOAS_FORK_EPOCH` is still 2^64 - 1. So `next_fork_epoch` = `FAR_FUTURE_EPOCH`,
-> `next_fork_version` = `06000000` (the current version) and `nfd` = `00000000`. This is exactly the synthetic record of
-> section 18.3.3. When client releases schedule Gloas (expected for about January 2027), upgraded nodes will advertise
-> `next_fork_version` = `07000000` and the Gloas epoch, and a node that still shows `FAR_FUTURE_EPOCH` reveals that it
-> has not upgraded.
+> **Example.** The home node on 23 December 2026, with a release that knows the Glamsterdam date. Its wall-clock epoch
+> is after BPO 2, so `fork_digest` = `8c9f62fe`. The next fork is Gloas, the consensus half of Glamsterdam:
+> `GLOAS_FORK_VERSION` = `0x07000000` and `GLOAS_FORK_EPOCH` = 505,600 (26 January 2027, 14:40:23 UTC). So
+> `next_fork_version` = `07000000` and `next_fork_epoch` = 505600. `nfd` is the digest after the fork. The blob
+> parameters do not change there, so our own computation with the function of section 18.4.2 gives `ce2153ed`. A node
+> that still shows `next_fork_epoch` = `FAR_FUTURE_EPOCH` and `nfd` = `00000000` has not upgraded.
 
 BPO forks break the `next_fork_version` field. At a BPO fork the version does not change, so before BPO 2 an upgraded
 node advertised `next_fork_version` = `06000000` and `next_fork_epoch` = 419072, the same version it already had. The
@@ -590,10 +590,18 @@ among more than 8,000. A random walk finds them slowly, which is why members sta
 begins. The guide even foresaw the bootstrap problem at the Altair fork: "Some early sync committee rewards may be
 missed while the initial subnets form."
 
-Post-quantum outlook (the `pq` draft at commit `67c1688`, 7 December 2026): the draft removes sync committees. After
-`PQ_FORK_EPOCH`, nodes no longer put `syncnets` into their ENR. `MetaData` loses the field too, and a new request
-`GetMetaData` v4 (`/eth2/beacon_chain/req/metadata/4/`) returns the shorter object. This is a draft, not a decision of
-a fork. On mainnet, `syncnets` and `MetaData` v3 stay as described above.
+**What Izar changes.** Izar is the post-quantum fork after Hegotá. Its main feature, PQ Orbit (Section 31.6), was
+scheduled on 22 December 2026; no date is fixed. Two parts of this chapter change.
+
+- **Sync committees are removed.** After `IZAR_FORK_EPOCH` nodes no longer put `syncnets` into their ENR.
+  `MetaData` loses the field too, and a new request `GetMetaData` v4 (`/eth2/beacon_chain/req/metadata/4/`) returns
+  the shorter object.
+- **There is one attestation subnet.** `ATTESTATION_SUBNET_COUNT_IZAR` = 1 and every node subscribes to
+  `beacon_attestation_0`. Every peer serves it, so the search for attestation subnet peers disappears. `attnets`
+  keeps its 64 bits, and a node sets bit 0 only.
+
+The search for column peers stays. On mainnet, `syncnets`, 64 attestation subnets and `MetaData` v3 stay as
+described above.
 
 ### 18.5.5 Why not search by topic?
 
@@ -872,7 +880,7 @@ sequenceDiagram
   B-->>H: NODES (up to 16 ENRs)
   loop 10. repeat 3-9 until the peer target is reached
     Note over P,B: 3. lookups towards random targets and towards its own node ID
-    Note over P,B: 4. filter: eth2 digest == 8c9f62fe, has tcp or quic, not too many per IP range
+    Note over P,B: 4. filter: same eth2 digest, has tcp or quic, not too many per IP range
     Note over P,B: 5. rank candidates: needed subnets, needed columns, outbound quota, randomness
     H->>P: 6. dial (QUIC first),<br/>Noise or TLS handshake (Chapter 17)
     H->>P: 7. Status: same digest? compatible<br/>finalized checkpoint? else Goodbye
@@ -1059,6 +1067,11 @@ value of the ENR `id` key: for example node IDs that are hashes of keys, with ke
 way to move records. The discv5 author had wanted a second identity scheme for this kind of moment, to "test the
 pipeline of shipping new ones, in case it has to be done quickly someday"; only "v4" was ever deployed.
 
+Izar does not do this migration. It gives validators post-quantum signatures, but the node keys of discovery and
+libp2p stay as they are. A draft of QUIC between nodes (network-specs pull request #340, open) would use an ML-DSA-44
+node key and keep only its certificate hash in the ENR. The format of a post-quantum ENR is still an open issue
+(network-specs issue #294).
+
 A migration has one more effect on this chapter. The node ID determines a node's backbone subnets and custody
 columns. A new key type means a new node ID, so every node's subnets and columns would move at the switch, and the
 two identities would have to coexist in discovery for a while, as discv5.0 and v5.1 had to in 2020. Chapter 38
@@ -1079,7 +1092,8 @@ lists; that is possible with a few dozen known nodes, not with 8,000 unknown one
   with a hash of the active blob parameters, so every BPO fork renames all topics, and `nfd` announces the next digest
   without allowing disconnects before the boundary.
 - Subnet peers are found by a random walk over discv5 with a filter on ENR fields, confirmed by `GetMetaData`; topic
-  discovery was designed for this but, as of November 2026, is specified and not deployed.
+  discovery was designed for this but, as of November 2026, is specified and not deployed. Izar leaves one
+  attestation subnet that every node joins, so only the column search stays hard.
 - Since 2023 a node's two backbone subnets, and since Fulu its custody columns, are public functions of its node ID,
   so a node can check a peer's duties before and after connecting.
 - Covering every column with random peers would need about 298 peers of minimum custody; nodes therefore choose peers
@@ -1156,7 +1170,7 @@ lists; that is possible with a few dozen known nodes, not with 8,000 unknown one
 - **`cgc` (custody group count)** - the ENR key and `MetaData` field that gives how many custody groups a node holds;
   with the node ID it determines the node's columns.
 - **`MetaData`** - the small req/resp object (`seq_number`, `attnets`, `syncnets`, `custody_group_count` in version 3,
-  the mainnet version; the `pq` draft's version 4 has no `syncnets`) that a connected peer reads with `GetMetaData`
+  the mainnet version; version 4 of Izar has no `syncnets`) that a connected peer reads with `GetMetaData`
   when a `Ping` shows a new sequence number.
 - **random walk with a filter** - the consensus layer's way to find peers with a property: lookups to random targets,
   with every returned ENR tested against a predicate on its fields.
@@ -1183,10 +1197,13 @@ Primary sources:
   stability"), and Fulu `p2p-interface.md` (`eth2` changes, `cgc`, `nfd`, `MetaData` v3, "Peer scoring",
   "Supernodes") and `das-core.md` (`get_custody_groups`), in the same repository under `specs/altair/` and
   `specs/fulu/`.
+- Izar networking (`specs/izar/p2p-interface.md`): the one attestation subnet, `MetaData` v4 and the removed
+  `syncnets`.
 - EIP-778, Ethereum Node Records: https://eips.ethereum.org/EIPS/eip-778 . The record format and the 300-byte limit.
 - EIP-7892, Blob Parameter Only Hardforks: https://eips.ethereum.org/EIPS/eip-7892 . The reason for the digest mask.
-- discv5 specification (wire, theory and rationale documents) in the devp2p repository:
-  https://github.com/ethereum/devp2p/blob/master/discv5/discv5.md . The protocol that Chapter 8 explains in full.
+- discv5 specification (wire, theory and rationale documents) in the network-specs
+  repository (formerly devp2p): https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5.md .
+  The protocol that Chapter 8 explains in full.
 - consensus-specs PR #3312, "attnets revamp" (2023), with the 2023 crawl statistics and the 204-peer computation in
   its comments: https://github.com/ethereum/consensus-specs/pull/3312 .
 - consensus-specs PR #3545 (subnets from node-ID prefixes, closed 2024): https://github.com/ethereum/consensus-specs/pull/3545 .

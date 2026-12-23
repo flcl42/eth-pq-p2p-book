@@ -145,6 +145,16 @@ a small profile so that all clients can talk to each other. As of the specificat
 Each of these lines is the result of a debate. The rest of the chapter goes through them in the order in which a
 connection uses them.
 
+**A second statement of the profile.** On 8 December 2026 the network-specs repository (the new name of devp2p)
+gained the document `transport/libp2p.md`, marked `stable`. It describes the same stack in one place, down to the
+bytes. It differs from the list above on one point. It says that implementations "must support the QUIC transport and
+may support the TCP transport". The phase0 specification says that both are MUST, and so does the
+`consensus/beacon.md` of the same repository. This book follows the phase0 text (checked on 23 December 2026).
+
+**What is planned next.** At P2P networking call #13 (16 December 2026) it was reported that QUIC support is
+mandatory from Glamsterdam, the fork that reaches mainnet on 26 January 2027. The retirement of TCP with Noise, and
+of mplex with it, is planned for the fork after Glamsterdam. No specification text says this yet.
+
 ### 17.2.2 Six clients, five libraries
 
 Client diversity (thread 1 of the book: many independent clients must interoperate) means that the profile above is
@@ -310,9 +320,10 @@ packet delays only the stream whose bytes it carried. The libp2p QUIC specificat
 fraction of networks, therefore it is RECOMMENDED that libp2p nodes offer a TCP-based connection option as a fallback."
 
 Ethereum's specification today follows this advice exactly. Both transports are MUST, QUIC is primary, and TCP is the
-fallback. A node announces its ports in its ENR: `tcp` (and `tcp6`) for the TCP listener, `quic` (and `quic6`) for the
-QUIC listener, `udp` (and `udp6`) for discv5. A node may, for example, use TCP 9000, UDP 9000 for discv5 and UDP
-9001 for QUIC; the numbers are local choices, and the ENR tells peers which ones were made.
+fallback (a fallback that is planned to end, Section 17.2.1). A node announces its ports in its ENR: `tcp` (and
+`tcp6`) for the TCP listener, `quic` (and `quic6`) for the QUIC listener, `udp` (and `udp6`) for discv5. A node may,
+for example, use TCP 9000, UDP 9000 for discv5 and UDP 9001 for QUIC; the numbers are local choices, and the ENR tells
+peers which ones were made.
 
 > **Example.** The home node sits behind a NAT router. To accept inbound connections it must forward the TCP port and
 > both UDP ports on its router. The specification requires this ("MUST have their infrastructure configured to enable
@@ -588,7 +599,7 @@ benfit [sic], and the benefit turned out to be less than originally hoped".
 >   before the Altona testnet, a Nimbus developer reported that a Noise-only node "anecdotally gets maybe 80% peers of
 >   what my noise + secio nodes get", and Noise became the only handshake.
 > - **Status.** Mainnet since genesis (December 2020). Since 6 July 2026 it is the security layer of the TCP
->   *fallback* only.
+>   *fallback* only. The retirement of that fallback is planned for the fork after Glamsterdam (Section 17.2.1).
 
 ## 17.7 Many streams over one TCP connection: mplex and yamux
 
@@ -670,6 +681,9 @@ data once the SYN flag is sent. The corresponding ACK does not need to be receiv
 >
 > 12 bytes of header for 64 bytes of data. The listener answers on stream 3 with the flag ACK and its echo.
 
+Since 3 December 2026 the specification also lets yamux say *why* it resets a stream. A Window Update frame with
+the RST flag carries an error code in its length field (libp2p specs PR #622).
+
 yamux has its own weak point. It "does not specify a backpressure mechanism for opening new streams", so the libp2p
 specification adds that implementations "SHOULD at most allow an ACK backlog of 256 streams". Every implementation must
 also bound the number of streams a peer may open, or a peer can open streams until memory runs out.
@@ -729,9 +743,10 @@ depends on their libraries, and we did not verify this per client.
 >   library-level deprecation cannot remove a protocol that a specification requires; the safe exit is a coordinated
 >   move to a transport that does not need the layer at all.
 > - **Status.** Mainnet: mplex MUST and yamux MAY on the TCP fallback (phase0 text at 2026-11-17). Removal of mplex:
->   Proposed (consensus-specs PR #3866, open), with an agreement to merge it after Glamsterdam reaches mainnet
->   (as of November 2026 targeted for January 2027 and not scheduled; on 1 December 2026 the Hoodi testnet fork was set
->   for 15 December 2026, and on 3 December the mainnet date was pencilled for 26 January 2027, not locked).
+>   Proposed (consensus-specs PR #3866, still open on 23 December 2026), with an agreement to merge it after
+>   Glamsterdam reaches mainnet. That activation is set for 26 January 2027 (the Hoodi testnet forked on 15 December
+>   2026). On 16 December the plan was reported as wider: retire mplex together with TCP and Noise in the fork after
+>   Glamsterdam.
 
 ## 17.8 Securing QUIC: TLS 1.3 with a libp2p certificate
 
@@ -821,7 +836,8 @@ a TLS library can add a new key-exchange group without any change to libp2p (Sec
 > - **Status.** Specification text: Mainnet rule since 2026-07-06 (both transports MUST, QUIC preferred). Client
 >   adoption differs: Nimbus did not yet enable QUIC by default in June 2026, and Teku added QUIC in September 2026
 >   (Discord record). Note that the description of PR #5330 says TCP becomes SHOULD and mplex MAY, but the merged text
->   says both transports MUST and mplex MUST for TCP; the merged text is what counts.
+>   says both transports MUST and mplex MUST for TCP; the merged text is what counts. Since 16 December 2026 the plan
+>   is option (d): TCP with Noise is to be retired in the fork after Glamsterdam (planned, not yet specified).
 
 ## 17.9 One connection, step by step
 
@@ -1102,14 +1118,15 @@ TLS traffic today could decrypt it once a quantum computer exists. Authenticatio
 handshake is useful only while the forger is connected. This is why the post-quantum work on transports starts with key
 exchange.
 
-**What already happened (as of November 2026).** On QUIC, TLS 1.3 negotiates its key-exchange group inside the
+**What already happened (as of December 2026).** On QUIC, TLS 1.3 negotiates its key-exchange group inside the
 handshake (Section 17.8.3), so a TLS library can offer a hybrid group without any libp2p change. go-libp2p uses Go's
 TLS library, whose defaults offer the hybrid group X25519MLKEM768; rust-libp2p PR #6568 (merged in July 2026) says
 that "go-libp2p's tls implementation advertises hybrid X25519MLKEM768 key exchange in client hello" and switches
 rust-libp2p's TLS to a provider that supports it. At All Core Devs consensus call (ACDC) #191 (2026-11-12) it was said,
 according to the call summary, that "~80% of CL network already uses hybrid key exchange via go-libp2p". This is an
-oral estimate, not a measurement. The hybrid group is negotiated only when both sides support it, so the estimate can
-apply only to QUIC connections between two such peers. The hybrid key shares add about 2.3 KB (1,216 instead of 32
+oral estimate. In December one mainnet node measured it for a day: 96 % of its inbound and 76 % of its outbound QUIC
+connections used the hybrid group (Chapter 38, Section 38.6.1). The group is negotiated only when both sides support
+it. The hybrid key shares add about 2.3 KB (1,216 instead of 32
 bytes from the client, 1,120 instead of 32 from the server), so the `ClientHello` alone no longer fits in one
 1,200-byte Initial datagram, but no round trip is added. **Status:** Mainnet through library defaults (go-libp2p;
 rust-libp2p since July 2026), with no change to any Ethereum or libp2p specification.
@@ -1127,15 +1144,26 @@ key (P-256 in the usual case). A classical attack on such a key would allow forg
 computer exists. Section 25.9.3 (the account of December 2026) gives the statements in their words; Chapter 38
 compares the options.
 
-**What has not happened.** Noise on the TCP fallback is still classical. Because the Noise suite is fixed (Section
-17.6.2), a hybrid version needs a new protocol ID. The proposal `/noise-mlkem768-hfs/0.1.0` (libp2p specs issue #723,
-draft PR #727, rust-libp2p PR #6481, all open) mixes an ML-KEM-768 encapsulation into XX: message 1 grows by 1,184
-bytes and message 2 by 1,088 bytes plus a tag; with empty payloads the messages are 1,216, 1,200 and 64 bytes, still
-three messages. It keeps the secp256k1 identity signatures. And it exposes a weakness of Section 17.5: the security
-protocol is chosen by multistream-select in clear text, so an attacker on the path can answer `na` to the hybrid ID,
-and both peers silently fall back to classical `/noise`. A reviewer demonstrated this downgrade with two js-libp2p
-nodes in 2026; the only mitigation proposed so far is a mode that refuses `/noise` altogether. **Status:** Proposed
-(open libp2p pull requests; no consensus-specs text as of November 2026).
+**What has not happened.** Noise on the TCP fallback is still classical. The planned retirement of TCP with Noise
+(Section 17.2.1) would remove this case from Ethereum; that is our inference, not a reason that the plan gives.
+Because the Noise suite is fixed (Section 17.6.2), a hybrid version needs a new protocol ID. The proposal
+`/noise-mlkem768-hfs/0.1.0` (libp2p specs issue #723, draft PR #727, rust-libp2p PR #6481, all open) mixes an
+ML-KEM-768 encapsulation into XX: message 1 grows by 1,184 bytes and message 2 by 1,088 bytes plus a tag; with empty
+payloads the messages are 1,216, 1,200 and 64 bytes, still three messages. It keeps the secp256k1 identity signatures.
+And it exposes a weakness of Section 17.5: the security protocol is chosen by multistream-select in clear text, so an
+attacker on the path can answer `na` to the hybrid ID, and both peers silently fall back to classical `/noise`. A
+reviewer demonstrated this downgrade with two js-libp2p nodes in 2026; the only mitigation proposed so far is a mode
+that refuses `/noise` altogether. **Status:** Proposed (open libp2p pull requests; no consensus-specs text as of 23
+December 2026).
+
+**Outside libp2p.** A draft of December 2026, `transport/quic.md` (network-specs pull request #340, open), describes
+QUIC between nodes without libp2p. TLS 1.3 must support X25519MLKEM768, both nodes present a certificate whose key is
+an ML-DSA-44 node key, and the ALPN value is `ethp2p/1`. Each side checks the certificate hash against the other
+side's ENR. It is written for Ethereum nodes in general, and no consensus specification uses it. Chapters 6 and 38
+discuss it.
+
+**What Izar changes here.** The post-quantum fork after Hegotá, Izar, replaces validator signatures (PQ Orbit,
+Section 31.6). It changes no transport, handshake or node identity, and it needs no new P2P protocol.
 
 **Identity is the harder part.** A post-quantum signature key does not fit in 42 bytes, so by the peer-ID rule of
 Section 17.3.2 a post-quantum peer ID would be a SHA-256 multihash, and the full key would have to travel in every
@@ -1164,7 +1192,7 @@ the order in which they could be deployed.
   both transports, at one round trip each unless pipelined; its successor multiselect 2.0 never arrived.
 - mplex is still the only muxer every client must support on TCP, although it has no flow control and libp2p
   deprecated it in February 2025; the clients chose to leave it by moving to QUIC instead of adopting yamux, and its
-  removal waits for Glamsterdam on mainnet.
+  removal waits for Glamsterdam on mainnet. TCP with Noise and mplex are planned to go in the fork after it.
 - A first req/resp answer takes about 6 round trips on TCP + Noise + yamux and 3 on QUIC: 600 ms against 300 ms between
   Lisbon and Frankfurt, and up to 2.4 s against 1.2 s between continents.
 - Ethereum leaves out large parts of libp2p (the Kademlia DHT, relays and AutoNAT, pubsub signing, default message IDs,
@@ -1303,6 +1331,9 @@ Pull requests and issues (read for the history of each decision):
 - libp2p specs PR #727 (https://github.com/libp2p/specs/pull/727) and issue #723
   (https://github.com/libp2p/specs/issues/723) - hybrid ML-KEM Noise, sizes and the downgrade discussion.
 - libp2p specs PR #710: https://github.com/libp2p/specs/pull/710 - post-quantum peer identities and handshake sizes.
+- `transport/libp2p.md` in network-specs:
+  https://github.com/ethereum/network-specs/blob/master/transport/libp2p.md - the consensus profile in one document.
+- network-specs PR #340: https://github.com/ethereum/network-specs/pull/340 - the draft of QUIC between nodes.
 
 Measurements and discussion:
 

@@ -2,11 +2,12 @@
 
 > **In one paragraph.** Many things that Ethereum broadcasts are not single messages but objects made of pieces that
 > can be checked one by one: the 64 chunks of an execution payload, the votes of a subnet in a slot, the 64 chunks of
-> a post-quantum aggregate proof. Gossipsub treats every piece as an independent message. Waggle, a libp2p draft from
-> August 2026, makes the object the unit instead. This chapter reads the draft word by word, separates what it
-> requires from what it only describes, and then follows a payload, a bundle of votes and an aggregate proof through
-> the three Ethereum proposals that put their own rules on top of it. Afterwards you can tell the framework from the
-> policy, and you will know why "is Waggle fast?" has no answer until someone names the policy.
+> a post-quantum aggregate proof. Gossipsub treats every piece as an independent message. Waggle, an experimental
+> Ethereum networking specification since December 2026, makes the object the unit instead. This chapter reads its text
+> word by word, separates what it requires from what it only describes, and then follows a payload, a bundle of votes
+> and an aggregate proof through the three Ethereum proposals that put their own rules on top of it. Afterwards you can
+> tell the framework from the policy, and you will know why "is Waggle fast?" has no answer until someone names the
+> policy.
 
 **You need:** Chapter 5 (Spreading messages), Chapter 16 (The slot as a schedule, Sections 16.6 and 16.7.2), Chapter 17
 (libp2p as Ethereum uses it), Chapters 19 and 20 (Gossipsub I and II, especially Section 20.7), Chapter 23 (Blobs and
@@ -15,21 +16,20 @@ pipeline, for Section 34.6). **You will meet again:** Chapter 35 (Informed diffu
 (Post-quantum votes on the wire), Chapter 37 (Choosing the broadcast layer), Chapter 42 (The decision catalogue),
 Chapter 43 (Open problems).
 
-> **Status (2 December 2026; WOOF updated to 7 December 2026).** Most of this book describes the state of 17-19
-> November 2026. This chapter describes the state on **2 December 2026**, because its subject moved in the two weeks
-> between; the parts on WOOF (Section 34.6, Table 34.15 and the status boxes) are updated to **7 December 2026**. The
-> four texts it is built on are drafts in open pull requests: the Waggle draft (libp2p/specs PR #732), EIP-8411 over
-> Waggle (ethereum/EIPs PR #12671), EIP-8334 in its Waggle form (ethereum/EIPs PR #11905), and WOOF, a draft EIP for
-> post-quantum aggregate proofs, which was a page on notes.ethereum.org until 2 December and is now EIP-8529
-> (ethereum/EIPs PR #12792). None of them is merged, scheduled or deployed. On 2 December the peer-to-peer call
-> recorded no objection to building new protocols, starting with the proof protocol, on Waggle. On 3 December WOOF's
-> push window and request delay were set to 0, and on 4 December its author froze it for the devnets planned for
-> 8 December (Section 34.6.8). Statements marked "as of 2 December 2026" were checked on that day; statements dated
-> 27 November were not re-checked. Re-check both.
+> **Status (23 December 2026).**
+>
+> - **Waggle** is **Specified**, as an experimental text: `broadcast/waggle.md` in `ethereum/network-specs`, merged on
+>   11 December 2026. It ran on two post-quantum devnets in December. No fork contains it.
+> - **Its three Ethereum bindings are open pull requests**, in no fork: EIP-8411 over Waggle (payload chunks, #12671),
+>   EIP-8334 (bundled votes, #11905) and EIP-8529, called WOOF (aggregate proofs, #12792). EIP-8411 and EIP-8334 were
+>   declined for the fork Hegotá on 10 December.
+> - **The first post-quantum fork, Izar, does not need Waggle.** Its design, PQ Orbit, has no aggregate proofs, and its
+>   votes and blocks stay on gossipsub (Chapter 36, Section 36.11). Waggle is the likely carrier for a later fork that
+>   aggregates.
 
 ## 34.1 The problem: objects that arrive in pieces
 
-Look at three things the consensus-layer network carries in one slot, in the designs of November 2026.
+Look at four things that the consensus-layer network carries in one slot, today or in one of the designs of 2026.
 
 1. **An execution payload under EIP-8411.** The builder cuts the serialised envelope into 64 chunks and commits to them
    with one Merkle root in its signed bid (Chapter 16, Section 16.7.2). Each chunk can be checked on its own with a
@@ -38,10 +38,10 @@ Look at three things the consensus-layer network carries in one slot, in the des
    786,795 / 32 / 64 ≈ 384 members. Each vote carries its own signature and can be checked on its own. All votes are for
    the same slot, and most of them carry the same 128-byte `AttestationData` (Chapter 21).
 3. **A data column.** One cell per blob, each with its own KZG proof (Chapter 23).
-4. **A post-quantum aggregate.** In the post-quantum designs an aggregator proves the votes of its committee with a
-   proof of about 200 kB (Chapters 27 and 28). As it stands, the proof can only be checked as a whole. A draft of
-   November 2026, now EIP-8529, cuts it into 64 chunks under one signed Merkle root, so that each chunk can be
-   checked on its own (Section 34.6).
+4. **A post-quantum aggregate.** In the post-quantum designs that aggregate (PQ-Gasper and PQ-DC, not the scheduled PQ
+   Orbit), an aggregator proves the votes of its committee with a proof of about 200 kB (Chapters 27 and 28). As it
+   stands, the proof can only be checked as a whole. EIP-8529 cuts it into 64 chunks under one signed Merkle root, so
+   that each chunk can be checked on its own (Section 34.6).
 
 Each of these is **one object made of pieces**. Different nodes start with different pieces. The builder holds every
 chunk; an attester holds its own vote; a node whose mempool already has most blobs holds most cells of a column. Every
@@ -73,16 +73,15 @@ Chapter 20 described the repairs that stay inside gossipsub. Two of them matter 
   message (Section 20.7.5).
 
 Both work. But both must live with the rest of gossipsub: the mesh, the heartbeat, IHAVE and IWANT, the seen cache keyed
-by message ID, the score. The Waggle draft states its authors' verdict on this: "Previous work on partial messages
-attempted to retrofit chunking onto Gossipsub through its extension system. However, integrating chunk dissemination
-with Gossipsub's mesh dynamics, including IHAVE/IWANT exchanges, heartbeat-driven maintenance, and message validation,
-proved increasingly complex." Topic streams, in the same text, "further increase the amount of protocol machinery that
-new extensions must accommodate".
+by message ID, the score. The Waggle specification states its verdict on this: "integrating partial messages with plain
+gossipsub has made the implementation very complex and has also led to an awkward split in state handling between the
+application and gossipsub. Most implementations also have the same mesh parameters for all the topics making topic level
+optimizations more difficult."
 
 So on 5 August 2026 three developers proposed to start again. João Oliveira (jxs) and Daniel Knopik (dknopik) of Sigma
 Prime, the Lighthouse team, and Sukun Tarachandani (sukunrt), who also wrote the Prysm prototypes of EIP-8334, are the
-authors of **Waggle**. In this chapter the name "Waggle" alone always means this libp2p draft and the carrier it
-defines; Section 34.3 explains why the word is used for two different things in the debate. Sukun presented it a week
+authors of **Waggle**. In this chapter the name "Waggle" alone always means the carrier, never the rules that an
+application puts on top; Section 34.3 explains why the debate used the word for both. Sukun presented it a week
 later as "gossip sub v2" (call of 12 August, transcript: "gossip sub B2"): "we start with a clean slate and put Roughly
 have a protocol which is equivalent to partial messages and topic streams, but without the burden of… One backwards
 compatibility, and two… some of the other things which we felt went wrong with gossip-sub".
@@ -96,13 +95,13 @@ compatibility, and two… some of the other things which we felt went wrong with
 >   forwarding (#737, open). (b) A new protocol, Waggle, that runs beside gossipsub on the same libp2p connections. (c)
 >   A new broadcast on a new stack (ethp2p, Chapters 32 and 33). (d) A dissemination schedule such as SEACAST on
 >   whichever carrier is chosen (Chapter 35).
-> - **The choice and the reason.** Proposed, not decided. The authors argue that retrofitting chunking "proved
->   increasingly complex", that gossipsub's message IDs do not fit Ethereum's objects, and that scoring is coupled to
->   the
->   network layer (draft, Motivations). Sukun did not claim a speed gain: "the performance, I expect, will be equivalent
->   to this sort of thing, with topic streams plus partial messages that gossip gives us. But the biggest reason is that
->   once we moved to Waggle, we would have dropped a lot of code" (call of 12 August 2026). Aarsh Shah of Prysm
->   welcomed "a gossip sub-library built specifically for Ethereum" on the same call.
+> - **The choice and the reason.** (b) for new protocols, while everything that runs today stays on gossipsub. The
+>   authors argue that partial messages made gossipsub's implementation "very complex", that its message IDs do not
+>   fit Ethereum's objects, and that scoring is coupled to the network layer. Sukun did not claim a speed gain: "the
+>   performance, I expect, will be equivalent to this sort of thing, with topic streams plus partial messages that
+>   gossip gives us. But the biggest reason is that once we moved to Waggle, we would have dropped a lot of code"
+>   (call of 12 August 2026). Aarsh Shah of Prysm welcomed "a gossip sub-library built specifically for Ethereum" on
+>   the same call.
 > - **If we had chosen differently.** With (a), every client keeps one tested library and one score, and changes ship
 >   one extension at a time without a fork, as partial messages did. The cost is that each extension must fit the mesh,
 >   the heartbeat and the seen cache. Sukun's own earlier argument points the other way: in the partial-messages version
@@ -113,68 +112,50 @@ compatibility, and two… some of the other things which we felt went wrong with
 >   "sounds messy, because it also interacts with [peer scoring]"; he asked for "a good… Implementation first from
 >   someone, then lots of testing". With (c), the gain could be larger (cancellation, coding), but the new stack is
 >   younger still.
-> - **Status.** Proposed: libp2p/specs PR #732 is open, and its text has not changed since 6 August 2026 (checked on
->   2 December). On the call of 18 November 2026 Kamil Salakhiev said "we kind of agreed on that. in Mumbai already.
->   But then we had these PQ discussions, and now it seems like we need… you might need to reconsider that"
->   (transcript). No written record of such an agreement was found, so its date and content are unknown. On the call
->   of 2 December he restated it in a narrower form: "I think we also had an agreement, at least in Mumbai, that, yeah,
->   we want to build new protocols on top of Waggle", and asked "Anyone is against that?". The transcript records no
->   objection. That is a reconfirmation on a call, for new protocols and first for the proof protocol of Section 34.6,
->   to be tried on a devnet. It is not a record of the original agreement, and the question did not cover the
->   gossipsub topics that run today. On 4 December the PQ-CL breakout planned two Waggle devnets for 8 December, both
->   for the proof protocol (Section 34.6.8).
+> - **Status.** Specified as an experimental text since 11 December 2026, and Devnet (pq-devnet-3 and 4). On the call of
+>   2 December Kamil Salakhiev had said: "I think we also had an agreement, at least in Mumbai, that, yeah, we want to
+>   build new protocols on top of Waggle", and asked "Anyone is against that?". The transcript records no objection. No
+>   written record of the Mumbai agreement was found. For Izar the calls decided the opposite order: gossipsub as today,
+>   and nothing new as a condition of the fork (ACDC #194, 22 December).
 
-## 34.2 What the draft specifies
+## 34.2 What the specification says
 
-This section reads libp2p/specs PR #732 at its head commit, `9328b68`, file `pubsub/waggle.md`. Read it with one
-question in mind: which sentences *require* something, and which only *describe* something? The draft declares that the
-key words MUST, SHOULD and MAY follow RFC 2119 and RFC 8174. Sentences without those words are description. That
-difference is the spine of this chapter.
+This section reads `broadcast/waggle.md` in `ethereum/network-specs`, as merged on 11 December 2026 (commit `5c424d4`).
+Read it with one question in mind: which sentences *require* something, and which only *describe* something? Words such
+as MUST and SHOULD bind an implementer; the other sentences explain. That difference is the spine of this chapter.
 
 ### 34.2.1 History and status
 
-The pull request "waggle: initial version" was opened by João Oliveira on 5 August 2026 at 18:00 UTC. Its description
-reads, in full: "first draft to start the conversation, info is in the spec." The header gives Lifecycle Stage `1A`,
-Maturity `Working Draft`, Status `Active`, and "Latest Revision r1, YYYY-MM-DD", a date that was never filled in. The
-authors are dknopik, jxs and sukunrt.
+Waggle has had two texts.
 
-The draft has three commits:
+- **The draft of August 2026.** João Oliveira (jxs) opened libp2p/specs pull request #732, "waggle: initial version", on
+  5 August 2026: "first draft to start the conversation, info is in the spec." It got 31 reviews and 48 review comments
+  until the end of November, but its text did not change after 6 August. The pull request is still open.
+- **The merged text of December 2026.** Sukun Tarachandani wrote a new text, first in the repository of his Go
+  implementation. He opened it as network-specs pull request #334 on 10 December, and Felix Lange merged it a day later.
 
-- `f2cb3d2` "waggle: initial version" (5 August 2026).
-- `18c9423` "update protobuf" (6 August, 21:53 UTC). It removed a wrapper message, a `oneof` that held either a
-  subscription or a publication, and the comments on the fields. Daniel Knopik had written in review: "As
-  `TopicSubscription` is only sent exactly once, I'd omit this message definition."
-- `9328b68` "address Daniel's review" (6 August, 22:05 UTC). It deleted the word "random" in three places. "Publishing
-  to a random subset of connected peers" became "a subset"; "a node selects a random subset" became "a subset"; the
-  peers chosen for metadata became "a subset". The reason, again from Daniel's review: "I'd also not explicitly require
-  that this subset is random, the application should choose the subset."
+The new text is not an edit of the old one. It drops the old description of how pieces spread, and it answers most of
+the questions that implementers had asked in review. In this book, "Waggle" means the merged text. The old draft
+matters for two reasons: it explains the debate of Section 34.3, and some code still speaks its wire format.
 
-Nothing else has changed since. **The text at head on 2 December 2026 is still byte-identical to the text of
-6 August 2026.** Everything after that day, which is most of the 31 reviews and 48 review comments on the pull request
-(counted on 2 December), is discussion.
-
-The draft has nine sections: Overview; Motivations and Prior Work; Topic Membership; Publishing and dissemination;
-Opaque Protocol Fields; Object Cache; Peer discovery; Peer scoring and abuse mitigation; Wire Format. It has no section
-on framing, stream direction, the order of messages, error handling, timing, heartbeats, requests or mesh maintenance.
+The front matter of the merged text says `status: experimental`. Its sections are Overview, Motivations and Prior Work,
+Topic Membership, Messages, Peer Discovery, Peer Scoring, Suggested API, libp2p, Wire Format, Framing and Error Codes.
+It has no section on timing, requests, retries, limits or the choice of peers.
 
 ### 34.2.2 The object model
 
-The Overview defines the subject: "a publish-subscribe protocol for the dissemination of incrementally reconstructed
-objects". The Motivations section gives the model. "Each node begins with only partial information, and the goal is for
-all nodes to exchange pieces until they converge on the complete content." Four words carry it:
+The Overview defines the subject: "Waggle is a low level messaging protocol which can be used to build pubsub protocols.
+It defines a way to run topics on different streams and a simple message format." The format is "defined to conveniently
+reconstruct large objects by segmentation or reconcile a set of objects by exchanging bitmaps". Four words carry the
+model:
 
-- An **object** is the thing the application wants every subscriber to end up with: a payload, the vote set of a slot,
-  a file.
-- A **piece** is a part of an object that can be transferred on its own. Pieces "need not correspond to literal
-  fragments": "In file distribution, these pieces may be chunks of the original file or erasure-coded shards ...; in
-  attestation propagation, they are validator attestations that collectively form the attestation set for a slot."
-- **Piece metadata** is the application's description of which pieces a peer holds (and, in practice, which it wants).
+- An **object** is the thing that every subscriber should end up with: a payload, the vote set of a slot, a file.
+- A **piece** is a part of an object that can be transferred on its own. A piece need not be a slice of bytes: for a
+  payload it is a chunk, and for "a set of messages" it is one message, such as one attestation.
+- **Piece metadata** is the application's description of which pieces a peer holds and which it wants.
 - A node's **view** of a peer is what it believes that peer holds, built from the metadata the peer sent and from the
-  pieces exchanged with it. The draft calls these "partial views" and wants them treated "as first-class objects".
-
-The draft then claims that "routing, scheduling, validation, and flow control can operate directly on incremental
-reconstruction and exchange of metadata, instead of emulating it through complete-message semantics. This approach is
-necessarily incompatible with Gossipsub's message-centric model".
+  pieces exchanged with it. The specification leaves it to the application: "Maintaining peer state regarding the
+  messages or message pieces peers have or have requested is left to the application."
 
 > **Example.** Bob tracks a payload of 64 chunks and holds 61 of them. Under gossipsub, his peers learn about his
 > holdings one message ID at a time: an IDONTWANT per received chunk to each mesh peer, an IHAVE entry per chunk in
@@ -183,42 +164,16 @@ necessarily incompatible with Gossipsub's message-centric model".
 
 ### 34.2.3 Topic membership: one stream per topic
 
-The first normative sentence of the draft is about subscription: "To subscribe to a topic, a peer opens a new
-dedicated outbound stream with its connected peers and MUST include the topic it wishes to participate in. Each topic
-is carried on its own dedicated stream. A peer subscribing to multiple topics opens a separate stream for each topic."
-To unsubscribe, "a peer closes the corresponding stream". Peers keep the subscription state of their connected peers.
-How topics are named, created or authorised is left to the application.
+"To subscribe to messages for a topic from a peer, the node opens a new stream to the peer and sends a
+`TopicSubscription` message with the TopicID on the stream. From this point onwards, from the perspective of the
+initiating node, this stream is a read only stream and is only used to receive messages for the topic from the peer."
 
 A **topic stream**, in this chapter, is the dedicated libp2p stream that carries one topic between two peers. Compare
 gossipsub, which sends all RPCs for all topics to a peer on one stream and repeats the topic string in every message
 (Section 19.2.2). In Waggle the topic is named once, when the stream opens. After that, every byte on the stream belongs
-to that topic.
+to that topic. Figure 34.1 shows two peers with two topics.
 
-What the draft does not say matters as much. It does not say in which direction pieces flow on a stream, whether
-one stream is enough for both directions, what happens when both peers open a stream at the same moment, whether a
-subscription belongs to a peer or to a connection, or what is cleared when a stream closes. The review shows two
-opposite readings:
-
-- Sukun proposed on 18 September 2026 "an outbound stream for each side of the connection": A opens a stream for topic
-  X, B opens one too, and "The first stream would be read only for peer B and the second one would be read only for peer
-  A. This would avoid simultaneous connect problems." On his reading, the opener *writes* on its stream.
-- Richard Ramos, who implemented Waggle in Nim, did the opposite (5 November): "subscriber opens a stream and sends
-  `TopicSubscription`. The remote peer then sends `ObjectPieces` back on that stream, so mutual exchange required a
-  subscription in each direction". On this reading, the opener *reads* on its stream. He asked the authors to "make the
-  intended direction explicit in the spec".
-
-Daniel Knopik answered on 11 November that "duplicate streams per connection are closed", that "waggle should
-associate a subscription to a connection", and that what is cleared on close "is defined by the application". None of
-this was written into the draft. Until late November every implementation (Nim, Go, and Lighthouse's prototype)
-followed Ramos's reading. On 30 November Csaba Kiraly reported on the pull request that "The implementations now split
-on this". sigp/waggle, go-waggle, nim-libp2p and a JavaScript fork (bomanaps/js-libp2p, branch `feat/waggle`) follow
-Ramos's reading. The `seacast-waggle` branch of Gattaca's pq-silver lets each side open its own stream and write its
-own `ObjectPieces` on it, as Sukun had proposed. "So a node of the first group writes on a stream pq-silver reads, but
-pq-silver writes on a stream that node only sends on. Could the draft say which end writes `ObjectPieces`?" Nobody
-had answered by 2 December. Figure 34.1 shows the reading of the first group.
-
-Figure 34.1 - Topic streams between Carol and Bob for two topics, as the Nim, Go and Lighthouse code does it (the
-draft does not fix the direction)
+Figure 34.1 - Topic streams between Carol and Bob for two topics
 
 ```mermaid
 sequenceDiagram
@@ -242,8 +197,24 @@ Each note starts a new stream. The opener writes `TopicSubscription` (solid arro
 `ObjectPieces` come back to it on the same stream (dashed arrow). Two topics, two directions: four streams on one
 connection.
 
-The Lighthouse prototype's code comments describe exactly this pair: "The two subscriptions with a peer, ours to it
-and its to us, are reported on different channels".
+The rules around the stream are these:
+
+- **Subscribe everywhere.** Waggle has no negotiation of topics. So a node SHOULD open a stream for each of its topics
+  to each of its peers, whether or not the peer is subscribed.
+- **Not interested.** A peer that will never use the topic can reset the stream with the error code `NOT_INTERESTED`. It
+  MUST NOT do so if it may use the topic later, "as there is no provision to reopen the topic stream".
+- **Senders need not subscribe.** "Nodes MUST support receiving messages from peers who are not subscribed to the
+  topic."
+- **Unsubscribe.** The node resets its stream with the error code `UNSUBSCRIBE`.
+- **Duplicates.** If a peer opens several streams for one topic, the node "MUST keep the stream with the highest stream
+  ID and reset any other streams for the same topic".
+- **Topic names.** A TopicID has at most 1,024 bytes. How topics are named and created is left to the application.
+
+The direction of the stream looks like a detail, but it split the implementations. The August draft did not say who
+writes pieces on a stream. The Nim, Go and Rust code let the opener read. One implementation, in Gattaca's pq-silver,
+let each side open its own stream and write on it. "So a node of the first group writes on a stream pq-silver reads, but
+pq-silver writes on a stream that node only sends on", Csaba Kiraly reported on 30 November. The merged text settles it:
+the opener reads.
 
 ### 34.2.4 The wire: two messages
 
@@ -251,41 +222,31 @@ The Wire Format section is the whole wire protocol:
 
 ```protobuf
 message TopicSubscription {
-  required bytes topicID = 1;
+  bytes topicID = 1;
 }
 
 message ObjectPieces {
-  required bytes objectID = 2;
-  optional bytes piecesMetadata = 3;
-  optional bytes pieces = 4;
+  optional bytes objectID = 1;
+  optional bytes piecesMetadata = 2;
+  optional bytes pieces = 3;
 }
 ```
 
-A **`TopicSubscription`** opens a topic stream and names the topic. An **`ObjectPieces`** message is about one object.
-It carries the object's ID and, optionally, metadata, pieces, or both. Every field is a byte string whose meaning the
-draft leaves to the application (Section 34.2.6). The numbering of `ObjectPieces` starts at 2; this looks like a
-leftover of the removed wrapper, in which field 1 was the subscription. The first commit had comments on the fields:
-`piecesMetadata` was the "Encoded representation of the
-pieces the peer has and the pieces it needs", and `pieces` "The raw bytes of one or more pieces of the object being
-published". The second commit removed the comments.
+A **`TopicSubscription`** opens a topic stream and names the topic. An **`ObjectPieces`** message carries an object's
+ID, metadata, pieces, or any combination. Every field is a byte string whose meaning is left to the application
+(Section 34.2.6). Messages "are sent on the wire prefixed by their length as an unsigned varint". On libp2p, nodes
+advertise Waggle with the protocol ID `/waggle/1.0`.
 
-The draft says nothing about how messages are delimited on a stream. Ramos proposed on 5 November to add the rule of
-the libp2p Kademlia DHT, a length prefix "encoded as an unsigned variable length integer", and a fixed sequence:
-`TopicSubscription` first, `ObjectPieces` back to the opener, nothing more from the subscriber. He also asked what a
-receiver does with a malformed message (reset the stream?). Nobody answered. All implementations use an unsigned
-varint length prefix anyway; the Nim documentation says it plainly: "Framing and stream direction remain provisional
-in the draft."
-
-Figure 34.2 - One Waggle frame (framing as implemented, not as specified)
+Figure 34.2 - One Waggle frame
 
 ```mermaid
 flowchart LR
     L["<b>length</b><br/>varint, 1-3 bytes"]
     subgraph OP["ObjectPieces (protobuf)"]
         direction LR
-        F1["<b>objectID</b><br/>tag 0x12, len<br/>required"]
-        F2["<b>piecesMetadata</b><br/>tag 0x1a, len<br/>optional"]
-        F3["<b>pieces</b><br/>tag 0x22, len<br/>optional"]
+        F1["<b>objectID</b><br/>tag 0x0a, len<br/>optional"]
+        F2["<b>piecesMetadata</b><br/>tag 0x12, len<br/>optional"]
+        F3["<b>pieces</b><br/>tag 0x1a, len<br/>optional"]
         F1 ~~~ F2 ~~~ F3
     end
     L ~~~ OP
@@ -300,93 +261,79 @@ with its tag byte and its own length.
 > message would add the topic string to every copy; the topic of EIP-8411's gossipsub text,
 > `/eth2/{fork_digest}/execution_payload_chunks/ssz_snappy`, is 50 bytes with an 8-character fork digest.
 
-Implementations add limits that the draft does not have. The reference Rust crate of Sigma Prime (sigp/waggle) caps a
-protobuf message at 65,536 bytes by default; the Nim implementation at 64 KiB, with topic IDs of at most 1,024 bytes.
-A full payload chunk of 163,840 bytes is two and a half times larger (Section 34.4.2), so each binding must set its
-own limit.
+> **Common mistake.** "Two implementations with the protocol ID `/waggle/1.0` understand each other." Not in December
+> 2026. In the August draft the fields of `ObjectPieces` had the numbers 2, 3 and 4; in the merged text they have 1, 2
+> and 3. The protocol ID did not change. A new node reads an old `objectID` (field 2) as metadata. The Nim
+> implementation moved to the new numbers on 19 December and warns: "Upgrade both peers together." On 23 December the
+> main branches of the Go and Rust implementations still had the old numbers (Table 34.3).
 
-### 34.2.5 Publishing and dissemination: the normative words
+The specification sets no limit for the size of a message, so implementations and bindings add one. The Rust crate caps
+a protobuf message at 65,536 bytes by default, the Go implementation at 10 MiB. A full payload chunk of 163,840 bytes is
+two and a half times the Rust default (Section 34.4.2), so each binding must set its own limit.
 
-This is the section that people mean when they say "Waggle routes pieces". Here is all of it, in order.
+### 34.2.5 Messages: the normative words
 
-1. "Objects are disseminated through incremental publication of their constituent pieces. ... Pieces do not need to
-   originate from a single publisher; any peer possessing a piece may participate in its propagation. Each published
-   piece belongs to a topic and **MUST** be disseminated through the corresponding topic stream."
-2. "To publish a piece, a node selects a subset of its connected peers and transmits it to them. Upon receiving a
-   previously unknown piece, a peer updates its local object view and begins propagating the piece through its own
-   connected peers."
-3. "The receiving peer uses the metadata it maintains about remote peers to identify peers that are known to be
-   missing the received piece. The peer then transmits the piece to those peers ... In addition, the peer advertises its
-   updated metadata to peers that maintain a view of its state, allowing them to track the newly available piece."
-4. "To discover additional dissemination opportunities, a peer also selects a subset of connected peers for which it
-   has no current metadata view and advertises its current object metadata to them."
-5. "The number of peers selected for initial publication, piece forwarding, and metadata dissemination **SHOULD** be
-   configurable by implementations and tuned according to application and deployment requirements".
+How do pieces spread from node to node? The specification does not say. It has one sentence on sending: "To send a
+message to a subscribed peer, nodes send `ObjectPieces` message on the peer's topic stream." And it says who decides the
+rest: "Waggle doesn't enforce any restrictions on the contents of the message. The semantics of the fields are left
+entirely to the application."
 
-So the section describes a pattern in three parts: an initial **publish fanout** (send a new piece to some peers), a
-**forward to peers known to miss it** (use the views), and a **metadata advertisement** to some peers whose view is
-unknown. But only two sentences carry a key word. One says that a piece goes on its topic's stream. The other says
-that the numbers of peers should be configurable. Steps 2 to 4 are description.
+It then suggests a use, "merely suggestive", from which applications MAY deviate. The object ID names the object or the
+set of messages. The metadata shares which pieces a node has, requests pieces, and can carry a header that validates the
+object ID. The pieces field carries the data. Two examples follow, and both are Ethereum's:
 
-Table 34.1 lists every RFC 2119 key word in the whole draft.
+- **Attestations.** The object ID is the root of the `AttestationData`. The metadata marks the committee members whose
+  votes the node has, and lists those it wants. The pieces are the votes.
+- **Payload chunks.** The object ID is the root of the beacon block whose bid commits to the payload. The metadata holds
+  the slot, the chunks the node has and the chunks it wants. A message carries one chunk with its index and its
+  inclusion proof.
 
-Table 34.1 - Every normative statement in the Waggle draft (PR #732 at `9328b68`)
+Table 34.1 lists every key word in capitals in the whole text.
+
+Table 34.1 - Every normative statement in the Waggle specification (network-specs, `5c424d4`)
 
 | Section | Key word | What it binds |
 |---|---|---|
-| Topic Membership | MUST | a subscribing peer includes the topic when it opens the stream |
-| Publishing and dissemination | MUST | a piece is disseminated through its topic's stream |
-| Publishing and dissemination | SHOULD | the numbers of peers for publication, forwarding and metadata are configurable |
-| Opaque Protocol Fields | SHOULD / MAY | applications use stable identifiers; they may use content hashes |
-| Object Cache | SHOULD | the lifetime of cached state is configurable |
-| Peer discovery | SHOULD | deployments use a discovery protocol such as a DHT |
-| Peer scoring and abuse mitigation | SHOULD / MAY | implementations expose events to the application and provide basic protections; applications may act on them |
+| Topic Membership | MUST NOT | a TopicID is not longer than 1,024 bytes |
+| Topic Membership | MUST | of several streams for a topic from one peer, keep the one with the highest stream ID, reset the others |
+| Topic Membership | MUST | accept messages from peers that are not subscribed |
+| Topic Membership | SHOULD | open streams for all own topics to all peers |
+| Topic Membership | MUST NOT | reset a stream if the node may use the topic with that peer later |
+| Messages | MAY | applications deviate from the suggested use of the fields |
 
-There is no number anywhere in the draft: no fanout, no interval, no timeout, no size limit. There is no request
-message, no retry rule, no stopping rule, and no statement of when a peer counts as holding a piece. And because
-metadata is opaque (next section), Waggle cannot itself tell which peer is "known to be missing" a piece. Some code
-that understands the metadata must decide. In every implementation that code is the application's.
+Look at what is absent. There is no fanout, no interval, no timeout, no request rule, no retry rule, and no statement of
+when a peer counts as holding a piece. All of these are the application's.
 
-> **Common mistake.** "Waggle forwards pieces to peers that miss them." The draft *describes* that, without a key word,
-> and cannot do it without the application, because only the application can read the metadata. EIP-8411's Waggle text
-> says the opposite in so many words: "Waggle leaves the meaning of these fields to the application, and neither
-> validates nor forwards messages itself." Both statements are about the same draft. Section 34.3 explains how.
+> **Common mistake.** "Waggle forwards pieces to peers that miss them." It does not. Only the application can read the
+> metadata, so only the application knows who misses what. EIP-8411's Waggle text says so in one sentence: "Waggle
+> leaves the meaning of these fields to the application, and neither validates nor forwards messages itself." The
+> August draft did describe such forwarding, and Section 34.3 explains the debate that followed.
 
-### 34.2.6 What the draft leaves out on purpose
+### 34.2.6 What the specification leaves out on purpose
 
 Four things that gossipsub has are missing from Waggle by design.
 
-**No mesh.** "There is limited utility in maintaining a stable mesh through GRAFT and PRUNE messages. Publishing to a
-subset of connected peers potentially selected using latency or other application-defined criteria provides the same
-robustness and coverage with significantly reduced implementation complexity." The draft gives no evidence or citation
-for "the same robustness and coverage".
+**No mesh.** "To reduce implementation complexity, waggle intentionally abandons a GossipSub like mesh letting the
+application send any message to any connected peer."
 
 **No scoring.** "This protocol does not define a peer scoring system or prescribe how peers should be ranked, trusted,
-or penalized." Implementations SHOULD expose events (successful piece exchanges, failed requests, invalid pieces,
-protocol violations, subscription behaviour, resource consumption) so that applications can score. "Peer scoring is an
-application-defined concern."
+or penalized."
 
-**Opaque fields.** "Topic identifiers, object identifiers, and piece metadata are opaque protocol fields whose semantics
-are defined by applications. The protocol does not prescribe how these fields are generated, assigned, encoded, or
-interpreted." Applications define "how pieces are tracked and how objects are reconstructed".
+**No meaning of the fields.** "The semantics of the fields are left entirely to the application."
 
 **No discovery.** "Peer discovery is outside the scope of this protocol." Waggle assumes a set of connected peers.
 
-What remains is small: topic streams, one data message with three opaque fields, a cache whose lifetime "SHOULD be
-configurable" (one sentence), and a recommendation to protect against resource exhaustion. Each removal is a decision.
+What remains is small: topic streams and one data message with three opaque fields. Each removal is a decision.
 
 > **Design decision: no stable mesh**
 >
 > - **The question.** Should Waggle keep gossipsub's mesh of D peers per topic, maintained by GRAFT, PRUNE and a
->   heartbeat, or send to a subset of connected peers chosen each time?
-> - **The options.** (a) A fixed mesh, as in gossipsub. (b) A random subset each time (the first commit's wording; the
->   reference Rust crate still shuffles the subscribed connections and sends to `publish_fanout` of them, default 50).
->   (c) A subset chosen by the application ("latency or other application-defined criteria"; the draft after
->   6 August).
-> - **The choice and the reason.** (c), for "significantly reduced implementation complexity", with "the same
->   robustness and coverage" asserted but not shown. Sukun called it the "More contentious" point on the call of
->   12 August: "this is what EC-broadcast also does ... The only problem is that you need to ensure that you have a
->   sufficient set of peers". (EC-broadcast is ethp2p's erasure-coded broadcast, Chapter 33.)
+>   heartbeat, or let a node send to peers chosen each time?
+> - **The options.** (a) A fixed mesh, as in gossipsub. (b) A random subset each time, chosen by the library (the first
+>   version of the draft, and the first Rust crate, with 50 peers). (c) Any peer, chosen by the application.
+> - **The choice and the reason.** (c), "to reduce implementation complexity". Sukun called it the "More contentious"
+>   point on the call of 12 August: "this is what EC-broadcast also does ... The only problem is that you need to ensure
+>   that you have a sufficient set of peers". (EC-broadcast is ethp2p's erasure-coded broadcast, Chapter 33.)
 > - **If we had chosen differently.** A mesh gives what Csaba Kiraly listed on the same call: with random forwarding,
 >   peer scoring "becomes… Much less tight, because you don't have the symmetric relations", while "The mesh has ...
 >   this advantage, that you have these symmetric relations, you are getting… a constant feed of information"; and
@@ -397,17 +344,15 @@ configurable" (one sentence), and a recommendation to protect against resource e
 >   nodes with a latency advantage can take over gossipsub's "First Message Deliveries" score term, and that one
 >   physical node can make the route filtering of DOG, a CometBFT mempool protocol, "disable every forwarding route".
 >   Optimisations that choose where to forward can be gamed; nobody has yet analysed Waggle's bindings this way.
-> - **Status.** Proposed, as part of the Waggle draft. No measurement of a mesh-free binding against a mesh was
->   published by the
->   Waggle authors as of 27 November 2026. Sukun on 12 August: "this is something that will definitely depend on
->   simulations".
+> - **Status.** Specified, as part of Waggle (experimental). The first comparison with a mesh on real clients is that
+>   of the devnets of December 2026 (Section 34.6.7).
 
 > **Design decision: peer scoring moved to the application**
 >
 > - **The question.** Who decides that a peer misbehaves: the pubsub protocol, with one score function as in gossipsub
 >   v1.1 (Chapter 20), or each application?
-> - **The options.** (a) A built-in score with per-topic parameters (gossipsub). (b) No score; the protocol reports
->   events and the application scores. (c) A score library that applications may use.
+> - **The options.** (a) A built-in score with per-topic parameters (gossipsub). (b) No score; the application scores
+>   what it sees. (c) A score library that applications may use.
 > - **The choice and the reason.** (b), with (c) as a hope. Sukun on 12 August: "application also wants to do a lot of
 >   cross-topic peer scoring"; "if that logic is so important, we should provide it as a library, not as a framework
 >   that you opt into". EIP-8411's Waggle text turns this into an argument for itself: Waggle "leaves peer scoring to
@@ -417,9 +362,9 @@ configurable" (one sentence), and a recommendation to protect against resource e
 >   over Waggle defines penalties per rule (REJECT "SHOULD penalize"), but no score function. EIP-8334 falls back on the
 >   old one: "Peer scoring in waggle should be done as in gossipsub. Peers whose score falls below the score threshold
 >   MUST be disconnected", which needs a score Waggle does not provide. And a QUIC sender's priorities cannot be
->   checked by the receiver (next box), so one class of misbehaviour cannot be scored at all.
-> - **Status.** Proposed, as part of the Waggle draft; each binding defines its own penalties; no shared score library
->   exists.
+>   checked by the receiver (last box of this section), so one class of misbehaviour cannot be scored at all.
+> - **Status.** Specified, as part of Waggle (experimental); each binding defines its own penalties; no shared score
+>   library exists.
 
 > **Design decision: opaque fields in a fixed minimal message**
 >
@@ -429,17 +374,15 @@ configurable" (one sentence), and a recommendation to protect against resource e
 >   application writes whatever bytes it wants on the stream. (c) One message with three opaque byte fields.
 > - **The choice and the reason.** (c). When asked on 25 November 2026 why a message type is defined at all ("I might
 >   not want to use protobuf because I do not want the extra decode step"), jxs answered that protobuf was chosen
->   "based on its history with libp2p protocols and availability across multiple different languages", that object IDs
->   are variable-length, and that "disseminating pieces across the network requires a minimal contract".
+>   "based on its history with libp2p protocols and availability across multiple different languages", and that
+>   "disseminating pieces across the network requires a minimal contract". The merged text adds the use: the format
+>   serves both to rebuild a large object and to compare two sets of messages.
 > - **If we had chosen differently.** With (a), Waggle could act on metadata itself, but every new object type (bitmaps
 >   for chunks, index lists for votes, SEACAST's own messages) would need a protocol change. With (b), every binding
->   would invent its own framing and the implementations could share nothing. The cost of (c) is a contradiction that
->   the next section examines: if the fields are opaque, Waggle cannot use them to route.
-> - **Status.** Proposed, as part of the Waggle draft. The reviewer's follow-up question of 25 November, "is that core
->   protocol
->   defined somewhere else?", was unanswered on 27 November.
-
-The last removal concerns streams and priorities. Here the draft is silent, but the authors argued for it on the calls.
+>   would invent its own framing and the implementations could share nothing. The cost of (c) is that Waggle itself can
+>   do nothing with the fields; since the merged text makes all three optional, even a message without an object ID is
+>   valid.
+> - **Status.** Specified, as part of Waggle (experimental).
 
 > **Design decision: one stream per topic**
 >
@@ -447,200 +390,147 @@ The last removal concerns streams and priorities. Here the draft is silent, but 
 >   own?
 > - **The options.** (a) One stream for everything. Aarsh Shah of Prysm asked on 12 August whether "there is just one
 >   stream, one topic to rule them all". (b) One stream per topic (Waggle; Topic Streams #729 for gossipsub). (c)
->   Separate streams for data and for control, as ethp2p's broadcast does (Chapter 33). (d) One stream per message.
+>   Separate streams for data and for control. (d) One stream per piece, as ethp2p's broadcast does (Chapter 32).
 > - **The choice and the reason.** (b). Sukun on 12 August: "the whole reason why you want different streams is that
 >   those messages have different priorities ... I don't want them to be head [of line] blocked" (the transcript has
-"head offline"). On QUIC, separate
->   streams have separate flow control, and a sender can order them. Asked whether the application can convey priority,
->   he said: "You can convey, but it's round robin, so it also works that way", and that priorities were "actually in
->   master in go-quic". In the chat he pointed to RFC 9218, the HTTP prioritisation scheme that QUIC libraries copy. The
->   quic-go change he meant was merged on 10 August 2026 (PR #5774); its API is `SetPriority(urgency int8, incremental
->   bool)`, not the `stream.SetPriority(int)` written in the chat. EIP-8411's Waggle text adds the concrete benefit:
->   "payload chunks do not queue behind messages on gossipsub topics, nor delay them".
+>   "head offline"). On QUIC, separate streams have separate flow control, and a sender can order them. Asked whether
+>   the application can convey priority, he said: "You can convey, but it's round robin, so it also works that way".
+>   The quic-go change he pointed to was merged on 10 August 2026 (PR #5774); its API is `SetPriority(urgency int8,
+>   incremental bool)`. EIP-8411's Waggle text adds the concrete benefit: "payload chunks do not queue behind messages
+>   on gossipsub topics, nor delay them".
 > - **If we had chosen differently.** With (a), a 160 KiB chunk ahead of a 240-byte vote delays the vote by the chunk's
 >   whole transfer, as in gossipsub today (Section 20.7.5). With (c), a holdings update need not wait behind a chunk on
 >   the same topic; SEACAST's Waggle binding calls this "the urgent lane" and notes that one stream per peer "cannot
->   give
->   this" (Section 34.7). The limits of (b) are real: priorities act on the send side only, so a receiver cannot
->   easily see
->   or punish a peer that ignores them. Asked by a Prysm developer on 12 August whether libp2p could detect such a peer
->   for scoring, Sukun said "Good question. I will have to check", and then: "you can only control priorities on the
->   send side ... Maybe we can detect it". Over TCP with yamux there are no stream priorities at all (a
->   participant in the call chat of 29 July: "Yamux implementation I remember does RR"). And Waggle "does not care about
->   the underlying transport" (Daniel Knopik, 27 November), so a binding cannot count on QUIC. The Go implementation's
->   QUIC adapter uses no priority call.
-> - **Status.** Proposed, as part of the Waggle draft. The draft says nothing about priorities; stream direction is
->   unspecified.
+>   give this" (Section 34.7). The specification names this cost and accepts it: metadata and pieces share a stream,
+>   which "introduces some head of line blocking", because "in practice large object segmentation reduces head of line
+>   blocking significantly". Priorities act on the send side only, so a receiver cannot easily see or punish a peer
+>   that ignores them. And over TCP with yamux there are no stream priorities at all (a participant in the call chat of
+>   29 July: "Yamux implementation I remember does RR").
+> - **Status.** Specified, as part of Waggle (experimental). The text says nothing about priorities between topics.
 
-## 34.3 Two readings of one draft: engine or transport
+## 34.3 Engine or transport: the debate behind the text
 
-The draft contains a contradiction in two sentences. The dissemination section says that a peer "uses the metadata it
-maintains about remote peers to identify peers that are known to be missing the received piece". The opaque-fields
-section says that the protocol "does not prescribe how these fields are ... interpreted". A protocol that cannot read
-the metadata cannot find the peers that miss a piece. Something must give, and the people involved resolved it in two
-different ways. In November 2026 the word "Waggle" names both. To keep them apart, this chapter calls them the
-**engine design** and the **transport design**, and it names every set of dissemination rules by its binding
-("EIP-8411 over Waggle", "EIP-8334 over Waggle", "SEACAST's Waggle binding"), never by the word "Waggle" alone.
+From August to December 2026 the word "Waggle" named two different things. The August draft contained a contradiction
+in two sentences. Its dissemination section said that a peer "uses the metadata it maintains about remote peers to
+identify peers that are known to be missing the received piece". Its section on opaque fields said that the protocol
+"does not prescribe how these fields are ... interpreted". A protocol that cannot read the metadata cannot find the
+peers that miss a piece. Something had to give, and the people involved resolved it in two ways. This chapter calls them
+the **engine design** and the **transport design**. The merged text chose the transport design. The debate is still
+worth reading, because it shows what a user of Waggle must now build.
 
-### 34.3.1 Reading one: Waggle is a protocol with a dissemination engine
+### 34.3.1 The engine design: Waggle spreads the pieces
 
-On this reading, Waggle *does* the dissemination pattern of Section 34.2.5. It keeps the views, decides where pieces
-go and when metadata is sent, and asks the application only to interpret the bytes. jxs, who opened the pull request,
-holds this view, and said so in review.
+In this design, the library itself spreads the pieces. It sends a new piece to some peers, forwards it to peers known to
+miss it, and advertises its metadata to some peers whose holdings it does not know. It asks the application only to
+interpret the bytes. jxs, who opened the pull request in August, held this view. On 25 November 2026, asked whether
+Waggle itself uses the three fields, he answered: "Yes, these components are used by Waggle itself. The protocol needs
+`objectID` to track which object a piece belongs to, `piecesMetadata` to determine which peers are missing which pieces
+for targeted forwarding, and pieces as the data being disseminated."
 
-- On 6 August 2026, when Daniel Knopik asked whether the metadata-advertisement step should be codified at all ("At
-  the very least, there should be a MAY"), jxs answered: "Why MAY? this is part of the dissemination, the protocol
-  should guarantee that applications are able to in the limit flood the network so that a full dissemination is
-  achieved. If applications set the gossip factor to 0 this step is skipped".
-- On 25 November 2026, asked whether Waggle itself uses the three fields: "Yes, these components are used by Waggle
-  itself. The protocol needs `objectID` to track which object a piece belongs to, `piecesMetadata` to determine which
-  peers are missing which pieces for targeted forwarding, and pieces as the data being disseminated. ... without
-  metadata, they cannot know whom to forward to. These fields are not optional from the protocol's perspective."
-- On the call of 18 November, answering a concern about resilience, jxs wrote in the chat: "you can always increase the
-  publish and the gossip factor on waggle".
+The first Rust crate of August was built this way, and the Nim implementation still offers it as "managed
+dissemination", beside raw delivery. Its defaults are a fanout of 50 for publishing, 50 for forwarding and 50 for
+metadata, and an object lifetime of five minutes. Notice what the defaults mean. A node that sends each new piece to 50
+random subscribers and its metadata to 50 more is close to flooding when a node has 50 to 100 peers. So even the engine
+ships a policy, and a strong one; it only lives in the library instead of in the application.
 
-The reference implementation that jxs and Daniel wrote in August, sigp/waggle (Rust, `master` at `4a42568`, 6 August
-2026), is built this way. Its documentation calls Waggle "a P2P pubsub protocol designed as a successor to Gossipsub"
-with "Random dissemination - Publishing and forwarding select random subsets of connected peers". The application
-supplies a trait, `Shard`, with a callback `action_from_metadata(peer, connection, metadata)` that returns which pieces
-the peer needs and which to send. The crate does the rest: `publish` shuffles the subscribed connections and sends to
-`publish_fanout` of them; on receipt it answers on the same connection if the callback says so, and then sends
-metadata-only `ObjectPieces` to `gossip_fanout` other random connections. It keeps an object cache. Its defaults are
-`publish_fanout` 50, `gossip_fanout` 50, at most 100 cached objects per topic, a lifetime of 60 s, 5,000 queued
-messages per connection, and a 65,536-byte message limit. The Nim implementation (merged into nim-libp2p on 5 November
-2026, "experimental") follows the same design with `publishFanout` 50, `forwardFanout` 50 and `gossipFanout` 50, a
-five-minute object lifetime, and "no periodic heartbeat".
+### 34.3.2 The transport design: the application decides everything
 
-Notice what the defaults mean. A node that sends each new piece to 50 random subscribers and its metadata to 50 more
-is close to flooding when a node has 50 to 100 peers. So even the engine reading ships a policy, and a strong one; it
-only lives in the library instead of in the application.
-
-### 34.3.2 Reading two: Waggle is a transport, and the application decides everything
-
-On this reading, Waggle carries topic streams and `ObjectPieces` messages and nothing more. The application keeps the
+In this design, Waggle carries topic streams and `ObjectPieces` messages and nothing more. The application keeps the
 views, chooses the peers, sets the timers, validates the pieces and stores them. Daniel Knopik, a co-author of the
-draft, holds this view, and so does every Ethereum prototype.
+August draft, held this view in review:
 
 - On the object cache (6 and 7 August 2026): "There should not be a waggle maintained object cache. Waggle can not by
-  itself utilize such a cache, as all fields are opaque"; "such a general purpose cache might be very inefficient,
-  depending on the object being disseminated. I'd just let the application manage it."
+  itself utilize such a cache, as all fields are opaque".
 - On the forwarding paragraph (11 November): "all of this is application defined".
 - On retries and late subscribers (11 November): "that is application defined, but usually a request mechanism (e.g. a
-  request field in the metadata) makes sense", and "'on its own' is kind of impossible, as waggle will always need some
-  kind of judgement from the application which pieces to push".
-- On validation: "pieces should be validated by the application before being passed on in almost all cases", and a
-  piece "is not required to be a literal byte chunk", for example "bls signature aggregation".
+  request field in the metadata) makes sense".
+- On validation: "pieces should be validated by the application before being passed on in almost all cases".
 
-Daniel built this reading in code. From 13-14 October 2026 his branch `alternate-design` of the Rust crate (also
-offered as sigp/waggle PR #2, "alternate design") removes the dissemination engine and the cache ("Remove the piece
-dissemination engine"). Subscribing to a topic returns a stream of events; each remote subscription arrives as an event
-with a `PieceSender` for that peer and topic. Its documentation says: "Application-driven dissemination - ... The
-application decides which pieces go to which peers." This is the Waggle under Lighthouse's EIP-8411 prototype and under
-Daniel's Devcon VIII workshop (repository of 3-4 November 2026), where attendees write the dissemination
-themselves. The Go
-implementation by Sukun, go-waggle (first commits 17 September 2026), is also a transport; Prysm's EIP-8334 prototype
-and Csaba Kiraly's SEACAST research harness run on it.
+Daniel built this design in code. His "alternate design" of the Rust crate removed the engine and the cache, and it
+replaced the first version on 9 December 2026 (sigp/waggle pull request #2). Subscribing to a topic returns a stream of
+events; each remote subscription arrives as an event with a `PieceSender` for that peer and topic. Its documentation
+says: "The application decides which pieces go to which peers." The Go implementation by Sukun, go-waggle, was a
+transport from the start. Every Ethereum prototype ran on one of the two: Lighthouse's EIP-8411 prototype, Prysm's
+EIP-8334 prototype, WOOF on the devnets, `leansim` and Csaba Kiraly's SEACAST harness.
 
-Csaba Kiraly gave the distinction its sharpest form on 19 November 2026, in the review of EIP-8411 over Waggle: "The
-problem here in this PR is that there are two 'Waggles': 1. the Waggle we were discussing to have in EIP-[8411]: the
-low-level abstraction layer which defines a common vocabulary for pub-sub applications, supporting the requirements of
-protocols aimed at various traffic patterns, but which explicitly delegates traffic pattern specific protocol logic to
-the higher layers; 2. the application logic 'Waggle', which it new here and which Waggle is not supposed to define. I
-think we can use the first one, in fact I already have bindings to it from SEACAST. I do not support the second one,
-which is inefficient and feels out-of-scope for Waggle". (He wrote "EIP-4811"; the context shows he meant EIP-8411.)
-
-The EIP-8411 text he was reviewing takes reading two in its own definition: "Waggle leaves the meaning of these fields
-to the application, and neither validates nor forwards messages itself." The author of that pull request is Daniel
-Knopik.
-
-### 34.3.3 The questions the draft does not answer
-
-The review on PR #732 is the best map of what the draft leaves open. Richard Ramos of the Nim team and Gabriel Cruz
-asked most of the questions in November, while implementing it. Table 34.2 lists them with the answers given, all as
-of 2 December 2026.
-
-Table 34.2 - Open questions on the Waggle draft and the answers given in review
-
-| Question (who, when) | Answer given | In the draft? |
-|---|---|---|
-| Which way do pieces flow on a stream; one stream or two per pair? (Sukun 18 September; Ramos 5 November) | duplicate streams per connection are closed; subscription per connection (Daniel, 11 November) | no |
-| How are messages framed; what is the order; what happens on a malformed message? (Ramos, 5 November) | none | no |
-| Walk through an object of one single piece: is metadata flooded first, and the piece pushed only after? (Nashatyrev, 26 August) | none from the authors on the pull request | no |
-| What keeps dissemination going for late subscribers or failed sends? (Ramos, 5 November) | "application defined" (Daniel); "protocol assumes the pieces are successfully transmitted" (jxs, 11 November) | no |
-| When does a remote peer count as holding a piece: when queued, sent or accepted? (Ramos, 5 November) | "all of this is application defined" (Daniel, 11 November) | no |
-| Who owns the cache; what if a peer evicts pieces it advertised? (Daniel, Mikel Cortes, Ramos, Cruz, August-November) | "that is application defined" (Daniel, 11 November) | one sentence |
-| Does the protocol guarantee that a piece far away is found? (Cruz, 5 November) | "outside of the scope of the protocol" (jxs, 11 November) | no |
-| Why define a message type at all? Does Waggle itself use the fields? (a reviewer, 25 November) | yes, for routing (jxs, 25 November); "is that core protocol defined somewhere else?" unanswered | no |
-| The implementations now split on which end writes `ObjectPieces`: which is right? (Csaba Kiraly, 30 November) | none | no |
-
-The single-piece question deserves a closer look, because it shows the gap in one picture. The reviewer Nashatyrev
-wrote on 26 August 2026: "As I read it, after the initial publication fanout, a peer does not forward the piece to
-another peer until it has metadata indicating that peer is missing it. Instead, it first disseminates its current
-object metadata in
-a FloodSub-like manner to progressively establish those views. Once such metadata exists, the piece can be selectively
-pushed to peers known to be missing it. Is that the intended model?" Ramos seconded it in November and added that in
-his implementation the application can answer an unknown object's metadata with metadata "indicating that it has no
-pieces of the object, and without that step, the exchange may not progress". On 2 December nobody had answered on the
-pull request. EIP-8411 over Waggle answers it for its own case, by a rule that the draft does not have: every node
-announces empty metadata when it starts tracking a payload, and peers push only to nodes that have announced
-(Section 34.4.4). WOOF answers it the other way for proofs: the aggregator pushes chunks to peers that have
-announced nothing, and the first chunk brings the signed root that makes it checkable. Since 3 December no other
-node pushes in WOOF; relays only announce and pull (Section 34.6.5).
+Csaba Kiraly gave the distinction its sharpest form on 19 November 2026, in the review of EIP-8411 over Waggle: "there
+are two 'Waggles': 1. ... the low-level abstraction layer which defines a common vocabulary for pub-sub applications ...
+but which explicitly delegates traffic pattern specific protocol logic to the higher layers; 2. the application logic
+'Waggle', which it new here and which Waggle is not supposed to define. I think we can use the first one, in fact I
+already have bindings to it from SEACAST. I do not support the second one, which is inefficient and feels out-of-scope
+for Waggle".
 
 > **Design decision: where the dissemination logic lives**
 >
 > - **The question.** Does the Waggle library decide which pieces go to which peers (with callbacks into the
->   application), or does it only carry messages while the application decides everything? Open since the first review
+>   application), or does it only carry messages while the application decides everything? Asked in the first review
 >   on 6 August 2026.
-> - **The options.** (a) An engine in Waggle: the draft's three-step pattern with configurable fanouts and a cache
->   (sigp/waggle `master`, nim-libp2p). (b) A transport: per-topic streams, per-peer senders and a receiver of pieces;
->   no cache, no fanouts (Daniel's `alternate-design`, go-waggle). (c) A transport plus a separately specified schedule,
->   such as the rules of an EIP or SEACAST's.
-> - **The choice and the reason.** Not decided in the draft, whose text still describes (a). In practice every Ethereum
->   prototype uses (b) or (c): Lighthouse's EIP-8411 prototype, Prysm's EIP-8334 prototype, the SEACAST harness, the
->   Waggle that Kamil Salakhiev's signature-aggregation simulator `leansim` vendors, and the WOOF prototypes of
->   Section 34.6. The argument for (b) is that only
->   the application understands its pieces: "waggle will always need some kind of judgement from the application which
->   pieces to push" (Daniel). The argument for (a) is a guarantee: "the protocol should guarantee that applications are
->   able to in the limit flood the network" (jxs).
-> - **If we had chosen differently.** With (a) as the only Waggle, every binding would inherit the engine's pattern
->   and defaults (50 and 50), close to flooding for Ethereum's peer counts; a binding with tighter rules, such as
->   EIP-8411's push to 2 peers, would have to fight the engine or switch it off. With (b) as the only Waggle, the
->   draft's
->   dissemination prose describes nothing that Waggle does, and a reader of the draft alone cannot know how any object
->   spreads. The honest cost of (b) is that the specification work moves into each EIP, and the libp2p draft promises
->   less than its text says.
-> - **Status.** Under debate as of 2 December 2026; the draft is unchanged. Aarsh Shah asked on 19 November that
->   "Waggle should get it's own EIP so that we can discuss it's design space/tradeoff cleanly"; Csaba Kiraly answered
->   that "Waggle should have its scope defined more clearly, and it should have its specification first"; Felix Lange
->   said on 18 November that the Waggle specification "is something that we will integrate into the new, broadcast
->   category" of a shared networking specification repository he was preparing. On the call of 2 December he took
->   the side of (b) and (c) in so many words: "by itself, Waggle is not a full broadcasting protocol, it is more like a
->   piece of infrastructure that we can use to implement our broadcasting scheme" (transcript). Csaba added that
->   "whether some technique can be applied or not depends on what API is exposed by the underlying layer", and that API
->   is not written down either.
+> - **The options.** (a) An engine in Waggle, with configurable fanouts and a cache (the August draft). (b) A transport:
+>   per-topic streams, per-peer senders and a receiver of pieces; no cache, no fanouts. (c) A transport plus a
+>   separately specified schedule, such as the rules of an EIP or SEACAST's.
+> - **The choice and the reason.** (b), with (c) on top. Only the application understands its pieces: "waggle will
+>   always need some kind of judgement from the application which pieces to push" (Daniel). The merged text calls
+>   Waggle "a lower level primitive that allows applications to easily define their broadcast protocol on top of it".
+>   Felix Lange on the call of 2 December: "by itself, Waggle is not a full broadcasting protocol, it is more like a
+>   piece of infrastructure that we can use to implement our broadcasting scheme" (transcript).
+> - **If we had chosen differently.** (a) gives a guarantee: "the protocol should guarantee that applications are able
+>   to in the limit flood the network so that a full dissemination is achieved" (jxs, 6 August). But every binding
+>   would inherit the engine's pattern and defaults, close to flooding for Ethereum's peer counts. A binding with
+>   tighter rules, such as EIP-8411's push to 2 peers, would have to fight the engine or switch it off. The honest
+>   cost of (b) is that the specification work moves into each EIP. A reader of the Waggle text alone cannot know how
+>   any object spreads.
+> - **Status.** (b): Specified on 11 December 2026 (experimental). No written record shows the August draft's authors
+>   agreeing in libp2p/specs, where the old text stays open unchanged.
 
-Table 34.3 collects the implementations, because the reading each one takes decides what "Waggle" means in each
-experiment you will read about.
+### 34.3.3 The questions that remain open
 
-Table 34.3 - Waggle implementations and prototypes, as of 2 December 2026 (a dash: not checked for this book)
+The review of the August draft was the best map of what it left open. Richard Ramos of the Nim team and Gabriel Cruz
+asked most of the questions in November, while implementing it. Table 34.2 shows where each one stands now.
 
-| Code | Language | Last change | Reading | Notes |
-|---|---|---|---|---|
-| sigp/waggle `master` | Rust | 6 August 2026 (`4a42568`; unchanged on 2 December) | engine | reference crate; fanouts 50/50, cache, 64 KiB messages |
-| dknopik/waggle `alternate-design` (sigp/waggle PR #2, open) | Rust | 16 November 2026 (`f437548`; unchanged on 2 December) | transport | engine and cache removed; used by Lighthouse, the workshop, `leansim` and ethlambda PR #940 |
-| go-waggle (sukunrt) | Go | 1 December 2026 (`070f0112`) | transport | used by Prysm's EIP-8334 prototype, the SEACAST harness and seacast-go; a copy of the draft in `spec/waggle.md` with one added open question (19 November), and a table of post-quantum message sizes; PR #1 (Csaba Kiraly, 30 November) adds outbound send streams |
-| nim-libp2p Waggle | Nim | merged 5 November, QUIC tests 24 November 2026 | engine (direct sends also possible) | "experimental"; follows the draft at `9328b68`; tested against sigp/waggle `master` in five scenarios; iftech/nim-libp2p PR #3521 (25 November) tests request-based recovery |
-| bomanaps/js-libp2p `feat/waggle` | JavaScript | 29 November 2026 (`873e0e4e`) | - | the subscriber reads `ObjectPieces` on the stream it opened (Csaba Kiraly, 30 November); libp2p/js-libp2p PR #3743 "add waggle prepare build support" |
-| Lighthouse `waggle-eip-8411` (draft PR sigp/lighthouse #10604) | Rust | 12 November 2026 (Waggle code unchanged on 2 December; only merges from `unstable`) | binding on the transport | EIP-8411 over Waggle, Section 34.4 |
-| Prysm `eip-8334-waggle` | Go | 29 October 2026 | binding on the transport | EIP-8334 over Waggle, Section 34.5 |
-| kamilsa/lighthouse `leanvm-proof-broadcast` | Rust | 30 November 2026 (`4edcd335`) | binding on the transport | WOOF, "Disseminate PQ aggregates over waggle as chunked proofs" (Section 34.6); the devnet image `pq-devnet-0-waggle` builds it |
-| lambdaclass/ethlambda PR #940 | - | dated 27 November 2026 | binding on the transport | "broadcast PQ aggregates over Waggle": ports `f437548` and Lighthouse's rules (push 2, announce, request, timeout, window); an `AggregateHeader` with a `proof_chunks_root` over 64 chunks |
-| kamilsa/leansim `subnet_proof_waggle.rs` | Rust | 2 December 2026 (`8c91059d`) | binding on the transport, in a simulator | WOOF in Shadow simulations (Section 34.6.7) |
-| go-waggle branch `woof` (sukunrt; added to this table on 7 December) | Go | 3 December 2026 (`4172edd5`) | binding on the transport | WOOF in `woof.go` ("vibe coded", 2 December), header limit raised to 100 KiB; its defaults are still a push phase of 250 ms and a request delay of 100 ms; also the Pollinate specification for votes (Chapter 36) |
-| cskiraly/seacast-go `bindings/waggle` | Go | v0.2.0 of the binding (seacast-go v0.5.0) | binding on the transport | SEACAST over go-waggle; "experimental"; "go-waggle's API limits its recovery from a failed write" |
-| gattaca-com/pq-silver `seacast-waggle` | Rust | 1 December 2026 | - | SEACAST's Waggle binding; each side opens its own stream and writes `ObjectPieces` on it (Section 34.2.3) |
-| waggleshop (Devcon VIII workshop) | Rust | 4 November 2026 | transport | attendees write the dissemination |
+Table 34.2 - Questions of the review and what the merged text says (23 December 2026)
+
+| Question (who, when) | Answer in the merged text |
+|---|---|
+| Which way do pieces flow on a stream; one stream or two per pair? (Sukun 18 September; Ramos 5 November; Kiraly 30 November) | the opener reads; mutual exchange needs one stream in each direction |
+| How are messages framed? (Ramos, 5 November) | varint length prefix |
+| What happens on a malformed message? (Ramos, 5 November) | not stated |
+| How large may a message be? | not stated; each binding sets a limit |
+| Is metadata flooded first, and a single piece pushed only after? (Nashatyrev, 26 August) | the application decides; the forwarding text is gone |
+| What keeps dissemination going for late subscribers or failed sends? (Ramos, 5 November) | the application; in the suggested API a message "is dropped if p has no topic stream to this node or if the send queue for p is full" |
+| When does a remote peer count as holding a piece: when queued, sent or accepted? (Ramos, 5 November) | the application |
+| Who owns the cache? (Daniel, Mikel Cortes, Ramos, Cruz, August-November) | there is none |
+| Does Waggle itself use the fields? (a reviewer, 25 November) | no |
+| What if a peer sends too many useless pieces? (go-waggle, 19 November) | not stated; scoring is out of scope |
+| How do two versions of the format live side by side? (this chapter) | not stated; the field numbers changed under the same protocol ID |
+
+The single-piece question deserves a closer look, because it shows what "the application decides" means in practice.
+Must a node push a new piece to a peer that has said nothing yet, or wait until the peer announces that it misses the
+piece? Each binding answers for its own object:
+
+- **EIP-8411 over Waggle waits.** Every node announces empty metadata when it starts tracking a payload, and peers push
+  only to nodes that have announced (Section 34.4.4).
+- **WOOF does not wait.** The aggregator pushes chunks to peers that have announced nothing, and the first chunk brings
+  the signed root that makes it checkable. No other node pushes; relays only announce and answer requests (Section
+  34.6.5).
+
+Table 34.3 collects the implementations. Look at the third column: it decides who can talk to whom.
+
+Table 34.3 - Waggle implementations and prototypes (23 December 2026; for a prototype, the wire format is that of the
+library it builds on; a dash: not checked for this book)
+
+| Code | Language | Wire format | Notes |
+|---|---|---|---|
+| sigp/waggle `master` (`8024c63`, 9 December) | Rust | August draft (fields 2-4) | transport; engine and cache removed on 9 December; 64 KiB messages. Pull request #3, open since 10 December, moves it to the merged text |
+| go-waggle `main` (`9552541c`, 9 December) | Go | August draft (fields 2-4) | transport; its `spec/waggle.md` is the source of the merged text, but its code still has the old numbers; used by Prysm's EIP-8334 prototype, the SEACAST harness and seacast-go |
+| nim-libp2p Waggle | Nim | merged text, since 19 December | raw delivery, or an engine with fanouts 50/50/50; "experimental"; tested against the Rust pull request #3 over QUIC and yamux |
+| bomanaps/js-libp2p `feat/waggle` (29 November) | JavaScript | - | the subscriber reads `ObjectPieces` on the stream it opened |
+| Lighthouse `waggle-eip-8411` (draft PR sigp/lighthouse #10604) | Rust | August draft | EIP-8411 over Waggle, Section 34.4; last commit 2 December |
+| Prysm `eip-8334-waggle` (29 October) | Go | August draft | EIP-8334 over Waggle, Section 34.5 |
+| kamilsa/lighthouse `leanvm-proof-broadcast` (30 November) | Rust | August draft | WOOF, "Disseminate PQ aggregates over waggle as chunked proofs" (Section 34.6) |
+| go-waggle branch `woof-2` (8 December) | Go | August draft | WOOF in a package of its own; header limit 100 KiB |
+| kamilsa/leansim `subnet_proof_waggle.rs` | Rust | August draft | WOOF in Shadow simulations (Section 34.6.7) |
+| cskiraly/seacast-go `bindings/waggle` | Go | August draft | SEACAST over go-waggle; "experimental"; "go-waggle's API limits its recovery from a failed write" |
+| gattaca-com/pq-silver `seacast-waggle` (1 December) | Rust | - | SEACAST's Waggle binding; on 30 November each side opened its own stream and wrote on it, against the rule that the merged text now has |
 
 ## 34.4 The payload binding: EIP-8411 over Waggle
 
@@ -650,30 +540,22 @@ Daniel Knopik opened it on 17 November 2026 as a draft pull request; its single 
 October. It adds 202 lines and removes 53, and it has no description. On the same 17 November he opened a draft pull
 request in Lighthouse with the prototype he had written by 12 November (sigp/lighthouse #10604). Daniel is not one of
 the EIP's five authors (Kamil Salakhiev, Csaba Kiraly, Potuz, Raúl Kripalani, Satyajit Das), and the repository's bot
-asks for a review by one of them before a merge. On 2 December the only approval still came from someone outside that
-list; the pull request had no new commit or comment after 27 November.
+asks for a review by one of them before a merge. The pull request is still open on 23 December, with no new commit since
+the first.
 
-Keep the status straight. EIP-8411 became Considered for Inclusion (CFI) in Hegotá on 29 October 2026, at the All
-Core Devs consensus call ACDC #190 (Chapter 16). The call's transcript records the chair's words "let's go ahead and
-CFI8411"; the machine-made summary of the call describes the EIP as "chunked payload propagation via gossip-sub". The
-decision was about the gossipsub text, nineteen days before the Waggle rewrite was opened. The meta EIP of Hegotá
-(EIP-8081, last changed on 20 October, checked on 2 December) does not list EIP-8411. On 18 November Kamil Salakhiev
-summed up: "current status is the EIP is CFI, but ... we will reconsider the scope of the Hegota, so I'm not sure,
-like. if the EIP being CFI'd, like, what it actually means these days" (transcript). The scope review has a date: on
-ACDC #192 (26 November) Ben Edgington said "We will come back to that in two weeks' time, and try to make
-decisions about the whole, Heze Hegota scope", which points to ACDC #193 on 10 December. The plan was made firmer
-a week later. On ACDE #250 (3 December 2026) the champions of FOCIL withdrew it as Hegotá's headliner, and the
-discussion turned to a minimal fork limited to post-quantum work. Ben Edgington said on that call that the
-consensus layer has "8 EIPs, including FOCIL", and that he wanted to decide on the next call "for all of them,
-whether they are in or out" (transcript). So ACDC #193 (10 December) decides the consensus-layer EIPs, and ACDE #251
-(17 December) is to fix the final scope of Hegotá. The transcript does not list the eight EIPs.
+Keep the status straight. EIP-8411 is a Draft EIP, and what is merged is its gossipsub text. The consensus developers
+marked it as Considered for Inclusion in the fork Hegotá on 29 October 2026, before the Waggle text existed, and
+declined it for that fork on 10 December, on the call ACDC #193. Hegotá had become a small fork, and Izar, the fork
+after it, is limited to PQ Orbit (Chapter 41). So no fork contains chunked payloads, on either carrier. This section
+is worth reading anyway: EIP-8411 over Waggle is the most complete binding, WOOF copied its rules, and the next
+proposal for large payloads or blocks will start from the same questions.
 
 ### 34.4.1 What the rewrite removes, keeps and adds
 
 Chapter 16 (Section 16.7.2) described the gossipsub text of EIP-8411, merged on 30 September 2026. Table 34.4 compares
 it with the Waggle text, part by part.
 
-Table 34.4 - EIP-8411 on master (gossipsub) and in PR #12671 (Waggle), as of 2 December 2026
+Table 34.4 - EIP-8411 on master (gossipsub) and in PR #12671 (Waggle), 23 December 2026
 
 | Part | Gossipsub text (master, `41ba25c`) | Waggle text (PR #12671, `cb6bac6`) |
 |---|---|---|
@@ -754,7 +636,7 @@ max_compressed_len   = 32 + 164,037 + 164,037 // 6
 Waggle message limit = 191,408 + 1,024               = 192,432 B
 ```
 
-"Nodes MUST set the maximum message size of Waggle for the topic to this limit." The reference Rust crate's default of
+"Nodes MUST set the maximum message size of Waggle for the topic to this limit." The Rust crate's default of
 65,536 bytes would drop every full-size chunk, so this sentence matters. A node also MUST check the uncompressed length
 in the Snappy header of `pieces` before it decompresses, so that a peer cannot make it allocate more than a valid chunk.
 
@@ -1037,7 +919,7 @@ not Waggle's. Section 34.7 returns to this.
 >   ms in our example, at every hop. With (a), chunks could flow before the block is validated, but every node needs a
 >   bounded buffer of unverified chunks and rules for punishing chunks of blocks that never come; the gossipsub text
 >   bounds it by the bids per slot. With (c), honest nodes would waste upload on chunks that receivers must drop.
-> - **Status.** Proposed in an open draft pull request (27 November 2026). Csaba Kiraly's review found a related gap: a
+> - **Status.** Proposed in an open draft pull request. Csaba Kiraly's review found a related gap: a
 >   set of proof-valid chunks "can count for `payload_present` if received in time ... and then fails the commitment
 >   check at import". He asked that the commitment check move to the checks that replace the signature check.
 
@@ -1045,7 +927,7 @@ not Waggle's. Section 34.7 returns to this.
 >
 > - **The question.** Given a carrier that lets a node push chunks, announce bitmaps and request chunks, how many peers
 >   should each chunk be pushed to, for how long, and how should missing chunks be requested?
-> - **The options.** (a) Push every chunk to many peers (gossipsub's D = 8, or the reference crate's fanout of 50). (b)
+> - **The options.** (a) Push every chunk to many peers (gossipsub's D = 8, or the first Rust crate's fanout of 50). (b)
 >   Pull only: announce and let peers ask. (c) Push each chunk to 2 trackers during 250 ms, announce in batches of
 >   50 ms, request one chunk per peer after 100 ms, re-request after 500 ms plus 16 µs per byte (PR #12671). (d) Leave
 >   the schedule to each node and only recommend one (PR #12674, Section 34.4.7). (e) A different schedule: SEACAST's
@@ -1067,12 +949,12 @@ not Waggle's. Section 34.7 returns to this.
 >   phase, no request delay, no batching, more requests per peer) closed the gap to his own schedule. The builder's
 >   per-peer push limit is not given a number (a MAY): Lighthouse uses twice the even
 >   share; Csaba's toy simulator used 4.
-> - **Status.** Proposed (27 November 2026). The values are recommendations "not part of consensus"; no simulation by
+> - **Status.** Proposed. The values are recommendations "not part of consensus"; no simulation by
 >   the pull request's author was published.
 
 ### 34.4.7 Review, counter-proposals and the neighbours
 
-The review of PR #12671 by 27 November raised three kinds of points.
+The review of PR #12671 raised three kinds of points, all by 27 November.
 
 **Questions of form.** Aarsh Shah of Prysm asked on 19 November: "Okay so we agree that Waggle will depend on libp2p
 streams and not QUIC streams, right ?" Daniel answered on 27 November: "Yes, waggle builds upon libp2p and does not care
@@ -1087,19 +969,18 @@ infinity", so the sentence that the bid signature authenticates the envelope hol
 it is the proposer's signature on the block. (3) The new root adds 32 bytes to the bid, so the networking limit
 `MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE` must grow from 196,932 to 196,964 bytes. (4) The new response type adds 36
 bytes to the envelope (by our count, the 32-byte root and a 4-byte SSZ offset), so the version-2 responses need a
-limit of `MAX_PAYLOAD_SIZE + 36`. None of the four was fixed in the pull request by 2 December.
+limit of `MAX_PAYLOAD_SIZE + 36`. None of the four has been fixed in the pull request.
 
 **A different schedule on the same carrier.** Csaba began his review with the sentence that sums up this chapter: "As
 agreed, Waggle fits EIP-8411 well as its low-level transport, but I don't think it fits as protocol logic." He stacked a
-draft on top, ethereum/EIPs PR #12674 (opened 19 November, updated 23 November and again on 3 December, head
-`92adf680fc`). It adds a chunking descriptor and
-rate-1/2 Reed-Solomon coding, which Chapter 35 explains. Its third commit matters here. In the words of the pull
-request's description, it keeps #12671's push, announce, request and serve rules "as the recommended schedule", and
-"leaves to each node whom it pushes to, when it pushes, announces and serves, and whom it asks; every other rule still
-applies". The commit's own text says the rules "recommend them, and a node MAY choose differently".
-`MAX_REQUESTS_PER_PEER` becomes the number of requests every node serves at least. `ChunkMetadata` gains a reserved
-flags byte, and `piecesMetadata` a leading kind byte, so that later mechanisms need no new topic. In other words: the
-binding keeps the wire and the validity rules fixed and makes the policy replaceable.
+draft on top, ethereum/EIPs PR #12674 (described here at its head of 10 December 2026, `921fae2`). It changes three
+things. It adds a chunking descriptor and rate-1/2 Reed-Solomon coding, which Chapter 35 explains. It replaces #12671's
+messages by SEACAST's: `Have` says what a node holds or offers, `Want` asks, and `Graft` and `Prune` form a relation of
+about 8 peers. And it replaces #12671's schedule by SEACAST's, as a recommendation only: whom a node pushes to, when it
+announces and whom it asks "are scheduling choices. The rules below recommend them, following SEACAST, and a node MAY
+choose differently". `MAX_REQUESTS_PER_PEER` becomes the number of requests every node serves at least. Reserved flag
+bits and message kinds let later mechanisms work without a new topic. In other words: the binding keeps the wire and the
+validity rules fixed and makes the policy replaceable.
 
 **The comparison with SEACAST.** SEACAST, the broadcast protocol that Csaba Kiraly developed from his studies of
 EIP-8411, is the subject of Chapter 35. It is a dissemination schedule, and it has its own Waggle binding; Csaba
@@ -1112,26 +993,25 @@ Read it with its caveats: the numbers are "preliminary"; the harness is not publ
 own re-implementation ("If I've misread any of this PR's rules in our implementation, tell me and I'll rerun"), on all
 16 connections, while SEACAST pushed within a mesh of about 8; every node tracked the payload from 500 ms before the
 builder published, which removes the block-validation delay of Section 34.4.5; and the builder pushed with no per-peer
-limit. Daniel Knopik had published no counter-numbers on the pull request by 2 December. A second same-carrier
+limit. Daniel Knopik has published no counter-numbers on the pull request. A second same-carrier
 comparison, made by another author on proofs instead of payloads, put SEACAST behind (Section 34.6.7).
 
-**Wildcomb, 3 December.** Csaba Kiraly then gave his schedule for PR #12674 a name, **Wildcomb**, and measured it
-against #12671 in a larger set-up (note "Wildcomb and #12671", updated 3 December 2026). In Wildcomb the payload is
-coded at rate 1/2, so any half of the chunks rebuilds it. Each node keeps a push relation of about 8 random peers and
-pushes each new chunk to relation peers until 2 of them hold it, for as long as the payload spreads. It offers new
-chunks to other peers at a 700 ms heartbeat and requests the rarest chunks first, one request per peer at a time. This
-time #12671 did not run in Kiraly's own re-implementation: it ran as Lighthouse's code, ported into ec-sim, a
-simulator for EIP-8411 by Kamil Salakhiev that runs real rust-libp2p stacks over QUIC in Shadow. The payload was
-1 MiB, on 512 nodes with a home builder on a 25 Mbit/s uplink, and on a map of 928 and 3,713 nodes with a builder in
-a data centre. At the median node Wildcomb took 29 to 39 % less time than #12671, and at the 99th percentile 0.3 to
-0.65 s less. The price was upload: a node sent 1.5 to 2 payloads under #12671 and 2 to 3 under Wildcomb, as seacast-rs
-(SEACAST's Rust implementation) runs it. With a second implementation, seacast-go, set so that no node pushes, the
-median node was 0.3 to 0.6 s sooner than under #12671, with 26 to 43 % fewer bytes; for example 1,049 ms and 1.15
-payloads against 1,633 ms and 1.56 payloads with the home builder. The note names its limits: seacast-rs departs from
-the revision it measures (its data-centre nodes "push each chunk to six relation peers instead of two", and it keeps
-many requests open to one peer); coding costs no CPU time
-in Shadow; every node knows the block from the start; reruns over ten seeds were announced. The runs and the note
-are the SEACAST author's, published under his account; only the simulator, ec-sim, is Kamil Salakhiev's.
+**Wildcomb against #12671.** Csaba Kiraly calls the design of PR #12674 **Wildcomb**. He measured it against #12671 in
+a larger set-up (note "Wildcomb and #12671", 3 December 2026). In Wildcomb the payload is coded at rate 1/2, so any
+half of the chunks rebuilds it. Each node keeps a push relation of about 8 random peers and pushes each new chunk to
+relation peers until 2 of them hold it, for as long as the payload spreads. It offers new chunks to other peers at a
+700 ms heartbeat and requests the rarest chunks first, one request per peer at a time. This time #12671 did not run in
+Kiraly's own re-implementation: it ran as Lighthouse's code, ported into ec-sim, a simulator for EIP-8411 by Kamil
+Salakhiev that runs real rust-libp2p stacks over QUIC in Shadow. The payload was 1 MiB, on 512 nodes with a home
+builder on a 25 Mbit/s uplink, and on a map of 928 and 3,713 nodes with a builder in a data centre. At the median node
+Wildcomb took 29 to 39 % less time than #12671, and at the 99th percentile 0.3 to 0.65 s less. The price was upload: a
+node sent 1.5 to 2 payloads under #12671 and 2 to 3 under Wildcomb, as seacast-rs (SEACAST's Rust implementation) runs
+it. With a second implementation, seacast-go, set so that no node pushes, the median node was 0.3 to 0.6 s sooner than
+under #12671, with 26 to 43 % fewer bytes; for example 1,049 ms and 1.15 payloads against 1,633 ms and 1.56 payloads
+with the home builder. The note names its limits: seacast-rs departs from the revision it measures (its data-centre
+nodes "push each chunk to six relation peers instead of two", and it keeps many requests open to one peer); coding
+costs no CPU time in Shadow; every node knows the block from the start; reruns over ten seeds were announced. The runs
+and the note are the SEACAST author's, published under his account; only the simulator, ec-sim, is Kamil Salakhiev's.
 
 ## 34.5 The vote binding: EIP-8334 over Waggle
 
@@ -1157,17 +1037,15 @@ something very different". On 21 October, presenting simulations of decoupled co
 partial messages. We are porting it to Waggle, but I think the numbers would be even better on Waggle, because it gives
 you slightly more control to the application." Eight days later the Waggle commit was pushed.
 
-The status needs care. At the All Core Devs consensus call ACDC #190 of 29 October 2026, the day of the Waggle commit,
-the transcript records the chair's words "let's go ahead and, CFI8334", that is, Considered for Inclusion in Hegotá. The
-machine-made summary of the call records the same decision, with "simulation shows ~50% bandwidth reduction for home
-nodes under decoupled consensus load". On that call Sukun presented simulations of the partial-messages version and then
-said: "currently the EIP uses partial messages. I have modified the EIP to also work over Waggle", adding that he "would
-like to propose it to be included with Waggle" (transcript). So the decision came while the text was changing, and
-neither source says which version it covers. The meta EIP of Hegotá (EIP-8081, read on 27 November) does not list
-EIP-8334, and the EIP is still an open pull request. On 3 November an EIP editor blocked the merge on form: a link to
-ethresear.ch fails the EIP linter, and RFC 2119 words appear outside the Specification (among them the bridging MUST of
-Section 34.5.3, which the editor asked to move into the Specification). The Magicians thread for it has one post and no
-replies.
+The status is simple now. EIP-8334 is an open pull request (#11905) in no fork. It was Considered for Inclusion in
+Hegotá from 29 October 2026, the day of the Waggle commit, and declined on 10 December. On the October call Sukun had
+said: "currently the EIP uses partial messages. I have modified the EIP to also work over Waggle" (transcript). The
+variant with partial messages lives on as an open pull request to the consensus specifications (#5464). An EIP editor
+blocked the merge on form: a link to ethresear.ch fails the EIP linter, and RFC 2119 words appear outside the
+Specification (among them the bridging MUST of Section 34.5.3).
+
+Izar would gain little from it. PQ Orbit has 256 votes per slot, and with hash-based signatures a bundle saves only
+about 5 % of the bytes (Table 34.8).
 
 ### 34.5.2 Containers and sizes
 
@@ -1247,7 +1125,8 @@ message ObjectPieces {
 }
 ```
 
-(The EIP writes each comment at the end of its line; we moved them above to fit the page.)
+(The EIP writes each comment at the end of its line; we moved them above to fit the page. The field numbers and the word
+`required` come from the August draft of Waggle; the merged text differs in both, Section 34.2.4.)
 
 The object ID is 8 bytes. `attestation_data.slot` in a bundle MUST equal it. The text names the encoding as SSZ and
 does not mention Snappy compression, unlike the gossipsub topics' `ssz_snappy`. It does not give the full topic string,
@@ -1377,9 +1256,8 @@ the EIP on the wire**. Its push and advertise defaults match the EIP (8 peers ev
 >   scoring in waggle should be done as in gossipsub"). With (c), the gain claimed was 10-20 % of tail latency, at the
 >   price of a protocol nobody else uses. With post-quantum signatures, all variants lose most of the byte saving
 >   (Table 34.8), and keep only the per-message saving.
-> - **Status.** Specified as a draft EIP, still in an open pull request (#11905); Considered for Inclusion in Hegotá
->   at ACDC #190 (29 October 2026, transcript and machine-made summary), while the text was moving to Waggle; not
->   listed in EIP-8081; prototype in a Prysm branch. The claim "up to 30% lower latency and around 50% bandwidth
+> - **Status.** Proposed: a draft EIP in an open pull request (#11905), declined for Hegotá on 10 December 2026;
+>   prototype in a Prysm branch. The claim "up to 30% lower latency and around 50% bandwidth
 >   savings" in the EIP cites no published simulation.
 
 Whether a vote broadcast of this kind can carry post-quantum votes on home connections is the subject of Chapter 36
@@ -1391,25 +1269,23 @@ hard-fork switch-over, **not clear if enough on its own.**" Chapter 36 weighs th
 
 ## 34.6 The proof binding: WOOF
 
-The third binding carries an object that did not exist when Waggle was drafted: the aggregate proof of the
-post-quantum attestation pipeline. Its author is Kamil Salakhiev, a co-author of EIP-8411, and its rules are those of
-EIP-8411 over Waggle with one large change. This section reads the text as it stood on 7 December 2026: EIP-8529 at
-commit `d8b7046` (4 December), which differs from the draft of 23 November that the book first read in two
-parameters and a few rules (Section 34.6.2). It follows one proof through the network, looks at the published
-measurements, and ends with the calls that adopted the name and fixed version 1.
+The third binding carries the aggregate proof of the post-quantum designs that aggregate, PQ-Gasper and PQ-DC. The
+scheduled design, PQ Orbit, has no such proof, so WOOF belongs to a later fork. Its author is Kamil Salakhiev, a
+co-author of EIP-8411, and its rules are those of EIP-8411 over Waggle with one large change. This section reads
+EIP-8529 at commit `2d8a596` (11 December 2026). It follows one proof through the network, looks at the published
+measurements, among them those of three devnets, and ends with what the text leaves open.
 
 ### 34.6.1 The problem: a proof that every node needs within the slot
 
-In the post-quantum designs of November 2026 (Chapters 27 and 28), BLS aggregation is gone. Four aggregators per
-committee collect the leanXMSS votes of their subnet and prove them with one leanVM proof each. The proof travels in a
-`SignedAggregateAndProof` on the global topic `beacon_aggregate_and_proof`, which every node reads. Chapter 28 counts
-this message for the book's reference committee of 1,537 members: 260,659 bytes. The proof is 258,048 bytes of it (252
-KiB, the size that leanVM measured for 1,300 signatures on 22 December 2026). The aggregator's leanXMSS signature is
-2,264 bytes (the `pq` branch since 15 December 2026; Chapter 26, Section 26.8.4), and the remaining fields take 347
-bytes. The signature scheme is under audit, so its size may still change. This section uses 2,264 bytes for its own
-arithmetic and keeps the size that each source used. With 16 committees and 4 aggregators each, a slot carries up to
-64 such messages, 64 × 260,659 ≈ 16.7 MB, sent from 7.2 s into the slot at 0.6 s intervals (Chapter 28, Section
-28.3.5).
+In PQ-Gasper (Chapters 27 and 28) BLS aggregation is gone. Four aggregators per committee collect the leanXMSS votes
+of their subnet and prove them with one leanVM proof each. The proof travels in a `SignedAggregateAndProof` on the
+global topic `beacon_aggregate_and_proof`, which every node reads. Chapter 28 counts this message for the book's
+reference committee of 1,537 members: 260,659 bytes. The proof is 258,048 bytes of it (252 KiB, the size that leanVM
+measured for 1,300 signatures on 22 December 2026). The aggregator's leanXMSS signature is 2,264 bytes (the `pq`
+branch since 15 December 2026; Chapter 26, Section 26.8.4), and the remaining fields take 347 bytes. The signature
+scheme is under audit, so its size may still change. This section uses 2,264 bytes for its own arithmetic and keeps
+the size that each source used. With 16 committees and 4 aggregators each, a slot carries up to 64 such messages, 64 ×
+260,659 ≈ 16.7 MB, sent from 7.2 s into the slot at 0.6 s intervals (Chapter 28, Section 28.3.5).
 
 The sources give different proof sizes, so keep the range in mind. The WOOF draft says "about 360 KiB for 1,400
 signatures in the current leanVM benchmarks". On the call of 2 December its author assumed "approximately 250
@@ -1444,10 +1320,10 @@ so the second effect shrinks. But a relay must check a piece before it forwards 
 before it is broadcast. For a payload the commitment is a root in the builder's bid, which every node holds with the
 block (Section 34.4). For a proof, the only commitment is the aggregator's signature, so it must travel with the
 pieces. The draft does the arithmetic: "A leanXMSS signature is 2,404 bytes. A 200,000-byte proof split into 64 chunks
-has chunks of 3,125 bytes, so a signature in every chunk message would add 77% to it." EIP-8529 still says this on
-7 December. With today's 2,264-byte signature the addition is 2,264 / 3,125 ≈ 72 % (our arithmetic),
-still far too much. On gossipsub every piece needs the signature, because "a node that publishes or forwards a chunk
-does not know which chunks of the same proof its mesh peers hold".
+has chunks of 3,125 bytes, so a signature in every chunk message would add 77% to it." With today's 2,264-byte
+signature the addition is 2,264 / 3,125 ≈ 72 % (our arithmetic), still far too much. On gossipsub every piece needs
+the signature, because "a node that publishes or forwards a chunk does not know which chunks of the same proof its
+mesh peers hold".
 
 **The repair.** Waggle lets peers exchange bitmaps of the chunks they hold. The same bitmaps tell a node whether a peer
 can already check a chunk. So the signature can travel with the first chunk a peer gets, and only then. That idea, and
@@ -1455,28 +1331,19 @@ EIP-8411's rules around it, are WOOF.
 
 ### 34.6.2 What the draft removes, keeps and adds
 
-The draft is titled "Fast leanVM Proof Broadcast" and headed "WOOF: **W**aggle Pr**oof**s". It has the form of an EIP:
-status Draft, type Standards Track, category Networking, created 23 November 2026, and it requires EIP-8450 (the
-post-quantum consensus key registry). It first lived on notes.ethereum.org, where Kamil linked it in the chat of the
-PQ-CL breakout of 24 November. The name came from the chat of the PQ-CL breakout of 27 November, where one participant
-wrote "Woof - Waggle Proof" and Kamil answered "love it. Lets call it woof".
+The EIP is titled "Fast leanVM Proof Broadcast" and headed "WOOF: **W**aggle Pr**oof**s". Its authors are Kamil
+Salakhiev and Daniel Knopik, its status is Draft, and it requires EIP-8450 (the post-quantum consensus key registry).
+It is an open pull request to the EIPs repository (#12792, opened on 2 December 2026). On 22 December Kamil opened the
+same protocol as a networking specification, `consensus/woof.md` in `ethereum/network-specs` (pull request #343, also
+open). The two texts have the same containers, rules and parameters, as far as we compared them. The name came from
+the chat of the PQ-CL breakout of 27 November, where one participant wrote "Woof - Waggle Proof" and Kamil answered
+"love it. Lets call it woof".
 
-On 2 December 2026 Kamil opened it in the EIPs repository as pull request #12792, "Add EIP: Fast leanVM Proof
-Broadcast (WOOF)". On 3 December it got the number **EIP-8529** (file `EIPS/eip-8529.md`). On 7 December the pull
-request is open; its head is `d8b7046` (4 December, 12:08 UTC), its authors are Kamil Salakhiev and Daniel Knopik
-(added on 4 December), and `discussions-to` is still `???`. The pull request's commits change the draft of
-23 November in these ways:
+The first draft of 23 November differed in one point that matters. Its relays pushed new chunks for 250 ms and waited
+100 ms before they requested any. On 3 December both values became 0, so only the aggregator pushes. Some of the
+measurements below were made with the older values.
 
-- `PUSH_PHASE` goes from 250 ms to 0 ms and `REQUEST_DELAY` from 100 ms to 0 ms (both on 3 December). A new note
-  explains the effect: only the aggregator pushes, and the protocol becomes "essentially a segmented
-  announce-and-pull protocol" (Section 34.6.5).
-- The serialisation of `AttestationProof` is defined (the bytes of the proof, with no length prefix), and the PQ fork
-  definitions that the EIP uses are copied into it instead of linked (3 and 4 December).
-- A `have` may include chunks not announced before, and a new REJECT rule forbids a sender to use two `AggregateID`s
-  with the same slot and aggregator (both on 4 December; Section 34.6.4).
-- The open question about fetching every aggregate is removed (4 December; Section 34.6.8).
-
-The text still says `XMSS_SIGNATURE_SIZE` = 2404, so its byte counts are those of the November leanXMSS. This
+The EIP still says `XMSS_SIGNATURE_SIZE` = 2404, so its byte counts are those of the November leanXMSS. This
 section quotes them as the EIP's figures and recomputes them with 2,264 bytes.
 
 **What it removes.** The draft removes the `beacon_aggregate_and_proof` gossipsub topic: "Nodes MUST NOT subscribe to it
@@ -1486,7 +1353,7 @@ or publish on it under the fork digests of the fork that activates this EIP and 
 **What it adds.** A Waggle topic with the same name. A signed `AggregateHeader`, which is the `AggregateAndProof` of the
 PQ fork "with a commitment to the chunked proof in place of the proof". A chunking function, three containers for the
 wire, size limits, a state per aggregate, validation rules, a rule for when the header travels, and dissemination rules
-with seven parameters.
+with eight parameters.
 
 **What it keeps.** No container of the beacon state or the beacon block changes. The aggregator's selection, the
 broadcast time, the signing domain and the leaf of the signature stay as in the PQ fork. All checks of the old gossip
@@ -1495,7 +1362,7 @@ proof is complete.
 
 Table 34.10 compares the draft with the payload binding it copies.
 
-Table 34.10 - EIP-8411 over Waggle (PR #12671) and WOOF (EIP-8529 at `d8b7046`, 4 December 2026), part by part
+Table 34.10 - EIP-8411 over Waggle (PR #12671) and WOOF (EIP-8529 at `2d8a596`, 11 December 2026), part by part
 
 | Part | EIP-8411 over Waggle | WOOF |
 |---|---|---|
@@ -1509,14 +1376,14 @@ Table 34.10 - EIP-8411 over Waggle (PR #12671) and WOOF (EIP-8529 at `d8b7046`, 
 | `pieces` | one `PayloadChunk` | one `AggregatePiece`: a `ProofChunk` and, sometimes, the header |
 | Tracking starts | when the node validates the block | with the first message whose `AggregateID` passes the checks |
 | Tracking ends | 500 ms after the end of the slot after the block's slot | 500 ms after the end of slot `slot` + 2 |
-| Push to | peers known to track the payload, during a 250 ms push phase | peers not known to hold the chunk, announced or not; with `PUSH_PHASE` 0 (since 3 December) only the aggregator pushes |
+| Push to | peers known to track the payload, during a 250 ms push phase | peers not known to hold the chunk, announced or not; with `PUSH_PHASE` 0 only the aggregator pushes |
 | First announcement | MUST, even with no chunk | none until the node holds a chunk; an empty `have` goes only with a request |
 | Request order | not given | the chunks that the fewest peers announced first |
-| First request | 100 ms after tracking starts | at once (`REQUEST_DELAY` 0 since 3 December) |
+| First request | 100 ms after tracking starts | at once (`REQUEST_DELAY` 0) |
 | Request limit | per peer; `MAX_UNANSWERED_REQUESTS` = 1 | per peer and aggregate; no `MAX_UNANSWERED_REQUESTS` |
 | Stop early | no | a node MAY stop requesting once it holds an aggregate that covers this one |
 | Request/response fallback | `ExecutionPayloadEnvelopesByRange` and `ByRoot`, version 2 | none: "There is no request/response method for aggregates." |
-| Deployment | proposed for Hegotá (CFI on 29 October 2026, for the gossipsub text) | a fork: "It can be activated with the PQ fork or after it." |
+| Deployment | in no fork; declined for Hegotá on 10 December 2026 | a fork: "It can be activated with the PQ fork or after it." |
 
 The table shows that the dissemination rules were copied and the trust model was not. Everything that differs follows
 from one fact: a proof has no commitment that the network holds before the proof arrives.
@@ -1543,8 +1410,7 @@ from one fact: a proof has no commitment that the network holds before the proof
 >   with the loads of Section 34.6.1. The cost of (b) is visible in its own text: two near-copies of the same rules to
 >   maintain, and constants that "were not tuned for proofs". In the chat of 2 December a developer asked "could we
 >   have a single spec for the different techniques? and then decide which to use when?"
-> - **Status.** Proposed: EIP-8529, an open pull request in the EIPs repository (#12792, opened 2 December 2026);
->   frozen for the devnets on 4 December 2026. Until 2 December it was a draft outside the EIPs repository.
+> - **Status.** Devnet (pq-devnet-3 and 4, December 2026), as EIP-8529 in an open pull request (#12792); in no fork.
 
 ### 34.6.3 The containers and the mapping onto Waggle, in bytes
 
@@ -1692,7 +1558,7 @@ Waggle message limit = 27,187 + 1,024                    = 28,211 B
 ```
 
 The first line matches the EIP's own figure of 23,276 bytes. "Nodes MUST set the maximum message size of Waggle for
-the topic to this limit." Note the direction: EIP-8411 must raise the reference Rust crate's default of
+the topic to this limit." Note the direction: EIP-8411 must raise the Rust crate's default of
 65,536 bytes to 192,432 bytes (Section 34.4.2); WOOF must lower it to 28,211 bytes. A node MUST also check the
 uncompressed length in the Snappy header before it decompresses.
 
@@ -1740,7 +1606,7 @@ Waggle message limit = 27,024 + 1,024                      = 28,048 B
 sender." Table 34.11 lists them in the draft's order. `state` is the state that the PQ fork's aggregate validation
 used.
 
-Table 34.11 - Validation rules of WOOF (EIP-8529 at `d8b7046`, 4 December 2026)
+Table 34.11 - Validation rules of WOOF (EIP-8529 at `2d8a596`, 11 December 2026)
 
 | Applies to | Result | Rule |
 |---|---|---|
@@ -1809,15 +1675,15 @@ amount of state, and penalises the peer if it serves a chunk with a wrong header
 >   the gap between a valid chunk and a valid proof: on gossipsub "an invalid proof stopped at the first hop"; under
 >   WOOF it reaches most nodes, once per aggregator and slot, with no penalty. Up to 64 aggregators per slot can do
 >   this.
-> - **Status.** Proposed: EIP-8529 (open pull request, 7 December 2026). The text names no countermeasure for invalid
+> - **Status.** Devnet, as EIP-8529 (open pull request). The text names no countermeasure for invalid
 >   proofs beyond "SHOULD stop pushing and requesting its chunks".
 
 ### 34.6.5 The dissemination rules and where the constants come from
 
-Table 34.12 lists every constant of EIP-8529 at `d8b7046`, with the source of its value. The first four are fixed by the
-format; the seven dissemination parameters "are not part of consensus, and nodes MAY use different values, though they
-SHOULD NOT use a lower `PUSH_PEERS`, nor a different `MAX_REQUESTS_PER_PEER`, as it also limits the requests a peer has
-to serve". That sentence is EIP-8411's, word for word.
+Table 34.12 lists every constant of EIP-8529, with the source of its value. The first four are fixed by the
+format; the eight dissemination parameters "are not part of consensus, and nodes MAY use different values, though they
+SHOULD NOT use a lower `PUSH_PEERS` or `ANNOUNCE_PEERS`, nor a different `MAX_REQUESTS_PER_PEER`, as it also limits
+the requests a peer has to serve".
 
 Table 34.12 - Constants of WOOF and where each value comes from
 
@@ -1828,18 +1694,18 @@ Table 34.12 - Constants of WOOF and where each value comes from
 | `MAX_PROOF_CHUNK_SIZE` | `MAX_STARK_PROOF_SIZE // TOTAL_PROOF_CHUNKS` = 16,384 B | largest chunk | derived from the PQ fork's proof bound of 1,048,576 B |
 | `MAX_SIGNED_AGGREGATE_HEADER_SIZE` | 6,683 B | largest header | derived: the PQ fork's bound of 1,055,231 B, less the proof and its offset (1,048,576 + 4 B), plus the root (32 B); 6,543 B with a 2,264-byte signature (our arithmetic) |
 | `PUSH_PEERS` | 2 | "Number of peers each valid chunk is pushed to" | copied from EIP-8411 over Waggle |
-| `PUSH_PHASE` | 0 ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks" | 250 ms, copied from EIP-8411, until 3 December; then set to 0 (commit `1056c93`); the EIP gives no reason |
-| `ANNOUNCE_INTERVAL` | 50 ms | "Longest time a node waits after a chunk becomes valid before it announces the chunk, so that one announcement covers several chunks" | copied; the description is new |
+| `PUSH_PHASE` | 0 ms | "Time after the first chunk of an aggregate arrives during which a node pushes its chunks" | 250 ms in the first draft, copied from EIP-8411; 0 since 3 December; the EIP gives no reason |
+| `ANNOUNCE_INTERVAL` | 50 ms | "Time between rounds of announcements of an aggregate, so that one announcement covers several chunks" | copied; the rounds are new |
+| `ANNOUNCE_PEERS` | 6 | "Maximum number of peers a node announces an aggregate to in each round of announcements" | WOOF's own, added on 11 December; the EIP gives no reason for the number |
 | `MAX_REQUESTS_PER_PEER` | 1 | "Maximum number of chunks of an aggregate requested from a peer at a time, beyond which the peer need not serve requests" | copied, now per aggregate |
-| `REQUEST_DELAY` | 0 ms | "Time after a node starts tracking an aggregate before it requests missing chunks" | 100 ms, copied from EIP-8411 (whose reason was about payloads, Section 34.4.6), until 3 December; then set to 0 (commit `1ba46bf`) |
+| `REQUEST_DELAY` | 0 ms | "Time after a node starts tracking an aggregate before it requests missing chunks" | 100 ms in the first draft, copied from EIP-8411 (whose reason was about payloads, Section 34.4.6); 0 since 3 December |
 | `REQUEST_TIMEOUT` | 500 ms | "Time after which a requested chunk can be requested again, not counting the time to send it" | copied |
 | `REQUEST_TIMEOUT_PER_BYTE` | 16 µs | "Time added to `REQUEST_TIMEOUT` for every byte of the chunk" | copied: an assumed 0.5 Mbit/s (Section 34.4.4) |
 | Waggle message limit | 28,211 B | `max_compressed_len(max_piece_length) + 1024` | derived (Section 34.6.3); 28,048 B with a 2,264-byte signature (our arithmetic) |
 
-The draft of 23 November said itself where the dissemination values came from: "The dissemination parameters are those
-proposed for execution payloads over Waggle, and were not tuned for proofs. In particular, a node requests one chunk of
-an aggregate per peer at a time." EIP-8529 keeps this open question word for word, although two of the seven values
-are no longer EIP-8411's. EIP-8411's eighth parameter, `MAX_UNANSWERED_REQUESTS`, is not in the table.
+The first draft said itself where the dissemination values came from: "The dissemination parameters are those proposed
+for execution payloads over Waggle, and were not tuned for proofs." The sentence is gone from the EIP. Three of the
+eight values are now WOOF's own; the other five are still EIP-8411's.
 
 The two zeros change the character of the protocol, and the EIP says so in a note under the table: "With
 `PUSH_PHASE` and `REQUEST_DELAY` set to `0`, only the aggregator pushes chunks. Every other node announces the chunks
@@ -1857,9 +1723,10 @@ one aggregate it pushes to one peer; the text gives no number. `PUSH_PHASE` afte
 pushing; "`PUSH_PHASE` does not apply to the aggregator." With `PUSH_PHASE` = 0 a relay's push phase ends at the
 moment it would begin, so in practice the push rule applies only to the aggregator.
 
-**Announce.** "The node MUST send its `ProofChunkMetadata` to each peer whenever its `have` changed since it last told
-that peer." It MAY wait up to `ANNOUNCE_INTERVAL` and cover several chunks with one message. "A node that holds no
-chunk of an aggregate has nothing to announce, and only sends `ProofChunkMetadata` about it to request chunks."
+**Announce.** "The node MUST tell each peer its current `have`". It does so in rounds, 50 ms apart, and tells at most
+`ANNOUNCE_PEERS` = 6 peers per round, so that a node with 33 peers has told all of them after 6 rounds, or 0.3 s. It MAY
+leave out a peer that holds every chunk already. "A node that holds no chunk of an aggregate has nothing to announce,
+and only sends `ProofChunkMetadata` about it to request chunks."
 
 **Request.** The node SHOULD request missing chunks from peers that announced them, "with at most
 `MAX_REQUESTS_PER_PEER` requests outstanding per peer and aggregate". New against EIP-8411: "It SHOULD first request
@@ -1884,13 +1751,13 @@ former". It still serves what it holds.
 
 > **Example.** What does "per peer and aggregate" mean on a full slot? With 64 aggregates in flight, a node may have
 > up to 64 requests outstanding to one peer at once, one per aggregate, and that peer may have to serve 64 at once.
-> For a payload, the limit was one request per peer in total. The draft's own open question about tuning points at
-> the other side: one request per peer and aggregate is also slow when a node has few peers that announced a chunk.
+> For a payload, the limit was one request per peer in total. The other side of the limit is that one request per peer
+> and aggregate is slow when a node has few peers that announced a chunk.
 
 ### 34.6.6 One proof, from Alice through Carol to Bob
 
-Follow one aggregate under the rules of EIP-8529 as frozen on 4 December: no push phase for relays and no request
-delay. The values below are assumptions chosen for the arithmetic, not measurements:
+Follow one aggregate under the rules of EIP-8529: no push phase for relays and no request delay. The values below are
+assumptions chosen for the arithmetic, not measurements:
 
 - Slot N with the PQ-Gasper timing of Chapter 28. Alice is the first aggregator of committee c and broadcasts at
   t = 7.2 s. Her proof is the reference proof of 258,048 bytes; the committee has 1,537 members; her signature is
@@ -1901,8 +1768,9 @@ delay. The values below are assumptions chosen for the arithmetic, not measureme
   count of the simulations in Section 34.6.7.
 - Alice limits her pushes to 4 chunks per peer (a MAY without a number), so her 128 pushes reach 32 peers.
 - Bob is not one of Alice's peers. Since only the aggregator pushes, every chunk he gets, he gets by request.
+- A node announces to 6 peers per round. Carol is in Alice's first round, and Bob is in Carol's.
 
-Figure 34.6 - One aggregate under WOOF (EIP-8529 at `d8b7046`, push window and request delay 0); times in s from the
+Figure 34.6 - One aggregate under WOOF (EIP-8529, push window and request delay 0); times in s from the
 start of slot N, assumptions in the text
 
 ```mermaid
@@ -1936,8 +1804,8 @@ Bob asked; solid arrows are messages that their sender sends on its own. Only Al
 2. **t = 7.200 s, Alice.** She pushes each chunk to 2 peers not known to hold it, preferring short queues; as the
    aggregator she is exempt from the push phase. Her first piece to each of the 32 peers carries the header. That is
    128 × 4,292 + 32 × 2,643 = 549,376 + 84,576 = 633,952 bytes, about 5.1 ms on 1 Gbit/s. A home aggregator with
-   20 Mbit/s up would need 0.25 s. On our reading of the announce rule she also announces all 64 chunks to every
-   peer, because she has never told them her `have`: 69 bytes per peer.
+   20 Mbit/s up would need 0.25 s. She also announces all 64 chunks, 69 bytes per peer, to 6 peers at once and to the
+   others in further rounds of 6.
 3. **t ≈ 7.276 s, Carol.** Chunk 5 arrives with the header: 75 ms of latency plus about 0.6 ms on her downlink. The
    object ID passes the checks, so she starts tracking. She checks the header once (header root, committee, the
    leanXMSS signature, 126 Keccak permutations; Chapter 28 quotes 32 µs for one verification of the November scheme,
@@ -1946,18 +1814,17 @@ Bob asked; solid arrows are messages that their sender sends on its own. Only Al
    holds everything.
 4. **t ≈ 7.276 s, Carol requests and does not push.** Her push phase is 0 ms, so she pushes nothing. Her request
    delay is 0 ms, so she asks Alice at once for one chunk she lacks, rarest first: one request per peer and
-   aggregate. Under the draft of 23 November she would have pushed her four chunks to 2 peers each during 250 ms,
-   with the header to each new peer (8 × 6,935 = 55,480 bytes), and waited 100 ms before asking.
-5. **t = 7.300 s, Carol announces.** Within `ANNOUNCE_INTERVAL` of her first valid chunk she sends
-   `have = {5, 6, 7, 8}` to every peer, 69 bytes each, about 2.3 kB in all.
+   aggregate.
+5. **t = 7.300 s, Carol announces.** Within `ANNOUNCE_INTERVAL` of her first valid chunk she sends `have = {5, 6, 7,
+   8}` to 6 peers, 69 bytes each. Her other 27 peers hear from her in the next five rounds, the last of them at 7.550
+   s. By then she holds more chunks, and the later rounds say so.
 6. **t = 7.375 s, Bob.** Carol's announcement arrives. The `AggregateID` passes the checks, so Bob tracks the
    aggregate, but he holds no header and cannot check the `header_root` that Carol announced. With no request delay,
    he asks Carol at once for the chunk that the fewest of his peers announced, say chunk 7, with `have` empty.
 7. **t = 7.450 s, Carol serves.** She MUST serve at once. Bob's `have` is empty and she never sent him the header,
    so the piece carries it: 6,935 bytes, 2.8 ms on her uplink if nothing waits ahead of it.
 8. **t ≈ 7.528 s, Bob.** He checks the header and the chunk and keeps both. He pushes nothing and announces
-   `have = {7}` within 50 ms. Under the November draft the same step came 100 ms later, at 7.628 s, because of the
-   request delay, and Bob would then have pushed chunk 7 to 2 peers.
+   `have = {7}` within 50 ms.
 9. **Later, Bob.** He requests further chunks, rarest first, from every peer that announced them, one per peer. From
    Carol they now come without the header, because his `have` is not empty. A request not answered within 564.5 ms
    goes to another announcer.
@@ -1970,7 +1837,7 @@ Bob asked; solid arrows are messages that their sender sends on its own. Only Al
 
 Two pieces of arithmetic explain why this schedule behaves differently from the payload one.
 
-**Pulling is cheap for small chunks.** Since 3 December almost every chunk travels by request, so the cost of a
+**Pulling is cheap for small chunks.** Almost every chunk travels by request, so the cost of a
 request sets the pace. A request costs a round trip plus the chunk's transfer on the server's uplink:
 2 × 75 ms + 4,292 × 8 / (20 × 10⁶) ≈ 150 + 1.7 ≈ 152 ms from a home server. With one request per peer and aggregate:
 
@@ -1983,7 +1850,7 @@ For a payload chunk of 16,581 bytes the same round took 157 ms (Section 34.4.5).
 transfer, sets the pace, which is one reason why a pull of small pieces can keep up with pushes (Section 34.6.7).
 
 **The bytes add up over the slot.** One copy of every proof of a full slot is 64 × 258,048 = 16.5 MB per node. The
-runs of the November draft in Section 34.6.7, with relays pushing for 250 ms, measured WOOF at 1.76 to 1.86 times one
+runs of the first draft in Section 34.6.7, with relays pushing for 250 ms, measured WOOF at 1.76 to 1.86 times one
 copy: a node that sent the average, 1.86 × 16.5 ≈ 30.7 MB, would need 30.7 × 8 / 20 ≈ 12.3 s of Carol's 20 Mbit/s
 uplink, a whole slot. Without relay pushes the copies fall. In Csaba Kiraly's runs of 3 December (Section 34.6.7) the
 variant with EIP-8529's settings sent 15.37 MB per host for 64 proofs of 200,000 bytes, that is 15.37 / 12.8 ≈ 1.20
@@ -1995,11 +1862,12 @@ with other messages."
 
 ### 34.6.7 What the measurements show
 
-One public harness has run WOOF: `leansim`, Kamil Salakhiev's simulator. Its report, "Propagating committee proofs:
-three strategies" (master `8c91059d`, 2 December 2026; text "updated 1 December 2026"), compares WOOF with announce
-and pull of the whole proof and with the whole proof on gossipsub. An earlier version (`1b172434`) also had SEACAST on
-its Waggle binding and pieces on gossipsub; both were removed from the report on 1 and 2 December, with no reason
-given for SEACAST. Section 36.8.9 gives the full account of these runs. Here are the setup and the headline numbers.
+WOOF has been measured in one public simulator and on two devnets. The simulator is `leansim`, by Kamil Salakhiev. Its
+report, "Propagating committee proofs: three strategies" (master `8c91059d`, 2 December 2026; text "updated 1 December
+2026"), compares WOOF with announce and pull of the whole proof and with the whole proof on gossipsub. An earlier
+version (`1b172434`) also had SEACAST on its Waggle binding and pieces on gossipsub; both were removed from the report
+on 1 and 2 December, with no reason given for SEACAST. Section 36.8.9 gives the full account of these runs. Here are
+the setup and the headline numbers.
 
 **Setup.** Shadow 3.3.0 with 3,713 hosts: 671 supernodes (18.1 %) at 1,000 / 1,000 Mbit/s, which hold 96.4 % of the
 32,768 validators in one seed, and 3,042 regular hosts at 50 Mbit/s up and 100 Mbit/s down. Sixteen committees of
@@ -2007,9 +1875,10 @@ given for SEACAST. Section 36.8.9 gives the full account of these runs. Here are
 producer releases a synthetic proof of 200,000 bytes; there are 1, 2 or 4 producers per committee, all at the same
 instant. Two seeds, 42 and 43. "These runs move proofs only: they send no signatures and do no proving." The main
 metric is the time until a host holds one complete proof of every committee. Bytes are those written to QUIC streams,
-"so it is not wire bytes", and "× one copy" divides them by one transfer of every proof to every other host. `leansim`'s
-WOOF follows the draft's rules with 64 pieces of 3,125 bytes, a 192-byte path, a 2,400-byte signature, push to 2 peers
-for 250 ms, announcements every 50 ms, requests from 100 ms, rarest first, and a timeout of 550 ms.
+"so it is not wire bytes", and "× one copy" divides them by one transfer of every proof to every other host.
+`leansim`'s WOOF follows the first draft's rules with 64 pieces of 3,125 bytes, a 192-byte path, a 2,400-byte
+signature, push to 2 peers for 250 ms, announcements every 50 ms, requests from 100 ms, rarest first, and a timeout of
+550 ms.
 
 Table 34.13 - Proof propagation in `leansim` (seed 42 / seed 43; whole proof on gossipsub at mesh 4/8/12 with
 IDONTWANT; the SEACAST rows are from the removed version `1b172434`)
@@ -2054,7 +1923,7 @@ for the case in between, "Don't you have numbers for announce and pull with segm
 host, 16 committees and proofs of 200,000 bytes, mostly with seed 42. Three of its variants matter here:
 
 - **KW1** is "Kamil's WOOF as he publishes it", the November draft with its 250 ms push phase.
-- **KW4** is "KW1 with push window 0 and request delay 0", the settings of EIP-8529 since 3 December. The producer
+- **KW4** is "KW1 with push window 0 and request delay 0", the settings of EIP-8529. The producer
   pushes each piece to 2 peers, relays push nothing, and a host asks another holder after 550 ms.
 - **SW-Pull+2** is a SEACAST profile for WOOF: 13 data and 13 parity chunks of 16 KiB, so any 13 rebuild the proof.
   Nobody pushes, not even the source. A host keeps one ask open per peer and proof, asks another peer after 400 ms,
@@ -2074,22 +1943,38 @@ The results, as 95th-percentile time and megabytes sent per host (seed 42, 928 h
   in bytes". KW4 with four staggered proofs took 3,262 ms there, against Kamil's 3,253 ms.
 
 The report concludes: "SW-Pull+2 performs on par with KW4, the strongest of Kamil's variants, in the normal setting,
-and handles adversaries much better. That is why we recommend it." That is the recommendation of SEACAST's author. On
-7 December nobody had adopted it, and EIP-8529 had kept KW4's settings.
+and handles adversaries much better. That is why we recommend it." That is the recommendation of SEACAST's author. It
+has not been adopted. Csaba has proposed its two ideas as changes to the EIP: Reed-Solomon coding, so that any 32 of
+the 64 chunks rebuild the proof (11 December), and up to two spare requests per aggregate (16 December). Both are
+open.
 
-**The limits of this evidence.** Read the numbers with six caveats.
+**Real clients, 8 to 12 December.** Three devnets ran one after another on the same 189 machines with 65,536 validators.
+They changed only the transport of the aggregates: gossipsub (pq-devnet-2), WOOF with the push phase of the first draft
+(pq-devnet-3), and WOOF as EIP-8529 has it (pq-devnet-4). Table 36.16 has the numbers. Three results matter here:
+
+- With one committee per slot, the three transports were equal.
+- With 16 committees, WOOF as EIP-8529 has it was the best for small nodes with 15 Mbit/s up: 6.9 s at the 95th
+  percentile, against 12.3 s on gossipsub.
+- The push phase failed. With it, the same small nodes needed more than 24 s. In the simulator it had looked good.
+
+**Coding, in a second report.** The devnet report also simulates EIP-8529 with Reed-Solomon chunks on 3,712 hosts (one
+seed). Up to 10 % of the peers announced chunks and never served them. The 95th percentile of small nodes stayed at
+about 4.4 s with coding, and was 5.0 to 5.4 s without. So coding helped, but less than in Csaba's runs with 20 %
+withholders.
+
+**The limits of the simulations.** Read their numbers with six caveats.
 
 1. **Two authors, each for his own design.** Kamil's report is by WOOF's author, Csaba's by SEACAST's author; each ran
    the other's design. Csaba's KW rows reproduce Kamil's, which makes the harness more credible, not the comparison
    neutral. Kamil's report removed SEACAST without a stated reason. vladimir-ea opened a pull request on 1 December to
    put a SEACAST node back (kamilsa/leansim PR #3) and argued that in the test "all nodes forwarding 64 aggregates",
-   while "in gossip aggregates get dropped ... if they do not add more votes"; no reply was found by 2 December.
+   while "in gossip aggregates get dropped ... if they do not add more votes"; the pull request is still open.
 2. **Proofs only.** No votes, no blocks, no proving share the uplinks. "These are proof transfers only: the runs carry
    no signature traffic or proving, which would compete for the same uplinks in a real slot." Shadow also charges no
    CPU, so "KW4's 64 requests and replies a proof" cost nothing in time (Csaba's caveat).
-3. **Adversaries, only in one report.** Kamil's runs are the "happy-day scenario", in his words of 2 December.
-   Csaba's adversarial cells exist, but "liars that announce only what honest peers announce were not run". There is
-   still no loss and no jitter in either report.
+3. **Few adversaries.** The runs of Table 34.13 are the "happy-day scenario", in Kamil's words. Csaba's adversarial
+   cells exist, but "liars that announce only what honest peers announce were not run". There is no loss and no jitter
+   in any of the reports, and nobody ran a producer that withholds.
 4. **A network of fast nodes, and two stacks.** In Kamil's network supernodes are 18.1 % of hosts but hold 96.4 % of
    the validators, and 54 or 55 of the 64 producers are supernodes. The regular hosts have 50 Mbit/s up, not the
    20 Mbit/s of the book's home node. vlad pointed the other way in his pull request: "53% of node ips are in data
@@ -2103,26 +1988,25 @@ and handles adversaries much better. That is why we recommend it." That is the r
    (Kamil). Csaba's report is "mostly one seed"; at seed 43 KW4 took 3,112 ms with four staggered proofs, so the tie
    with SW-Pull+2 "lies within the seed's spread".
 
-Together with Csaba Kiraly's payload comparisons (Section 34.4.7) this makes four same-carrier comparisons. Each was
-run by the author of the schedule that came out ahead. In the last one the lead was within one seed's spread, and the
-other author's rows reproduced his own numbers first. Section 34.7.1 draws the lesson.
+Together with Csaba Kiraly's payload comparisons (Section 34.4.7) this makes four same-carrier comparisons of WOOF or
+EIP-8411 with SEACAST. Each was run by the author of the schedule that came out ahead. In the last one the lead was
+within one seed's spread, and the other author's rows reproduced his own numbers first. Section 34.7.1 draws the
+lesson.
 
 > **Design decision: pieces under a signed root, the whole proof, or announce and pull**
 >
-> - **The question.** How should 16 to 64 proofs of about 200 kB reach every node in a slot? Open in the PQ-CL breakouts
->   from 18 November 2026; the technique set of WOOF version 1 was left to a follow-up call on 3 December.
+> - **The question.** How should 16 to 64 proofs of about 200 kB reach every node in a slot? Asked in the PQ-CL
+>   breakouts from 18 November 2026.
 > - **The options.** (a) The whole proof on gossipsub, as the `pq` branch specifies. (b) Announce and pull of the whole
 >   proof, on request-response or on a Waggle topic. (c) 64 pieces under a signed Merkle root on Waggle, pushed by
 >   relays for 250 ms and then pulled rarest first (WOOF as drafted on 23 November, KW1). (d) The same pieces with a
 >   push phase and a request delay of 0 ms: only the aggregator pushes, and everyone else announces and pulls at once
 >   (segmented announce and pull, KW4). (e) Erasure-coded pieces that nobody pushes, pulled with spare asks
 >   (SEACAST's SW-Pull+2 profile).
-> - **The choice and the reason.** (d), for version 1 and the devnets. Kamil set both constants to 0 in EIP-8529 on
->   3 December (`1056c93`, `1ba46bf`) and froze the specification on 4 December. The commits give no reason. The
->   evidence of 3 December supports the choice among Kamil's variants: KW4 was faster than KW1 (1,238 against
->   1,347 ms with one proof) at about two thirds of its bytes (3.86 against 5.84 MB). It also keeps one codebase for
->   two devnets: "if we just set push window to 0 milliseconds, it's essentially ... Segmented announcement full
->   protocol" (Kamil, PQ-CL breakout #7, 4 December; raw transcript).
+> - **The choice and the reason.** (d), for version 1 and the devnets. Kamil set both constants to 0 on 3 December,
+>   without a stated reason. The evidence supports it. In Csaba's runs KW4 was faster than KW1 (1,238 against 1,347 ms
+>   with one proof) at about two thirds of its bytes (3.86 against 5.84 MB). On the devnets (d) was the best of three
+>   for small nodes, and (c) the worst.
 > - **If we had chosen differently.** In Kamil's `leansim` runs, (a) sends 6.3 to 6.8 times one copy, 86 MB per host
 >   with four proofs per committee, "about 14 s" of a 50 Mbit/s uplink. (b) sends the fewest bytes but was the slowest
 >   with one proof (1,976 ms in Csaba's runs), because each hop waits for a whole proof. (c) pushes many duplicates:
@@ -2130,119 +2014,49 @@ other author's rows reproduced his own numbers first. Section 34.7.1 draws the l
 >   at about 12 % more bytes, and took 34 to 62 % less time with withholders or liars. Csaba Kiraly had warned that
 >   "when you are in pull mode, ... other nodes can… can just delay you"; his runs measured that delay for (d). But (e)
 >   is one author's proposal, measured across two software stacks, and it needs a decoder and parity bytes.
-> - **Status.** Proposed: EIP-8529 is an open pull request (#12792), frozen for the devnets on 4 December 2026. Two
->   Waggle devnets with one codebase were planned for 8 December. "It's not for mainnet, definitely" (Kamil,
->   2 December).
+> - **Status.** (d): Devnet (pq-devnet-4). (c): Devnet (pq-devnet-3), given up. (a): Devnet (pq-devnet-2). No fork
+>   contains aggregate proofs. "It's not for mainnet, definitely", Kamil had said of version 1 (2 December).
 
-### 34.6.8 What the draft leaves open, and the calls of 2 and 4 December
+### 34.6.8 What the EIP leaves open, and how it became the devnet protocol
 
-The draft is honest about its gaps, and EIP-8529 kept most of them. Table 34.14 collects them, with the places in the
-text where they stand.
+The EIP is honest about its gaps. Table 34.14 collects them, with the places in the text where they stand.
 
-Table 34.14 - What WOOF leaves open (draft of 23 November 2026, fetched 2 December; checked against EIP-8529 at
-`d8b7046`, 7 December)
+Table 34.14 - What WOOF leaves open (EIP-8529 at `2d8a596`, 23 December 2026)
 
-| Item | What the draft says | Where |
+| Item | What the EIP says | Where |
 |---|---|---|
-| Reference implementation | "TBD." | Reference Implementation |
+| Reference implementation | still open | Reference Implementation |
 | Discussion forum | `discussions-to: ???` | front matter |
-| Tuning | "The dissemination parameters are those proposed for execution payloads over Waggle, and were not tuned for proofs." | Open questions |
-| Erasure coding | "The networking scheme could be extended by erasure coding the chunks, so that a receiver can reconstruct the proof from a subset of chunks." | Open questions |
-| Fetching every aggregate | "Nodes fetch every aggregate, although a proposer includes one per committee. ... Whether this is safe depends on how aggregates of the same committee are ranked." Removed from EIP-8529 on 4 December (`e909ecd`, "Remove redundant note"); the rule that both texts have stays: a node MAY stop requesting an aggregate once it holds a valid one with the same attestation data and committee whose attesters include all of its attesters | Open questions (draft); Dissemination (EIP-8529) |
-| Duplicate headers | "A peer can get the header of an aggregate from several nodes ... Announcing the first chunk without delay, or pushing to fewer peers, may lower this." Still in EIP-8529; with relays no longer pushing, only requests can duplicate a header (our reading) | Open questions |
+| Erasure coding | "The networking scheme could be extended by erasure coding the chunks, so that a receiver can reconstruct the proof from a subset of chunks." A change with 32 + 32 chunks is proposed | Open questions |
+| Fetching every aggregate | nodes fetch every aggregate, although a proposer includes one per committee; a node MAY stop requesting an aggregate once it holds a valid one with the same attestation data and committee whose attesters include all of its attesters | Dissemination |
+| Duplicate headers | "A peer can get the header of an aggregate from several nodes ... Announcing the first chunk without delay, or pushing to fewer peers, may lower this." With relays that do not push, only requests can duplicate a header (our reading) | Open questions |
 | Other proofs | "The same scheme applies to other leanVM proofs that are broadcast with a signature of their producer" | Open questions |
 | Pushes per peer | a node "MAY limit how many chunks of an aggregate it pushes to one peer"; no number | Dissemination |
 | Invalid proofs | "The aggregator is not penalized for it." | Security Considerations |
-| Stream order and direction | "Leaving out the header relies on the stream delivering messages in order"; Waggle itself fixes neither framing nor which end writes (Section 34.2) | Security Considerations |
+| Stream order and direction | "Leaving out the header relies on the stream delivering messages in order"; the merged Waggle text fixes framing and which end writes (Section 34.2) | Security Considerations |
 | Scoring | REJECT "SHOULD penalize the sender"; no score function | Validation |
 
-The last two rows connect WOOF to the carrier. The draft says "Nodes MUST implement it as specified", but the Waggle
-draft does not specify framing or stream direction, and on 30 November the implementations were split on the second
-(Section 34.2.3).
+**How it became the devnet protocol.** On the peer-to-peer call #12 of 2 December 2026, Kamil described WOOF as "it's
+only segmentation" (no erasure coding) and "We don't have a thing called mesh". Csaba Kiraly saw agreement: "on the
+selection of techniques that we want, there's convergence." Then Kamil put two questions to the call. First: "I think
+we kind of have the consensus that we don't want to use gossip-sub. Correct me if I'm wrong." After a pause: "No one
+disagreeing, that's good." Second: "I think we also had an agreement, at least in Mumbai, that, yeah, we want to build
+new protocols on top of Waggle. ... Anyone is against that?" The transcript records no objection.
 
-**The call of 2 December.** The peer-to-peer networking call #12 (ethereum/pm #2326) had four items on its agenda,
-among them "PQ proofs broadcast: WOOF (Kamil)". Sukun had asked before the call to discuss WOOF: "I'm confused about
-how announce and pull is working as good as segmenting." The quotations below come from the forkcast transcript; the
-words labelled as summary come from its machine-made summary.
+Kevaundray Wedderburn checked the result: "So this is a decision for version 1, right?" Kamil: "Yes." "It's not for
+mainnet, definitely." Csaba: "Don't call it final." Kamil: "it's final for the devnet, for the upcoming devnet, okay?"
+So the calls fixed a name, a carrier and a devnet, not a mainnet protocol. The specification was frozen on 4 December
+and ran from 10 December.
 
-*What was presented.* Kamil described WOOF as a working name, "because, like, it's, we're propagating proofs using
-Waggle", and as EIP-8411's design moved to proofs: "we can just split the proof message into 64 chunks", "aggregator
-just signs this Merkle root, so no need to sign all the chunks". He listed the rules: "we're only pushing during first
-250 milliseconds", announcing "every 50 milliseconds", "Trying to request the rarest chunks first", and "if someone is
-not responding within 500 milliseconds", asking someone else. Asked by a developer how it differs from SEACAST, he
-said "Woof is maybe… we can consider it as a subset of features", "it's only segmentation" (no erasure coding), and
-"We don't have a thing called mesh." Csaba Kiraly answered: "on the selection of techniques that we want, there's
-convergence."
+**What comes next.** pq-devnet-5 is planned with WOOF over Waggle as announce and pull; it has no launch date. On the
+call of 16 December Kamil said "we might just stick with WOOF". The devnets of PQ Orbit do not use it. Mikhail Kalinin
+named the place where WOOF may fit best: "Announce and pull fits DC well where we really can trade latency for low
+bandwidth consumption" (chat, 2 December).
 
-*What was asked.* After a long exchange about names and layers, Kamil put two questions to the call (01:23). First:
-"I think we kind of have the consensus that we don't want to use gossip-sub. Correct me if I'm wrong." Then, after a
-pause: "No one disagreeing, that's good." Second: "I think we also had an agreement, at least in Mumbai, that, yeah,
-we want to build new protocols on top of Waggle. ... Anyone is against that?" The transcript records no objection.
-
-*What was answered, and what it means.* Felix Lange framed the outcome: "for the proof aggregation, it will anyway
-become some kind of custom protocol", so "let's just go with this… with this WOOF thing, and then we can totally
-optimize it a bit later." Csaba agreed "to just say, this is the name, and we are figuring out the details of the
-protocol, and we are collaborating on that", and later: "WOOF is the name of the… whatever the protocol we use for
-aggregating proofs, WOOF is the name." Kevaundray Wedderburn checked the result: "So this is a decision for version 1,
-right?" Kamil: "Yes." "It's not for mainnet, definitely." Csaba: "Don't call it final." Kamil: "it's final for the
-devnet, for the upcoming devnet, okay?" The machine-made summary records the decisions as "No gossip-sub for PQ proof
-propagation; new protocols to be built on top of Waggle (reconfirming the Mumbai agreement)" and "WOOF is the name
-for the proof aggregation broadcast protocol; v1 technique selection deferred to follow-up call on December 3". These
-are summary words, not anybody's words.
-
-*What stays open.* Three things. **The techniques**: "whether we do segmentation or whether we do announce and pull"
-(Kamil). Csaba asked to "map out" fault tolerance and withholding "before deciding, because, we are just making calls
-too early"; Kamil answered "We need to start devnets this week, or maybe latest next week, with this proofs broadcast"
-and "We have to… we have to have decision by Friday." **The follow-up call**: "just tomorrow, same time", to compare
-simulations, including the push window of 0 ms that Sukun had asked about. The summary's targets are "WOOF v1
-technique decision — December 3, 2026 (follow-up call)" and "WOOF v1 spec announced to PQ CL call — Friday, December
-4, 2026". **The specification and the devnet**: Kamil offered to "open a PR there with this Woof description" in
-Felix's networking specification repository; no such pull request was found when ethereum/network-specs was checked
-after the call. Instead, on the same day he opened the WOOF text as a pull request in the EIPs repository (#12792),
-which became EIP-8529 on 3 December. The ethpandaops image builder lists a `pq-devnet-0-waggle` image from Kamil's
-Lighthouse branch, with no results found. The SEACAST item on the agenda was not reached; Csaba said "I do want to
-present seacast" at a later call.
-
-Two remarks from the chat frame what the devnet should test. Mikhail Kalinin: "Announce and pull fits DC well where we
-really can trade latency for low bandwidth consumption". Sukun: "We need to consider other messages in the slot for
-simulation because 22MB in 4s is pretty much full bw utilisation of that node which will interfere with other
-messages."
-
-**The follow-up, 3 December.** No agenda, recording or summary of the follow-up call was found in ethereum/pm. What
-can be dated is in the EIP's history: on 3 December Kamil set `PUSH_PHASE` and `REQUEST_DELAY` to 0; on 4 December,
-the day of the freeze, he added the REJECT rule against a second `AggregateID` and removed the open question on
-fetching every aggregate. Csaba Kiraly's
-variants report and his SW-Pull+2 profile (Section 34.6.7) carry the same date.
-
-**PQ-CL breakout #7, 4 December.** The call fixed WOOF version 1 for the devnets. The quotations come from the raw
-transcript (`transcript.vtt`). Its corrected version and the machine summary turn the speech-recognised "Woolf" into
-"Waggle", so "Kamil froze Waggle spec commit" in the summary means the WOOF specification.
-
-- *The freeze.* Kamil: "Yes, I freezed the commit for the Woolf [WOOF]", and "If no other comments changing wire
-  format, yeah, we can freeze ... the Woolf spec". He called the EIP "quite detailed for the message format and gossip
-  validation rules. It's not, like, some final thing". The commit he froze is not named in the transcript or the call's
-  chat. The pull request's head has been `d8b7046` since 4 December, 12:08 UTC, which fits the freeze but does not
-  prove it.
-- *The devnets.* Three devnets were planned for Tuesday, 8 December: PQ DevNet 2 on gossipsub, "PQ DevNet2 waggle",
-  and a third that the transcript renders as "Waggle Announce Pool", in our reading announce and pull. Kamil: "two
-  Waggle DevNets ... share the same codebase, it's just a different parameter set". The machine summary dates the
-  launch "Tuesday, December 9, 2026"; 9 December 2026 is a Wednesday, so we follow the transcript's "Tuesday".
-- *Readiness and telemetry.* A Lighthouse image was published and a Prysm Waggle branch pushed; Teku expected Waggle
-  support "early next week". Every client was asked to implement telemetry specification v0.6 on all four devnets, so
-  that gossip and Waggle can be compared.
-- *Devnet 3.* Kevaundray Wedderburn listed in the chat: "Single layer XMSS tree with 2^32 lifetime; WOOF v1 (which
-  implies having waggle v1); Remove slot-indexed leaves". No date was set. Chapter 26, Section 26.9, gives the
-  signature side of that list.
-
-The devnets were planned for 8 December, after this update, so no result from any of them is known here.
-
-> **Status (7 December 2026).** WOOF is **Proposed**: EIP-8529, an open pull request in the EIPs repository (#12792,
-> opened 2 December 2026, head `d8b7046`), with `discussions-to: ???` and a reference implementation still "TBD". It
-> is not in any consensus specification. Its relays push nothing and request at once since 3 December, and the
-> specification was frozen for the devnets on 4 December 2026. Prototypes: kamilsa's Lighthouse branch
-> `leanvm-proof-broadcast` (30 November), ethlambda PR #940 (27 November), Sukun's go-waggle `woof` branch (still
-> with the November delays) and `leansim` (simulator). Two Waggle devnets were planned for 8 December. "It's not for
-> mainnet, definitely" (Kamil, 2 December). Re-check: the devnet results come after this update.
+> **Status (23 December 2026).** WOOF is a **Devnet** protocol. Its specification is an open pull request in two places,
+> EIP-8529 (ethereum/EIPs #12792, `discussions-to: ???`, no reference implementation yet) and `consensus/woof.md`
+> (ethereum/network-specs #343). No consensus specification and no fork contains it. It ran on pq-devnet-3 and
+> pq-devnet-4.
 
 ## 34.7 Framework versus policy: why "is Waggle fast?" has no answer
 
@@ -2257,44 +2071,45 @@ resilient compared to gossipsub", in Kamil's words. Questions like these sound s
 Separate two layers. A **framework** (or carrier) is what all users of Waggle share: topic streams, the
 `ObjectPieces` message, framing, queues. A **policy** (or schedule) is the set of rules that decides which piece goes
 to which peer and when: push targets, announcement timing, requests, timeouts, stopping. Section 34.2 showed that the
-draft fixes almost nothing of the second layer. Table 34.15 shows what different users put there.
+Waggle specification contains nothing of the second layer. Table 34.15 shows what different users put there.
 
-Table 34.15 - Policies that run on Waggle, as of 2 December 2026 (WOOF and PR #12674 updated to 7 December)
+Table 34.15 - Policies that run on Waggle (23 December 2026)
 
 | Policy | Push | Announce | Pull | Peer set | Where it is written |
 |---|---|---|---|---|---|
-| Reference engine (sigp/waggle defaults) | each new piece to 50 random subscribed connections | metadata only, to 50 other random connections | through the application's callback | all subscribers | Rust crate, `master` |
+| Engine of the Nim implementation (defaults) | each new piece to 50 random subscribed connections, forwarded to 50 | metadata only, to 50 other random connections | through the application's callback | all subscribers | nim-libp2p, "managed dissemination" |
 | EIP-8411, PR #12671 | each chunk to 2 trackers with the fewest pending messages, for 250 ms (builder: always) | `have` bitmap to every peer, at most every 50 ms after the first | `request` bitmap, 1 per peer, after 100 ms; again after 500 ms + 16 µs per byte | every peer on the topic | EIP text (Section 34.4) |
-| EIP-8411, PR #12674 (Wildcomb since 3 December) | #12671's rules recommended; "a node MAY choose differently" | as #12671, with a flags byte | every node serves at least `MAX_REQUESTS_PER_PEER` | node's choice | draft EIP text (Section 34.4.7) |
+| EIP-8411, PR #12674 (Wildcomb) | recommended: each new chunk until 2 relation peers hold it; "a node MAY choose differently" | holdings at once to the relation peers; offers to at least 6 others every 700 ms | rarest first, 1 per peer; another peer after 200 ms | a relation of about 8, formed with `Graft` and `Prune` | draft EIP text (Section 34.4.7) |
 | SEACAST's Waggle binding | SEACAST's rules (Chapter 35) | SEACAST's holdings | SEACAST's asks | its own GRAFT and PRUNE; a mesh of about 8 | `seacast-bindings.md` §3 |
 | EIP-8334 | new votes to 8 random peers every 20 ms | index lists to 2 random peers every 100 ms | `requests` list; no timeout given | random peers | EIP text (Section 34.5) |
-| WOOF, EIP-8529 (proofs) | only the aggregator: each chunk to 2 peers not known to hold it, fewest pending messages first (`PUSH_PHASE` 0 since 3 December; 250 ms in the draft); the first chunk to a peer carries the signed root | `have` bitmap to every peer whose view changed, held back at most 50 ms | `request` bitmap, rarest chunk first, 1 per peer and aggregate, at once (100 ms in the draft); again after 500 ms + 16 µs per byte | every peer on the topic | EIP-8529, open pull request #12792 (Section 34.6) |
-| `leansim`'s WOOF, report of 2 December (KW1; a simulator) | each piece to at most 2 peers with the shortest send queues, for 250 ms (producer: always) | inventory every 50 ms | rarest first, 1 open request per peer and proof, from 100 ms; another peer after 550 ms | about 33 connections per host | `src/node/subnet_proof_waggle.rs` |
+| WOOF, EIP-8529 (proofs) | only the aggregator: each chunk to 2 peers not known to hold it, fewest pending messages first; the first chunk to a peer carries the signed root | `have` bitmap to 6 peers per round, a round every 50 ms, until every peer knows | `request` bitmap, rarest chunk first, 1 per peer and aggregate, at once; again after 500 ms + 16 µs per byte | every peer on the topic | EIP-8529, open pull request #12792 (Section 34.6) |
+| WOOF's first draft (KW1; `leansim` and pq-devnet-3) | each piece to at most 2 peers with the shortest send queues, for 250 ms (producer: always) | inventory every 50 ms | rarest first, 1 open request per peer and proof, from 100 ms; another peer after 550 ms | about 33 connections per host | `src/node/subnet_proof_waggle.rs` |
 
-All seven run on the same two protobuf messages. SEACAST's binding states the relation directly. It calls Waggle "a
-transport", maps every SEACAST message into one `ObjectPieces` (the 35-byte group ID as object ID, SEACAST's encoded
-message as metadata, the compressed chunk body as pieces), and says: "SEACAST's rules take the place of the draft's
-dissemination prose". It even notes that "Waggle's `ObjectPieces` has the shape of the partial-messages binding's
-partial message: a group id, the parts' metadata and the parts", so that a client can move between gossipsub partial
-messages and Waggle "by changing mostly where the topic lives".
+All seven run on the same two messages, and a new proposal joins them: EIPs pull request #13020 (23 December) cuts a
+large beacon block into chunks and names Waggle as its preferred transport (Chapter 36, Section 36.11.4). SEACAST's
+binding states the relation directly. It calls Waggle "a transport", maps every SEACAST message into one
+`ObjectPieces` (the 35-byte group ID as object ID, SEACAST's encoded message as metadata, the compressed chunk body as
+pieces), and says: "SEACAST's rules take the place of the draft's dissemination prose" (it means the August draft of
+Waggle). It even notes that "Waggle's `ObjectPieces` has the shape of the partial-messages binding's partial message:
+a group id, the parts' metadata and the parts", so that a client can move between gossipsub partial messages and
+Waggle "by changing mostly where the topic lives".
 
-The same-carrier comparisons in the sources make the point with numbers, and they point in different directions. By
-7 December there were four. On go-waggle, with 16 connections per node and 1 MiB payloads, #12671's policy reached its
-99th percentile at 985 ms and SEACAST's tier 4 at 556 ms (Section 34.4.7, with its caveats). In ec-sim on 3 December,
+The same-carrier comparisons in the sources make the point with numbers, and they point in different directions. We
+know of five. On go-waggle, with 16 connections per node and 1 MiB payloads, #12671's policy reached its 99th
+percentile at 985 ms and SEACAST's tier 4 at 556 ms (Section 34.4.7, with its caveats). In ec-sim on 3 December,
 Wildcomb's median node was 29 to 39 % sooner than #12671's, at more bytes (Section 34.4.7). In Kamil's `leansim`
-report, with 200,000-byte proofs and one proof per committee, WOOF's 95th-percentile host was ready after
-1.44 / 1.43 s (two seeds) and SEACAST's after 1.86 / 1.82 s. In Csaba's runs in the same simulator a day later,
-SEACAST's SW-Pull+2 took 1,185 ms and WOOF's KW4 1,238 ms (Section 34.6.7, with its caveats). Each was run by the
-author of the schedule that won; in the last one the lead was within one seed's spread. All these numbers are
-"Waggle". A reader who quotes any of them as "Waggle's latency" has made the mistake this chapter is about.
+report, with 200,000-byte proofs and one proof per committee, WOOF's 95th-percentile host was ready after 1.44 / 1.43
+s (two seeds) and SEACAST's after 1.86 / 1.82 s. In Csaba's runs in the same simulator a day later, SEACAST's
+SW-Pull+2 took 1,185 ms and WOOF's KW4 1,238 ms (Section 34.6.7, with its caveats). Each of these four was run by the
+author of the schedule that won; in the last one the lead was within one seed's spread. The fifth is the only one on
+real clients: on small nodes with 16 committees, WOOF took more than 24 s with a push phase and 6.9 s without. All
+these numbers are "Waggle". A reader who quotes any of them as "Waggle's latency" has made the mistake this chapter is
+about.
 
 > **Common mistake.** "Waggle is slower (or faster) than gossipsub." A sentence of this form needs three names: the
-> Waggle policy (whose rules?), the gossipsub configuration (which extensions, which D?), and the network (which links,
-> how many peers, which adversary?). Without them it says nothing. The SEACAST post (26 November) put the state of
-> evidence plainly on its own terms: Waggle "has no published results", and its draft "leaves byte-level pacing
-> unspecified". The first sentence needs a qualification now: the `leansim` report of Section 34.6.7, public since
-> 24 November and updated since, publishes results for proofs on Waggle. They are results for bindings, not for
-> Waggle.
+> Waggle policy (whose rules?), the gossipsub configuration (which extensions, which D?), and the network (which
+> links, how many peers, which adversary?). Without them it says nothing. The devnets show it best. On the same
+> machines and the same Waggle, one parameter of WOOF decided whether it was better or worse than gossipsub.
 
 ### 34.7.2 What the carrier itself decides
 
@@ -2309,41 +2124,36 @@ The carrier is not irrelevant. Some properties hold under every policy:
    79 bytes and the message gains the 32-byte object ID: 47 bytes saved per chunk (Section 34.4.2).
 4. **No control traffic of its own** beyond one `TopicSubscription` per stream: no IHAVE, IWANT, IDONTWANT, GRAFT,
    PRUNE or heartbeat. Every other control byte on a Waggle topic is a byte the binding chose to send.
-5. **Queues and limits** of the implementation: 100 queued pieces per topic in the transport-only Rust crate, 5,000
-   messages per connection in the reference engine, 64 KiB default messages in both. These shape behaviour under load,
-   and none of them is in the draft.
+5. **Queues and limits** of the implementation: 100 queued messages per send queue and 64 KiB per message in the Rust
+   crate, 10 MiB per message in the Go implementation. These shape behaviour under load, and none of them is in the
+   specification.
 
-And some properties no policy can get from the carrier, because the draft does not provide them: byte-level pacing,
-cancellation of a write that has started, a priority that the receiver can check, and any guarantee that a piece
-reaches every subscriber. A binding can work around the first two by queueing less (SEACAST cancels chunks still in
-its own queue), and around the last with its own requests and retries, as EIP-8411 does. It cannot make a peer's
+And some properties no policy can get from the carrier, because the specification does not provide them: byte-level
+pacing, cancellation of a write that has started, a priority that the receiver can check, and any guarantee that a
+piece reaches every subscriber. A binding can work around the first two by queueing less (SEACAST cancels chunks still
+in its own queue), and around the last with its own requests and retries, as EIP-8411 does. It cannot make a peer's
 priorities checkable.
 
 ### 34.7.3 Evidence that would answer the question
 
-So the useful question is "is binding X on Waggle fast enough, on network Y, against adversary Z?" On 2 December 2026
-the evidence was still thin; by 7 December it had grown, but not in kind:
+So the useful question is "is binding X on Waggle fast enough, on network Y, against adversary Z?" On 23 December 2026
+only WOOF has an answer from real clients. The evidence, binding by binding:
 
-- The draft's authors published no measurements. The one quantitative argument in Lighthouse's code (about
+- Waggle's authors published no measurements. The one quantitative argument in Lighthouse's code (about
   `REQUEST_DELAY`) cites simulations that were not published.
 - Sukun's EIP-8334 numbers (call of 21 October) were for the partial-messages version, from his own slides; the
   claim in the EIP ("up to 30% lower latency and around 50% bandwidth savings") cites no simulation.
 - Csaba Kiraly's payload numbers are preliminary and test #12671's rules in his re-implementation: first in a
   non-public harness, then in ec-sim on 3 December, where #12671 runs as Lighthouse's code in ec-sim's port.
-- Kamil Salakhiev's `leansim` report is public and states its settings, but it comes from WOOF's author, moves
-  proofs and nothing else, and has no lossy or adversarial node (Section 34.6.7).
-- Csaba's run of the same simulator (3 December) reproduced Kamil's rows within 8.4 % in time, and added the first
+- Three devnets compared WOOF with gossipsub on 189 machines (Section 34.6.7). They had no attackers, and most machines
+  were fast.
+- Kamil Salakhiev's `leansim` report is public and states its settings, but it comes from WOOF's author and moves
+  proofs and nothing else (Section 34.6.7). Its later runs add withholding peers, with one seed.
+- Csaba's run of the same simulator reproduced Kamil's rows within 8.4 % in time, and added the first
   adversarial cells: withholders and liars made KW4 1.6 to 5.6 times slower (Section 34.6.7). It comes from SEACAST's
   author, compares two software stacks, and leaves out liars that announce only what honest peers announce.
-- Before 3 December no adversarial test existed. Mikel Cortes asked on 18 November: "all the simulations are only the
-  positive things ... what if actually some people don't forward things? ... can I eclipse you if I just try to
-  connect with you?" A Lodestar developer asked in the chat for runs with the EIP-7870 bandwidth numbers: "Getting
-  worse numbers can be a good thing". On 2 December Kamil said of his own runs "here it's only, like, happy-day
-  scenario", and Felix Lange asked that simulations also compare "the behavior in some kind of degraded network
-  state".
-- The Pollinate and WOOF simulations in Sukun's folder of the decoupled-consensus networking repository (4 December,
-  100 and 200 nodes) were written by an agent and say "Not reviewed by a person"; this chapter quotes none of their
-  numbers.
+- The Pollinate and WOOF simulations in Sukun's folder of the decoupled-consensus networking repository (100 and 200
+  nodes) were written by an agent and say "Not reviewed by a person"; this chapter quotes none of their numbers.
 
 What would settle it: the same binding run by two independent implementations on the same simulated network, against
 gossipsub with partial messages and IDONTWANT, with home links of EIP-7870 class and with peers that announce chunks but
@@ -2351,90 +2161,63 @@ do not serve them.
 
 ### 34.7.4 Who holds which view
 
-Table 34.16 gathers the positions, with their sources, as of 2 December 2026, with the WOOF rows updated to
-7 December.
+Table 34.16 gathers the positions, with their sources. Most of them were taken before the merge of 11 December, which
+settled the difference between the first two rows in favour of the second.
 
 Table 34.16 - Positions on Waggle and its bindings
 
 | Who | Position | Source and date |
 |---|---|---|
-| jxs (Sigma Prime, opened PR #732) | Waggle uses the metadata to route; applications can raise the fanouts to approach flooding; Waggle came from the need for segmentation, "And if we want segmentation, then speaking about gossip no longer makes sense" | PR #732, 6 August and 25 November; call chat, 18 November; call of 2 December |
+| jxs (Sigma Prime, opened PR #732) | Waggle should use the metadata to route; applications can raise the fanouts to approach flooding; Waggle came from the need for segmentation, "And if we want segmentation, then speaking about gossip no longer makes sense" | PR #732, 6 August and 25 November; call chat, 18 November; call of 2 December |
 | Daniel Knopik (Sigma Prime, co-author) | Waggle is a transport; all routing is application-defined; wrote PR #12671 and the Lighthouse prototype | PR #732, 6 August and 11 November; PR #12671 |
-| Sukun Tarachandani (co-author) | "gossip sub v2"; same performance as topic streams plus partial messages, less code; moved EIP-8334 to Waggle; on WOOF: "I'm confused about how announce and pull is working as good as segmenting" | calls of 12 August and 21 October; ethereum/pm #2326, 2 December |
+| Sukun Tarachandani (author of the merged text) | "gossip sub v2"; same performance as topic streams plus partial messages, less code; moved EIP-8334 to Waggle; for Izar, no need: "I think pq-orbit will be fine without it [Pollinate, his vote protocol on Waggle] and that's the point of the system, minimal possible changes" | calls of 12 August and 21 October; network-specs #334; P2P #13 chat, 16 December |
 | Prysm (Aarsh Shah and colleagues) | supportive, wants to work closely on the Go implementation; asks for a separate Waggle EIP; worried about scoring under priorities | calls of 12 August and 18 November; PR #12671, 19 November |
-| Csaba Kiraly (EIP-8411 co-author, SEACAST) | Waggle as transport, yes; #12671's dissemination logic, no ("inefficient"); prefers one well-tested implementation before a switch; on WOOF and SEACAST, "on the selection of techniques that we want, there's convergence", but fault tolerance and withholding should be mapped "before deciding"; on 3 December recommends SW-Pull+2 for WOOF, which "handles adversaries much better" than KW4, and proposes Wildcomb for payloads | call of 12 August; PR #12671 and #12674, 19 November; call of 2 December; notes of 3 December |
-| Kamil Salakhiev (EIP-8411 co-author, author of WOOF) | sees bandwidth savings; "this thing should not live in libp2p at all"; on 18 November a switch was "kind of agreed" in Mumbai (no written record found) but might need reconsidering; on 2 December proposes WOOF on Waggle for proofs, finds announce and pull "good enough" in his simulations, and asks for a decision "by Friday" for the devnet; on 3 December sets the push phase and request delay to 0 in EIP-8529, and on 4 December freezes it for two Waggle devnets with "the same codebase" | calls of 12 August, 18 November and 2 December; WOOF draft, 23 November; `leansim` report; EIP-8529; PQ-CL breakout #7, 4 December |
+| Csaba Kiraly (EIP-8411 co-author, SEACAST) | Waggle as transport, yes; #12671's dissemination logic, no ("inefficient"); prefers one well-tested implementation before a switch; on WOOF and SEACAST, "on the selection of techniques that we want, there's convergence", but fault tolerance and withholding should be mapped "before deciding"; recommends SW-Pull+2 for WOOF, which "handles adversaries much better" than KW4, and proposes Wildcomb for payloads | call of 12 August; PR #12671 and #12674, 19 November; call of 2 December; notes of 3 December; EIP-8529 discussion, 16 December |
+| Kamil Salakhiev (EIP-8411 co-author, author of WOOF) | sees bandwidth savings; "this thing should not live in libp2p at all"; proposed WOOF on Waggle for proofs; for the next devnet "we might just stick with WOOF"; for Izar, Waggle is an option and not a condition | calls of 12 August, 2 December and 16 December; EIP-8529; ACDC #194, 22 December |
 | Mikel Cortes (ProbeLab) | gossipsub "has some resilience built on top of it"; asks for adversarial simulations | call of 18 November |
-| Felix Lange | will host the Waggle specification in a "broadcast" category of a shared networking specification repository; Waggle is "a piece of infrastructure", and proofs need "some kind of custom protocol": "with this WOOF thing, and then we can totally optimize it a bit later" | calls of 18 November and 2 December |
-| Nim team (Richard Ramos) | implemented the draft; asks for direction, framing, retries and the single-piece case to be specified | PR #732, 5 November |
+| Felix Lange (editor of network-specs) | merged Waggle into the shared networking specification; Waggle is "a piece of infrastructure", and proofs need "some kind of custom protocol": "with this WOOF thing, and then we can totally optimize it a bit later" | call of 2 December; network-specs #334, 11 December |
+| Nim team (Richard Ramos) | implemented the draft and asked for direction, framing, retries and the single-piece case to be specified; follows the merged text since 19 December | PR #732, 5 November; nim-libp2p |
 | Yann Vonlanthen (decoupled-consensus networking) | a new vote and payload broadcast "e.g. on waggle" is a possible avenue for PQ-Gasper, "not clear if enough on its own" | dc-networking post (undated; in the repository since 24 November) and slides dated 17 November |
 | Mikhail Kalinin | "Announce and pull fits DC well where we really can trade latency for low bandwidth consumption"; for the part of decoupled consensus that needs low latency it is not the candidate | call chat, 2 December |
-| Potuz, Mark (ethDreamer), Justin Traglia | measure gossipsub first on pq-devnet-2; "whatever monster gossipsub is, it is what we have right now, if we can ship with gossipsub PQ we should" (Potuz); on 4 December gossipsub's PQ DevNet 2 was planned to run beside the two Waggle devnets, with telemetry v0.6 for the comparison | PQ-CL breakouts #6, 1 December, and #7, 4 December |
+| Potuz, Mark (ethDreamer), Justin Traglia | measure gossipsub first; "whatever monster gossipsub is, it is what we have right now, if we can ship with gossipsub PQ we should" (Potuz) | PQ-CL breakout #6, 1 December |
 
-ethp2p, the subject of Chapters 32 and 33, does not mention Waggle in its repositories (code search, 27 November
-2026). Sukun described the two as independent: Waggle "has nothing to do with ethp2p. How we form the connection with
-the peer or open new streams is a separate question from how the broadcast protocol should work" (his notes for the
-call of 12 August). One ethp2p author, Raúl Kripalani, co-authors EIP-8334, whose text now binds onto Waggle.
+ethp2p, the subject of Chapters 32 and 33, does not mention Waggle in its repository (commit `22d4397`). Sukun
+described the two as independent: Waggle "has nothing to do with ethp2p. How we form the connection with the peer or
+open new streams is a separate question from how the broadcast protocol should work" (his notes for the call of 12
+August). One ethp2p author, Raúl Kripalani, co-authors EIP-8334, whose text now binds onto Waggle.
 
-## 34.8 Status and maturity, as of 2 December 2026
+## 34.8 Status and maturity
 
-> **Status (2 December 2026; EIP-8411's fork, PR #12674 and WOOF updated to 7 December).**
+> **Status (23 December 2026).**
 >
-> - **Waggle** (libp2p/specs PR #732): **Proposed.** Open; "1A Working Draft"; text unchanged since 6 August 2026;
->   framing, stream direction, message order, error handling, retries and the single-piece case unspecified. Five
->   implementations of the carrier (two Rust, Go, Nim, and a JavaScript fork), two readings (engine and transport),
->   and since 30 November two incompatible choices of the stream end that writes `ObjectPieces`. No measurement
->   published by its authors.
-> - **EIP-8411 over Waggle** (ethereum/EIPs PR #12671): **Proposed**, as an open draft pull request against the Draft
->   EIP-8411. Open since 17 November, with no activity after 27 November; one approval from outside the author list;
->   four correctness points from a co-author unanswered. EIP-8411 itself is Considered for Inclusion in Hegotá
->   (ACDC #190, 29 October 2026), on its gossipsub text; the meta EIP-8081 does not list it. On 3 December (ACDE #250)
->   FOCIL was withdrawn as Hegotá's headliner and the fork turned towards a minimal post-quantum scope; ACDC #193
->   (10 December) is to decide the consensus-layer EIPs and ACDE #251 (17 December) the final scope. Prototype: a
->   Lighthouse branch and a draft pull request (#10604). Stacked draft: PR #12674 (coding; schedule left to nodes),
->   updated on 3 December as Wildcomb, with ec-sim results (Section 34.4.7).
-> - **EIP-8334 over Waggle** (ethereum/EIPs PR #11905): **Specified** as a draft EIP that is still an open pull
->   request, with the Waggle text at its head since 29 October and no change after 3 November. Considered for
->   Inclusion in Hegotá at ACDC #190, the day the Waggle text was pushed; not listed in the meta EIP. Prototype: a
->   Prysm branch that differs from the EIP on the metadata container.
-> - **WOOF** ("Fast leanVM Proof Broadcast", created 23 November as a draft on notes.ethereum.org): **Proposed.**
->   EIP-8529 since 3 December, an open pull request in the EIPs repository (#12792); not in any consensus
->   specification. Relays push nothing and request at once since 3 December; frozen for the devnets on 4 December.
->   Prototypes in a Lighthouse branch, in ethlambda PR #940, in Sukun's go-waggle `woof` branch and in the `leansim`
->   simulator. On the call of 2 December nobody objected to building the proof protocol on Waggle under this name
->   (Section 34.6.8).
-> - **Nothing about Waggle runs on mainnet or on a public testnet.** No consensus specification mentions it; the `pq`
->   branch of the consensus specifications uses gossipsub everywhere, and pq-devnet-0 (launched 23 November) runs on
->   plain gossipsub. The ethpandaops image builder lists a `pq-devnet-0-waggle` image built from the WOOF prototype,
->   but no results from it were found. The peer-to-peer call of 2 December (P2P #12) was the first of its series
->   after 18 November. Two Waggle devnets for proofs, beside PQ DevNet 2 on gossipsub, were planned for 8 December
->   (PQ-CL breakout #7); no results were available on 7 December.
+> - **Waggle**: **Specified**, experimental (`broadcast/waggle.md` in network-specs, merged on 11 December). Three main
+>   implementations: Nim follows the merged wire format, Go and Rust still have the older field numbers on their main
+>   branches. The older draft in libp2p/specs (#732) is still open.
+> - **EIP-8411 over Waggle** (ethereum/EIPs #12671): **Proposed**, an open draft pull request without activity since 27
+>   November; four correctness points from a co-author unanswered. EIP-8411 itself is a Draft EIP, on its gossipsub
+>   text, and was declined for Hegotá on 10 December. Prototype: a draft pull request in Lighthouse (#10604). Stacked
+>   draft: #12674, called Wildcomb (coding; SEACAST's messages and schedule). The strawmap of 14 December places "fast
+>   payload broadcast" in the fork J*, around the start of 2028.
+> - **EIP-8334 over Waggle** (ethereum/EIPs #11905): **Proposed**, a draft EIP in an open pull request, declined for
+>   Hegotá on 10 December. Prototype: a Prysm branch that differs from the EIP on the metadata container.
+> - **WOOF** (EIP-8529, ethereum/EIPs #12792 and network-specs #343, both open): **Devnet**, on pq-devnet-3 and 4, and
+>   planned for pq-devnet-5. In no fork.
+> - **Nothing about Waggle runs on mainnet or on a public testnet, and no fork contains it.** The consensus
+>   specifications use gossipsub everywhere, for Izar too.
 
 Some statements in this chapter rest on weaker ground than a specification. Here is the list.
 
-- **Call transcripts.** All quotations from the peer-to-peer calls of 29 July, 12 August, 21 October, 18 November and
-  2 December 2026, from the PQ-CL breakouts and from ACDC #190 and #192, come from automatic transcripts that forkcast
-  publishes as "corrected". They still mangle names and terms; we used the transcript, not memory, and marked obvious
-  mis-hearings with brackets.
-- **Machine-made summaries.** The Considered-for-Inclusion decisions for EIP-8411 and EIP-8334 appear both in the
-  transcript of ACDC #190 (the chair's "CFI8411" and "CFI8334") and in its machine-made summary; neither says which
-  version of EIP-8334 the decision covers. A machine summary of the call of 12 August says that Csaba Kiraly warned
-  about random forwarding and "SPS coding and scrolling performance" in QUIC; the transcript shows that his two points
-  were peer scoring ("SP scolding" in the raw transcript) and ordering, and nothing about QUIC. We used the transcript.
-  The "decisions", "targets" and action items of the call of 2 December quoted in Section 34.6.8 come from forkcast's
-  machine summary (`tldr.json`); the transcript shows a call for objections with none recorded, and Kamil Salakhiev's
-  own words that the choice is "final for the devnet". For PQ-CL breakout #7 (4 December) we quote the raw
-  transcript, because the corrected one and the summary turn "Woolf" (WOOF) into "Waggle"; the summary also dates
-  the devnets to "Tuesday, December 9", which is a Wednesday.
+- **Call transcripts.** All quotations from the peer-to-peer calls, the PQ-CL breakouts and the All Core Devs calls
+  come from automatic transcripts that forkcast publishes as "corrected". They still mangle names and terms; we used
+  the transcript, not memory, and marked obvious mis-hearings with brackets.
 - **Unrecorded agreements.** The "agreement in Mumbai" (Kamil Salakhiev) and Csaba Kiraly's "As agreed" have no written
-  record that we could find; their date and content are unknown. The call of 2 December records a reconfirmation of
-  the first, not the agreement itself.
-- **Unpublished simulations.** Lighthouse's `REQUEST_DELAY` simulations, Sukun's EIP-8334 simulations, and SEACAST's
-  research harness are not public. The `leansim` report is public, but why SEACAST was removed from it on
-  1 December is not stated anywhere we could find.
-- **An open pull request.** WOOF is quoted from EIP-8529 at `d8b7046` (7 December). Until 2 December it was a
-  notes.ethereum.org page without a commit history that others can cite; the draft of 23 November is quoted from a
-  copy fetched on 2 December. Which commit Kamil froze on 4 December is not stated anywhere we could read.
+  record that we could find; their date and content are unknown.
+- **Unpublished simulations.** Lighthouse's `REQUEST_DELAY` simulations, Sukun's EIP-8334 simulations, and the harness
+  of SEACAST's payload runs on Waggle are not public. The `leansim` report is public, but why SEACAST was removed from
+  it on 1 December is not stated anywhere we could find.
+- **Open pull requests.** WOOF and the other two bindings are quoted from pull requests that can still change.
+- **The state of the implementations** in Table 34.3 comes from reading the repositories, not from running the code. The
+  wire format of a prototype is inferred from the library version that it uses.
 - **Agent-written sources.** The Pollinate and WOOF simulations of 4 December in the decoupled-consensus networking
   repository are marked "Not reviewed by a person", and Sukun calls his go-waggle `woof` code "vibe coded". We use
   them only to say what exists.
@@ -2474,66 +2257,58 @@ one. On a stream that is busy, Csaba notes, there is no step at the MTU at all. 
 signatures is about 183 packets (258,253 / 1,412).
 
 **Aggregate proofs** of a few hundred kilobytes (Chapter 27) cannot be checked in parts as they are. A carrier for
-pieces helps only if the producer commits to its pieces, as the builder does for payload chunks. Since 23 November a
-draft does exactly that, EIP-8529 since 3 December: WOOF (Section 34.6) has the aggregator sign a Merkle root over 64
-chunks in place of the proof, with the one leanXMSS signature it already makes. Its own Rationale states the
-post-quantum point: "The commitment thus relies on hash functions only, like the rest of the PQ fork." ethlambda PR #940
-defines an `AggregateHeader` with a `proof_chunks_root` over 64 chunks as well, and a branch of the SEACAST
-specification drafts a commitment of the same kind for the block's proof (30 November). None of them is merged, and no
-consensus specification contains such a commitment as of 2 December 2026. The same drafts show the cost that remains: a
-hash-based signature is too large to travel with every chunk. At 2,264 bytes it would add 72 % to a 3,125-byte chunk
-(our arithmetic; EIP-8529 says 77 %, for 2,404 bytes), so the rule that decides when it travels becomes part of
-the protocol (Section 34.6.3).
+pieces helps only if the producer commits to its pieces, as the builder does for payload chunks. WOOF does exactly that
+(Section 34.6): the aggregator signs a Merkle root over 64 chunks in place of the proof, with the one leanXMSS signature
+it already makes. Its own Rationale states the post-quantum point: "The commitment thus relies on hash functions only,
+like the rest of the PQ fork." The cost that remains is the size of the signature. At 2,264 bytes it would add 72 % to a
+3,125-byte chunk (our arithmetic; EIP-8529 says 77 %, for 2,404 bytes), so the rule that decides when it travels becomes
+part of the protocol (Section 34.6.3).
 
-Finally, timing. The post-quantum loads of Chapters 28 and 31 arrive in the same years in which Waggle would have to
-mature from a draft into a protocol that every client runs. Kamil Salakhiev's remark of 18 November about what he
-called an earlier agreement ("But then we had these PQ discussions, and now it seems like we need… you might need to
-reconsider that") was about this collision. Two weeks later the collision had a date: "We need to start devnets this
-week, or maybe latest next week, with this proofs broadcast" (Kamil Salakhiev, 2 December). On that call nobody
-objected to building the proof protocol on Waggle, under the name WOOF, for a devnet. The next day the push phase
-and the request delay were set to 0, on 4 December the specification was frozen, and two Waggle devnets were planned for
-8 December (Section 34.6.8). Kamil had added: "It's not for mainnet, definitely".
+**The first post-quantum fork does without.** Izar was chosen so that it needs no new protocol: no proofs, 256 votes
+per slot, gossipsub for everything (Chapter 36, Section 36.11). Its large object is the beacon block, with up to 2.33
+MB of signatures. If devnets show that slow nodes get it too late, chunks are the next step, and Waggle is one of the
+two carriers proposed for them. On the call that scheduled PQ Orbit, Kamil Salakhiev proposed "an optional change now
+for the Izar, and then make it mandatory later, when it becomes more critical" (ACDC #194, 22 December 2026).
 
 ## 34.10 Back to the opening problem
 
 We started with objects made of pieces: payload chunks, a slot's votes, a column's cells, a proof's chunks. Gossipsub
-treats each piece as a message with its own ID, so a node cannot describe what it holds in one message, and the control
-traffic grows with the number of pieces. Waggle's answer is a model in which a node talks about objects: it names the
-object once, sends pieces, and describes its holdings in metadata that the application defines. The draft that carries
-this model is small and leaves almost everything open, and that is both its strength and its gap.
+treats each piece as a message with its own ID, so a node cannot describe what it holds in one message, and the
+control traffic grows with the number of pieces. Waggle's answer is a model in which a node talks about objects: it
+names the object once, sends pieces, and describes its holdings in metadata that the application defines. The
+specification of this model is small and leaves almost everything open, and that is both its strength and its gap.
 
-The chapter's main result is the distinction between framework and policy. The libp2p draft *requires* only that a
-subscriber names its topic and that pieces travel on their topic's stream. It *describes* a pattern of pushing,
-forwarding and advertising, but fixes no number and cannot act on metadata it may not interpret. One author reads it as
-an engine, another as a transport, and every Ethereum prototype uses it as a transport. The real dissemination rules
-live in the bindings. EIP-8411 over Waggle pushes each chunk to 2 trackers for 250 ms and pulls the rest one chunk per
-peer at a time. EIP-8334 over Waggle pushes new votes to 8 random peers every 20 ms and advertises to 2 random peers
-every 100 ms. WOOF, now EIP-8529, began with EIP-8411's numbers for aggregate proofs and adds a signed root that
-travels with the first chunk a peer gets. Since 3 December only the aggregator pushes, and everyone else announces
-and pulls at once. The same carrier also runs SEACAST's quite different schedule. So "is Waggle fast?" is a question
-about a binding, a network and an adversary, and the evidence for any of them is preliminary as of 7 December 2026.
+The chapter's main result is the distinction between framework and policy. The merged text *requires* that the opener
+of a stream reads, that a node keeps one stream per topic, and that it accepts messages from non-subscribers. It says
+nothing about who sends which piece to whom. An earlier draft described such a pattern, and its authors disagreed for
+months whether the library or the application should run it; the application won. The real dissemination rules live in
+the bindings. EIP-8411 over Waggle pushes each chunk to 2 trackers for 250 ms and pulls the rest one chunk per peer at
+a time. EIP-8334 over Waggle pushes new votes to 8 random peers every 20 ms and advertises to 2 random peers every 100
+ms. WOOF (EIP-8529) adds a signed root that travels with the first chunk a peer gets; only the aggregator pushes, and
+everyone else announces and pulls at once. The same carrier also runs SEACAST's quite different schedule. So "is
+Waggle fast?" is a question about a binding, a network and an adversary.
 
-What problem remains? A carrier does not make a schedule good. The four same-carrier comparisons suggest that the
-schedule, and who tuned it for which object, decides most of the latency. For proofs the network now has a name, a
-frozen specification and two devnets, but no result from them yet. In one author's runs a rival profile was level
-without adversaries and much faster with them. The next chapter, Chapter 35 (Informed diffusion and SEACAST), takes the
-schedule seriously: how a builder at home can push a little, let peers ask for the rest, and fill its uplink without
-filling it with duplicates. Chapter 37 (Choosing the broadcast layer) then puts the carriers and the schedules side
-by side.
+What problem remains? A carrier does not make a schedule good. The comparisons on Waggle suggest that the schedule,
+and who tuned it for which object, decides most of the latency. For proofs the devnets of December 2026 showed that
+WOOF without relay pushes serves slow nodes better than gossipsub, in a network without attackers. In one author's
+simulations a rival profile was level without adversaries and much faster with them. And no scheduled fork needs any
+of it yet. The next chapter, Chapter 35 (Informed diffusion and SEACAST), takes the schedule seriously: how a builder
+at home can push a little, let peers ask for the rest, and fill its uplink without filling it with duplicates. Chapter
+37 (Choosing the broadcast layer) then puts the carriers and the schedules side by side.
 
 ## Summary
 
-- Waggle (libp2p/specs PR #732, opened 5 August 2026, text unchanged since 6 August) is a proposed pubsub protocol for
-  objects that nodes rebuild from pieces; it is not merged, not scheduled and not deployed as of 2 December 2026.
+- Waggle is a carrier for objects that nodes rebuild from pieces. It is an experimental specification in
+  `ethereum/network-specs` since 11 December 2026 and ran on two devnets; no fork contains it, and Izar does not need
+  it.
 - Its wire protocol is two protobuf messages: `TopicSubscription`, sent once to open a dedicated stream per topic, and
   `ObjectPieces{objectID, piecesMetadata, pieces}`, whose three fields are opaque bytes that only the application
   interprets.
-- The draft has no mesh, no scoring, no discovery, no numbers, no request message and no framing rule; only two
-  of its sentences carry a MUST, and its dissemination pattern of publishing, forwarding and advertising is description,
-  not requirement.
-- Because Waggle cannot read the metadata, it cannot by itself find the peers that miss a piece; one author (jxs) reads
-  the draft as a protocol with a dissemination engine, another (Daniel Knopik) as a bare transport, and every Ethereum
-  prototype uses it as a transport.
+- The node that opens a stream reads from it; two peers that exchange a topic in both directions need two streams.
+- The specification has no mesh, no scoring, no discovery, no fanouts or timers, and no request message. Because
+  Waggle cannot read the metadata, it cannot find the peers that miss a piece; the application must.
+- The merged text and the August draft number the fields of `ObjectPieces` differently under the same protocol ID, so
+  old and new implementations do not understand each other.
 - EIP-8411 over Waggle (PR #12671) defines the policy for payload chunks: a node tracks a payload from validating its
   block, announces `have` and `request` bitmaps of 64 bits, pushes each chunk to 2 trackers for 250 ms, and pulls the
   rest one chunk per peer at a time after 100 ms, with a timeout of 500 ms plus 16 µs per byte.
@@ -2543,40 +2318,37 @@ by side.
 - EIP-8334 over Waggle (PR #11905) defines a different policy for votes: bundles that share one `AttestationData`,
   pushed to 8 random peers every 20 ms, with validator-index lists advertised to 2 random peers every 100 ms; bundling
   saves about half the bytes with BLS but only 5.3 % for 20 votes with 2,264-byte post-quantum signatures.
-- WOOF (a draft of 23 November 2026, EIP-8529 since 3 December, an open pull request) is the third binding: it removes
-  the gossipsub topic `beacon_aggregate_and_proof` and sends each aggregate proof as 64 chunks under a Merkle root,
-  which the aggregator signs with its one leanXMSS signature in place of the proof.
+- WOOF (EIP-8529, an open pull request) is the third binding: it removes the gossipsub topic
+  `beacon_aggregate_and_proof` and sends each aggregate proof as 64 chunks under a Merkle root, which the aggregator
+  signs with its one leanXMSS signature in place of the proof.
 - The signature travels in a `SignedAggregateHeader` of 2,639 bytes (at 2,264 bytes per signature) with the first
   chunk a peer gets, and only while the peer is not known to hold it; a header in every piece would add about 66 % to
   the reference proof.
 - A relay checks the header once and each chunk's 6-hash branch, then forwards; it cannot check the proof, so an
   invalid proof reaches most nodes and the aggregator "is not penalized for it".
-- WOOF started from EIP-8411's seven dissemination values, which "were not tuned for proofs". Since 3 December
-  EIP-8529 sets the push phase and the request delay to 0: only the aggregator pushes, and every other node announces
-  and pulls at once (segmented announce and pull). It requests the rarest chunks first, counts requests per peer and
-  aggregate, and has no request/response fallback.
-- In Kamil Salakhiev's `leansim` runs (3,713 hosts, 200,000-byte proofs, proofs only), the drafted WOOF was fastest
-  with one or two proofs per committee; with four, announce and pull of the whole proof was faster at the 95th
+- In WOOF only the aggregator pushes, and every other node announces and pulls at once (segmented announce and pull). It
+  requests the rarest chunks first, counts requests per peer and aggregate, and has no request/response fallback.
+- On three devnets with the same machines, WOOF without relay pushes was the best of three transports for small nodes
+  with 16 committees (6.9 s at the 95th percentile, gossipsub 12.3 s); with relay pushes it was the worst (over 24 s).
+- In Kamil Salakhiev's `leansim` runs (3,713 hosts, 200,000-byte proofs, proofs only), WOOF with relay pushes was
+  fastest with one or two proofs per committee; with four, announce and pull of the whole proof was faster at the 95th
   percentile and sent 45 % fewer bytes, while WOOF kept the only full coverage by 4 s.
-- In Csaba Kiraly's runs of 3 December in the same simulator, WOOF with EIP-8529's settings (KW4) beat the drafted
-  WOOF at a third fewer bytes; SEACAST's SW-Pull+2 was level with it without adversaries and took 34 to 62 % less time
+- In Csaba Kiraly's runs in the same simulator, WOOF with EIP-8529's settings (KW4) beat WOOF with relay pushes at a
+  third fewer bytes; SEACAST's SW-Pull+2 was level with it without adversaries and took 34 to 62 % less time
   with withholders or liars, in runs that cross two software stacks.
-- On P2P call #12 (2 December 2026) nobody objected to building the proof protocol on Waggle under the name WOOF, for
-  a devnet. The techniques were fixed on 3 December and the specification frozen on 4 December, for two Waggle
-  devnets planned for 8 December.
-- "Is Waggle fast?" has no answer without naming the binding, the network and the adversary: by 7 December four
-  same-carrier comparisons existed, two for payloads and two for proofs, each run by the author of the schedule that
-  came out ahead.
+- EIP-8411 and EIP-8334 were declined for Hegotá on 10 December 2026; both Waggle bindings are open pull requests.
+- "Is Waggle fast?" has no answer without naming the binding, the network and the adversary: on the same machines and
+  the same carrier, one parameter of WOOF made it better or worse than gossipsub.
 - The carrier still matters for what every binding shares: separate streams per topic, no per-message topic string, no
-  control traffic of its own, and implementation limits that the draft does not specify.
+  control traffic of its own, and implementation limits that the specification does not set.
 
 ## Check yourself
 
-1. List every sentence of the Waggle draft that carries MUST. What would an implementation that follows only those
-   sentences still have to decide?
-2. Why can a Waggle library that treats `piecesMetadata` as opaque not implement the draft's sentence about forwarding a
-   piece to "peers that are known to be missing" it? Name the two ways the implementations resolved this.
-3. Compute the largest Waggle message that EIP-8411 over Waggle allows, and explain why the reference Rust crate's
+1. List every rule of the Waggle specification that carries MUST or MUST NOT. What would an implementation that follows
+   only those rules still have to decide?
+2. Why can a Waggle library that treats `piecesMetadata` as opaque not forward a piece to "peers that are known to be
+   missing" it, as the August draft described? Name the two ways out, and say which one the merged text took.
+3. Compute the largest Waggle message that EIP-8411 over Waggle allows, and explain why the Rust crate's
    default limit would break the binding.
 4. In the walk-through of Section 34.4.5, Bob has only 6 peers that announce chunks, and the push phase delivered
    none of the chunks he lacks. With a round trip of 150 ms and 7 ms per chunk on the servers' uplinks, about how long
@@ -2592,7 +2364,7 @@ by side.
    requires a fork. Why do the two bindings deploy so differently?
 10. Which parts of EIP-8411 over Waggle depend on elliptic curves or pairings, and what would a post-quantum version
     have to change?
-11. Compute the largest Waggle message that WOOF allows. Does a node have to raise or lower the reference Rust
+11. Compute the largest Waggle message that WOOF allows. Does a node have to raise or lower the Rust
     crate's default limit for the topic?
 12. Take the reference proof of 258,048 bytes and a committee of 1,537. How many bytes would a header in every piece
     add to one copy of the proof? What does WOOF's rule for the header cost instead, and what does that rule assume
@@ -2604,18 +2376,22 @@ by side.
 15. An aggregator signs a valid header whose `proof_chunks_root` commits to 64 chunks of random bytes. Follow them
     through the network: what do relays check, where is the fraud found, and who is penalised?
 16. A colleague says: "leansim shows that WOOF is the fastest way to broadcast proofs." Correct the sentence.
-17. Since 3 December EIP-8529 sets `PUSH_PHASE` and `REQUEST_DELAY` to 0. What does a relay now do with a new valid
-    chunk? What happens to a node when a fifth of its peers announce chunks but never serve them?
+17. EIP-8529 sets `PUSH_PHASE` and `REQUEST_DELAY` to 0. What does a relay do with a new valid chunk? What happens to a
+    node when a fifth of its peers announce chunks but never serve them?
+18. A node with the merged wire format receives an `ObjectPieces` message from a node with the August format. The
+    message has an object ID and metadata, and no pieces. What does the new node read? Why does neither side notice at
+    the start?
 
 ### Answers
 
-1. Two: a subscriber MUST include the topic when it opens the stream, and a piece MUST be disseminated through its
-   topic's stream. Everything else is open: stream direction, framing, which peers get a piece, how many, when metadata
-   is sent, how requests work, timeouts, retries, when to stop, cache lifetime, scoring.
+1. A TopicID is at most 1,024 bytes long. Of several streams for a topic from one peer, keep the one with the highest
+   stream ID and reset the others. Accept messages from peers that are not subscribed. Do not reset a stream if the
+   topic may be used with that peer later. Everything else is open: which peers get a piece, how many, when metadata
+   is sent, how requests work, timeouts, retries, size limits, when to stop, scoring.
 2. Finding peers that miss a piece requires comparing the piece with each peer's metadata, and only the application
-   knows what the metadata means. The reference crate (and the Nim port) asks the application through a callback
-   (`action_from_metadata`) and keeps an engine with fanouts; Daniel Knopik's transport-only design (and go-waggle)
-   removes the engine and lets the application send every piece itself.
+   knows what the metadata means. An engine asks the application through a callback and keeps fanouts of its own (the
+   first Rust crate, and the managed mode of the Nim implementation). A transport removes the engine and lets the
+   application send every piece itself. The merged text took the transport.
 3. `max_chunk_length` = 197 + 163,840 = 164,037 bytes; `max_compressed_len` = 32 + 164,037 + 27,339 = 191,408 bytes; the
    limit is 191,408 + 1,024 = 192,432 bytes. The crate's default of 65,536 bytes would reject every chunk larger than
    about 64 KiB, so the binding MUST raise the limit for its topic.
@@ -2635,7 +2411,7 @@ by side.
    should compare the two schedules, with the caveats, and say nothing about "Waggle" as such. A second same-carrier
    comparison, for proofs in `leansim`, put SEACAST behind WOOF; it was run by WOOF's author with SEACAST's constants
    for 1 MiB. Two more came on 3 December from SEACAST's author: Wildcomb against #12671 in ec-sim, and SW-Pull+2
-   against WOOF's variants in `leansim`. Each comparison favours the schedule of the person who ran it.
+   against WOOF's variants in `leansim`. Each of these comparisons favours the schedule of the person who ran it.
 9. EIP-8334 changes only how existing `SingleAttestation`s travel; validator indices make bridging a field copy, so old
    and new nodes can coexist. EIP-8411 over Waggle changes consensus objects (the bid gains `payload_chunks_root`, the
    envelope loses its signature and its block root) and removes the gossipsub topic, so every node must switch at one
@@ -2671,12 +2447,13 @@ by side.
     its peers hold most of them. The node SHOULD stop pushing and requesting the chunks and does not penalise its
     peers, and "The aggregator is not penalized for it." The cost is one useless proof of up to 1 MiB per aggregator
     and slot; on gossipsub it stopped at the first hop.
-16. In `leansim` WOOF reached 95 % of hosts first with one or two proofs per committee (1.44 / 1.43 s and 1.86 /
-    1.84 s). With four, announce and pull was faster (2.03 / 2.07 s against 2.87 / 2.88 s) and sent 45 % fewer bytes;
-    WOOF kept the only full coverage by 4 s. The runs move proofs only, without loss or other traffic, on a network
-    where supernodes hold 96 % of the validators, with constants that were not tuned for proofs, by the author of
-    WOOF. Csaba Kiraly's runs of 3 December in the same simulator reproduced these rows, found the 0 ms variant (KW4)
-    faster than the drafted WOOF, and found SEACAST's SW-Pull+2 level with KW4 and much faster under attack. Say
+16. In `leansim` WOOF reached 95 % of hosts first with one or two proofs per committee (1.44 / 1.43 s and 1.86 / 1.84
+    s). With four, announce and pull was faster (2.03 / 2.07 s against 2.87 / 2.88 s) and sent 45 % fewer bytes; WOOF
+    kept the only full coverage by 4 s. The runs move proofs only, without loss or other traffic, on a network where
+    supernodes hold 96 % of the validators, with constants that were not tuned for proofs, by the author of WOOF.
+    Csaba Kiraly's runs of 3 December in the same simulator reproduced these rows, found the 0 ms variant (KW4) faster
+    than WOOF with relay pushes, and found SEACAST's SW-Pull+2 level with KW4 and much faster under attack. On the
+    devnets WOOF was the best only without relay pushes, only for slower nodes and only with many committees. Say
     "fastest at the 95th percentile with one or two proofs per committee in one simulator, in its author's runs".
 17. A relay pushes nothing: it announces the chunk within 50 ms, asks at once for chunks it lacks (one request per peer
     and aggregate, rarest first) and serves requests. Only the aggregator pushes. A withholder holds a request until
@@ -2684,10 +2461,14 @@ by side.
     proof per committee), 20 % withholders slowed KW4 from 1,238 to 3,400 ms at the 95th percentile, and 40 % to
     6,525 ms. SW-Pull+2, with two spare asks, took 1,502 ms with 20 % withholders. These are one author's runs
     across two stacks, without CPU costs.
+18. The August format sends the object ID as field 2 and the metadata as field 3. The new node reads field 2 as metadata
+    and field 3 as pieces, and finds no object ID. All fields are optional byte strings, so the message is well formed.
+    The peers agreed on `/waggle/1.0` before, because the protocol ID did not change, and `TopicSubscription` has the
+    same field number in both versions.
 
 ## Terms introduced
 
-- **Waggle** - a proposed libp2p publish-subscribe protocol (`/waggle/1.0`, libp2p/specs PR #732) for objects that
+- **Waggle** - an experimental messaging protocol of `ethereum/network-specs` (`/waggle/1.0`) for objects that
   nodes rebuild from pieces, with one stream per topic, one data message with opaque fields, and no mesh or scoring.
 - **object (Waggle)** - the application-defined thing that subscribers converge on, such as a payload or the vote set
   of a slot, named by an opaque object ID.
@@ -2699,12 +2480,13 @@ by side.
 - **topic stream** - a dedicated libp2p stream that carries one topic between two peers, opened with a
   `TopicSubscription`.
 - **`TopicSubscription`** - the Waggle message, with one field `topicID`, that opens a topic stream.
-- **`ObjectPieces`** - the Waggle data message, with a required `objectID` and optional `piecesMetadata` and `pieces`,
-  all opaque bytes.
-- **publish fanout, forward fanout, gossip fanout** - implementation parameters (not in the draft) for how many peers
-  get a new piece, a forwarded piece, and metadata only.
-- **engine design / transport design** - the two readings of Waggle: the library decides where pieces go through
-  application callbacks, or it only carries messages and the application decides everything.
+- **`ObjectPieces`** - the Waggle data message, with optional `objectID`, `piecesMetadata` and `pieces`, all opaque
+  bytes.
+- **publish fanout, forward fanout, gossip fanout** - implementation parameters (not in the specification) for how
+  many peers get a new piece, a forwarded piece, and metadata only.
+- **engine design / transport design** - the two designs debated for Waggle: the library decides where pieces go through
+  application callbacks, or it only carries messages and the application decides everything (the specification of
+  December 2026).
 - **binding** - a specification that maps an application's objects onto a carrier and gives the rules for using it,
   such as EIP-8411 over Waggle.
 - **framework (carrier) versus policy (schedule)** - what all users of a dissemination protocol share, versus the rules
@@ -2714,8 +2496,8 @@ by side.
 - **tracking window** - the period during which a node tracks a payload.
 - **`ChunkMetadata`** - EIP-8411 over Waggle's metadata: `slot`, and the 64-bit vectors `have` and `request`, 24 bytes.
 - **push phase** - in EIP-8411 over Waggle, the 250 ms after a node's first valid chunk of a payload during which it
-  pushes chunks; afterwards it only announces and serves (the builder is exempt). In WOOF it is 0 ms since
-  3 December 2026, so only the aggregator pushes.
+  pushes chunks; afterwards it only announces and serves (the builder is exempt). In WOOF it is 0 ms,
+  so only the aggregator pushes.
 - **announce, request, serve** - in EIP-8411 over Waggle, sending a changed `have`, asking announcers for chunks through
   `request`, and answering such requests, at most one outstanding per peer.
 - **`AttestationBundle`** - EIP-8334's container of up to 50 votes of one committee with one shared `AttestationData`
@@ -2724,9 +2506,8 @@ by side.
   (`available`) and wanted (`requests`).
 - **bridging** - in EIP-8334, the duty of upgraded nodes to copy valid votes between the Waggle and gossipsub topics of
   a subnet.
-- **WOOF** ("Waggle Proofs") - "Fast leanVM Proof Broadcast", drafted on 23 November 2026 and EIP-8529 since
-  3 December, which carries post-quantum aggregate proofs over Waggle as 64 chunks under a signed Merkle root; since
-  P2P call #12 also the name of the proof broadcast protocol, whatever techniques it ends up using.
+- **WOOF** ("Waggle Proofs") - "Fast leanVM Proof Broadcast", EIP-8529, which carries post-quantum aggregate proofs over
+  Waggle as 64 chunks under a signed Merkle root.
 - **`AggregateHeader` / `SignedAggregateHeader`** - WOOF's version of `AggregateAndProof` with `proof_chunks_root` in
   place of the proof, and the same with the aggregator's leanXMSS signature; 2,639 bytes for a committee of 1,537 at
   2,264 bytes per signature.
@@ -2742,25 +2523,26 @@ by side.
 - **rarest first** - a request order in which a node first asks for the chunks that the fewest of its peers announced.
 - **announce and pull** - a broadcast in which a node only announces what it holds and peers request it; no piece is
   pushed unasked.
-- **segmentation** - on P2P call #12, cutting an object into pieces that travel on their own, without erasure
-  coding.
+
 - **segmented announce and pull** - EIP-8529's own description of WOOF with `PUSH_PHASE` and `REQUEST_DELAY` at 0:
   only the aggregator pushes chunks, and every other node announces what it holds and requests what it lacks at once.
-- **KW1, KW4** - in Csaba Kiraly's runs of 3 December 2026, WOOF as drafted (250 ms push phase, 100 ms request delay)
-  and WOOF with both set to 0, the settings of EIP-8529.
+- **KW1, KW4** - in Csaba Kiraly's runs, WOOF as first drafted (250 ms push phase, 100 ms request delay) and WOOF with
+  both set to 0, the settings of EIP-8529.
 - **SW-Pull+2** - a SEACAST profile for WOOF: 13 data and 13 parity chunks, no pushes, one ask per peer and proof, and
-  two spare asks beyond the chunks a node lacks; recommended by SEACAST's author, not adopted.
-- **Withholder / liar** - adversarial peers in Kiraly's runs of 3 December 2026: a withholder announces chunks but
-  never serves them; a liar also announces every chunk of a proof.
-- **Wildcomb** - Csaba Kiraly's name, from 3 December 2026, for his schedule of PR #12674, the coded variant of
-  EIP-8411 over Waggle.
+  two spare asks beyond the chunks a node lacks.
+- **Withholder / liar** - adversarial peers in Kiraly's runs: a withholder announces chunks but never serves them; a
+  liar also announces every chunk of a proof.
+- **Wildcomb** - Csaba Kiraly's name for his variant of EIP-8411 over Waggle (PR #12674), with Reed-Solomon coding and
+  SEACAST's messages and schedule.
 
 ## Sources and further reading
 
 Primary sources:
 
-- libp2p/specs PR #732, "waggle: initial version" (open), https://github.com/libp2p/specs/pull/732 - the draft and its
-  whole review; the text at head:
+- Waggle, `broadcast/waggle.md` in ethereum/network-specs, merged as pull request #334 (11 December 2026, commit
+  `5c424d4`): https://github.com/ethereum/network-specs/blob/master/broadcast/waggle.md
+- libp2p/specs PR #732, "waggle: initial version" (open), https://github.com/libp2p/specs/pull/732 - the draft of
+  August and its whole review; its text:
   https://github.com/libp2p/specs/blob/9328b68f8375c54dbe197e1814014a9c916ca5a4/pubsub/waggle.md
 - ethereum/EIPs PR #12671, "Update EIP-8411: Disseminate payload chunks over Waggle" (open, draft),
   https://github.com/ethereum/EIPs/pull/12671 - the payload binding, with Csaba Kiraly's review and simulation table.
@@ -2768,10 +2550,10 @@ Primary sources:
   https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - the gossipsub text
   for the side-by-side comparison; discussion:
   https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613
-- ethereum/EIPs PR #12674 (draft), https://github.com/ethereum/EIPs/pull/12674 - chunking descriptor, Reed-Solomon
-  coding, and the schedule left to nodes; with Csaba Kiraly, "Wildcomb and #12671: two schedules for EIP-8411's payload
-  over Waggle",
-  https://notes.ethereum.org/@cskiraly/eip-8411-wildcomb - the ec-sim comparison with #12671 of 3 December 2026.
+- ethereum/EIPs PR #12674 (draft; read at `921fae2`), https://github.com/ethereum/EIPs/pull/12674 - chunking
+  descriptor, Reed-Solomon coding, and the schedule left to nodes; with Csaba Kiraly, "Wildcomb and #12671: two
+  schedules for EIP-8411's payload over Waggle", https://notes.ethereum.org/@cskiraly/eip-8411-wildcomb - the ec-sim
+  comparison with #12671 of 3 December 2026.
 - ethereum/EIPs PR #11905 (EIP-8334, open), https://github.com/ethereum/EIPs/pull/11905 - the vote binding; read the
   commit history to see the move from partial messages to Waggle; discussion:
   https://ethereum-magicians.org/t/eip-8334-bundled-attestation-propagation/29008
@@ -2782,27 +2564,28 @@ Primary sources:
 
 Implementations and prototypes:
 
-- https://github.com/sigp/waggle - the reference Rust crate (engine design); its PR #2,
-  https://github.com/sigp/waggle/pull/2, and https://github.com/dknopik/waggle/tree/alternate-design - the
-  transport-only design.
+- https://github.com/sigp/waggle - the Rust crate; its PR #2, https://github.com/sigp/waggle/pull/2 (merged on 9
+  December 2026), replaced the engine by the transport design, and its PR #3 moves it to the merged wire format.
 - https://github.com/dknopik/lighthouse/tree/waggle-eip-8411 and https://github.com/sigp/lighthouse/pull/10604 - the
   Lighthouse prototype of EIP-8411 over Waggle; read `payload.rs` for the constants and their reasons.
 - https://github.com/sukunrt/go-waggle - the Go implementation; https://github.com/sukunrt/prysm/tree/eip-8334-waggle -
   the Prysm prototype of EIP-8334 over Waggle.
-- https://github.com/iftech/nim-libp2p - the Nim implementation, with `docs/waggle.md` on framing and stream direction.
+- https://github.com/iftech/nim-libp2p - the Nim implementation; `docs/waggle.md` describes its two modes, and PR
+  #3714 the change of the field numbers.
 - https://github.com/dknopik/waggleshop - the Devcon VIII workshop.
 - https://github.com/cskiraly/seacast-spec - SEACAST's specification; `seacast-bindings.md` §3 is its Waggle binding.
 - https://github.com/kamilsa/leansim - a signature-aggregation simulator that vendors the transport-only Waggle.
 - https://github.com/kamilsa/lighthouse/tree/leanvm-proof-broadcast - the Lighthouse prototype of WOOF.
-- https://github.com/sukunrt/go-waggle/blob/070f0112/spec/waggle.md - go-waggle's copy of the specification, with its
-  notes on framing.
 - https://github.com/cskiraly/seacast-go/blob/9ba782c6/README.md - SEACAST in Go, with its Waggle binding.
 
 The proof binding (WOOF):
 
-- ethereum/EIPs PR #12792, EIP-8529 "Fast leanVM Proof Broadcast" (open; head `d8b7046`, 4 December 2026),
-  https://github.com/ethereum/EIPs/pull/12792 - WOOF as it stands; read the commits of 3 December for the zero
-  delays and those of 4 December for the new REJECT rule and the removed open question.
+- ethereum/EIPs PR #12792, EIP-8529 "Fast leanVM Proof Broadcast" (open; head `2d8a596`, 11 December 2026),
+  https://github.com/ethereum/EIPs/pull/12792 - WOOF as it stands; the same protocol as a networking specification:
+  https://github.com/ethereum/network-specs/pull/343 (open since 22 December). Csaba Kiraly's proposed changes:
+  https://github.com/kamilsa/EIPs/pull/3 (coded chunks) and https://github.com/kamilsa/EIPs/pull/4 (spare requests).
+- Kamil Salakhiev, report on pq-devnet-2, 3 and 4 (December 2026), https://notes.ethereum.org/@kamilsa/rJc7jEKxQg - the
+  first measurements on real clients; Appendix B simulates erasure coding.
 - Kamil Salakhiev, "Fast leanVM Proof Broadcast" (WOOF, draft of 23 November 2026),
   https://notes.ethereum.org/@kamilsa/rk_I4TMJme - the draft before EIP-8529: containers, validation, header rule,
   dissemination, open questions and security considerations.
@@ -2810,12 +2593,10 @@ The proof binding (WOOF):
   https://notes.ethereum.org/@cskiraly/woof-protocol-variants, and "SEACAST for WOOF: the SW-Pull+2 profile",
   https://notes.ethereum.org/@cskiraly/seacast-for-woof-sw-pull2 - KW1 to KW5, the SEACAST profiles, withholders,
   liars and the reproduction of Kamil's rows.
-- https://github.com/sukunrt/go-waggle/tree/woof - a Go implementation of WOOF, still with the November delays.
+- https://github.com/sukunrt/go-waggle/tree/woof-2 - a Go implementation of WOOF.
 - Kamil Salakhiev, "Crossing the MTU Is Not the Goal", https://notes.ethereum.org/@kamilsa/r1dqD6wqMg, and Csaba Kiraly,
   "The MTU budget for post-quantum votes", https://notes.ethereum.org/@cskiraly/pq-vote-mtu - how many packets a
   vote takes for each signature size.
-- PQ-CL breakout #7 of 4 December 2026, transcript (`transcript.vtt`), chat and machine summary in ethereum/pm,
-  `.github/ACDbot/artifacts/pqcl/2026-12-04_007/` - the freeze, the devnets of 8 December and the devnet 3 list.
 - `leansim` report "Propagating committee proofs: three strategies", current version
   https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html and the last
   version with SEACAST,
@@ -2839,7 +2620,8 @@ Calls, notes and posts:
   https://youtu.be/-428cUZ3Mfo - the presentation of Waggle and the discussion of mesh, priorities and upgrade path.
 - Peer-to-peer call of 18 November 2026, agenda "8411, waggle discussions", https://github.com/ethereum/pm/issues/2302.
 - Transcripts and chats of the peer-to-peer calls, https://github.com/ethereum/forkcast (directory
-  `public/artifacts/p2p/`); the transcript and summary of ACDC #190 are in `public/artifacts/acdc/2026-10-29_190/`.
+  `public/artifacts/p2p/`); the calls of the consensus developers, ACDC #193 and #194 among them, are in
+  `public/artifacts/acdc/`.
 - SEACAST post, https://ethresear.ch/t/26167 - §3 positions Waggle; §5 on specifications that run.
 - "EIP-8411: what segmented payload diffusion is made of",
   https://ethresear.ch/t/eip-8411-what-segmented-payload-diffusion-is-made-of/26025 - the mechanisms ("cards") that

@@ -1,10 +1,11 @@
 
 == PQ-Gasper (branch pq, Chapter 31) ==
-validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 2 subnet(s)
+validators 786,795, voters/slot 24,587, subnets 16, per subnet 1,537, aggregators/subnet 4, slot 12 s, copies 4, node carries 1 subnet(s)
 note: vote signature set to 2,404 B on the command line (aggregates unchanged); other values as in the preset
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     2,548       62.65       3.92    31.32     20.88      125.3     254.2
+1 votes         24,587     2,548       62.65       3.92    15.66     10.44       62.6     127.1
 2 aggregates        64   260,663       16.68       1.04    66.73     44.49      177.9     541.5
 3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
 one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg, 62.6 Mbit/s in 2 s
+node total: 83.88 MB/slot, 55.92 Mbit/s avg
 aggregates forwarded per subnet: 4.00; proof bytes produced per slot: 15.75 MiB

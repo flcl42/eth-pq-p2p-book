@@ -201,10 +201,10 @@ gantt
 ```
 
 Read the picture from left to right, from t = 0 s to t = 12 s. Each diamond is a moment when a validator acts; the
-last one, at t = 12 s, is the deadline of the slot. Each bar is a time span: the time that a message has to arrive,
-or the time in which the next proposer collects the aggregates. The proposer sends the block at t = 0 s. At t = 4 s every committee
-member votes for the head it sees. At t = 8 s the aggregators send aggregates, and the next proposer collects them;
-it needs them at t = 12 s.
+last one, at t = 12 s, is the deadline of the slot. Each bar is a time span: the time that a message has to arrive, or
+the time in which the next proposer collects the aggregates. The proposer sends the block at t = 0 s. At t = 4 s every
+committee member votes for the head it sees. At t = 8 s the aggregators send aggregates, and the next proposer
+collects them; it needs them at t = 12 s.
 
 Each interval is a bet that one kind of message spreads in time. What happens when a bet is lost? Suppose Alice is
 the proposer of slot N and her block reaches Bob's validator at t = 4.5 s. Bob's validator has already voted at
@@ -233,11 +233,10 @@ devnets measured aggregation times of 3 to 4 seconds (Chapter 31): the bet was n
 >   blocks would be rare, but every transaction would wait longer.
 > - **Status.** Mainnet since 1 December 2020 with 12-second slots (today written `SLOT_DURATION_MS = 12000`). The Gloas
 >   fork, the consensus half of Glamsterdam, moves the vote deadline to 25 % of the slot (`ATTESTATION_DUE_BPS_GLOAS =
->   2500`, 3 s); it runs on the Sepolia test network since 6 October 2026 and is not yet scheduled on mainnet (expected
->   about January 2027; since the first days of December 2026 the Hoodi test fork is set for 15 December 2026 and
->   mainnet is pencilled in for 26 January 2027). Quick slots (EIP-8198, 10 s) moved from "considered" to "declined" for
->   Hegotá at the consensus-layer call of 12 November 2026, at the request of their champion, who chose to put its
->   resources into the post-quantum work (according to the published call summary). Chapter 16 treats all of this.
+>   2500`, 3 s). It is Scheduled: it runs on the test networks Sepolia (since 6 October 2026) and Hoodi (since
+>   15 December 2026), and it starts on mainnet on 26 January 2027. Quick slots (EIP-8198, 10 s) are declined for
+>   Hegotá, the fork after Glamsterdam. Their champion asked for this on 12 November 2026, to put the resources into
+>   the post-quantum work (according to the published call summary). Chapter 16 treats all of this.
 
 ## 7.4 Why one third
 
@@ -328,10 +327,10 @@ Table 7.2 - The thresholds of this book
 >   synchronous model, fewer than one third faulty for both safety and liveness, and two conflicting decisions need
 >   an overlap of one third that can be punished (Section 7.7).
 > - **If we had chosen differently.** With (a), two quorums could overlap only in the attacker, so a small
->   equivocating group could finalise two histories (Section 7.4.1). With (c) and q = 80 %, safety needs
->   2q - n = 60 % > f, so it survives fewer than 60 % faulty, but liveness needs q ≤ n - f, so more than 20 % of the
->   stake offline stops finality. Option (c) is better in one way: with f < 20 % it allows finality in one round. Vonlanthen's
->   note mentions raising the threshold to 80-83 % for this reason; no specification does so as of November 2026.
+>   equivocating group could finalise two histories (Section 7.4.1). With (c) and q = 80 %, safety needs 2q - n = 60 %
+>   > f, so it survives fewer than 60 % faulty, but liveness needs q ≤ n - f, so more than 20 % of the stake offline
+>   stops finality. Option (c) is better in one way: with f < 20 % it allows finality in one round. Vonlanthen's note
+>   mentions raising the threshold to 80-83 % for this reason; no specification does so as of November 2026.
 > - **Status.** Mainnet since 1 December 2020 (Casper FFG). The decoupled-consensus drafts of 2026 keep two thirds.
 
 ## 7.5 Two families of protocols, and the day half the network disappears
@@ -513,11 +512,9 @@ in a partition that lasts weeks, both sides could finalise their own branch.
 >   answer, and no attack could be punished, because nobody signs anything that can be shown to be wrong (7.7).
 > - **Status.** Mainnet since 1 December 2020 (Gasper: LMD-GHOST plus Casper FFG, Chapters 14-15). Neu, Tas and Tse
 >   also found an attack on Gasper, so LMD-GHOST "cannot be *proven* dynamically available" (Zanolini). The
->   decoupled-consensus drafts of 2026 keep the two layers and replace the available chain (Chapter 31). The BLS
->   version (draft EIP-8453) was "declared dead" at the consensus-layer call of 12 November 2026, according to the
->   machine-made call summary; the post-quantum version, PQ-DC, is Specified in an unmerged draft branch (since
->   29 November 2026 inside the `pq` branch of the consensus specifications as `specs/_features/eip8453/`), not
->   scheduled.
+>   post-quantum design that is Scheduled, PQ Orbit in the Izar fork, keeps both layers of Gasper and changes who
+>   votes (Section 31.6). Decoupled consensus would keep two layers and replace the available chain. It is a research
+>   line, Specified in draft branches (its post-quantum version is PQ-DC) and not scheduled (Section 31.5).
 >   Chapter 15 treats the finality gadget in full.
 
 ## 7.7 Accountable safety and slashing
@@ -550,6 +547,12 @@ violation: part or all of the validator's stake is destroyed, and the validator 
 network, two signed votes from one validator travel as one `AttesterSlashing` object on the global gossip topic
 `attester_slashing`, and a proposer puts it into a block.
 
+From the Glamsterdam fork (26 January 2027) until the Izar fork, slashing for votes is switched off: a block with an
+`AttesterSlashing` is invalid (EIP-8560, Scheduled). The reason is the quantum threat. The proof is checked against
+one aggregate of many public keys, so one recovered secret key could slash up to 131,072 honest validators. In that
+time conflicting votes can still be proven, but the protocol does not punish them. Chapter 15 gives the rule and its
+price.
+
 So the guarantee that Bob gets from finality is not "two thirds are honest". It is: **reverting a final block costs
 at least one third of all stake**. Ben Edgington's figure for that third was "almost 13 million ETH" (May 2026).
 
@@ -577,8 +580,11 @@ slashed.
 >   under (b) at "around 9 million ETH" at the time and argued that "1-2 million ETH should be totally sufficient".
 >   Commenters disagreed, citing state-level attackers. Option (c) would have been better for the network: fewer
 >   messages, simpler aggregation, and room for post-quantum signatures.
-> - **Status.** Mainnet since 1 December 2020. The decoupled-consensus drafts of 2026 keep finality votes from the
->   whole set, but move them off the critical path (Chapter 31).
+> - **Status.** Mainnet since 1 December 2020. For the Izar fork the choice changes to option (c): PQ Orbit (EIP-8558,
+>   Scheduled on 22 December 2026, no date) lets a core of at most 7,168 validators with the largest balances decide
+>   finality, because the whole post-quantum signatures of everybody do not fit into the blocks. One third of the
+>   voting stake then falls from about 14 to about 9 million ETH in the middle scenario of its authors (ACDC #194,
+>   00:31:41). Section 31.6 describes the design.
 
 ## 7.8 Weak subjectivity in one page
 
@@ -602,11 +608,13 @@ subjectivity period**, must obtain a recent finalised checkpoint from a source i
 network: a friend's node, a block explorer, several checkpoint-sync providers. Starting from that checkpoint, it can
 verify everything else itself. The trust is small, rare and checkable, which is what "weak" means.
 
-How long is the period? The phase0 file `specs/phase0/weak-subjectivity.md` computes it from the validator count,
-the average balance, the exit rate and a tolerated loss of safety margin (`SAFETY_DECAY = 10`, in per cent). Its
-table gives 3,532 epochs for sets of 262,144 or more validators of 32 ETH: 3,532 × 6.4 min ≈ 22,605 min, about
-15.7 days. A node offline for less than that can rejoin from its own last finalised checkpoint. Weak subjectivity
-has been part of the beacon chain's security model since its launch (mainnet since 1 December 2020).
+How long is the period? The specification computes it from the total active stake, from the stake that may enter and
+leave per epoch, and from a tolerated loss of safety margin (`SAFETY_DECAY = 10`, in per cent). Today's rule
+(`specs/electra/weak-subjectivity.md`) gives about 3,532 epochs for any total stake above 8.4 million ETH: 3,532 ×
+6.4 min ≈ 22,605 min, about 15.7 days. A node offline for less than that can rejoin from its own last finalised
+checkpoint. Glamsterdam lets stake leave and merge faster (EIP-8061), so the period becomes shorter from 26 January
+2027: 1,566 epochs for 33,554,432 ETH, about 7 days (`specs/gloas/weak-subjectivity.md`). Weak subjectivity has been
+part of the beacon chain's security model since its launch (mainnet since 1 December 2020).
 
 For a network engineer, this explains why consensus clients start from a checkpoint, not from genesis, and why the
 peer-to-peer network is not trusted to supply it. Chapter 15 gives the computation, Chapter 22 checkpoint sync.
@@ -673,8 +681,9 @@ voted in every slot, as single-slot finality designs proposed, the count would b
 >   large and small stakers. The cost of (b) fills much of this book: subnets and aggregators (Chapter 21), about
 >   13 minutes to finality (Chapter 15), and the post-quantum aggregation problem (Chapters 27, 28, 31).
 > - **Status.** Mainnet since 1 December 2020. Since the Electra fork (7 May 2025) a validator may hold up to
->   2,048 ETH (`MAX_EFFECTIVE_BALANCE_ELECTRA`, EIP-7251), but consolidation is slow (Chapter 14). Rotation and caps
->   remain proposals.
+>   2,048 ETH (`MAX_EFFECTIVE_BALANCE_ELECTRA`, EIP-7251), and operators merge validators step by step (Chapter 14).
+>   The Izar fork (Scheduled, no date) raises the maximum to 8,192 ETH (EIP-8561) and adds a cap and a rotation: at
+>   most 8,192 validators vote per epoch, 7,168 fixed large ones and 1,024 drawn from the others (PQ Orbit).
 
 ## 7.10 What changes in the post-quantum era
 
@@ -683,17 +692,23 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 
 - **Aggregation.** The large validator set is affordable only because BLS signatures add up to 96 bytes. BLS rests
   on pairings over elliptic curves, which a quantum computer breaks (Chapter 25). The hash-based replacement in the
-  consensus-specification drafts (leanXMSS, Keccak instance) is 2,264 bytes per signature (15 December 2026; the scheme
-  is under audit). These signatures cannot be added. They are compressed by proofs, and one proof for a committee takes
+  specification of the Izar fork (leanXMSS) is 2,264 bytes per signature (23 December 2026; the scheme is under
+  audit). These signatures cannot be added. They can be compressed by proofs, but one proof for a committee takes
   about a second on a good machine (Chapters 26-27). Section 7.9's arithmetic becomes 24,600 × 2,264 bytes =
   55,694,400 bytes, about 56 MB of signatures per slot before aggregation, against 2.4 MB with BLS.
+- **Who votes.** The scheduled answer avoids aggregation and lets fewer validators vote. Under PQ Orbit 8,192
+  validators vote per epoch, so 256 per slot, which is 256 × 2,264 = 579,584 bytes of signatures per slot. The price
+  is the smaller stake behind finality (Section 7.7). Compressed votes of the whole set are the step that may follow;
+  no fork is scheduled for it (Chapter 31).
+- **Light clients.** The sync committee, 512 validators that sign every head for light clients (Chapter 22),
+  disappears in Izar (EIP-8390). Nothing replaces it in that fork so far; one replacement, EIP-8576, is proposed.
 - **Δ.** Larger messages take longer to spread, so the same slot is a riskier bet (Section 7.3). Potuz argues that
-  post-quantum aggregation makes shorter slots impossible for now; quick slots were withdrawn from Hegotá by their
-  champion to put resources into the post-quantum work. The same pressure is why decoupled consensus moves most votes
-  off the critical path (Chapter 31).
+  post-quantum aggregation makes shorter slots impossible for now. The same pressure is why decoupled consensus would
+  move most votes off the critical path (Chapter 31).
 - **Accountable safety.** Slashing evidence is a pair of signatures. If an attacker can compute a secret key from a
-  public key, a signature no longer proves who signed, and the evidence loses its meaning. The same holds for the
-  checkpoints of weak subjectivity. The replacement signatures must keep these properties. They also add a duty.
+  public key, a signature no longer proves who signed, and the evidence loses its meaning. This is why slashing for
+  votes stops before Izar and returns with it (Section 7.7.2). The same holds for the checkpoints of weak
+  subjectivity. The replacement signatures must keep these properties. They also add a duty.
   A leanXMSS key may sign only once with each of its leaves (Chapter 26). So a validator client must keep a safe record
   of the leaves it has used, next to its record against slashing.
 
@@ -716,9 +731,10 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 - Accountable safety turns the one-third overlap into evidence, and slashing turns the evidence into a cost of at
   least one third of all stake.
 - Weak subjectivity follows because withdrawn stake cannot be slashed: new nodes start from a trusted recent
-  checkpoint, within a period of about 15.7 days.
+  checkpoint, within a period of about 15.7 days today and about 7 days from Glamsterdam.
 - A huge validator set with a 32 ETH minimum gives decentralisation and accountability, and it is the origin of
-  the aggregation problem that post-quantum signatures make much harder.
+  the aggregation problem that post-quantum signatures make much harder. The scheduled answer, PQ Orbit, lets fewer
+  validators vote.
 
 ## Check yourself
 
@@ -748,9 +764,9 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 5. Two quorums of more than two thirds overlap in more than one third, and every honest validator signs at most one
    side, so at least one third of the stake signed both sides. All of it belongs to Mallory, so at least 33.3 % of
    the 35 % can be slashed.
-6. Two months exceed the weak subjectivity period of about 15.7 days: validators that exited in that time could sign
-   an alternative history without risk. Two days are within the period, so the node's own last finalised checkpoint
-   is still safe.
+6. Two months exceed the weak subjectivity period of about 15.7 days (about 7 days from Glamsterdam): validators that
+   exited in that time could sign an alternative history without risk. Two days are within the period, so the node's
+   own last finalised checkpoint is still safe.
 7. All 786,795 validators would vote in every slot: 786,795 × 2,264 bytes = 1,781,303,880 bytes ≈ 1.78 GB per slot,
    against about 56 MB for 24,600 votes. This is why every-slot voting by the whole set is out of reach.
 
@@ -803,13 +819,19 @@ the role of Δ stay exactly the same after the transition. What changes is the c
   withdrawn.
 - **Weak subjectivity** - the requirement that new or long-offline nodes start from a recent trusted checkpoint.
 - **Weak subjectivity period** - the time within which a node can safely rejoin from its own last finalised
-  checkpoint (about 15.7 days for large sets).
+  checkpoint (about 15.7 days today, about 7 days from Glamsterdam).
 - **Aggregation** - combining many signatures into one short object that can be verified at once.
 
 ## Sources and further reading
 
-- Consensus specifications, `specs/phase0/weak-subjectivity.md`, `validator.md`, `p2p-interface.md`,
-  https://github.com/ethereum/consensus-specs - weak subjectivity table, slot deadlines, `attester_slashing`.
+- Consensus specifications (commit `b0ed6f5`, 22 December 2026), `weak-subjectivity.md` in `specs/phase0`,
+  `specs/electra` and `specs/gloas`; `specs/phase0/validator.md` and `p2p-interface.md`; `specs/izar`,
+  https://github.com/ethereum/consensus-specs - weak subjectivity periods, slot deadlines, `attester_slashing`.
+- EIP-8560, "Temporarily Disable Attester Slashings", https://eips.ethereum.org/EIPS/eip-8560, and EIP-8061, "Increase
+  Exit and Consolidation Churn", https://eips.ethereum.org/EIPS/eip-8061 - slashing between Glamsterdam and Izar, and
+  the shorter weak subjectivity period.
+- EIP-8558 (PQ Orbit), https://eips.ethereum.org/EIPS/eip-8558, and the record of ACDC #194 (22 December 2026),
+  https://github.com/ethereum/pm - who votes in Izar and the stake behind finality.
 - Neu, Tas, Tse, "Ebb-and-Flow Protocols: A Resolution of the Availability-Finality Dilemma" (2020),
   https://arxiv.org/abs/2009.04987 - the dilemma and the two-layer construction.
 - The Casper FFG paper (2017), https://arxiv.org/abs/1710.09437 - accountable

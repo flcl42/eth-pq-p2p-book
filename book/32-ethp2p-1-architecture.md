@@ -5,7 +5,7 @@
 > predictable size, on a fixed schedule, with hard deadlines. ethp2p is a new stack, written by the Ethereum
 > Foundation's P2P team, that is built around that workload. This chapter explains what its authors think is wrong
 > with libp2p and gossipsub, how ethp2p is layered, and how its lower half works byte by byte: QUIC, identity, stream
-> headers, the control protocol and the rules for closing. It separates sharply what is code, what is specification,
+> headers, the `HELLO` message and the rules for closing. It separates sharply what is code, what is specification,
 > and what is still a plan. Chapter 33 then explains the erasure-coded broadcast that runs on top.
 
 **You need:** Chapter 6 (Transports and secure channels), Chapter 9 (RLPx), Chapter 17 (libp2p as Ethereum uses it),
@@ -53,14 +53,14 @@ The transfer time of the whole object is paid once, not once per hop. This simpl
 congestion, the cost of checking each piece), but it shows the first complaint against store-and-forward: latency
 grows with message size times the number of hops.
 
-The second complaint is duplicates. In a mesh of degree k, each node receives a message once over the link that
-delivers it first, and the other links carry copies it does not need. ProbeLab's first model predicted (k − 2) / 2 = 3
-duplicates per message for k = 8. Their measurement on the Holesky test network in 2024 found the expected 3 duplicates
-for 54 % of blocks, with a tail of up to 34-40 copies (ethresear.ch post 19921). Later replies in the same thread
-disputed the model: one measurement found a median of 7 duplicates for blocks, and a corrected count gives k − 2 = 6
-duplicates received per node. For a 2 MiB payload, 3 to 6 duplicates are 6-12 MiB of wasted download per node. Gossipsub v1.2 added the `IDONTWANT` message to suppress them, but a client team
-measured no bandwidth gain on its nodes in December 2024: by the time the `IDONTWANT` arrives, the copies are already
-on the wire (Chapter 20).
+The second complaint is duplicates. In a mesh of degree k, each node receives a message once over the link that delivers
+it first, and the other links carry copies it does not need. ProbeLab's first model predicted (k − 2) / 2 = 3 duplicates
+per message for k = 8. Their measurement on the Holesky test network in 2024 found the expected 3 duplicates for 54 % of
+blocks, with a tail of up to 34-40 copies (ethresear.ch post 19921). Later replies in the same thread disputed the
+model: one measurement found a median of 7 duplicates for blocks, and a corrected count gives k − 2 = 6 duplicates
+received per node. For a 2 MiB payload, 3 to 6 duplicates are 6-12 MiB of wasted download per node. Gossipsub v1.2 added
+the `IDONTWANT` message to suppress them, but a client team measured no bandwidth gain on its nodes in December 2024: by
+the time the `IDONTWANT` arrives, the copies are already on the wire (Chapter 20).
 
 The third complaint concerns the opposite end of the size scale. An attestation is small: about 190 bytes after
 compression. Its gossipsub topic name, for example `/eth2/<8 hex digits>/beacon_attestation_12/ssz_snappy`, is 47
@@ -71,17 +71,19 @@ because every node knows in advance which topics exist.
 None of these problems is new; Chapters 19, 20 and 23 have met all three. What is new is the answer. Most of the
 community's effort went into improving gossipsub: `IDONTWANT`, partial messages, batch publishing. ethp2p takes the
 other road. It asks what a network stack would look like if it were designed for Ethereum's workload from the first
-line, and it builds one. Two other candidates appeared in 2026 and keep libp2p's connections. Waggle is a draft
-libp2p pubsub protocol for objects made of pieces, which runs beside gossipsub (Chapter 34). SEACAST is a
-dissemination schedule for large objects with bindings onto gossipsub, Waggle and a libp2p stream of its own
-(Chapter 35). ethp2p's repositories do not mention Waggle (code search, 27 November 2026).
+line, and it builds one. Two other candidates appeared in 2026 and keep libp2p's connections. Waggle is a messaging
+protocol for objects made of pieces, which runs beside gossipsub (Chapter 34); it was merged into
+`ethereum/network-specs` as an experimental specification on 11 December 2026. SEACAST is a dissemination schedule for
+large objects with bindings onto gossipsub, Waggle and a libp2p stream of its own (Chapter 35). ethp2p's repository does
+not mention Waggle (23 December 2026).
 
 ## 32.2 The critique, point by point
 
 ethp2p lives in the GitHub repository `ethp2p/ethp2p`. It is written in Go, led by Raúl Kripalani of the Ethereum
 Foundation's P2P team, and was published on 29 March 2026. Its specifications and its issue tracker state the
-critique of libp2p and gossipsub in the authors' own words. We collect it here, because each point maps to a design
-choice later in the chapter.
+critique of libp2p and gossipsub in the authors' own words. We collect it here, because each point explains a later
+design choice. The quotations from `specs/` come from the design documents of March 2026; a rewrite of 7 December 2026
+replaced those files (Section 32.3).
 
 1. **Store-and-forward is slow for large objects.** "Each node must receive and validate the full payload before
    forwarding it, which increases latency with message size, underuses available network capacity, wastes bandwidth
@@ -125,11 +127,11 @@ protocol.
 
 The other side has strong arguments too, and the reader should hold them next to the list. libp2p has about eight
 implementations of varying maturity, in Go, Rust, Nim, JavaScript, Java, Zig, C# and Python, and every consensus
-client runs one of them. Its gossipsub has years of attack analysis and a scoring system (Chapter 20) that ethp2p does not have at all.
-Many of the problems above are being repaired inside gossipsub: partial messages already carry data-availability
-cells (Chapter 23), and several proposals on the 2026 P2P calls add chunking and coding to gossipsub itself (Chapter
-33). And a new stack starts with one implementation, which is the opposite of client diversity, the third of the
-book's four constraints.
+client runs one of them. Its gossipsub has years of attack analysis and a scoring system (Chapter 20); ethp2p has no
+scoring of its own. Many of the problems above are being repaired inside gossipsub: partial messages already carry
+data-availability cells (Chapter 23), and several proposals on the 2026 P2P calls add chunking and coding to gossipsub
+itself (Chapter 33). And a new stack starts with one implementation, which is the opposite of client diversity, the
+third of the book's four constraints.
 
 > **Design decision: a purpose-built stack instead of evolving libp2p**
 >
@@ -140,115 +142,65 @@ book's four constraints.
 >   chunked or coded variants of gossipsub. (b) A minimal stack that stays wire-compatible with libp2p ("minp2p",
 >   issue #19), so that gossipsub keeps working on it. (c) A stack designed for Ethereum ("EP2P" in the Cambridge
 >   talk of October 2025), which can share a connection with libp2p during a transition.
-> - **The choice and the reason.** The ethp2p authors chose (c), and passed through (b) on the way (Section 32.5).
->   Their argument: the workload is known, so the stack can use what it knows. Slots, duties, sizes and committees
->   are predictable, and a stack that sees them can schedule traffic, size its codes and drop dead objects. The
->   README states it as "vertical integration" and "mechanical sympathy": "There is no plug'n'play modularity: each
->   layer's design deliberately compounds with the next."
+> - **The choice and the reason.** The ethp2p authors chose (c). Their argument: the workload is known, so the stack
+>   can use what it knows. Slots, sizes and deadlines are predictable, and a stack that is told about them can schedule
+>   traffic and drop dead objects. The first README called this "vertical integration" and "mechanical sympathy":
+>   "There is no plug'n'play modularity: each layer's design deliberately compounds with the next."
 > - **If we had chosen differently.** With (a), every client keeps its library and its tested scoring, and changes
->   arrive one extension at a time; the November 2026 strawmap still lists gossipsub-based work such as fast payload
->   broadcast (EIP-8411) before any ethp2p step. But some limits stay: no cancellation of a write in progress, one
->   negotiation per stream, no datagrams, no slot awareness. With (b), compatibility would be easy, but most of
->   libp2p's design would remain and the gain would be small. Option (c) pays the highest price: a second stack to
->   specify, implement in every client language, audit and attack-test. Today it has one implementation of its
->   current wire format.
+>   arrive one extension at a time. But some limits stay: no cancellation of a write in progress, a protocol name on
+>   every stream, no datagrams, no slot awareness. With (b), compatibility would be easy, but most of libp2p's design
+>   would remain. Option (c) pays the highest price: a second stack to specify, implement in every client language,
+>   audit and attack-test. Today it has one implementation.
 > - **Status.** Proposed. ethp2p is a published design with a reference implementation; no Ethereum specification,
->   EIP or fork includes it (November 2026). Waggle and SEACAST (Chapters 34 and 35) are Proposed as well; open
->   drafts of EIP-8411 and EIP-8334 bind onto Waggle, and one pull request adapts parts of SEACAST into EIP-8411.
+>   EIP or fork includes it (23 December 2026). Waggle and SEACAST (Chapters 34 and 35) are Proposed as well.
 
-## 32.3 The design in five layers
+## 32.3 The design in layers
 
-The architecture document, `specs/001-ethp2p.md`, defines five layers. Each layer has "a single responsibility, clear
-interfaces, and the ability to degrade independently". Unlike libp2p, the layers are not meant to be exchanged: "The
-layers share context (slot timing, duties, peer quality) to enable cross-layer optimization; isolation is for failure
-containment, not information hiding."
+The first architecture document, `specs/001-ethp2p.md` of March 2026, drew five layers: transport, peering,
+broadcast, privacy and control. Only the lower parts had code. On 7 December 2026 the authors merged pull request #30,
+"ethp2p v2": a rewrite of the Go code, and 27 short "engineering notes" in place of the old specifications. Each note
+is marked `shipped` (the behaviour is in the code and tested) or `proposal` (not implemented). This chapter describes
+the repository as it stood on 23 December 2026 (commit `22d4397`): 20 notes are `shipped`, 7 are `proposal`.
+"Shipped" is the authors' word for code in the reference implementation. It does not mean that any Ethereum network
+runs it.
+
+The overview note splits the stack into six layers and leaves three things to the consensus client: the clock, the
+choice of peers and the eviction of peers.
 
 ```mermaid
 flowchart TD
-    CC(["consensus client<br/>(and validator)"])
-    subgraph CP["CONTROL PLANE"]
-        direction LR
-        cp1["duty scheduler"] ~~~ cp2["slot-phase<br/>traffic shaping"]
-        cp2 ~~~ cp3["EL/CL bandwidth<br/>conductor"] ~~~ cp4["circuit breakers"]
-    end
-    subgraph BC["BROADCAST"]
-        direction LR
-        bc1["erasure-coded<br/>broadcast engine"] ~~~ bc2["strategies"]
-        bc2 ~~~ bc3["one protocol<br/>per object type"]
-    end
-    subgraph PR["PRIVACY"]
-        direction LR
-        pr1["2-hop mixnet"] ~~~ pr2["rate-limiting<br/>nullifiers"] ~~~ pr3["decoy traffic"]
-    end
-    subgraph PE["PEERING"]
-        direction LR
-        pe1["discv5 full<br/>network view"] ~~~ pe2["duty-aware<br/>peer tables"]
-        pe2 ~~~ pe3["RTT scoring"] ~~~ pe4["connection<br/>warming"]
-    end
-    subgraph TR["TRANSPORT"]
-        direction LR
-        tr1["QUIC, TLS 1.3"] ~~~ tr3["congestion<br/>control"] ~~~ tr4["streams"]
-        tr4 ~~~ tr5["datagrams"] ~~~ tr6["TCP fallback"]
-    end
-    CC --- CP --- BC --- PR --- PE --- TR
+    CC(["consensus client<br/>clock, peer choice,<br/>eviction"])
+    A["<b>adoption</b><br/>peer book,<br/>libp2p facade"]
+    W["<b>workloads</b><br/>broadcast, RPC,<br/>reconciliation, XOR-PIR"]
+    S["<b>scheduling</b><br/>consensus spans,<br/>uplink budget"]
+    C["<b>core stack</b><br/>HELLO, admission,<br/>stream multiplexing"]
+    T["<b>transport and identity</b><br/>QUIC v1, TLS 1.3,<br/>hybrid keys, ENR"]
+    F["<b>wire framing</b><br/>varint headers, frames,<br/>outcome codes"]
+    CC --- A --- W --- S --- C --- T --- F
 ```
 
-The picture shows the five layers from the top, under the consensus client that uses them. Each frame is one
-layer, and the boxes inside it are the parts that the design document gives that layer.
+The picture shows the layers from the top, under the consensus client that uses them. Table 32.1 says what each one
+has and what it lacks.
 
-This picture is the plan. The code is much smaller. Table 32.1 sets each layer's status as the README gives it next to
-what the reference implementation contains at commit `63111f76` of 19 October 2026, the head of the main branch on
-18 November 2026.
+Table 32.1 - The layers of ethp2p in the reference code (23 December 2026)
 
-Table 32.1 - The five layers of ethp2p: the plan, the README's own label, and the code
-
-| Layer | Contents in the design | README label | In the Go code (November 2026) |
-|---|---|---|---|
-| Transport | QUIC, TLS 1.3 with Encrypted Client Hello, BBRv3 or Prague/L4S congestion control, stream priorities, multipath QUIC, datagrams, TCP fallback | Designing | QUIC v1 and TLS 1.3, shared with libp2p. No ECH, no 0-RTT, no priorities, no choice of congestion control, no multipath, no fallback. Datagrams negotiated, not used |
-| Peering | discv5 view of the whole network, duty-aware peer tables, RTT scoring, supernodes, 0-RTT resumption | Designing | Nothing. The stack "decides nothing about whom to dial" |
-| Broadcast | erasure-coded engine, pluggable coding strategies, one protocol per object type | Implemented | Engine and Reed-Solomon strategy. RLNC only in a private repository, for benchmarks. No per-object protocols |
-| Privacy | 2-hop mixnet over MASQUE, rate-limiting nullifiers, decoy traffic | Research | Nothing |
-| Control | slot-phase traffic shaping, duty scheduler, EL/CL coordination | Designing | Nothing |
-
-Between the transport and the broadcast layer, the code contains two pieces that the five-layer picture does not show:
-a **stream layer** (headers that name the protocol of each stream, and typed frames) and a **control protocol** (the
-`HELLO` and `GOAWAY` messages that open and close a connection). The newest specification tree, written on the
-unmerged branch `raulk/site` on 21 October 2026, draws the stack as it exists, from the top layer down:
-
-| Layer | Contents | Specification file |
+| Layer | In the Go code | Only a proposal, or absent |
 |---|---|---|
-| broadcast | channels, sessions, chunks | `03-broadcast` |
-| control protocol | `HELLO`, `GOAWAY` | `05-control/01-control` |
-| streams | stream headers, protocols, frames | `01-transport/02-streams` |
-| QUIC and TLS | streams, credit, identity | `01-transport/01-quic-and-tls` |
-| UDP socket | shared with libp2p | `01-transport/04-libp2p-compat` |
+| Wire framing | protocol prefix, length-delimited frames, outcome codes | - |
+| Transport and identity | QUIC v1, TLS 1.3, hybrid `X25519MLKEM768`, datagrams, ENR | 0-RTT (disabled), TCP fallback, other congestion control, post-quantum identity |
+| Core stack | `HELLO`, admission, duplicate rule, lifecycle events | - |
+| Scheduling | spans with deadlines, stream priorities, uplink budget | coordination with the execution client |
+| Workloads | broadcast (whole object, Reed-Solomon), request/response, set reconciliation, private column pull | two-dimensional Reed-Solomon, anonymous broadcast |
+| Adoption | shared socket with libp2p, a libp2p host facade for unchanged gossipsub, peer book and planner | discv5, a Prysm adapter, execution payloads over Reed-Solomon |
 
-> **Common mistake.** The "control protocol" (`HELLO`, `GOAWAY`) and the "control plane" (the fifth layer) are two
-> different things. The control protocol exists in code and manages one connection. The control plane, which would
-> schedule traffic by slot phase and share bandwidth between the execution and consensus clients, exists only as a
-> design text.
+The repository holds three Go modules (Go 1.27, `quic-go` 0.64.1): the core stack, which has no `go-libp2p`
+dependency, the bridge to stock `go-libp2p` in `compat/libp2p`, and the simulator in `sim`.
 
-The same overview states five principles. They are a good summary of the rest of this chapter:
-
-- **QUIC-native.** The design uses QUIC's streams, credit and connection close directly and "does not abstract over
-  transports".
-- **No per-stream negotiation.** A peer announces its protocols once; each stream carries one number.
-- **Object-specific broadcast.** The broadcast protocol owns the propagation of large objects; the coding scheme is a
-  pluggable strategy.
-- **Explicit outcomes.** "Every reset and close carries a code in a defined namespace, so a peer can tell
-  'unsupported', 'refused', 'timed out' and 'done' apart."
-- **Failure stays contained.** An ethp2p failure on a connection does not disconnect libp2p traffic on it, and one
-  protocol's failure does not end a peer's other protocols.
-
-A note on sources before we go down the stack. There are three layers of text, and they do not always agree:
-
-1. The **merged specifications** on the main branch: `001-ethp2p.md` (architecture), `002` (broadcast framework),
-   `003` (Reed-Solomon), `004` (RLNC). They were written in March 2026. `002` describes an older wire format.
-2. The **code** on the main branch (19 October 2026), which is the ground truth for behaviour.
-3. The **branch specifications** of 21 October 2026 (`raulk/site`), which describe the code precisely, with one
-   exception: they describe the unmerged branch `raulk/single-protocol` where it differs from main.
-
-This chapter describes the code on main and points out each disagreement where it matters.
+A note on sources before we go down the stack. The notes are design notes, not a protocol specification that a second
+team could implement alone. The Reed-Solomon note says so itself: it "does not specify the parity construction", so an
+independent implementation cannot yet reproduce a commitment. Where a note and the code differ, the code decides.
+Everything written before 7 December, including `specs/001` to `004`, describes a wire format that no longer exists.
+Chapter 33 describes the broadcast layer in its present form and mentions the older one only where it explains a choice.
 
 ## 32.4 The transport: QUIC and nothing else
 
@@ -261,139 +213,131 @@ blocking, Chapter 6). libp2p adds a multiplexer (yamux or mplex) on top of TCP, 
 TCP's single ordered stream underneath.
 
 **QUIC** (RFC 9000) is a transport protocol over UDP with built-in encryption (TLS 1.3) and native streams. Chapter 6
-explains it; four of its properties carry ethp2p's design:
+explains it; five of its properties carry ethp2p's design:
 
 - **Independent streams.** A lost packet delays only the streams whose bytes it carried.
 - **Unidirectional streams.** A stream can be one-way. It needs no answer, and two peers can open one at the same time
   without a rule to decide who goes first.
 - **Stream credit.** A receiver tells the sender how many streams it may open (`MAX_STREAMS`) and how many bytes it
   may send on each stream and on the whole connection (the receive windows). We call the stream allowance **stream
-  credit**. It is the only back-pressure mechanism ethp2p uses (Section 32.8.4).
+  credit**.
 - **Resets with codes.** Either side can abort one stream with `RESET_STREAM` or ask the other to stop with
   `STOP_SENDING`, each carrying an application error code, without touching other streams.
+- **Datagrams** (RFC 9221). Encrypted messages outside any stream. QUIC never retransmits them.
 
-ethp2p uses one QUIC stream per chunk of a broadcast object, so a receiver that already has the chunk can reset that
-one stream after reading its header and before the data arrives. The broadcast specification describes the pattern
-as one that "mimics HTTP/3", and adds: "Ephemeral streams are cheap in QUIC."
+ethp2p uses one QUIC stream per piece of a broadcast object, so a receiver that already has the piece can stop that one
+stream after reading its header and before the data arrives.
 
 ### 32.4.2 The parameters
 
-The branch specification `01-transport/01-quic-and-tls.md` and the code (`transport/config.go`) fix the values in
-Table 32.2. There are two profiles: `Interop`, for real networks, and `Shadow`, for the Shadow network simulator with
-1,000 and more nodes.
+The code (`transport/config.go`) has two profiles: `Interop`, for real networks, and `Shadow`, for the Shadow network
+simulator.
 
-Table 32.2 - QUIC and TLS parameters of the ethp2p reference implementation (October 2026)
+Table 32.2 - QUIC and TLS parameters of the ethp2p reference implementation (23 December 2026)
 
 | Parameter | `Interop` | `Shadow` |
 |---|---|---|
 | QUIC version | 1 only | 1 only |
 | TLS | 1.3 only; no session tickets, resumption or 0-RTT | same |
-| Application protocol names offered (ALPN) | `ethp2p_0`, then `libp2p` | same |
-| Datagrams (RFC 9221), partial-delivery reset | advertised, not used | same |
+| Application protocol names (ALPN) | `ethp2p_0p`, `ethp2p_0d`, and `libp2p` beside them on a shared socket | same |
+| Datagrams, partial-delivery reset | on | on |
 | Incoming streams, bidirectional / unidirectional | 256 / 256 | 16,384 / 16,384 |
-| Maximum receive window per stream | 10 MiB | 6 MiB |
-| Maximum receive window per connection | 15 MiB | 15 MiB |
-| Initial windows | 512 KiB, tuned upward automatically | same |
-| Keep-alive period | 15 s | none |
-| Idle timeout | 30 s | 365 days |
-| Path MTU discovery | on | off (Shadow cannot set the don't-fragment bit) |
-| `HANDSHAKE_IDLE_TIMEOUT` | 5 s | 5 s |
+| Maximum receive window per stream / connection | 10 MiB / 15 MiB | library defaults |
+| Keep-alive / idle timeout | 15 s / 30 s | none / 365 days |
+| Path MTU discovery | on | off |
 
 Three entries need explanation.
 
 **QUIC version 1 only.** QUIC can negotiate versions, but libp2p's QUIC transport rejects every version except 1.
 Section 32.5 shows that ethp2p shares its connections with libp2p, so a connection must be one that libp2p accepts.
 
-**No 0-RTT, no resumption.** TLS 1.3 can resume an earlier session and send data in the first packet (0-RTT). The
-design text of `001` wants exactly this: during the quiet part of a slot, a node would "warm up connections to peers
-and suspend them, so they can be resumed later via 0-RTT if needed". The code forbids it, "so every connection runs
-the full certificate check". This is one of the clearest gaps between design and code.
+**No 0-RTT, no resumption.** TLS 1.3 can resume an earlier session and send data in the first packet (0-RTT). ethp2p
+disables this, "so every connection completes full identity verification".
 
-**256 unidirectional streams.** Stock libp2p allows 256 bidirectional and only 5 unidirectional streams, because it
-never opens unidirectional ones. ethp2p opens unidirectional streams for everything. The specification records the
-test that set the value: "at the libp2p limit eight parallel broadcasts delivered nothing, and with the limit raised
-to 256 they completed in 0.31 seconds."
+**256 streams of each type.** Stock libp2p allows 256 bidirectional and only 5 unidirectional streams, because it
+never opens unidirectional ones. ethp2p opens unidirectional streams for broadcast.
 
-> **Example.** How much can one peer make your node buffer? Under `Interop`, a peer can open 256 streams of each
-> type, and each stream can hold up to 10 MiB, but the whole connection is capped at 15 MiB. So the bound is 15 MiB
-> per peer. With 100 peers, the theoretical worst case is 1,500 MiB of receive buffers. In practice, windows start at
-> 512 KiB and grow only when data flows, so an idle peer costs little.
+> **Example.** How much can one peer make your node buffer? Under `Interop`, the streams of a connection share a
+> receive window of at most 15 MiB, whatever their number. With 100 peers, the theoretical worst case is 1,500 MiB of
+> receive buffers. In practice a window starts small and grows only when data flows, so an idle peer costs little.
 
-### 32.4.3 Back-pressure through credit
+One limit is inherited from the library. `quic-go` 0.64.1 has one congestion controller, Reno, and it cuts its sending
+rate sharply after a loss. In the authors' own test with 2 % random packet loss and two lost neighbours, 64 KiB and
+256 KiB objects arrived in all 27 cases, but a 2 MiB object met its 4 s deadline in only 6 of 27. Other congestion
+controllers (CUBIC, BBRv3) are listed as future work.
 
-What should a node do when a peer sends faster than the node can process? gossipsub implementations keep queues and
-drop messages when a queue is full; the behaviour differs from client to client. ethp2p uses QUIC's own mechanism and
-nothing else. A stream returns its credit to the opener only when it has finished at both ends. A stream that waits
-unread keeps its credit. So "a caller that stops pulling applies backpressure to the peer instead of growing memory,
-and the transport never resets a stream for lack of queue space" (`transport/doc.go`).
+### 32.4.3 Priorities and the stateless reset
 
-One detail shows how carefully the rule is applied. A reset returns credit at once. If a node that wants to close a
-connection first reset all the unread streams, it would hand the peer new credit to open more. So the specification
-requires the opposite order: close the connection first, then reset.
+A node that sends 32 pieces of a block at once must decide which bytes leave first. QUIC does not fix this; the sender
+chooses. RFC 9218 gives each stream an **urgency** from 0 (most urgent) to 7 and a flag **incremental**. An
+incremental stream takes turns with others of the same urgency, packet by packet. A non-incremental stream is sent to
+its end before the next one starts.
+
+```text
+4 pieces of 128 KiB, one link of 25 Mbit/s: one piece takes 42 ms alone
+
+incremental       packets of all 4 take turns:  first whole piece at 168 ms
+non-incremental   one piece after the other:    first whole piece at  42 ms
+```
+
+A relay can forward a piece only when it has the whole piece, so ethp2p marks every stream non-incremental. The
+authors measured in simulation that the library's default, incremental, delayed the check of the first piece about
+8 times. The urgency of a stream follows the current phase of the slot (Section 32.10). In the code this holds for
+objects that the node publishes itself; a relayed piece has the fixed priority of its topic (Section 33.4.5).
 
 A **stateless reset** is a QUIC packet that tells a peer "I no longer have this connection". It must carry a token
 that only the real endpoint can compute. ethp2p derives the token key from the node's identity key: HKDF-SHA256 over
-the private key bytes, no salt, info string `ethp2p stateless reset`, 32 bytes of output. So a node that restarts can
-still compute the tokens of its old connections, and it ends them within one round trip. Section 32.8.3 shows why
-this matters.
+the private key bytes with the info string `ethp2p stateless reset`, 32 bytes of output. So a node that restarts can
+still compute the tokens of its old connections, and it ends them within one round trip.
 
 > **Design decision: QUIC only, with no transport abstraction**
 >
 > - **The question.** Should ethp2p, like libp2p, hide its transport behind an interface, so that TCP, QUIC,
 >   WebSocket and WebRTC can be exchanged? Or should it build directly on one transport?
 > - **The options.** (a) A libp2p-style abstraction over several transports. (b) QUIC only, with a degraded TCP
->   fallback for networks that block UDP (TCP with QMux, an IETF draft that carries QUIC-style streams over TCP).
->   (c) QUIC only, nothing else.
-> - **The choice and the reason.** The design chose (b); the code implements (c) so far. A comment in `001` states the
->   argument: "we do not abstract over transports in the libp2p sense... the transport layer knows about deadlines,
->   priorities, and slot phases because the transport layer is QUIC". The design treats stream priorities, pacing and
->   flow-control signals, datagrams and multipath as "load-bearing", and an abstraction would hide them.
+>   fallback for networks that block UDP. (c) QUIC only, nothing else.
+> - **The choice and the reason.** The design of March 2026 wanted (b); the code and the notes of December implement
+>   (c) and no longer plan a fallback. The first design text stated the argument: "we do not abstract over transports
+>   in the libp2p sense". Deadlines, priorities, stream resets and datagrams are used directly, and an abstraction
+>   would hide them.
 > - **If we had chosen differently.** With (a), ethp2p would run wherever libp2p runs, including on networks that
->   block UDP. But the broadcast layer could rely only on what every transport offers: no cheap unidirectional streams,
->   no per-stream reset before the data arrives, no datagrams. Note that `002` still says the broadcast framework
->   "should work over any multiplexed transport that provides ordered byte streams, unidirectional stream creation,
->   stream reset with application error codes, and independent per-stream flow control"; that is QUIC's feature list
->   in other words. With (c) as it stands, a node behind a firewall that blocks UDP cannot use ethp2p at all. On the
->   consensus layer this is a smaller risk than it was: since consensus-specs PR #5330 (merged 6 July 2026), QUIC is
->   the mandatory, primary libp2p transport, and TCP is a fallback that clients SHOULD keep.
-> - **Status.** QUIC v1 transport: implemented in the reference code. TCP/QMux fallback, ECH, BBRv3, priorities,
->   multipath, 0-RTT: Proposed (design text only).
+>   block UDP. But the broadcast layer could rely only on what every transport offers: no cheap unidirectional
+>   streams, no per-stream reset before the data arrives, no datagrams. With (c), a node behind a firewall that blocks
+>   UDP cannot use ethp2p. On the consensus layer this costs less than it did: QUIC has been the primary libp2p
+>   transport in the specification since July 2026 and is mandatory from Glamsterdam, and the retirement of TCP with
+>   Noise is planned for the fork after it (P2P call #13, 16 December 2026).
+> - **Status.** QUIC v1: implemented in the reference code. TCP fallback: dropped from the design.
 
 ## 32.5 One connection, two stacks
 
 ### 32.5.1 The problem of transition
 
 No network replaces its stack in one day. For years, most peers of an ethp2p node would speak only libp2p, and even
-two ethp2p nodes would still need libp2p for everything ethp2p does not offer: request/response, sync, gossipsub
-topics. The obvious solution is two networks: one libp2p connection and one ethp2p connection per peer, on two ports.
-This is what the two lean clients did in their experiments (Section 32.12): ethp2p on the libp2p QUIC port plus one.
+two ethp2p nodes would still need libp2p for what they have not moved. The obvious solution is two networks: one
+libp2p connection and one ethp2p connection per peer, on two ports. This is what the two lean clients did in their
+experiments (Section 32.12): ethp2p on the libp2p QUIC port plus one.
 
 Two connections per peer cost two handshakes, two congestion controllers that compete for the same link without
 knowing of each other, and two NAT mappings that both must stay alive. They also need a second port in every node
-record. ethp2p therefore takes a different road: it shares **one UDP socket and one QUIC connection** with libp2p.
+record. ethp2p therefore shares **one UDP socket and one QUIC connection** with libp2p.
 
-### 32.5.2 Views, application protocol names and the first byte
+### 32.5.2 Application protocol names and the first byte
 
 The TLS handshake inside QUIC negotiates an **application protocol name** through ALPN (Application-Layer Protocol
-Negotiation): the dialer offers a list, the listener picks one. libp2p uses the name `libp2p`. ethp2p adds a second
-name, `ethp2p_0`, which means "this connection carries both stacks". Each stack's use of the connection is called a
-**view**.
+Negotiation): the dialer offers a list, the listener picks one. libp2p uses the name `libp2p`. ethp2p adds two names,
+which say that the connection carries both stacks and how they divide the streams.
 
-Table 32.3 - Connection forms by negotiated application protocol name (`01-transport/04-libp2p-compat.md`)
+Table 32.3 - Connection forms by negotiated application protocol name
 
-| Negotiated name | Form of the connection |
-|---|---|
-| `ethp2p_0` | one ethp2p view and one libp2p view on the same QUIC connection |
-| `libp2p` | a plain libp2p connection; the peer is a **legacy peer** with no ethp2p view |
-| anything else | no connection; the listener closes with application code 1 |
+| Negotiated name | Bidirectional streams | Unidirectional streams and datagrams |
+|---|---|---|
+| `ethp2p_0p` ("prefix") | first byte `0x13`: libp2p; any other first byte: ethp2p | ethp2p only |
+| `ethp2p_0d` ("direction") | libp2p only | ethp2p only |
+| `libp2p` | libp2p only | none; the peer is a **legacy peer** |
 
-An ethp2p dialer offers `ethp2p_0` first and `libp2p` second. A stock libp2p node never offers `ethp2p_0`, so it
-always lands on `libp2p` and notices nothing. An ethp2p dial that ends on `libp2p` returns the error
-`ErrDialLegacyPeer`, and the connection is handed to libp2p.
-
-On an `ethp2p_0` connection, both stacks open streams. How does the receiver know which stack owns an incoming stream?
-The answer uses one byte. Every libp2p stream starts with multistream-select, whose first message is the protocol
-header `/multistream/1.0.0\n` with a one-byte length prefix:
+Under `ethp2p_0p`, how does the receiver know which stack owns a new bidirectional stream? The answer uses one byte.
+Every libp2p stream starts with multistream-select, whose first message is the protocol header `/multistream/1.0.0\n`
+with a one-byte length prefix:
 
 ```text
 13                       length: 19 bytes follow
@@ -402,78 +346,70 @@ header `/multistream/1.0.0\n` with a one-byte length prefix:
 2e 30 0a                 ".0\n"
 ```
 
-So the first byte of every libp2p stream is `0x13` (19). ethp2p reserves the number 19 and never assigns it. Every
-ethp2p stream begins with a protocol number (Section 32.7), so no ethp2p stream begins with `0x13`. The receiver
-applies two rules, which the specification calls **classification**:
+So the first byte of every libp2p stream is `0x13` (19). ethp2p reserves the number 19 and never uses it as a protocol
+number. Every ethp2p stream begins with a protocol number (Section 32.7), so no ethp2p stream begins with `0x13`. The
+receiver hands a stream that starts with `0x13` to libp2p with that byte unread. The first byte must arrive within
+5 s, and at most 4 streams per direction may wait for it at the same time on one connection.
 
-1. An incoming bidirectional stream whose first byte is `0x13` belongs to libp2p. It is handed over with that byte
-   unread, so libp2p reads an intact header.
-2. Every other stream belongs to ethp2p. libp2p never opens unidirectional streams, so every unidirectional stream is
-   ethp2p's; one that begins with `0x13` is rejected.
-
-The first byte must arrive within `CLASSIFY_TIMEOUT` = 5 s, and at most `MAX_STREAMS_PENDING_CLASSIFY` = 4 streams per
-direction may wait for their first byte at the same time on one connection.
+Under `ethp2p_0d` no byte is inspected: the direction of the stream decides. The price is that ethp2p cannot open any
+bidirectional stream there, so request/response, set reconciliation, the private column pull and the libp2p facade of
+Section 32.5.3 do not work. The mode is for a node that only broadcasts.
 
 ```mermaid
 sequenceDiagram
     participant A as Alice (ethp2p + libp2p)
     participant B as Bob (ethp2p + libp2p)
-    A->>B: QUIC + TLS 1.3, ALPN offer [ethp2p_0, libp2p]
-    B-->>A: ALPN chosen: ethp2p_0
-    A->>B: uni stream: 00 00 ... (control, HELLO)
-    Note right of B: ethp2p view
-    B->>A: uni stream: 00 00 ... (control, HELLO)
-    Note right of B: ethp2p view
+    A->>B: QUIC + TLS 1.3, ALPN offer [0p, 0d, libp2p]
+    B-->>A: ALPN chosen: ethp2p_0p
+    A->>B: uni stream: 00 ... (HELLO, then FIN)
+    B->>A: uni stream: 00 ... (HELLO, then FIN)
     A->>B: bidi stream: 13 "/multistream/1.0.0\n" ...
-    Note right of B: libp2p view
-    A->>B: uni stream: 01 03 ... (broadcast chunk)
-    Note right of B: ethp2p view
+    Note right of B: belongs to libp2p
+    A->>B: uni stream: 01 02 ... (broadcast piece)
+    Note right of B: belongs to ethp2p
 ```
 
-The first two arrows are the QUIC and TLS handshake, which picks `ethp2p_0`. After it, every stream starts with
-the bytes shown, and the note under each stream says which view of the connection the stream belongs to.
+The first two arrows are the handshake ("0p" and "0d" stand for `ethp2p_0p` and `ethp2p_0d`). After it, every stream
+starts with the bytes shown.
 
-Each view closes on its own. The QUIC connection stays open until both views have closed, and then carries the code
-of the last view to close. The reason, in the specification's words: "A routine ethp2p failure must not disconnect
-healthy libp2p traffic on the same connection." A node that runs no libp2p at all closes the libp2p view as soon as
-the connection forms.
+libp2p sees the connection only after ethp2p has admitted the peer (Section 32.8), so a refused peer never enters a
+gossipsub mesh. The two stacks share fate unevenly. When libp2p closes or prunes the peer, only its logical handle
+goes away, and ethp2p's streams keep flowing. When ethp2p closes, the whole QUIC connection ends. When an ethp2p node
+has no room for more native peers, it offers `libp2p` alone, so legacy connectivity continues.
 
 > **Example.** Bob runs an ethp2p node. Carol runs a stock libp2p client. Bob dials Carol with the offer
-> `[ethp2p_0, libp2p]`. Carol's TLS stack knows only `libp2p` and picks it. Bob's dial returns `ErrDialLegacyPeer`;
-> his libp2p host takes the connection, and Bob and Carol exchange gossipsub messages as before. Later Alice, who also
-> runs ethp2p, dials Bob. Both offer `ethp2p_0`, so their single connection carries broadcast streams and libp2p
-> request/response streams side by side.
+> `[ethp2p_0p, ethp2p_0d, libp2p]`. Carol's TLS stack knows only `libp2p` and picks it. Bob's dial returns
+> `ErrDialLegacyPeer`, his libp2p host takes the connection, and his peer book records Carol as legacy only. Bob and
+> Carol exchange gossipsub messages as before.
 
-### 32.5.3 Costs of sharing
+### 32.5.3 Running gossipsub over ethp2p
 
-Sharing is not free. ethp2p must accept QUIC version 1 only and libp2p's certificate format (Section 32.6), because
-libp2p accepts nothing else. In Go, sharing needed a fork of go-libp2p (a branch that adds "support abstract QUIC
-connections", pinned by a `replace` directive), and such a directive "does not reach modules that import ethp2p; they
-must carry it themselves". One known limit appears in the classification rule. go-libp2p can open a stream lazily and
-send the multistream-select header only with its first write. Such a stream occupies a classification slot until the
-5 s timeout, and four of them delay the connection's later bidirectional streams by up to 5 s.
+Sharing a connection keeps two parsers. The December code adds a further step: a **host facade**, a small object that
+looks like a libp2p host to the programs above it and uses ethp2p streams below. Unchanged gossipsub and unchanged
+request/response handlers run on it. Each stream carries the facade's protocol number, then the old libp2p protocol
+name once, with its length, and then the data, with no echo and no multistream-select.
+
+The cost: both peers must run the facade with the same number, over `ethp2p_0p`. A stock libp2p node cannot read such
+a stream. The facade is for moving a node's topics one peer at a time, with gossipsub and its scoring intact.
+
+The earlier code of October 2026 needed a fork of `go-libp2p` to share a connection. The December code uses stock
+`go-libp2p` 0.51.0 with no fork.
 
 > **Design decision: share the QUIC connection with libp2p**
 >
 > - **The question.** How does an ethp2p node talk to peers during the years in which libp2p is still needed?
-> - **The options.** (a) "minp2p" (issue #19, 19 August 2026): a minimal stack that is wire-compatible with libp2p,
->   with a compatibility layer so that gossipsub and request/response mount on it unchanged. (b) A separate ethp2p
->   network on its own port, beside libp2p. (c) One connection split into two views by the ALPN name and the first
->   byte of each stream.
-> - **The choice and the reason.** (c), built in pull requests #21 to #27 and merged on 19 October 2026. The
->   specification gives the reason: "one handshake, one congestion controller, one set of NAT mappings", and "each
->   stack sees only its own streams, so neither can starve or reset the other's". The step from (a) to (c) came from
->   a co-author's comment on issue #19: if ALPN already separates the stacks, "we can drop multistream select
->   entirely and use a new protocol select method which can just have a simple <uint protocol id> as the first bytes
->   on the stream. This will allow unidirections streams". Pull request #27 then deleted the `compat/` layer of the
->   minp2p plan.
-> - **If we had chosen differently.** With (a), ethp2p would have kept multistream-select and its round trip per
->   stream, which is the cost it was built to remove. With (b), every node pair would hold two connections, each with
->   its own congestion controller; during the burst at the start of a slot, both controllers would probe for the full
->   link and overshoot it together. A second port would also need a new entry in node records; the lean experiments
->   used "libp2p QUIC port + 1" by convention, which no record states. In favour of (b): it needs no fork of go-libp2p
->   and freezes no libp2p format into ethp2p.
-> - **Status.** Implemented in the reference code (main branch, 19 October 2026). Not deployed on any network.
+> - **The options.** (a) "minp2p" (issue #19, 19 August 2026): a minimal stack that is wire-compatible with libp2p.
+>   (b) A separate ethp2p network on its own port, beside libp2p. (c) One connection for both, told apart by the ALPN
+>   name and the streams.
+> - **The choice and the reason.** (c): one handshake, one congestion controller, one set of NAT mappings, and neither
+>   stack can reset the other's streams. The step from (a) to (c) came from a co-author's comment on issue #19: if ALPN
+>   already separates the stacks, "we can drop multistream select entirely and use a new protocol select method which
+>   can just have a simple <uint protocol id> as the first bytes on the stream."
+> - **If we had chosen differently.** With (a), ethp2p would have kept multistream-select on every stream. With (b),
+>   every node pair would hold two connections, each with its own congestion controller; during the burst at the start
+>   of a slot, both would probe for the full link and overshoot it together. A second port would also need a new entry
+>   in node records. In favour of (b): it freezes no libp2p format into ethp2p.
+> - **Status.** Implemented in the reference code (23 December 2026). Not deployed on any network.
 
 ## 32.6 Identity: one key, two formats it inherits
 
@@ -481,11 +417,10 @@ send the multistream-select header only with its first write. Such a stream occu
 
 Every node in Ethereum already has a long-lived secp256k1 key. On the execution layer it is the devp2p node key
 (Chapter 8); on the consensus layer it is the libp2p identity key, and its public half is in the node's Ethereum Node
-Record (ENR, Chapter 8). ethp2p uses the same kind of key, and only this kind: secp256k1, "because ENR v4 uses the
-same key". The Go code even uses the same library as Prysm and go-libp2p.
+Record (ENR, Chapter 8). ethp2p uses the same kind of key.
 
 From the key, ethp2p derives a **peer ID** exactly as libp2p does: the identity multihash of the public key in
-libp2p's protobuf form. For secp256k1 the result is 39 bytes. The specification's example for the private key 1:
+libp2p's protobuf form. For secp256k1 the result is 39 bytes. For the private key 1:
 
 ```text
 00                       multihash code 0x00: identity (no hashing)
@@ -499,80 +434,49 @@ d9 59 f2 81 5b 16 f8 17
 98
 ```
 
-1 + 1 + 2 + 2 + 33 = 39 bytes. A receiver must derive a peer ID from the decoded key, re-encoded canonically, and
-never from the bytes it received: one key can have several protobuf encodings, and two encodings must not give two
-identities.
+1 + 1 + 2 + 2 + 33 = 39 bytes.
 
 ### 32.6.2 Authentication inside the TLS handshake
 
-ethp2p authenticates peers with **libp2p's TLS certificate format, unchanged**. Each node creates, at start-up, a
-self-signed X.509 certificate for a fresh P-256 key. The certificate key is thrown away when the node stops. The
-certificate carries an extension with the object identifier `1.3.6.1.4.1.53594.1.1`, which holds a `SignedKey`: the
-node's secp256k1 identity public key, and the identity key's signature over the string
+ethp2p authenticates peers with **libp2p's TLS certificate format, unchanged**. Each node creates a self-signed X.509
+certificate for a fresh P-256 key. The certificate carries an extension with the object identifier
+`1.3.6.1.4.1.53594.1.1`, which holds the node's secp256k1 public key and that key's signature over the string
 `"libp2p-tls-handshake:"` followed by the certificate's public key. So the identity key signs one thing only: the
-statement "this throwaway TLS key speaks for me".
-
-TLS normally checks a certificate against a chain of authorities. Here there is no authority, so the specification
-replaces chain verification with six checks, run by both sides on every connection:
-
-1. The peer presented exactly one certificate, and it parses as X.509.
-2. The certificate carries the extension `1.3.6.1.4.1.53594.1.1`.
-3. The certificate is valid with itself as its only root, at the current time.
-4. The extension decodes as `SignedKey`, and its public key decodes as a secp256k1 key.
-5. The signature verifies under that key.
-6. If the dialer expects a particular peer, the peer ID derived from the key equals the expected one.
-
-The listener requires a client certificate, so both sides are authenticated before any stream exists. The
-specification gives two reasons for this format. First: "To let a stock libp2p peer authenticate an ethp2p endpoint
-with no extra step." Second: "The certificate key is throwaway and the identity key signs only the binding, so a
-compromised TLS session never yields an identity signature over a transcript."
-
-> **History.** Until August 2026 the simulator connected with TLS verification switched off (`InsecureSkipVerify`)
-> under the ALPN name `eth-ec-broadcast`. A node announced its peer ID as a plain field of the broadcast handshake,
-> marked in the code with "TODO: to be eliminated once ethp2p itself has a handshake". Pull request #13 removed it:
-> "The peer ID is read solely from the transport's AuthInfo — no app-layer identity claim to spoof or verify." The
-> ports to Zig and Rust (Section 32.12) still follow the older design.
+statement "this throwaway TLS key speaks for me". There is no authority that signs certificates. Each side checks the
+extension and the signature, and a dialer that expects a particular peer compares the peer ID. Both sides present a
+certificate, so both are authenticated before any stream exists. A stock libp2p node can therefore authenticate an
+ethp2p node with no extra step.
 
 ### 32.6.3 Records add addresses, never identity
 
-ethp2p reads and writes ENRs (EIP-778) with its own `enr` package: it parses, verifies and signs records under the
-`v4` identity scheme and checks the 300-byte limit before it allocates memory. Records appear in two places. The
-application calls `Stack.Connect(record)`, and the stack dials the record's QUIC addresses (`ip`/`quic`,
-`ip6`/`quic6`) in order and requires the authenticated peer to be the record's key. And each side may send its current
-record inside its `HELLO` message (Section 32.8). "No key is specific to ethp2p; it reads the ones libp2p nodes already
-publish."
+ethp2p reads and writes ENRs (EIP-778) with its own `enr` package, under the `v4` identity scheme and the 300-byte
+limit. A dial takes a record and tries its QUIC addresses, IPv4 before IPv6. A record may carry one new key,
+`"ethp2p"`: one byte that says which of the two ethp2p names the node accepts (1, 2, or 3 for both). Each side may
+send its current record in `HELLO` (Section 32.8).
 
-A record received in `HELLO` must name the peer that TLS authenticated, or the connection is closed as a violation.
-The principle is: "The record adds endpoints and never decides identity", because "anyone can replay another node's
-record". A record proves who made it, not who holds the connection's key. There is no discovery protocol in the Go
-code. The application finds records however it likes (normally through discv5, Chapter 18) and passes them in.
+A record received in `HELLO` must name the peer that TLS authenticated, or the connection is closed. "The record adds
+addresses and capability bits and never establishes identity", because anyone can replay another node's record.
 
 > **Design decision: what to keep from devp2p and from libp2p**
 >
 > - **The question.** A new stack needs an identity scheme, a record format and a handshake. Ethereum already has two
 >   of each. Which parts should ethp2p inherit?
-> - **The options.** (a) Invent new formats. (b) Take devp2p's: ENR, the secp256k1 node key, and an identity proof
->   bound to the TLS session, as Felix Lange's draft "ethp2p QUIC transport" for the execution layer does (devp2p PR
->   #276, July 2026: a short-lived P-256 certificate whose hash is in the ENR key `qh`, plus an `id-proof` signature by
->   the node key over a value exported from the TLS session). (c) Take libp2p's: peer ID, certificate extension,
->   multistream-select. (d) Mix: the key and record from both worlds, the certificate from libp2p, nothing of
->   multistream-select.
-> - **The choice and the reason.** (d). secp256k1 because both ENR v4 and Ethereum's libp2p use it. The ENR because
->   every node already publishes one with its QUIC address. The libp2p certificate because sharing connections
->   (Section 32.5) requires that a stock libp2p peer can authenticate an ethp2p listener. multistream-select was
->   dropped because its per-stream round trip is the cost the stack exists to remove (Section 32.7).
-> - **If we had chosen differently.** With (a), every node would need a second identity and a second record, and
->   discovery would have to carry both. With (b), the handshake would match the execution layer's draft and one
->   design could serve both layers; a co-author asked on issue #19 "Can we merge both these connection handshakes?",
->   and the question is open. But (b) would break connection sharing with libp2p on the consensus layer. With (c)
->   complete, ethp2p would carry multistream-select. The price of (d): ethp2p freezes libp2p's certificate format and
->   QUIC version 1 into its own specification, and any change to them needs a new ALPN name.
-> - **Status.** Implemented in the reference code. The convergence with the execution layer's QUIC draft is an open
->   question (November 2026).
+> - **The options.** (a) Invent new formats. (b) Take the execution layer's new drafts: a certificate whose hash is
+>   published in the record. (c) Take libp2p's: peer ID, certificate extension, multistream-select. (d) Mix: the key
+>   and record of both worlds, the certificate from libp2p, nothing of multistream-select.
+> - **The choice and the reason.** (d). secp256k1 and the ENR because every node already has them. The libp2p
+>   certificate because sharing connections (Section 32.5) requires that a stock libp2p peer can authenticate an
+>   ethp2p listener. multistream-select was dropped from native streams (Section 32.7).
+> - **If we had chosen differently.** With (a), every node would need a second identity and a second record. With (b),
+>   one handshake could serve both layers, but connection sharing with libp2p would break. The price of (d): ethp2p
+>   freezes libp2p's certificate format and QUIC version 1 into its own design.
+> - **Status.** Implemented in the reference code. The execution layer's draft for node-to-node QUIC (network-specs
+>   pull request #340, open on 23 December 2026) takes a different road: ML-DSA-44 certificates and the name
+>   `ethp2p/1`. The two designs do not meet yet.
 
 ## 32.7 Streams without negotiation
 
-### 32.7.1 The problem: a round trip per stream
+### 32.7.1 The problem: a string per stream
 
 On a libp2p connection, every new stream negotiates its protocol by name. Take a consensus-layer request for the
 `Status` message. The opener writes:
@@ -582,566 +486,442 @@ On a libp2p connection, every new stream negotiates its protocol by name. Take a
 2b "/eth2/beacon_chain/req/status/2/ssz_snappy\n"         1 + 43 = 44 bytes
 ```
 
-The other side echoes both lines (or answers `na`). That is 64 bytes in each direction and, in the strict form, one
-round trip before the first useful byte. (go-libp2p has a "lazy" mode that sends the names together with the first
-data, which saves the wait but not the bytes.) For a request/response protocol this cost is small. For a broadcast
-that sends every 16 KiB chunk on its own stream, it is not. One 2 MiB object at 16 KiB per chunk needs at least 128
-chunks at each receiver, so at least 128 streams; at 64 bytes each way, that is 8 KiB of names in each direction, and
-in strict mode one round trip before each chunk can flow (100-200 ms with the one-way latencies of our reference
-network).
+The other side echoes both lines (or answers `na`). That is 64 bytes in each direction. In the strict form it is also
+one round trip before the first useful byte; go-libp2p's "lazy" mode sends the names with the first data, which saves
+the wait but not the bytes.
+
+The December notes are frank about how much this matters. On a 128 KiB piece, 64 bytes are under 0.1 % of the stream.
+The case for a number instead of a name rests on a short header that a receiver can route on without allocating
+memory, and on knowing the shared set of protocols before a peer is admitted.
 
 ### 32.7.2 The stream header
 
-ethp2p replaces negotiation with a number. Every ethp2p stream begins with a **stream header** that names the
-stream's protocol, and the receiver reads the header before any protocol sees the stream. Here the code and the
-newest branch specification differ, so we give both.
-
-**Main branch (code, 19 October 2026): families.** The header is two minimal unsigned varints (uvarints, Chapter 3):
+Every ethp2p stream and datagram begins with the **protocol number**: an unsigned varint (uvarint, Chapter 3) of 1 to
+5 bytes, at most 2^32 − 1, in its minimal form. Below 128 it is one byte.
 
 ```text
-stream_header = uvarint(family) || uvarint(protocol)     2 to 10 bytes
+stream or datagram = uvarint(protocol) || bytes of that protocol
+
+00        control: HELLO
+01        broadcast
+13 ...    never a protocol: a libp2p stream
+others    assigned by the deployment (request/response, reconciliation,
+          column pull, libp2p facade); both sides must use the same numbers
 ```
 
-A **family** is "a set of protocols that nodes serve together". An application registers a family with
-`Stack.Register(code, []ProtocolSpec{...}, wake)`, and each protocol in it gets a local queue bound `MaxQueued`.
-Family 0 is the control protocol. Family 19 is reserved (Section 32.5). Broadcast is family 1, with three protocols:
-`BCAST` = 1 (the broadcast control stream), `SESS` = 2 (one stream per object being broadcast), `CHUNK` = 3 (one
-stream per chunk), with `MaxQueued` of 1, 64 and 128.
+A stream for a protocol that the two peers do not share is reset with code 9 (`UnsupportedProtocol`). A bad header is
+reset with code 8 (`BadHeader`). At most 4 headers are read at once per direction, each within 5 s. Behind that, each
+peer and protocol has a queue of at most 256 unread unidirectional and 64 unread bidirectional streams; a stream that
+does not fit is reset with code 10 (`Closing`).
 
-**Branch `raulk/single-protocol` and the branch specification (21 October 2026, not merged): protocols only.** The
-header is one uvarint, 1 to 5 bytes: "Protocols are the only registered, announced and negotiated unit: there is no
-grouping of protocols on the wire." Broadcast is protocol 1, and broadcast itself writes a second uvarint, the
-**kind** (control 1, session 2, chunk 3), after the header.
-
-The two encodings produce the same bytes for broadcast streams: `01 03` begins a chunk stream on both. They differ
-for the control stream, which begins `00 00` on main and `00` on the branch. They also differ in the `HELLO` message,
-which lists families on main and protocols on the branch. So a node built from main and a node built from the branch
-do not interoperate, although most of their streams look identical.
-
-```text
-main branch                         single-protocol branch
-00 00   control (family 0, prot. 0)  00      control (protocol 0)
-01 01   broadcast, BCAST              01 01   broadcast, kind 1 (control)
-01 02   broadcast, SESS               01 02   broadcast, kind 2 (session)
-01 03   broadcast, CHUNK              01 03   broadcast, kind 3 (chunk)
-13 ...  reserved: libp2p stream       13 ...  reserved: libp2p stream
-```
-
-Every number must be a minimal uvarint and at most 32 bits; anything else, or the reserved number 19, makes the
-header invalid, and the receiver resets the stream with the outcome code `BadSelector`.
-
-> **Common mistake.** The merged specification `002-ec-broadcast.md` describes a third format: each stream starts with
-> a protobuf `Selector` message holding an enum `PROTOCOL_BCAST` = 1, `PROTOCOL_SESS` = 2 or `PROTOCOL_CHUNK` = 3,
-> and messages are framed with a 4-byte big-endian length. This was the wire format from March to August 2026, under
-> the ALPN name `eth-ec-broadcast`. It is no longer what the code does. If you implement from `002` alone, you will
-> not talk to the current Go code.
+Two older formats exist in the wild, and neither is current. From March to August 2026 each stream started with a
+protobuf `Selector` message under the ALPN name `eth-ec-broadcast`. From August to October the header was two numbers,
+a family and a protocol, under `ethp2p_0`.
 
 ### 32.7.3 Frames
 
-After the header, a stream carries **frames**:
+After the header, a protocol usually sends **frames**:
 
 ```text
 frame = uvarint(type) || uvarint(length) || payload
 ```
 
-The type says what the payload is. Types are numbered from 0 within each protocol. The payload is one protobuf
-message, except the `DATA` frame of a chunk stream, which carries raw bytes. Both uvarints must be minimal, so every
-frame has exactly one encoding. The receiver compares the length with the protocol's limit before it allocates
-memory, and never reads past the end of a frame. A control `GOAWAY` frame that carries the code 11 looks like this:
-
-```text
-01                       type 1 (GOAWAY)
-02                       length: 2 bytes follow
-08 0b                    GoAway field 1 (code): 11
-```
+Each protocol numbers its own frame types and sets a byte limit for each. The receiver compares the length with the
+limit before it allocates memory.
 
 ### 32.7.4 Announcing and sharing protocols
 
 If streams carry no names, how does a node know what the peer understands? Each side lists, once per connection, the
-families (on the branch: protocols) it serves, in its `HELLO` message. The list is strictly ascending, has at most
-1,024 entries and contains neither 0 nor 19, so each set has exactly one encoding. The **shared protocols** are the
-intersection of the two lists, plus the control protocol, which every node serves. Both sides compute the same
-intersection from the same two messages, with no further exchange, and the result never changes for the life of the
-connection. If nothing but control is shared, the connection closes with `NoSharedProtocols`.
+protocol numbers it serves, in its `HELLO` message (Section 32.8). Both sides intersect the two lists. The result is
+the set of **shared protocols**, and no further message is needed.
 
 ```text
-A's Hello.protocols   1 7
-B's Hello.protocols   1
-A shares              broadcast (7 is not in B's list)
-B shares              broadcast
+A lists {1, 2, 3}:  00 01 05 0a 03 01 02 03
+B lists {1, 3, 7}:  00 01 05 0a 03 01 03 07
+                    |  |  |  |  |  \--- the three numbers
+                    |  |  |  |  \------ length of the packed list: 3
+                    |  |  |  \--------- protobuf field 1, length-delimited
+                    |  |  \------------ frame length: 5
+                    |  \--------------- frame type 1: HELLO
+                    \------------------ protocol 0: control
+shared on both sides: {1, 3}
 ```
-
-A stream for a protocol that is not shared is reset with code 9 (`UnsupportedSelector` on main,
-`UnsupportedProtocol` on the branch) before any protocol sees it. A node that wants to stop serving a protocol to one
-peer resets that protocol's streams with the same code; it sends no control message.
 
 Table 32.4 - Protocol selection in libp2p and in ethp2p
 
 | | libp2p multistream-select | ethp2p |
 |---|---|---|
-| When protocols are learned | on each stream (plus the Identify protocol for a list) | once per connection, in `HELLO` |
-| Bytes on each stream | header and protocol name, echoed back (about 64 bytes each way for `Status`) | 2-10 bytes on main; 1-5 on the branch |
-| Round trips per stream | one in strict mode; "lazy" mode pipelines but still sends the names | zero |
-| Unidirectional streams | not used | the normal case for control and broadcast |
-| New version | new protocol name string | new protocol number, or new ALPN name for stack-wide changes |
+| When protocols are learned | on each stream (plus Identify for a list) | once per connection, in `HELLO` |
+| Bytes on each stream | names, echoed back (about 64 each way for `Status`) | 1-5 |
 | Unknown protocol | answer `na` | reset with code 9 |
+| Cost at connection setup | none before the first stream | wait for the peer's `HELLO` |
 
 > **Design decision: numeric protocol identifiers, announced once**
 >
 > - **The question.** How does the receiver of a new stream learn which protocol it carries?
-> - **The options.** (a) multistream-select on every stream, as in libp2p. (b) "Eager" multistream-select with an
->   Identify exchange at the start (the minp2p plan of issue #19): the opener knows the peer's list and writes the
->   protocol name with its first data. (c) A number per stream, with the list of numbers exchanged once (proposed by a
->   co-author in issue #19, chosen). (d) A number inside a length-prefixed header kept below 19.
-> - **The choice and the reason.** (c). The branch specification: "Per-stream negotiation, as in multistream-select,
->   costs a round trip on every stream, and broadcast opens thousands of streams per slot." Option (d) was tried and
->   rejected: "it cost a byte on every stream and gave a second encoding to reject"; a uvarint marks its own end, so a
->   length prefix delimits nothing.
-> - **If we had chosen differently.** With (a), Section 32.7.1 shows the cost: at least 8 KiB of names and, in strict
->   mode, a round trip before each chunk of a 2 MiB object. With (b), the round trip disappears but the names stay,
->   and the stack keeps two parsers. Numbers have a price too: names are self-describing and need no registry, while
->   numbers need one. ethp2p keeps a registry page in its specifications, and two independent teams that pick the same
->   number would collide. libp2p's names allow anybody to invent a protocol without asking; ethp2p does not want that.
-> - **Status.** Implemented in the reference code. The exact header (family and protocol, or protocol only) is not
->   settled; see the next box.
-
-> **Design decision: families or a single protocol**
->
-> - **The question.** Should the stack know the internal structure of a protocol such as broadcast (three stream
->   types), or only that the protocol exists?
-> - **The options.** (a) Families: the stack registers each stream type as a protocol of a family and keeps a queue
->   for each (main). (b) One protocol per family of streams, and the protocol classifies its own streams with a kind
->   byte (branch `raulk/single-protocol`, marked as a breaking change, 21 October 2026).
-> - **The choice and the reason.** The branch argues for (b): "With one field on the wire, the shared protocols are the
->   intersection of two lists, and everything below the protocol — broadcast's kinds, for example — needs no stack
->   registration". And the stack "cannot impose per-kind queues whose relative priority it cannot know". With (b),
->   broadcast gets one queue bound of 193 (1 + 64 + 128) and drains control before session before chunk itself.
-> - **If we had chosen differently.** (a) lets the stack bound each stream type separately, so a flood of chunk
->   streams cannot fill the queue of control streams; but the stack cannot know that control must go first, so its
->   three first-in-first-out queues have no order between them. (b) moves that decision into the protocol, which knows.
->   Neither option solves the deeper limit, which the branch states openly: "No per-protocol limits ... one protocol
->   that opens many streams can use up the pool and starve the others."
-> - **Status.** (a) is implemented on main. (b) is on an unmerged branch, and the newest specifications describe (b)
->   (November 2026).
+> - **The options.** (a) multistream-select on every stream, as in libp2p. (b) A number on each stream, the list of
+>   numbers exchanged once (proposed by a co-author in issue #19). (c) A family number and a protocol number (the code
+>   of October 2026).
+> - **The choice and the reason.** (b). A protocol is the only unit that is registered and announced; what a protocol
+>   does inside, such as broadcast's kinds of stream, needs no help from the stack.
+> - **If we had chosen differently.** With (a), no wait at setup and no registry of numbers, but a variable-length
+>   string to buffer on every stream. With (c), the stack could queue each stream type of a protocol separately, but it
+>   could not know which type must go first. Numbers have a price: only 0, 1 and 19 are fixed for everyone, so two
+>   deployments that give one number to different protocols connect and then fail inside the protocol. The authors
+>   have measured neither the setup wait nor the bytes saved.
+> - **Status.** Implemented in the reference code (23 December 2026).
 
 ## 32.8 Opening and closing a connection
 
-### 32.8.1 The control protocol: HELLO and GOAWAY
+### 32.8.1 HELLO
 
-Once the QUIC handshake has authenticated both peers, each side opens one unidirectional **control stream**, as the
-first unidirectional stream of the view. On it, a node writes exactly one `HELLO` frame (type 0), later at most one
-`GOAWAY` frame (type 1), and then ends the stream. Two one-way streams, not one two-way stream, "let both peers open at
-once with no rule to break the tie". The messages are small protobufs (`control/control.proto` on main):
+Once the handshake has authenticated both peers, each side opens its first unidirectional stream, writes protocol 0
+and one `HELLO` frame, and ends the stream. Neither waits for the other. No control stream stays open.
 
 ```protobuf
 message Hello {
-  repeated uint32 families = 1;  // strictly ascending, <= 1024, not 0, not 19
-                                 // (branch: "repeated uint32 protocols = 1")
-  bytes record = 2;              // optional: sender's ENR, RLP-encoded, <= 300 bytes
-}
-message GoAway {
-  uint64 code = 1;               // a stack outcome code value
+  repeated uint32 protocols = 1;  // ascending, <= 1024 entries, not 0, not 19
+  optional bytes  enr       = 2;  // signed record, <= 300 bytes
 }
 ```
 
-> **Example.** Alice serves broadcast. Later she closes the view because Bob broke a rule. Her complete control stream
-> on the main branch is 11 bytes, followed by FIN:
+A receiver rejects a frame above 16 KiB before it allocates memory. Unknown protobuf fields are skipped, so a later
+version can add a field. Table 32.5 lists what goes wrong. There is no `GOAWAY` message: the reason for a close
+travels as the code of QUIC's `CONNECTION_CLOSE` frame.
+
+### 32.8.2 The order of admission and the duplicate rule
+
+The order is fixed: handshake, a first capacity check, `HELLO`, record check, shared protocols, the application's own
+admission function, and then the commit, where the peer limit and the duplicate rule apply. The checks run before the
+duplicate rule, so a connection with a bad `HELLO` can never push out one that works.
+
+Alice and Bob may dial each other at the same moment. Then each has two connections to the other, and both must agree
+which one to keep. "Keep the first one that arrived" fails: the two dials arrive in opposite orders at the two ends.
+ethp2p uses a rule that both sides compute from shared facts:
+
+- If the two connections were dialed in **opposite directions**, keep the one dialed by the peer with the lower peer
+  ID, compared byte by byte.
+- If both were dialed in the **same direction** (one peer dialed twice), keep the newer one. A restarted node can so
+  reconnect at once.
+
+The other connection is closed with the code `Duplicate`.
+
+What the stack does not decide is as important as what it decides. It does not choose whom to dial, when to retry or
+how many peers to keep, beyond a limit that the application sets. A separate package, `peering`, offers a **peer
+book**: a table that the client owns, with each peer's record, subnets, custody columns and score, and a function that
+takes the table and the client's targets and returns which peers to dial and which to drop. It can require that the
+chosen peers are in different autonomous systems and address ranges. It does no network work itself.
+
+> **Design decision: the client owns peer management**
 >
-> ```text
-> 00 00                    stream header: family 0, protocol 0 (control)
-> 00                       frame type 0 (HELLO)
-> 03                       length: 3 bytes follow
-> 0a 01 01                 Hello field 1 (families), packed, 1 entry: [1]
-> 01                       frame type 1 (GOAWAY)
-> 02                       length: 2 bytes follow
-> 08 0b                    GoAway field 1 (code): 11 (ControlViolation)
-> ```
->
-> On the single-protocol branch the header is the single byte `00`, so the stream is 10 bytes. Alice sent no record
-> here; with one, the `HELLO` would grow by up to 300 bytes plus a few bytes of framing.
+> - **The question.** Who scores, evicts and dials peers: the network library or the consensus client?
+> - **The options.** (a) The library, as a libp2p host with its connection manager and gossipsub scores. (b) The
+>   client, with the stack offering only facts and a planner.
+> - **The choice and the reason.** (b). The peer-book note: when both manage peers, "their policies can conflict over
+>   which peers stay connected". Issue #19 noted that Prysm already keeps its own peer management beside go-libp2p.
+> - **If we had chosen differently.** With (a), each client would get one tested behaviour for free. With (b), each
+>   client team writes and tunes its own scoring, and ethp2p's broadcast has no score of its own: an attacker is
+>   handled only as well as the client's policy handles it.
+> - **Status.** Implemented in the reference code; no client uses it.
 
-Two timers bound the exchange. `HELLO_TIMEOUT` = 5 s, counted from the creation of the view, covers the arrival of the
-peer's stream, its header and its `HELLO`. `GOAWAY_TIMEOUT` = 1 s bounds the writing of `GOAWAY` and FIN. A control
-frame may be at most 16,384 bytes (`MAX_CONTROL_FRAME`).
+### 32.8.3 Outcome codes
 
-The control protocol has no extension points. Each of the following is a **control violation**: no valid `HELLO` in
-time; a malformed or oversized frame; a frame in the wrong position; an invalid list or record; unknown protobuf
-fields; a second control stream; a bidirectional stream for the control protocol; FIN before `HELLO`. A violation
-makes the node send `GOAWAY` with `ControlViolation`, end its stream, stop reading the peer's stream and close the
-view. It never resets its own control stream, "because a reset can make the other discard the `GOAWAY`".
-
-### 32.8.2 The order of admission
-
-A **supervisor** in the Go code owns each peer's view from start to end. It admits a new view in a fixed order:
-
-```text
-QUIC + TLS handshake       both identities authenticated
-HELLO exchange             within 5 s
-record check               a record, if present, must name the TLS peer
-shared protocols           at least one besides control
-duplicate rule             at most one view per peer (32.8.3)
-open                       protocols receive PeerUp and their streams
-```
-
-The order matters. The checks run before the duplicate rule, so a view with a bad `HELLO` can never push out a view
-that works. A peer therefore cannot use a broken `HELLO` to evict a working view, its own or another one: the broken
-view is rejected before it is compared with anything.
-
-What the stack does not decide is as important as what it decides. In the words of the package documentation: "The
-stack decides nothing about whom to dial, when to retry or how many peers to keep. Discovery, retries, limits and
-scoring belong to the application." Streams that arrive before the peer's `HELLO` wait unread, keeping their credit;
-the receiver must not reset them because nobody has read them yet.
-
-### 32.8.3 The duplicate rule
-
-Alice and Bob may dial each other at the same moment. Then each has two connections to the other, and both must
-agree which one to keep. The obvious rule, "keep the first one that arrived", fails: the two dials arrive in
-opposite orders at the two ends, so Alice would keep one and Bob the other. ethp2p uses a rule that both sides compute
-from shared facts:
-
-- If the two views were dialed in **opposite directions**, keep the view dialed by the peer with the lower peer ID,
-  compared byte by byte.
-- If both were dialed in the **same direction** (one peer dialed twice), keep the newer one.
-
-The other view is closed with the code `Duplicate`. The rule is not negotiated: "peers that applied different rules
-could each keep a different view." One awkward case remains. Suppose Bob has the higher peer ID and restarts. He
-re-dials Alice, who had dialed him before. The old view, dialed by the lower ID, wins the rule, but it is dead on Bob's
-side. Here the stateless reset key of Section 32.4.3 helps: Bob's restarted node still derives the same reset key from
-its identity key, answers Alice's next packet on the dead connection with a stateless reset, and the dead view ends
-within one round trip.
-
-### 32.8.4 Outcome codes
-
-In libp2p, a stream reset carries no defined meaning; the receiver cannot tell "I do not speak this protocol" from
-"I am busy" from "you sent garbage". ethp2p gives every reset and every close an **outcome code**, in two
-namespaces: codes of the stack (meaningful for every protocol) and codes of the protocol that owns the stream. Both
-travel in the QUIC application error code, which has no room for a namespace field, so ethp2p puts the namespace in
-the lowest bit:
+In libp2p, a stream reset carries no agreed meaning; the receiver cannot tell "I do not speak this protocol" from
+"I am busy" from "you sent garbage". ethp2p gives every reset and every close an **outcome code**, in two namespaces:
+codes of the stack and codes of the protocol that owns the stream. Both travel in the QUIC application error code, so
+ethp2p puts the namespace in the lowest bit:
 
 ```text
 wire_code = value << 1 | namespace        namespace 0 = stack, 1 = protocol
 ```
 
-Table 32.5 - Stack outcome codes (`wire/wire.go`)
+Table 32.5 - Stack outcome codes (`wire/wire.go`, 23 December 2026)
 
 | Value | Wire code | Name | Meaning |
 |---:|---:|---|---|
 | 0 | 0 | `Unspecified` | no reason given |
-| 1 | 2 | `Refused` | the protocol refuses the stream |
-| 2 | 4 | `Timeout` | a deadline passed |
-| 8 | 16 | `BadSelector` | invalid stream header |
-| 9 | 18 | `UnsupportedSelector` (branch: `UnsupportedProtocol`) | protocol not shared, or stopped |
-| 10 | 20 | `Closing` | the view is closing |
-| 11 | 22 | `ControlViolation` | the control protocol was broken |
-| 12 | 24 | `NoSharedProtocols` | nothing to talk about |
+| 1 | 2 | `Refused` | the receiver will not process this, or is full |
+| 2 | 4 | `Timeout` | a deadline passed; for example no complete `HELLO` within 5 s |
+| 8 | 16 | `BadHeader` | invalid stream header |
+| 9 | 18 | `UnsupportedProtocol` | protocol not shared |
+| 10 | 20 | `Closing` | the connection or the protocol's queue is closing or full |
+| 11 | 22 | `ControlViolation` | a broken `HELLO`, or a record of another identity |
+| 12 | 24 | `NoSharedProtocols` | the two lists have nothing in common |
 | 13 | 26 | `Duplicate` | lost the duplicate rule |
 
-Values 3-7 are unassigned and 14-31 are reserved, so every stack code fits in one byte on the wire. A protocol code
-works the same way: broadcast's `Reconstructed` has value 1, so its wire code is 1 << 1 | 1 = 3, and its `Redundant`
-has value 2 and wire code 5. A `GOAWAY` carries the value only, because it is always a stack code. When ethp2p closes
-the whole QUIC connection, the `CONNECTION_CLOSE` frame carries the wire code and the code's name as its reason phrase.
-A close with an odd or unknown code is read as plain connection loss, because libp2p closes with 0 and 1 for its own
-reasons, and because a peer must not make a receiver believe a code it never defined.
+A protocol code works the same way: broadcast's `Redundant` has value 1, so its wire code is 3, and its
+`NotInterested` has value 2 and wire code 5.
 
-Something is missing from the table on purpose: a code for "I am overloaded". An earlier version had an `Overloaded`
-code and advertised its capacity. Both were removed.
+### 32.8.4 Back-pressure
 
-> **Design decision: back-pressure through QUIC credit only, with no overload signal**
+What should a node do when a peer sends faster than the node can process? The first mechanism is QUIC's own: a stream
+that waits unread keeps its credit, so the peer cannot open more. The December code adds local limits on top: the
+queues of Section 32.7.2, at most 32 handshakes in progress, and, in broadcast, at most 32 objects and 64 MiB waiting
+for the application. A node that is full says so with a code (`Refused` or `Closing`) instead of dropping data
+silently.
+
+> **Design decision: stream credit plus small local queues**
 >
 > - **The question.** How does a busy receiver slow down a sender?
-> - **The options.** (a) Explicit signals: an `Overloaded` reset code, capacity advertisements, per-peer queues that
->   reset streams when full (the approach of most gossipsub implementations, which drop messages from full queues).
->   (b) Only QUIC's own flow control: a receiver that cannot keep up stops reading, holds the stream credit, and the
->   sender waits.
-> - **The choice and the reason.** (b), after (a) had been implemented and removed. The specification gives two
->   reasons. An overload code "would tell the peer how loaded the receiver is", which is information an attacker can
->   use to time an attack. And a reset hands credit back at once, so resetting streams under load would invite the
->   peer to open more. A second, local queue limit "would add a second limit that disagrees with QUIC's".
-> - **If we had chosen differently.** With (a), a sender could react fast and move its traffic to another peer, which
->   matters at slot start. With (b), the sender sees only that its writes block; it cannot tell a slow peer from a
->   lost one until a timeout. And (b) has a known gap that the specifications admit: credit is shared by all protocols
->   on a connection, so a protocol that stops reading starves the others; there are "no per-protocol limits".
-> - **Status.** Implemented in the reference code. Per-protocol fairness is an open problem (November 2026).
+> - **The options.** (a) Only QUIC flow control: hold the credit and let the sender block. (b) Also bounded queues per
+>   protocol, which reset what does not fit. (c) Explicit overload signals and capacity advertisements.
+> - **The choice and the reason.** The code of October 2026 chose (a) strictly. The December code moved to (b): one
+>   busy protocol on a shared connection must not be able to hold unbounded state. A full pending-handshake pool still
+>   closes with `Unspecified`, "to avoid leaking load state".
+> - **If we had chosen differently.** With (a), fewer rules, but one protocol that stops reading uses up the stream
+>   credit of all the others. With (c), a sender could move its traffic to another peer quickly, but every peer, also
+>   an attacker, would learn how loaded the node is. (b) does not remove the shared credit: an application that accepts
+>   a stream and never drains it still takes credit from its neighbours.
+> - **Status.** Implemented in the reference code (23 December 2026).
 
-> **Design decision: strict versioning, no extension points**
+> **Design decision: versions in the application protocol name**
 >
-> - **The question.** What should a node do with a frame type, a field or a code it does not know?
-> - **The options.** (a) Ignore it, as HTTP/3 does for unknown frame types and as RFC 9170 recommends, so that
->   extensions can be deployed without negotiation (and "grease", random unknown values, keeps implementations honest).
->   (b) Treat it as an error, as QUIC does for unknown frame types.
-> - **The choice and the reason.** (b). Unknown frame types, unknown protobuf fields in control messages and malformed
->   lengths are errors. The argument: "a new application protocol name already tells each peer which version the other
->   speaks", and "tolerance would let a mismatched peer continue with a half-understood exchange, while a violation
->   fails fast". A change to the header or the frame layout ships with a new ALPN name (`ethp2p_1`, ...); a protocol
->   versions itself with a new protocol number. There is one exception: a broadcast handshake with a version above 1 is
->   accepted and treated as version 1.
-> - **If we had chosen differently.** With (a), an extension could be rolled out by one client at a time, and old
->   nodes would ignore it. That is how devp2p's `eth` messages and libp2p's protobufs evolved for years. The cost is
->   that a node never knows whether the peer understood. In a protocol where a missed field could mean a missed
->   deadline, ethp2p prefers a clean failure. The cost of (b) is that every change, however small, needs a new name and
->   a period in which both names are offered.
-> - **Status.** Implemented in the reference code. The authors acknowledge the departure from RFC 9170.
+> - **The question.** How can the stack change later without breaking nodes that have not upgraded?
+> - **The options.** (a) A new ALPN name for every change. (b) Unknown fields are ignored, and new ALPN names only for
+>   changes of the framing or the handshake. (c) A version number inside each message.
+> - **The choice and the reason.** (b). The code of October 2026 rejected every unknown field; the December decoder
+>   skips them, "so a later version can add fields without a new ALPN". A protocol that needs versions uses a new
+>   protocol number or its own first frame.
+> - **If we had chosen differently.** With (a), a mismatch fails at once and visibly, but every small addition needs a
+>   period with two names. With (b), an old node ignores a new field and the sender cannot tell. With (c), every
+>   message pays for a version that almost never changes.
+> - **Status.** Implemented in the reference code.
 
-## 32.9 Above the streams: a preview of broadcast
+## 32.9 Above the streams: broadcast and the other workloads
 
-Everything so far exists to carry one protocol well: erasure-coded broadcast. Chapter 33 explains it in full: the
-coding strategies, the verification of chunks, the simulation results and their limits. Here we give only the shape,
-so that the reader sees how it uses the stack.
+Everything so far exists mainly to carry one protocol well: broadcast, protocol 1. Chapter 33 explains
+it in depth. Here we give only its shape, so that the reader sees how it uses the stack and knows what changed in
+December 2026.
 
 **Erasure coding** turns a message into more pieces than needed, so that any large enough subset of the pieces is
-enough to rebuild it. A broadcast in ethp2p has these parts:
+enough to rebuild it. The Reed-Solomon scheme cuts an object into k = 16 data pieces and adds 16 parity pieces; any 16
+of the 32 rebuild it. The pieces are the leaves of a Merkle tree (Chapter 3), and each piece travels with the 5 hashes
+that prove it belongs to the root. A second scheme sends a small object whole.
 
-- A **channel** is a subscription for one type of object (for example, execution payloads) with one coding scheme.
-- A **session** is one node's state for one object. The node that publishes is the **origin**; every other node is a
-  **relay**. A relay forwards chunks it has verified before it has rebuilt the object, which is the pipelining of
-  Section 32.1.
-- A **chunk** is one coded piece. It travels on its own unidirectional stream: a header first, then the data, so that
-  a receiver who already has the chunk can reset the stream with `Redundant` before the data arrives.
-- The **preamble**, sent by the origin when a session opens, carries the coding parameters and the material to verify
-  each chunk (today, one SHA-256 hash per chunk).
+Table 32.6 - Kinds of broadcast message; each starts with `01` and the kind
 
-The three stream types of Section 32.7 map to these parts: the broadcast control stream (`HANDSHAKE`, `SUBSCRIBE`,
-`UNSUBSCRIBE`), one session stream per object and peer (`OPEN` with the preamble, then routing `UPDATE`s), and one
-chunk stream per chunk (`HEADER`, then `DATA`). A complete chunk stream from the branch specification, carrying the
-4-byte chunk `de ad be ef` of object `m1` on channel `blocks`:
+| Kind | Carried on | Content |
+|---:|---|---|
+| 0 | a long-lived unidirectional stream | `SUB` and `UNSUB` for a topic name |
+| 1 | a unidirectional stream | one whole object |
+| 2 | a unidirectional stream | one coded piece: a head, then the bytes |
+| 3 | a datagram | `ENOUGH`: "stop, I have this object" |
+| 4 | a datagram | two bitmaps: the pieces the sender has, and those it is receiving |
 
-```text
-01 03                    stream header: broadcast, chunk
-00 12                    frame HEADER, length 18
-0a 06 "blocks"           Chunk.Header.channel
-12 02 "m1"               Chunk.Header.object_id
-1a 02 00 03              Chunk.Header.chunk_id (2 opaque bytes)
-20 04                    Chunk.Header.data_length = 4
-01 04 de ad be ef        frame DATA, length 4, raw bytes
-                         FIN
-```
+There are no more session streams: every piece stream describes itself. Its head carries the topic, the object's
+identifier, the Merkle root, the scheme, the length, the parameters, an **evidence** field that the application fills,
+and the piece's proof.
 
-When a node has enough chunks, it resets the write side of its session stream to each peer with the protocol code
-`Reconstructed` (wire code 3): a signal that cannot wait in a queue behind other frames. The code on main implements
-one coding strategy, Reed-Solomon. A second one, random linear network coding (RLNC), is specified but "patent-encumbered
-and not a candidate for deployment"; its code is private and used only for comparisons. Chapter 33 takes it from here.
+> **Example.** One piece of a 2 MiB object on topic `blocks`, with no evidence:
+>
+> ```text
+> 01 02               broadcast, kind 2 (piece)
+> 01                  frame type 1 (head)
+> f6 01               length of the head: 246
+> head                topic 7, object ID 32, root 32, scheme 1, length 4,
+>                     parameters 5, evidence 1, proof 2 + 162 = 246 bytes
+> body                2,097,152 / 16 = 131,072 bytes
+> ```
+>
+> The overhead is 251 bytes on 131,072, or 0.19 %. Of it, 162 bytes are the proof: 2 bytes of piece number and
+> 5 × 32 bytes of hashes.
 
-## 32.10 What is designed but not built
+A relay checks the proof and forwards the piece before it can rebuild the object, which is the pipelining of
+Section 32.1. It can do this safely only if it knows that the root is the right one. The application decides that from
+the evidence field, for example a signature over the root. A receiver that already has a piece stops the stream after
+the head (`Redundant`). A receiver reserves each piece number for one sender at a time and tells its neighbours with
+kind 4 which pieces it is already receiving, so that two neighbours do not send the same piece at once. When it has 16
+pieces, it sends `ENOUGH`.
 
-Most of the ambition of ethp2p is in the three layers that have no code yet. They matter for judging the project,
-because they carry the structural arguments of Section 32.2 (points 7-9). We list them with the status that their own
-specification files give. The branch specification tree marks every file with `status: implemented`, `proposed`
-(a specified design) or `idea` (no written design beyond a stub). Much of the detail below comes from comments in
-`001` that are headed "MISSING from design doc", so it is design intent, not specification.
+The authors report a simulation of 500 nodes with a 2 MiB object. The median delivery time was 1,649 ms, against
+8,533 ms for stock gossipsub in the same set-up, and the 99th percentile 2,110 ms against 10,698 ms. These are the
+authors' own measurements of their own code, in the Shadow simulator, with whole-message gossipsub and no erasure
+coding on the other side. The notes also state a limit of the scheme: the Merkle root proves each piece, but nothing
+proves that the pieces form one consistent code, so only the check of the rebuilt object catches a cheating origin.
 
-**Datagrams (`proposed`).** QUIC datagrams (RFC 9221) are unreliable messages without streams. The design wants them
-for "fire-and-forget messages like attestations". The specification `01-transport/05-datagrams.md` defines a
-datagram as `protocol_header || [kind] || payload`, kept within the 1,200-byte minimum packet size of QUIC, with a
-token-bucket limit per peer, dropping of the oldest messages under load, and the rule never to close or reset because
-of a bad datagram. Its own words: "Nothing here is implemented: only the QUIC negotiation of datagram support exists."
+The other workloads are new since 7 December, and each is small:
 
-**Peering (`idea`).** The design gives each node a view of the whole network through discv5: "Storing ENR records of
-10k peers only costs 7-9MiB, so a full network view is viable." Peer tables would be built on purpose, with
-"selfish" segments for the node's own upcoming duties (its attestation subnet, its committee, its data-availability
-columns) and "altruistic" segments that help others sync. Round-trip time would be a first-class score. Peers that
-perform well would be promoted locally, so that a fast core of **supernodes** emerges "without deliberate
-configuration", while "their absence does not break the network". The validator schedule is known in advance, so
-the node would warm connections one or two slots before a duty. None of this exists; the stack leaves all peer
-choices to the application.
+- **Request/response.** One bidirectional stream per call: method number, version, request, then response chunks, each
+  with a status byte.
+- **Set reconciliation.** Two peers find the difference of two sets, for example of transaction hashes, by exchanging
+  8 bytes per expected difference (a BCH sketch, built on an error-correcting code).
+- **Private column pull.** A node asks 4 peers for random-looking bit masks and combines the answers into the one data
+  column it wants. No 3 of the 4 learn which column (private information retrieval).
 
-**Control plane (design text).** The fifth layer would divide each 12-second slot into phases (0-2 s block, 2-4 s
-attestation, 4-8 s aggregation, 8-12 s idle and preparation; "6s slots compress proportionally") and give bandwidth to
-whatever is on the critical path. During block propagation the consensus client would get the link and the execution
-client would be throttled; in the idle phase the execution client would get it back for mempool and state traffic.
-This needs an interface on the execution side (`signal_throttle()` and `signal_release()` in the comments), which no
-execution client has. These phase boundaries describe a 12-second slot as the design text saw it; Gloas moves the
-slot's deadlines to new fractions of the slot (25, 50 and 75 %, Chapter 16), and the design text does not discuss
-that.
+## 32.10 Scheduling, and what is only proposed
 
-**Privacy (`idea`).** A 2-hop mixnet over MASQUE (a QUIC-based proxy protocol) would route attestations through
-relays chosen by a verifiable random function from beacon randomness, rotating each epoch, with a latency budget of
-"<100ms total, ~50ms per hop". Rate-limiting nullifiers (RLN) or Privacy Pass tokens would stop spam without revealing
-the sender. The design names the hard question itself: if the mixnet becomes slow, "should we revert to more
-transparent communication ... or should the backpressure degrade the chain too as long as liveness is not
-threatened?"
+### 32.10.1 Spans and budgets
 
-**Per-object protocols (design text).** For each object type the design sketches its own propagation: blocks with
-erasure-coded push and "attestation-rate feedback" (a rateless code that keeps sending until attestations show that
-the block has arrived), attestations in MTU-sized batches over datagrams, aggregates by "direct push to ~20
-high-quality global peers", inclusion lists in two phases. The attestation work that does exist uses gossipsub's
-partial-messages extension, not ethp2p streams (Chapter 33).
+The March design had a "control plane" that would know the slot. The December code turns this around: the client owns
+the clock and tells the stack about it. The client opens a **span** for a slot and child spans for its phases. A span
+has a deadline, an urgency from 0 to 7 and, if wanted, a byte budget. Every outbound operation takes the current span:
+it waits for budget, opens its stream with the span's urgency, and gives up at the deadline. When the urgency of a
+span changes, its streams in flight change with it.
 
-Table 32.6 - What exists, November 2026
+Table 32.7 - Priority classes of ethp2p's scheduler
 
-| Item | Specification | Go reference code |
+| Urgency | Workload |
+|---:|---|
+| 0 | beacon blocks and execution payloads |
+| 1 | post-quantum aggregate proofs |
+| 2 | attestations and sync committee votes |
+| 4 | transaction and witness reconciliation |
+| 5 | data availability sampling |
+| 6 | history and backfill sync |
+| 7 | background repair |
+
+A limit is easy to overlook: urgency and budget order only what the local node sends. They do not slow down a peer,
+and they do not reach the execution client's own network stack.
+
+### 32.10.2 The proposals
+
+Table 32.8 - The seven notes marked `proposal` (23 December 2026)
+
+| Note | What it would add | Condition on which the authors would drop it |
 |---|---|---|
-| QUIC v1 + TLS 1.3 + libp2p certificate, ALPN `ethp2p_0` | branch spec, `implemented` | yes, tested against stock go-libp2p |
-| Shared socket and connection with libp2p, `0x13` classification | branch spec, `implemented` | yes |
-| Stream headers, typed frames, outcome codes | branch spec, `implemented` | yes (families on main; single protocol on a branch) |
-| `HELLO`/`GOAWAY`, record in `HELLO`, duplicate rule | branch spec, `implemented` | yes |
-| ENR parsing, verification, signing | `07-enr`: `idea` | package exists; no discv5 |
-| Broadcast framework, Reed-Solomon strategy | merged `002`, `003`; branch spec | yes; "interoperability is untested" |
-| RLNC strategy | merged `004`; branch spec `proposed` | private repository, benchmarks only |
-| Datagrams | `proposed` | negotiated, unused |
-| Peering, scoring, supernodes | `idea` | no |
-| Control plane, EL/CL coordination | design text in `001` | no |
-| Privacy layer | `idea` | no |
-| 0-RTT, ECH, BBRv3, priorities, multipath, TCP fallback | design text in `001` | no; 0-RTT explicitly disabled |
-| Request/response, sync | not mentioned | no; libp2p keeps them on the shared connection |
-| Post-quantum identity or handshake | not mentioned | no (Section 32.13) |
+| Discovery v5 | records found over a UDP socket of its own, fed into the peer book | if clients' existing discv5 can feed the book |
+| Two-dimensional Reed-Solomon | coding across pieces and across objects | - |
+| Anonymous broadcast | a first hop through a relay, to hide which node published | if it cannot meet slot deadlines |
+| Prysm adapter | Prysm's sync over the facade and Reed-Solomon, with no change to its engine | above 900 lines of code |
+| Execution payloads over Reed-Solomon | the builder's signed bid commits to the Merkle root | if the bid does not bind the root |
+| Fuzzing and allocation budgets | continuous tests of every parser | - |
+| PQAI roadmap | post-quantum identity and the moves it needs | if it breaks home-staker deadlines |
+
+**PQAI** is the authors' abbreviation for "Post-Quantum & AI" (Section 32.13). The privacy design of March, a two-hop
+mixnet with rate-limiting nullifiers and cover traffic, survives only as the exploration in the third row. A node's own
+attestations still leave from its own address today.
 
 ## 32.11 Three stacks side by side
 
 The book has now described three network stacks for Ethereum: devp2p (Chapters 8-10), libp2p with gossipsub
-(Chapters 17-20) and ethp2p. Table 32.7 compares them decision by decision. Read it as the summary of the sixth thread
-of the book: what would a unified stack keep from each?
+(Chapters 17-20) and ethp2p. Table 32.9 compares them decision by decision.
 
-Table 32.7 - devp2p, libp2p and ethp2p compared (November 2026)
+Table 32.9 - devp2p, libp2p and ethp2p compared (23 December 2026)
 
 | Decision | devp2p (execution layer) | libp2p + gossipsub (consensus layer) | ethp2p (reference code) |
 |---|---|---|---|
-| Transport | TCP | QUIC primary since July 2026; TCP fallback | QUIC v1 only, sharing libp2p's socket and connection |
-| Secure channel | RLPx: ECIES and secp256k1 ECDH, AES-CTR frames, Keccak MAC | TLS 1.3 with libp2p certificate (QUIC); Noise XX (TCP) | the same TLS 1.3 libp2p certificate, secp256k1 only |
-| Identity | secp256k1 node key; 64-byte public key as node ID | libp2p peer ID (secp256k1 on Ethereum) | the same peer ID and key |
-| Record | ENR (EIP-778) | ENR | ENR, sent in `HELLO`, checked against the TLS identity |
-| Discovery | discv4, discv5, DNS lists | discv5 | none; the application supplies records |
-| Protocol selection | `Hello` lists capabilities once per connection; shared ones get message-ID ranges | multistream-select on every stream | `HELLO` lists numbers once per connection; 1-10 byte header per stream |
-| Multiplexing | none: one ordered stream, messages told apart by ID | QUIC streams, or yamux over TCP | QUIC streams, mostly unidirectional, one per chunk |
-| Error signalling | `Disconnect` with a reason code | stream resets without defined meaning | outcome codes on every reset and close, plus `GOAWAY` |
-| Dissemination | announce and pull (transactions); blocks via the consensus layer since the Merge | store-and-forward mesh (degree 8) plus lazy gossip | erasure-coded chunks, forwarded before reconstruction |
-| Duplicate control | per-peer knowledge of announced hashes | message-ID cache, `IHAVE`/`IWANT`/`IDONTWANT`; no cancel of a write in progress | reset after the chunk header; `Reconstructed` signal; routing bitmaps |
-| Back-pressure | TCP flow control; client queues | client queues, drop when full | QUIC stream credit only |
-| Peer scoring | client-specific | gossipsub v1.1 scores | none (application's job) |
-| Implementations | geth, Nethermind, Besu, Erigon, Reth and others | about eight libp2p implementations | one Go reference for the current format; Zig and Rust ports of the older format |
+| Transport | TCP | QUIC primary; TCP fallback | QUIC v1 only, sharing libp2p's socket and connection |
+| Secure channel | RLPx: ECIES, AES-CTR frames, Keccak MAC | TLS 1.3 with libp2p certificate (QUIC); Noise (TCP) | the same TLS 1.3 certificate, hybrid key exchange |
+| Identity | secp256k1 node key | libp2p peer ID | the same peer ID and key |
+| Discovery | discv4, discv5, DNS lists | discv5 | none yet; the client supplies records |
+| Protocol selection | `Hello` once per connection; message-ID ranges | multistream-select on every stream | `HELLO` once; a 1-5 byte number per stream |
+| Multiplexing | none: one ordered stream | QUIC streams, or yamux over TCP | QUIC streams and datagrams |
+| Error signalling | `Disconnect` with a reason code | resets without agreed meaning | a code on every reset and close |
+| Dissemination | announce and pull | mesh (degree 8) plus lazy gossip | coded pieces, forwarded before reconstruction |
+| Back-pressure | TCP flow control; client queues | client queues, drop when full | QUIC stream credit and bounded queues |
+| Peer scoring | client-specific | gossipsub v1.1 scores | the client's job, with a peer book |
+| Implementations | geth, Nethermind, Besu, Erigon, Reth and others | about eight libp2p implementations | one, in Go |
 
 Two observations come out of the table. First, ethp2p's protocol selection is closer to devp2p than to libp2p:
-devp2p's `Hello` also lists capabilities once, and both sides compute the shared set without further messages. ethp2p
-adds what devp2p lacks: real streams, so one slow protocol does not block another on the same connection. Second,
-ethp2p's lower half is mostly libp2p's: the same QUIC version, certificate, peer ID and key. The parts it discards are
-the ones that cost round trips or bytes on every message: multistream-select and gossipsub.
+devp2p's `Hello` also lists capabilities once, and both sides compute the shared set. Second, ethp2p's lower half is
+mostly libp2p's: the same QUIC version, certificate, peer ID and key.
 
-> **Common mistake.** "ethp2p QUIC transport" is also the title of Felix Lange's devp2p pull request #276 (opened
-> 23 July 2026), a QUIC and WebTransport draft for the execution layer. It is a different design: certificates live
-> for two weeks and their hash is published in the ENR key `qh`, the node key proves itself with an `id-proof`
-> signature over a value exported from the TLS session, and capabilities are exchanged as strings such as `eth/72`.
-> It shares no wire format with the Go stack. The shared name reflects a shared goal (one stack for both layers), not
-> shared code.
+> **Common mistake.** "ethp2p" now names several things. It is the Go stack of this chapter. It is also in the name of
+> the ALPN token `ethp2p/1` of the execution layer's QUIC draft (network-specs pull request #340, opened by another
+> group), which shares no wire format with the Go stack. That draft grew from Felix Lange's pull request #276, "ethp2p
+> QUIC transport". Its browser part was merged on 8 December 2026 as `transport/webtransport.md` with the small
+> protocol `webtx` for submitting transactions.
 
 ## 32.12 Implementations, lean clients and the roadmap
 
 ### 32.12.1 Who implements it
 
-- **The Go reference**, `github.com/ethp2p/ethp2p`. Published on 29 March 2026 with the broadcast engine, the
-  Reed-Solomon strategy and a simulator; the stack layers described in this chapter landed between August and
-  October 2026. The code is licensed LGPLv3; a licence for the specifications (CC0 was proposed) is not decided.
-- **zig-ethp2p** (`blockblaz/zig-ethp2p`), created on 31 March 2026, version 0.1.0 on 14 July 2026. It implements the
-  older wire format: ALPN `eth-ec-broadcast`, "Length-prefixed protobuf frames", "Single-byte stream selector". It has
-  its own discv5 and the latency-tier ordering that the Go code lacks.
-- **ethp2p-rs** (`lambdaclass/ethp2p-rs`), a "clean-room" Rust port written from the specifications since 30 April
-  2026, so that it can use a permissive licence. It also implements the older format.
+- **The Go reference**, `github.com/ethp2p/ethp2p`. Published on 29 March 2026 and rewritten on 7 December 2026. The
+  code is now licensed Apache-2.0 or MIT, at the user's choice, and the notes are in the public domain (CC0).
+- **zig-ethp2p** (`blockblaz/zig-ethp2p`), last changed on 14 July 2026, and **ethp2p-rs** (`lambdaclass/ethp2p-rs`),
+  last changed on 24 July 2026. Both implement the format of spring 2026.
 
-Neither port interoperates with the October Go stack, because the wire format changed under them. No test checks one
-implementation against another; the `libp2p/unified-testing` repository names ethp2p in its description but had no
-ethp2p test suite as of 17 November 2026.
+Neither port can talk to the current Go code. The wire format has changed twice since they were written.
 
 ### 32.12.2 Lean clients
 
 The idea of ethp2p grew up beside the lean consensus effort (Chapters 29 and 30). At Lean Week in Cambridge on
 4 October 2025, the session on P2P performance proposed a path "MinP2P (libp2p-compatible simplification) to EP2P
 (Ethereum-specific)" and erasure-coded broadcast for the next lean devnet. The lean teams chose otherwise for their
-devnets. In the words of the ethp2p author in October 2025: "For teams it was easiest to adopt something off the shelf
-vs start fresh at this stage", while "the minp2p and ethp2p efforts, which are lean-specific, ... cross feeds into lean
-network choices". The lean specification (`leanSpec`, unchanged since 2 September 2026) uses libp2p over QUIC with
-gossipsub, and no lean devnet specification mandates ethp2p.
+devnets. The lean specification uses libp2p over QUIC with gossipsub.
 
 Two lean clients built experimental ethp2p paths, both off by default:
 
 - **zeam** (Zig) has an adapter enabled with the build flag `-Dethp2p=true`, present in its devnet-5 release snapshot
-  of 21 July 2026. It runs on zig-ethp2p, on the libp2p QUIC port plus one, with channels `block`, `aggregation` and
-  `attestation`, and its own header describes it as "single-peer-correct outbound, no peer auth, no
-  discovery-driven peering".
+  of 21 July 2026. It runs on zig-ethp2p, on the libp2p QUIC port plus one.
 - **ethlambda** (Rust) planned, on 24 June 2026, to run ethp2p-rs as "a parallel QUIC network alongside libp2p",
-  with the risk "no peer auth (MITM can spoof peer-id)" accepted for an isolated devnet.
+  and accepted for an isolated devnet that peers were not authenticated.
 
-Both send every gossip message through libp2p and, in parallel, through erasure-coded broadcast, and remove the
-duplicates at the consensus layer. On the lean interop call of 22 July 2026, the summary records that zeam and
-ethlambda "have independent implementations interoping, but no benchmark vs libp2p yet", and teams that explore ethp2p
-were asked to contact the EF P2P team. (The call summaries are generated with machine help, and we could not confirm
-the interop claim from code; the two clients use different ports of the old format.) An earlier call had stated the
-motive: "Erasure-coded broadcast from EthP2P research should be integrated for proof propagation", because
-post-quantum aggregate proofs are objects of a few hundred KiB (Chapter 27).
+Both send every gossip message through libp2p and, in parallel, through erasure-coded broadcast. On the lean interop
+call of 22 July 2026, the summary records that the two "have independent implementations interoping, but no benchmark
+vs libp2p yet". The summaries are generated with machine help, and we could not confirm the claim from code.
 
 ### 32.12.3 The road to mainnet
 
-There is no EIP for ethp2p and no fork includes it. Three facts mark its place on the road:
+There is no EIP for ethp2p and no fork includes it. Four facts mark its place on the road:
 
-1. **The precondition shipped.** Consensus-specs PR #5330, merged on 6 July 2026, made QUIC the mandatory and primary
-   libp2p transport. Without QUIC on every consensus client, sharing a QUIC connection would reach few peers.
-2. **The first target is the execution payload.** Issue #12 ("Plan for week 33", 12 August 2026) plans builder-signed
-   chunks as "the simple and protocol-aligned option for execution payloads post-Glamsterdam", then a canary in Prysm
-   with the EF's devops team. After ePBS (Chapter 16) separates the payload from the beacon block, a builder can sign
-   every chunk, and relays can check each chunk before they forward it. On the P2P call of 9 September 2026 the author
-   presented the shared-endpoint design and a work branch for Prysm, and announced a single website for the
-   networking specifications of both layers ("netspecs"). Nothing of this is in a fork. Glamsterdam itself is not on
-   mainnet as of November 2026.
-3. **The strawmap places unification late.** The strawmap of 2 November 2026, the EF's drawing of future forks,
-   lists "ethp2p unification" in the execution-layer gossip row in the column L*, dated 2029-30, after fast payload
-   broadcast (EIP-8411, a gossipsub-based design in its merged text, candidate for Hegotá; an open pull request of
-   17 November 2026 moves its chunks onto Waggle, Chapter 34).
+1. **The precondition shipped.** QUIC has been the mandatory, primary libp2p transport in the specification since
+   6 July 2026 (consensus-specs pull request #5330).
+2. **The first target is the execution payload.** Since ePBS (Chapter 16) separates the payload from the beacon block,
+   a builder can sign a commitment that lets relays check each piece before they forward it. Issue #12 (August 2026)
+   planned this, and it is now one of the proposal notes. Glamsterdam, which brings ePBS, is due on mainnet on
+   26 January 2027.
+3. **The post-quantum switch does not need it.** When ACDC #194 scheduled PQ Orbit for the fork Izar on 22 December
+   2026 (Chapter 31, Section 31.6), no new P2P protocol was required: gossipsub as today is the base case, and
+   improvements such as partial messages or Waggle stay optional.
+4. **The strawmap places unification late.** The strawmap of 14 December 2026, the Ethereum Foundation's drawing of
+   future forks, lists "p2p unification" in the execution-layer gossip row in the column L*, around the middle of 2029.
+   The version of November called the same entry "ethp2p unification".
 
-> **Status (November 2026).** ethp2p as an Ethereum protocol: Proposed. Its lower stack and its Reed-Solomon
-> broadcast are implemented in one Go reference and run in simulation (Shadow and an in-process simulator). It runs
-> experimentally, off by default, in two lean clients through ports of an older wire format. It is on no test network
-> of the beacon chain or the execution layer, and in no scheduled fork. Re-check the main branch for the families
-> question, and the strawmap for its fork placement.
+> **Status (23 December 2026).** ethp2p as an Ethereum protocol: Proposed. A rewritten stack with broadcast,
+> request/response and libp2p coexistence runs in one Go implementation and in simulation. It is on no test network of
+> the beacon chain or the execution layer, and in no scheduled fork. The older form runs experimentally, off by
+> default, in two lean clients.
 
 ## 32.13 What changes in the post-quantum era
 
-ethp2p is part of the post-quantum part of the book because it grew up beside the lean effort and because
-post-quantum objects are large: aggregate proofs of a few hundred KiB are the kind of object for which erasure-coded
-broadcast was designed. But ethp2p's own cryptography is entirely classical, and no ethp2p specification or README
-mentions post-quantum security.
+The December rewrite gave ethp2p a post-quantum position, which the March design did not have. Its notes use two
+**regimes**, one setting for a whole deployment:
 
-- **Identity is broken by a quantum computer.** The identity key is secp256k1; the certificate key is P-256; both
-  signature schemes (DER ECDSA in the certificate, the 64-byte `r || s` of ENR v4) are elliptic-curve signatures.
-  Shor's algorithm (Chapter 25) recovers the private key from a public key. An attacker with that capability could
-  impersonate any node: produce a valid `SignedKey`, sign a record, even compute the stateless reset tokens that
-  derive from the identity key.
-- **Key exchange is probably already hybrid.** The code builds its TLS configuration with TLS 1.3 as minimum and no
-  explicit list of key-exchange groups. Go's TLS library has offered the hybrid group `X25519MLKEM768` by default since
-  Go 1.24, and the module requires Go 1.27. So two Go ethp2p nodes probably agree on a hybrid post-quantum key exchange
-  today. This is our inference from the defaults, not a statement of the authors, and the repository does not test it.
-  It protects recorded traffic against later decryption; it does nothing for authentication.
-- **The upgrade path is generic.** The identity specification says: "A new key type needs a new `Type` value, a new
-  peer ID length and a decision about the signature scheme, and ships with a new application protocol name." The
-  strict versioning of Section 32.8 makes this clean: a post-quantum ethp2p would be `ethp2p_1`, offered before
-  `ethp2p_0`.
-- **Two constraints make it hard.** The certificate format is libp2p's, so a post-quantum identity for ethp2p must
-  also be one that libp2p accepts, or connection sharing ends. And records are limited to 300 bytes, while no
-  post-quantum signature fits in 300 bytes; the peer ID, which embeds the whole public key, would grow too.
+Table 32.10 - The two cryptographic regimes of ethp2p
 
-Chapter 38 (Secure channels and node identity after elliptic curves) treats these replacements: hybrid key exchange,
-authentication by key encapsulation instead of large signatures, and node identifiers as hashes of large keys.
+| Setting | Classical | PQAI |
+|---|---|---|
+| TLS 1.3 key exchange | prefer `X25519MLKEM768`, allow `X25519` | require `X25519MLKEM768` on ethp2p connections |
+| Hash of the Reed-Solomon tree | SHA-256 | Keccak-256 |
+| Identity and records | secp256k1 | secp256k1, unchanged |
+
+- **Key exchange is hybrid, on purpose.** A hybrid key exchange protects recorded traffic against later decryption by
+  a quantum computer (Chapter 38). Topics of the two regimes reject each other's pieces.
+- **Identity is still broken by a quantum computer.** secp256k1 and the P-256 certificate key are elliptic-curve keys.
+  Shor's algorithm (Chapter 25) recovers the private key from a public key. The code has a primitive for a 32-byte
+  commitment to a larger key, but nothing on the wire uses it, and a name `ethp2p_1pq` is only proposed.
+- **Two constraints make it hard.** The certificate format is libp2p's, so a post-quantum identity must also be one
+  that libp2p accepts, or connection sharing ends. And records are limited to 300 bytes, while no post-quantum
+  signature fits in 300 bytes.
+
+The objects matter too. The authors aim at post-quantum proofs of about 300 KB. PQ Orbit changes what is large: its
+blocks carry the signatures themselves, up to 1,024 × 2,264 = 2,318,336 bytes (our arithmetic), which is the size
+class of the payloads that ethp2p's benchmarks use. A single Orbit attestation is 2,408 bytes, more than the
+1,152-byte datagram budget, so the plan to send attestations in datagrams does not fit it.
+
+Chapter 38 (Secure channels and node identity after elliptic curves) treats the replacements.
 
 ## Summary
 
-- ethp2p is a network stack for Ethereum written by the EF P2P team since 2025; its reference implementation in Go was
-  published on 29 March 2026, and as of November 2026 it is a Proposed design, in no EIP and no fork.
+- ethp2p is a network stack for Ethereum written by the Ethereum Foundation's P2P team; its Go implementation was
+  published on 29 March 2026 and rewritten on 7 December 2026, and it is a Proposed design, in no EIP and no fork.
 - Its authors argue that gossipsub's store-and-forward makes latency grow with message size times hops, that its
-  duplicates cannot be cancelled once a write starts, and that one treatment for every message wastes bytes on
-  Ethereum's known, scheduled workload.
-- The design has five layers (transport, peering, broadcast, privacy, control), but only the transport and broadcast
-  have code; peering, privacy and the control plane exist as design text or stubs.
-- The transport is QUIC version 1 with TLS 1.3 and nothing else, because the broadcast layer depends on cheap
-  unidirectional streams, per-stream resets and stream credit, which an abstraction over transports would hide.
-- ethp2p shares one UDP socket and one QUIC connection with libp2p: the ALPN name `ethp2p_0` creates two views, and the
-  first byte of each stream (`0x13` for multistream-select) decides which stack owns it.
-- Identity reuses the secp256k1 key, the libp2p peer ID and the libp2p TLS certificate, so stock libp2p peers can
-  authenticate ethp2p nodes; an ENR carried in `HELLO` adds addresses but never decides identity.
-- Streams carry a numeric header instead of a negotiated name, and protocols are announced once per connection in
-  `HELLO`, which removes the per-stream round trip of multistream-select.
-- The code on main groups protocols in families (`uvarint(family) || uvarint(protocol)`), while an unmerged branch and
-  the newest specifications use a single protocol number; the merged specification `002` still describes the older
-  format of March-August 2026.
-- Every reset and close carries an outcome code in a stack or protocol namespace, but there is deliberately no overload
-  code: back-pressure comes from QUIC stream credit alone, which leaves per-protocol fairness unsolved.
-- ethp2p's cryptography is classical; its key exchange is probably hybrid by Go's defaults, but its identities would
-  fall to a quantum computer, and its libp2p certificate format and the 300-byte ENR limit constrain the repair.
+  duplicates cannot be cancelled once a write starts, and that one treatment for every message wastes bytes.
+- The transport is QUIC version 1 with TLS 1.3 and nothing else, with hybrid key exchange, datagrams, no 0-RTT and
+  non-incremental stream priorities, so that a relay gets whole pieces early.
+- ethp2p shares one UDP socket and one QUIC connection with libp2p: under `ethp2p_0p` the first byte `0x13` marks a
+  libp2p stream, and under `ethp2p_0d` the direction of the stream decides.
+- A host facade runs unchanged gossipsub and request/response over ethp2p streams, with stock `go-libp2p`.
+- Identity reuses the secp256k1 key, the libp2p peer ID and the libp2p TLS certificate; an ENR in `HELLO` adds
+  addresses but never decides identity.
+- Every stream starts with a protocol number of 1-5 bytes, and each side announces its numbers once in `HELLO`;
+  there is no standing control stream and no `GOAWAY`.
+- Every reset and close carries an outcome code; back-pressure comes from stream credit and from small bounded queues.
+- Broadcast sends whole objects or Reed-Solomon pieces, each on its own stream with its own proof, and uses datagrams
+  to stop neighbours from sending what the node already has.
+- The stack has no discovery and no peer scoring of its own, its identity is classical, and PQ Orbit, the scheduled
+  post-quantum design, does not need it.
 
 ## Check yourself
 
@@ -1149,19 +929,17 @@ authentication by key encapsulation instead of large signatures, and node identi
    store-and-forward (one copy per hop) and with 64 pipelined chunks. Which term dominates in each case?
 2. Bob's ethp2p node dials Carol, who runs a stock libp2p client. What does each side offer and choose in ALPN, and
    what happens to the connection?
-3. Why could ethp2p not use protocol number 19, and what would have happened if it had chosen a length prefix instead?
-4. Alice's peer ID is lower than Bob's. Both dial each other at the same moment. Which view survives, and why would
-   "keep the first view that arrived" fail?
-5. A node under load wants to slow down a peer. Why does ethp2p forbid it to reset the peer's unread streams with a
-   code that says "overloaded"? Name one cost of this choice.
-6. A colleague implements ethp2p from `specs/002-ec-broadcast.md` on the main branch. Will her node talk to the Go
-   reference? Explain what differs.
+3. Why can 19 never be a protocol number?
+4. Alice's peer ID is lower than Bob's. Both dial each other at the same moment. Which connection survives, and why
+   would "keep the first one that arrived" fail?
+5. A node uses `ethp2p_0d`. Which workloads can it not run, and why?
+6. Why does ethp2p send its 32 pieces one after the other and not packet by packet in turn? Both take the same time in
+   total.
 7. Why does ethp2p check the record in `HELLO` against the TLS identity, and what attack would succeed if it used the
    record's key as the peer's identity instead?
-8. The lean clients ran ethp2p on a separate port beside libp2p. Name two costs of this approach that the shared
-   connection avoids, and one advantage it has.
-9. Which pieces of ethp2p's cryptography does a quantum computer break, and which piece is probably already
-   post-quantum? Why does the libp2p certificate format make the repair harder?
+8. A relay forwards a piece before it has the whole object. Which two checks must pass first, and what still cannot be
+   checked?
+9. Which parts of ethp2p's cryptography does a quantum computer break, and which part is already post-quantum?
 
 ### Answers
 
@@ -1169,97 +947,73 @@ authentication by key encapsulation instead of large signatures, and node identi
    = 0.67 s. Pipelined: one chunk takes 0.084 / 64 = 0.0013 s, so 5 × (0.050 + 0.0013) + 0.084 = 0.34 s. In the first
    case the transfer time per hop and the latency both matter; in the second, latency dominates and the transfer time
    is paid once.
-2. Bob offers `ethp2p_0, libp2p`; Carol knows only `libp2p` and chooses it. Bob's dial returns `ErrDialLegacyPeer`, and
-   his libp2p host takes the connection as an ordinary libp2p connection with no ethp2p view.
-3. Every multistream-select stream begins with `0x13`, the length of `/multistream/1.0.0\n`, so a header beginning
-   with 19 would be indistinguishable from a libp2p stream. A length prefix kept below 19 would have cost one byte on
-   every stream and created a second encoding to validate.
-4. Opposite directions: the view dialed by the lower peer ID, Alice's, survives on both sides. The two dials arrive in
-   opposite orders at the two ends, so "first arrival" would make Alice keep one view and Bob the other.
-5. An overload code tells the peer, and any attacker, how loaded the receiver is, and a reset returns stream credit at
-   once, inviting more streams. The cost: the sender cannot distinguish a slow peer from a dead one quickly, and one
-   protocol can starve others on the same connection.
-6. No. `002` describes a protobuf enum selector, 4-byte big-endian length framing, a `peer_id` in the handshake and the
-   ALPN `eth-ec-broadcast`. The Go code uses uvarint stream headers (family and protocol), typed uvarint frames, TLS
-   identity, `HELLO`, and ALPN `ethp2p_0`.
+2. Bob offers `ethp2p_0p, ethp2p_0d, libp2p`; Carol knows only `libp2p` and chooses it. Bob's dial returns
+   `ErrDialLegacyPeer`, his libp2p host takes the connection, and Bob records her as legacy only.
+3. Every multistream-select stream begins with `0x13`, the length of `/multistream/1.0.0\n`. A header beginning with
+   19 could not be told apart from a libp2p stream.
+4. The one Alice dialed, because her peer ID is lower. The two dials arrive in opposite orders at the two ends, so
+   "first arrival" would make Alice keep one connection and Bob the other.
+5. Request/response, set reconciliation, the private column pull and the libp2p facade: all need bidirectional
+   streams, which `ethp2p_0d` gives to libp2p.
+6. A relay can check and forward only a whole piece. Taking turns, no piece is complete until almost all are;
+   one after the other, the first is complete after 1/32 of the time.
 7. Anyone can replay another node's signed record. If the record decided identity, Mallory could send Alice's record
-   in her own `HELLO` and be treated as Alice. TLS proves who holds the connection's key; the record only adds
-   addresses.
-8. Costs: two handshakes, two congestion controllers competing for one link, two NAT mappings, and a second port that
-   records do not express. Advantage: no fork of the libp2p library and no libp2p formats frozen into ethp2p.
-9. Broken: the secp256k1 identity key, the P-256 certificate key, both ECDSA signature formats, and the stateless
-   reset tokens derived from the identity key. Probably post-quantum already: the key exchange, if Go's default
-   `X25519MLKEM768` is negotiated. The certificate format is shared with libp2p, so a new identity scheme must be one
-   libp2p also accepts, or the two stacks can no longer share a connection.
+   in her own `HELLO` and be treated as Alice.
+8. The application's check that the Merkle root is the right one (the evidence), and the piece's Merkle proof. Nobody
+   can check that all pieces belong to one consistent code until the object is rebuilt.
+9. Broken: the secp256k1 identity key, the P-256 certificate key and the records' signatures. Already post-quantum:
+   the key exchange, when `X25519MLKEM768` is negotiated.
 
 ## Terms introduced
 
 - **Application protocol name (ALPN)** - the name that the TLS handshake negotiates for a connection; ethp2p uses
-  `ethp2p_0` for a connection that carries both ethp2p and libp2p.
-- **Channel** - in ethp2p broadcast, a subscription for one type of object with one coding scheme.
-- **Classification** - the rule that assigns an incoming stream on a shared connection to libp2p (first byte `0x13`,
-  bidirectional) or to ethp2p (everything else).
-- **Control plane** - the planned fifth layer of ethp2p that would schedule bandwidth by slot phase and coordinate the
-  execution and consensus clients; not implemented.
-- **Control protocol** - ethp2p's protocol 0, carrying one `HELLO` and at most one `GOAWAY` on a unidirectional stream
-  from each side.
-- **Control violation** - any breach of the control protocol's rules, which closes the view with `ControlViolation`.
-- **Duplicate rule** - ethp2p's rule for two views between the same peers: in opposite directions the view dialed by
-  the lower peer ID survives, in the same direction the newer one.
+  `ethp2p_0p` or `ethp2p_0d` for a connection that carries both ethp2p and libp2p.
 - **ethp2p** - a network stack for Ethereum built on QUIC, with erasure-coded broadcast, developed by the EF P2P team
   (reference implementation `ethp2p/ethp2p` in Go).
-- **Family** - on ethp2p's main branch, a set of protocols registered and announced together; broadcast is family 1.
+- **Duplicate rule** - ethp2p's rule for two connections between the same peers: in opposite directions the one dialed
+  by the lower peer ID survives, in the same direction the newer one.
 - **Frame** - the unit of data on an ethp2p stream: `uvarint(type) || uvarint(length) || payload`.
-- **`GOAWAY`** - the control-protocol frame that gives the stack code for which a view is closing.
-- **`HELLO`** - the first control-protocol frame, listing the families or protocols a node serves and optionally its
+- **`HELLO`** - the one control message of each side, listing the protocol numbers a node serves and optionally its
   ENR.
-- **Kind** - on the single-protocol branch, the number that broadcast writes after the stream header to classify its
-  own streams (control 1, session 2, chunk 3).
-- **Legacy peer** - a peer that negotiated the ALPN name `libp2p`, so the connection has no ethp2p view.
-- **minp2p** - an intermediate plan (August 2026) for a minimal stack that stays wire-compatible with libp2p;
-  superseded by the shared-connection design.
+- **Host facade** - an object that looks like a libp2p host and carries unchanged gossipsub and request/response over
+  ethp2p streams.
+- **Legacy peer** - a peer that negotiated the ALPN name `libp2p`, so the connection carries no ethp2p streams.
+- **minp2p** - a plan of August 2026 for a minimal stack that stays wire-compatible with libp2p.
 - **Outcome code** - the code carried in every ethp2p stream reset and connection close, encoded as
   `value << 1 | namespace` with a stack and a protocol namespace.
+- **Peer book** - ethp2p's table of peers, owned by the client, with a function that plans whom to dial and drop.
 - **Peer ID** - the identity multihash of a node's public key in libp2p's protobuf form; 39 bytes for secp256k1.
-- **Shared protocols** - the intersection of the protocols two peers list in their `HELLO` messages, plus control,
-  computed once per view.
+- **Shared protocols** - the intersection of the protocol numbers in two peers' `HELLO` messages.
+- **Span** - a slot or a phase of a slot as ethp2p's scheduler sees it: a deadline, an urgency and a byte budget.
 - **Stateless reset** - a QUIC packet that ends a connection the sender no longer has; ethp2p derives its key from the
   identity key so that a restarted node can still send it.
 - **Store-and-forward** - a dissemination method in which each node receives and validates a whole message before it
   forwards it.
-- **Stream credit** - the number of streams a QUIC peer may open, returned only when a stream finishes at both ends;
-  ethp2p's only back-pressure mechanism.
-- **Stream header** - the uvarint number or numbers at the start of every ethp2p stream that name its protocol.
-- **View** - one stack's use of a shared QUIC connection; an `ethp2p_0` connection has an ethp2p view and a libp2p
-  view.
+- **Stream credit** - the number of streams a QUIC peer may open, returned only when a stream finishes at both ends.
+- **Stream header** - the protocol number at the start of every ethp2p stream.
+- **Urgency** - the priority of a QUIC stream from 0 (first) to 7 (last), after RFC 9218.
 
 ## Sources and further reading
 
-- ethp2p repository: <https://github.com/ethp2p/ethp2p> - main branch at commit `63111f76` (19 October 2026). Read
-  `specs/001-ethp2p.md` first for the architecture and the design comments marked "MISSING from design doc", then the
-  package documentation in `doc.go` and `transport/doc.go`. Copies: `sources/_clones/ethp2p/`,
-  `sources/raw/ethp2p/main-specs/`.
-- Architecture document: <https://github.com/ethp2p/ethp2p/blob/main/specs/001-ethp2p.md> - the five layers, the
-  critique of gossipsub, the plans for peering, privacy and the control plane.
-- Branch specifications of 21 October 2026 (branch `raulk/site`, unmerged), copied in
-  `sources/raw/ethp2p/site-branch-specs/` - the most exact description of identity, QUIC and TLS, streams, connection
-  lifecycle, libp2p compatibility, outcome codes and the control protocol, each with failure modes and rationale.
+- ethp2p repository: <https://github.com/ethp2p/ethp2p> - main branch at commit `22d4397` (17 December 2026). Start
+  with `specs/README.md`, then `specs/00-foundations/01-overview.md` and the notes under `specs/01-transport/`. The
+  notes are published at <https://ethp2p.github.io/ethp2p/>.
+- Pull request #30, "ethp2p v2": <https://github.com/ethp2p/ethp2p/pull/30> - the rewrite of 7 December 2026.
+- The design documents of March 2026, at the last commit that had them:
+  <https://github.com/ethp2p/ethp2p/blob/63111f76/specs/001-ethp2p.md> - the critique of gossipsub quoted in
+  Section 32.2.
 - Issue #19, "wire- and API-level libp2p compatibility (QUIC only)": <https://github.com/ethp2p/ethp2p/issues/19> -
   the minp2p plan and the comment that led to numeric stream headers.
-- Issue #12, "Plan for week 33": <https://github.com/ethp2p/ethp2p/issues/12> - netspecs, builder-signed chunks, the
-  Prysm canary.
-- Pull request #27: <https://github.com/ethp2p/ethp2p/pull/27> - lands the stack on the shared transport and removes
-  the old layers; its description contains the first published simulation numbers (discussed in Chapter 33).
+- Issue #12, "Plan for week 33": <https://github.com/ethp2p/ethp2p/issues/12> - builder-signed pieces and a Prysm
+  canary.
 - consensus-specs PR #5330, "Mandate QUIC as primary transport": <https://github.com/ethereum/consensus-specs/pull/5330>.
-- devp2p PR #276, "ethp2p QUIC transport" for the execution layer: <https://github.com/ethereum/devp2p/pull/276>.
+- network-specs pull requests #276 (merged) and #340 (open) for the execution layer:
+  <https://github.com/ethereum/network-specs/pull/276> and <https://github.com/ethereum/network-specs/pull/340>.
 - EIP-7870, hardware and bandwidth recommendations: <https://eips.ethereum.org/EIPS/eip-7870>.
-- Ports: <https://github.com/blockblaz/zig-ethp2p> (Zig) and <https://github.com/lambdaclass/ethp2p-rs> (Rust); the
-  ethlambda integration plan is copied in `sources/raw/ethp2p/other-impls/`.
+- Ports: <https://github.com/blockblaz/zig-ethp2p> (Zig) and <https://github.com/lambdaclass/ethp2p-rs> (Rust).
 - ProbeLab, "Number Duplicate Messages in Ethereum's Gossipsub Network" (2024):
   <https://ethresear.ch/t/number-duplicate-messages-in-ethereums-gossipsub-network/19921> - the duplicate model and
   measurement used in Section 32.1.
-- Lean Week Cambridge 2025, session pq1-15 "P2P Performance" (summary generated in part with AI), in
-  `sources/raw/ethp2p/lean/`; video <https://youtu.be/5wBbofSUEfg>.
-- P2P breakout call 8, 9 September 2026 - presentation of the shared-endpoint design; transcript in
-  `sources/raw/ethp2p/external/pm_p2p-call-08_2026-09-09_transcript.txt`.
-- The strawmap: <https://strawmap.org> - for "ethp2p unification" in L*.
+- Lean Week Cambridge 2025, session pq1-15 "P2P Performance" (summary generated in part with AI); video
+  <https://youtu.be/5wBbofSUEfg>.
+- The strawmap: <https://strawmap.org> - for "p2p unification" in L* (version of 14 December 2026).

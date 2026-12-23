@@ -18,7 +18,8 @@ Every 12 seconds, somewhere in the world, one validator is chosen to propose a b
 block, check it, decide whether it agrees, sign a short vote, and send the vote out. It has about four seconds for
 all of this. On 18 November 2026 there were 786,795 active validators. Each of them votes once in every period of 32
 slots, so in each slot about 24,600 votes are produced (786,795 / 32). These votes must reach the validator that
-proposes the next block before that block is built.
+proposes the next block before that block is built. (The number falls as owners merge or withdraw validators: on 23
+December 2026 it was 679,424. All worked examples of this book keep the count of 18 November.)
 
 Now look at what the home node does not have. It has no list of the other validators' addresses. It has no server
 to ask for the newest block. It does not know which of the machines it talks to are honest. Some of them may be
@@ -128,8 +129,8 @@ to the consensus-layer network. The transaction pool and state sync stayed where
 >   instead of two, one set of peers instead of two, one handshake to keep secure, and one place to defend. The cost
 >   of option (b) is paid every day: blob data is announced on one network and voted on in the other, so it must cross
 >   the Engine API (Chapter 23), and every post-quantum change must be made twice (Chapter 38). The wish to unify
->   has returned: the roadmap sketch known as the strawmap (version of 2 November 2026) lists "ethp2p unification"
->   for the fork it calls L*, at the end of the decade (Chapter 32).
+>   has returned: the roadmap sketch known as the strawmap (version of 14 December 2026) lists "p2p unification"
+>   for the fork it calls L*, around the middle of 2029 (Chapter 32).
 > - **Status.** Mainnet since the Merge, 15 September 2022.
 
 One consequence is worth saying early. The two networks are not two views of one set of machines. A crawler run by
@@ -236,11 +237,11 @@ all stake are willing to lose their deposits.
 
 Each step hides a chapter or more. Here are the questions that the steps raise, and where they are answered.
 
-*How does Alice's block reach about 8,000 consensus-layer nodes in two seconds, when Alice knows only about 100 of them?* She sends it to
-about eight peers, and they send it to eight more. A model by ProbeLab of a mesh with 8 links per node and 9,000
-nodes finds that a message reaches everybody in seven such steps. In measurements from 2025, the median node first
-saw a block about 1.8 seconds after the start of the slot. Most of that time is not travel: proposers wait before
-they publish, because waiting earns them more (Chapter 16). Chapters 19 and 20 explain the mesh, which is called
+*How does Alice's block reach about 8,000 consensus-layer nodes in two seconds, when Alice knows only about 100 of
+them?* She sends it to about eight peers, and they send it to eight more. A model by ProbeLab of a mesh with 8 links per
+node and 9,000 nodes finds that a message reaches everybody in seven such steps. In measurements from 2025, the median
+node first saw a block about 1.8 seconds after the start of the slot. Most of that time is not travel: proposers wait
+before they publish, because waiting earns them more (Chapter 16). Chapters 19 and 20 explain the mesh, which is called
 gossipsub.
 
 *What if Alice's block is late?* Then Bob does not see it before t = 4 s, votes for the previous block, and Alice's
@@ -259,13 +260,10 @@ votes from two thirds of all stake, twice. Chapters 14 and 15 explain the consen
 *Where was the transaction pool in all this?* On the other network. Users sent their transactions to execution
 clients, which passed them around until a block builder picked them up. Chapter 11.
 
-> **Status (November 2026).** The schedule above is the one on mainnet since the Fulu upgrade. The next upgrade,
+> **Status (23 December 2026).** The schedule above is the one on mainnet since the Fulu upgrade. The next upgrade,
 > Glamsterdam, moves the deadlines: attestations at 3 s, aggregates at 6 s, and the execution part of the block is
-> published separately by a builder, due at 6 s. Glamsterdam runs on the Sepolia test network since 6 October 2026
-> and is expected on mainnet around January 2027. Chapter 16 has the details.
->
-> *Update, 7 December 2026.* The Hoodi test network fork is set for 15 December 2026. Mainnet is pencilled in for
-> 26 January 2027, and it is locked only after the Hoodi fork.
+> published separately by a builder, due at 6 s. Glamsterdam runs on the test networks Sepolia (since 6 October 2026)
+> and Hoodi (since 15 December 2026). On mainnet it starts on 26 January 2027. Chapter 16 has the details.
 
 ## 1.6 Four constraints that explain most decisions
 
@@ -351,7 +349,7 @@ The consensus layer and the execution layer are upgraded together in **forks**: 
 rules that all nodes apply at the same moment. Each fork has two names, one per layer, and a combined nickname.
 Table 1.3 lists the forks that matter for networking.
 
-Table 1.3 - Fork calendar (status on 18 November 2026)
+Table 1.3 - Fork calendar (status on 23 December 2026)
 
 | Fork (CL name / EL name) | Mainnet date | What it changed for the network | Status |
 |---|---|---|---|
@@ -361,21 +359,16 @@ Table 1.3 - Fork calendar (status on 18 November 2026)
 | Deneb / Cancun (Dencun) | 13 March 2024 | blobs, carried as sidecars next to blocks | Mainnet |
 | Electra / Prague (Pectra) | 7 May 2025 | smaller attestations, larger validators | Mainnet |
 | Fulu / Osaka (Fusaka) | 3 December 2025 | PeerDAS: blob data in 128 columns, sampling | Mainnet |
-| Gloas / Amsterdam (Glamsterdam) | expected about January 2027; pencilled for 26 January 2027 (ACDE #250, 3 December 2026) | builders as a protocol role, new slot deadlines, block access lists | Devnet: on the Sepolia test network since 6 October 2026; Hoodi fork set for 15 December 2026; mainnet not locked |
-| Heze / Bogotá (Hegotá) | not announced; spring 2027 discussed (ACDE #250, 3 December 2026) | inclusion lists (FOCIL), until 3 December 2026; candidates for post-quantum steps | Specified in parts (Heze, with EIP-8015, EIP-8365 and EIP-8483); frame transactions Scheduled for it; FOCIL was Scheduled and its champions withdrew it on 3 December 2026 (decision pending); final scope due 17 December 2026 |
-| I*, J*, K*, L* | 2028-2030 on the strawmap | decoupled consensus, post-quantum attestations, shorter slots, a unified network stack | Proposed |
+| Gloas / Amsterdam (Glamsterdam) | 26 January 2027, 14:40 UTC | builders as a protocol role, new slot deadlines, block access lists, a gas limit of 200 million | Scheduled with a date; on the test networks Sepolia and Hoodi |
+| Heze / Bogotá (Hegotá) | no date; early 2027 is the aim | accounts and transactions with post-quantum signatures (EIP-8141); a registry of post-quantum validator keys (EIP-8483) | Scheduled; specified; on developer networks |
+| Izar (EL name not chosen) | no date; the first half of 2027 is discussed | validators sign with a hash-based signature; PQ Orbit limits the voters to 8,192 per epoch; no sync committees | Scheduled on 22 December 2026; consensus specification merged the same day |
+| J*, K*, L* | later | proposals: aggregation of votes by proofs, decoupled consensus, shorter slots, a unified network stack | Proposed |
 
-The names I* to L* are placeholders. They come from the **strawmap**, a draft roadmap that members of the Ethereum
+The names J* to L* are placeholders. They come from the **strawmap**, a draft roadmap that members of the Ethereum
 Foundation published and update a few times per year. It is a discussion tool, not a commitment, and this book
-treats it that way: as the best public picture of intentions, with dates that are likely to move.
-
-*Update, 7 December 2026.* The champions of FOCIL (EIP-7805), the inclusion-list design, withdrew it as the main
-feature of Hegotá on 3 December 2026, and all six execution-layer client teams agreed to remove it. The
-consensus-layer decision is due on 10 December and the final scope on 17 December 2026. The specification of FOCIL now
-lives in `specs/_features/eip7805/` of the consensus specifications, "built upon Heze". Hegotá is discussed as a
-smaller fork, limited to post-quantum work, for spring 2027. On the calls of 3 and 4 December 2026, developers called
-the full consensus-layer post-quantum switch the "I-star fork" (a fork after Hegotá). No date has been set for it,
-and the strawmap dates in the last row of the table are still a draft.
+treats it that way: as the best public picture of intentions, with dates that are likely to move. The strawmap of
+2 November 2026 still expected the post-quantum votes in 2028 or 2029. The version of 14 December puts them into the
+fork "I*", late in 2027. That fork got the name Izar, and the developers now aim at an earlier date (Section 25.10.2).
 
 ## 1.8 What a quantum computer breaks
 
@@ -413,10 +406,15 @@ is a few hundred kilobytes in size.
 So the post-quantum transition is not a change of one function behind an interface. It changes the sizes, the
 number of messages, the time budget and the roles in the network. It reopens decisions that were settled: how many
 validators vote in each slot, whether votes for the chain head and votes for finality should be the same message,
-how long a slot can be, and whether gossipsub is still the right tool. In November 2026 two competing drafts for a
-post-quantum consensus layer exist side by side. One keeps Gasper's structure (it is called PQ-Gasper). The other
-separates the two kinds of votes (PQ-DC, for "decoupled consensus"). Since 29 November 2026 the `pq` branch of the
-specifications holds both: PQ-DC is written on top of PQ-Gasper. Chapter 31 compares them.
+how long a slot can be, and whether gossipsub is still the right tool.
+
+There are three designs for a post-quantum consensus layer. **PQ-Gasper** keeps the structure of today's protocol and
+replaces the addition of signatures by proofs. **PQ-DC** also separates the two kinds of votes (the name stands for
+"decoupled consensus"). **PQ Orbit** avoids aggregation. In each epoch only 8,192 validators vote: about 7,000 seats go
+to the largest validators, and about 1,000 are drawn by lot from the others. That is 256 votes per slot, and their
+signatures, 256 × 2,264 = 579,584 bytes, travel in the block as they are. On 22 December 2026 the developers chose PQ
+Orbit for the fork Izar, because it does not have to wait for a proof system. The price is that less stake stands behind
+finality. It is meant as an interim step until aggregation is ready. Chapter 31 explains and compares the three.
 
 That is the map of Part V. To read it with judgement, you need Parts I to IV first: you cannot evaluate a
 replacement for a design whose reasons you do not know.
@@ -435,7 +433,7 @@ schedule of deadlines.
 sync, blob data and attacks.
 
 **Part V, The post-quantum era (Chapters 25-41)**, is the main focus: the threat, hash-based signatures,
-proof-based aggregation, the redesigned vote pipeline, lean consensus, the two roads to post-quantum finality, the
+proof-based aggregation, the redesigned vote pipeline, lean consensus, the roads to post-quantum finality, the
 new network stack ethp2p, the other new broadcast designs (Waggle and SEACAST), the simulations of post-quantum
 votes and proofs on the network, the choice between the broadcast designs, and what changes for handshakes,
 transactions and blob data.
@@ -468,8 +466,9 @@ happened with a different choice. You have already read three of them.
 - BLS aggregation is what lets about 790,000 validators vote every epoch. A quantum computer breaks BLS, and the
   hash-based replacement is about 24 times larger (2,264 against 96 bytes, December 2026) and cannot be aggregated by
   addition.
-- The post-quantum transition therefore changes the network design, not only the cryptography, and its main
-  decisions are still open in November 2026.
+- The post-quantum transition therefore changes the network design, not only the cryptography. The first step is
+  chosen since 22 December 2026 (PQ Orbit: few voters, no aggregation). How Ethereum returns to a vote of every
+  validator in every epoch is still open.
 
 ## Check yourself
 
@@ -555,7 +554,8 @@ happened with a different choice. You have already read three of them.
 - Consensus specifications, <https://github.com/ethereum/consensus-specs> - the definitions of slots, attestations and
   the consensus-layer network (`specs/phase0/p2p-interface.md` and the same file in later fork folders). The constants
   quoted here are in `configs/mainnet.yaml`.
-- devp2p specifications, <https://github.com/ethereum/devp2p> - discovery, RLPx and the `eth` and `snap` protocols.
+- Networking specifications, <https://github.com/ethereum/network-specs> (until December 2026 the repository was called
+  `devp2p`) - discovery, RLPx and the `eth` and `snap` protocols.
 - Engine API, <https://github.com/ethereum/execution-apis> - the interface between the two clients (`src/engine/`).
 - EIP-3675, "Upgrade consensus to Proof-of-Stake", <https://eips.ethereum.org/EIPS/eip-3675> - what the Merge
   changed on the execution-layer network.
@@ -563,7 +563,8 @@ happened with a different choice. You have already read three of them.
   the home-node constraint.
 - ProbeLab, <https://probelab.io/ethereum/> - weekly measurements of both networks: node counts, clients, latency.
 - The strawmap, <https://strawmap.org> - the draft roadmap; read its FAQ first.
-- Post-quantum drafts of the consensus specifications:
+- Post-quantum consensus: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (Izar with PQ Orbit), and
+  the drafts with aggregation,
   <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> (PQ-Gasper) and
   <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453> (PQ-DC; since 29 November 2026 on the
   same `pq` branch; the branch `pq-dc` keeps the version of 17 November 2026).

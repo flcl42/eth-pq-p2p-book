@@ -297,7 +297,7 @@ Three further rules make the protocol efficient:
 
 - **Answers are limited by bytes, not counts.** A response stops at the requested byte limit, so traffic is
   predictable whatever the shape of the data.
-- **Accounts are sent in "slim" form.** The empty code hash and the empty storage root are replaced by an empty list,
+- **Accounts are sent in "slim" form.** The empty code hash and the empty storage root are replaced by an empty string,
   which saves 32 + 32 bytes for every plain account.
 - **Many peers work on different ranges.** The account key space is split into ranges, and each peer serves a
   different one. Large contracts have their storage split the same way with `GetStorageRanges`. Bytecodes are fetched
@@ -439,8 +439,9 @@ property: the state diff of a block is a subset of its BAL, and the BAL can be c
 ### 12.5.2 The algorithm
 
 snap/2 (EIP-8189, Toni Wahrstätter and Gary Rong, created 2026-03-06) removes `GetTrieNodes`/`TrieNodes` and adds
-`GetBlockAccessLists`/`BlockAccessLists` to the `snap` protocol. The range messages stay unchanged. The devp2p
-specification, merged on 2026-07-01, describes the loop:
+`GetBlockAccessLists`/`BlockAccessLists` to the `snap` protocol. The range messages stay unchanged. The specification
+(`execution/snap.md` in `ethereum/network-specs`, the new name of the `ethereum/devp2p` repository; snap/2 merged on
+2026-07-01) describes the loop:
 
 1. Select a pivot `P` (typically `HEAD-64`).
 2. Bulk-download flat state at `P` via `GetAccountRange`, `GetStorageRanges`, `GetByteCodes`.
@@ -562,25 +563,38 @@ epochs or 15.7 days with today's validator set; Chapter 22 derives it.
 >   range download on every syncing node at once, exactly when the network is under stress. The honest costs of the
 >   choice: servers store BALs of non-canonical blocks too, and snap/2 works only for blocks after Amsterdam ("snap/2 is
 >   only meaningful for post-Amsterdam blocks", EIP-8189), so snap/1 must live on for chains without BALs.
-> - **Status.** Specified: devp2p text merged 2026-07-01; EIP-8189 in Last Call (deadline 2026-11-01, still marked
->   Last Call in the EIPs repository on 2026-11-17); implemented in Geth (PR #34626, merged 2026-06-11), Besu reported
->   its snap/2 "functionally complete" in August 2026. Amsterdam runs on Sepolia since 2026-10-06 and is not on mainnet
->   (November 2026), so no mainnet node uses snap/2 yet.
+> - **Status.** Specified: text merged 2026-07-01; EIP-8189 still marked Last Call (deadline 2026-11-01) on 23 December
+>   2026. Implemented in Geth (PR #34626, merged 2026-06-11), Besu, Nethermind and Reth. Amsterdam runs on Sepolia since
+>   2026-10-06 and on Hoodi since 2026-12-15, and is scheduled on mainnet for 26 January 2027. snap/2 needs BALs, so no
+>   mainnet node can use it before that.
 
 The rollout of snap/2 shows how a satellite protocol evolves without a fork. snap/2 is not tied to Glamsterdam: each
-client ships it on its own schedule. Gary Rong argued that clients should ship serving and syncing together: "If snap/2
-is deployed for serving only, it will be negotiated as the primary protocol version ... it may become difficult to find
-snap/1 peers for syncing." He added that one client alone can still use snap/2 by syncing from its own nodes. A Nethermind
-developer recommended marking snap/1 obsolete but not removing it "for a long time (chains without BAL's still need
-it)". EIP-8189 asks a syncing node to use one version for state sync, not both at once; after sync it may serve both.
+client ships it on its own schedule. On the clients' main branches on 23 December 2026, Geth switches to snap/2 by
+itself once Amsterdam has been active long enough for the pivot to have BALs; Besu uses it by default after Amsterdam
+on its Bonsai storage (not yet released); Reth offers it behind the flag `--snap.v2`. Gary Rong argued that clients
+should ship serving and syncing together: "If snap/2 is deployed for serving only, it will be negotiated as the primary
+protocol version ... it may become difficult to find snap/1 peers for syncing." He added that one client alone can
+still use snap/2 by syncing from its own nodes. A Nethermind developer recommended marking snap/1 obsolete but not
+removing it "for a long time (chains without BAL's still need it)". EIP-8189 asks a syncing node to use one version for
+state sync, not both at once; after sync it may serve both.
 
-> **Status (November 2026).** Two questions are open. First, the length of BAL retention: in December 2025 the BAL
+A next version is already proposed. On 18 December 2026 the draft **snap/3** was opened (network-specs PR #341). Its
+problem is that any peer can ask for any key, so a program can use `snap` as a free way to read the state, and crafted
+requests make a server read arbitrary places on disk. The draft cuts the space of account and slot hashes into 1,024
+equal windows. A shared clock moves to the next window every 12 seconds, and a server answers range requests only for
+keys in the windows close to the current one. A syncing node needs every key anyway, so it downloads each window while
+it is open. One cycle over all windows takes 12,288 seconds, about 3.4 hours, and each window is open for 108 seconds of
+it. The three numbers are placeholders until someone measures them. BAL application stays as in snap/2. The draft is
+open, not merged.
+
+> **Status (23 December 2026).** Two questions are open. First, the length of BAL retention: in December 2025 the BAL
 > discussion set it at the weak subjectivity period ("3533 epochs" as written there; the specification's table gives
 3,532, about 15.7 days); in September 2026 the EIP author
 > asked execution clients to raise it to 14,299 epochs to match the consensus layer's payload retention window, and
 > EIP-7928 now ties it to `HISTORY_PRUNE_EPOCHS` (14,299). Second, how to sync a node whose pivot lies beyond the
 > retention window, for example after a long outage; clients have discussed BAL-assisted healing for that case, without
-> a specification.
+> a specification. On the first question, Besu moved first: since version 26.10.0 its experimental chain pruning keeps
+> blocks and BALs for 14,299 epochs.
 
 ## 12.6 What the Merge changed: the consensus client drives
 
@@ -678,10 +692,9 @@ Here we keep only the execution client's view.
 >   moves forward; the pivot would fall out of the 128-state window of the servers, and state sync could not finish. The
 >   honest cost of (c): for hours, the node follows a chain it has not verified, and an attacker who controls its peers
 >   can feed it a wrong head; the node can then show wrong data to its users, although its validators stay silent.
-> - **Status.** Mainnet since the Merge (2022-09-15; the rules shipped with the Bellatrix fork of 2022-09-06). The
->   specification was re-issued for the `heze` fork on the consensus-specs master branch in 2026
->   (`specs/heze/optimistic-sync.md`). Since 5 December 2026 the file lives in `specs/_features/eip7805/` (the FOCIL
->   feature, "built upon Heze"), after FOCIL left the Heze specification.
+> - **Status.** Mainnet since the Merge (2022-09-15; the rules shipped with the Bellatrix fork of 2022-09-06). The rules
+>   are in `specs/bellatrix/optimistic-sync.md` of the consensus specifications; `specs/gloas/optimistic-sync.md` adds
+>   what Glamsterdam changes, where the payload arrives apart from the block and optimistic status is kept per payload.
 
 ### 12.6.4 What did not survive: light clients on devp2p
 
@@ -689,7 +702,9 @@ The Merge also ended the execution layer's own light clients. The `les` protocol
 headers and proofs (Chapter 10, Section 10.14). Without the consensus layer, such a client cannot tell which head is
 right. A developer wrote in November 2022 that "les is broken post merge", and Geth removed it in 2023. Geth's
 documentation now recommends "a beacon light sync together with snap sync mode" for a lighter setup. Light clients moved
-to the consensus layer's sync-committee protocol (Chapter 22), and for a time to the Portal network (Section 12.8).
+to the consensus layer's sync-committee protocol (Chapter 22), and for a time to the Portal network (Section 12.8). The
+design of Izar, the fork after Hegotá, removes sync committees and with them that protocol; nothing replaces it yet
+(Section 31.6).
 
 ## 12.7 Who stores history?
 
@@ -778,8 +793,9 @@ Table 12.4 - Candidate retention windows (1 epoch = 32 slots × 12 s = 384 s)
 
 The two consensus-layer values come from one function in the consensus specifications,
 `compute_min_epochs_for_block_requests`: the period during which a beacon node must serve blocks to peers. Until
-Gloas (the consensus-layer half of Glamsterdam, not yet on mainnet) it is `MIN_VALIDATOR_WITHDRAWABILITY_DELAY + CHURN_LIMIT_QUOTIENT // 2` = 256 + 65,536 / 2 = 33,024 epochs. Gloas
-changes the formula (EIP-8061) to use the new churn limits:
+Gloas (the consensus-layer half of Glamsterdam, on mainnet from 26 January 2027 as scheduled) it is
+`MIN_VALIDATOR_WITHDRAWABILITY_DELAY + CHURN_LIMIT_QUOTIENT // 2` = 256 + 65,536 / 2 = 33,024 epochs. Gloas changes the
+formula (EIP-8061) to use the new churn limits:
 
 ```text
 numerator   = 3 × CHURN_LIMIT_QUOTIENT_GLOAS
@@ -804,6 +820,9 @@ picked it "intentionally to match the CL retention"; Nethermind said "the less t
 33_024". An operator's survey in August 2026 reported: Reth, Erigon and Nimbus EL support 33,024-epoch rolling expiry;
 Nethermind supports a one-year window with a shorter one coming; Besu's support was "broken since 26.2.0"; Ethrex and
 Geth had pull requests open. Reth with 33,024-epoch pruning of bodies and receipts used a database of about 400 GiB.
+By 23 December 2026 Besu 26.10.0 keeps 14,299 epochs in its experimental chain pruning, Nethermind's rolling mode
+defaults to 33,024 epochs on mainnet, Geth's rolling-expiry pull request (#34104) is still open, and Erigon's default
+full mode in the code keeps 262,144 blocks, which is 8,192 epochs.
 
 > **Design decision: a rolling window equal to the consensus layer's block retention**
 >
@@ -823,8 +842,9 @@ Geth had pull requests open. Reth with 33,024-epoch pruning of bodies and receip
 >   epochs, for a use that most nodes never have. With (e), the cutoff must be renegotiated forever. The honest cost of
 >   (c): the window is tied to consensus-layer parameters that change with forks (33,024 to 14,299 at Gloas), and some
 >   developers question the worst-case safety-decay assumption behind the formula.
-> - **Status.** Shipped in some clients, being implemented in others (November 2026). EIP-4444 is still a Draft and says
->   14,299 epochs; Gloas is not on mainnet, so the consensus-layer window on mainnet is 33,024 epochs.
+> - **Status.** Shipped in some clients, being implemented in others (December 2026). EIP-4444 is still a Draft and says
+>   14,299 epochs; until Gloas activates on mainnet (scheduled for 26 January 2027) the consensus-layer window there is
+>   33,024 epochs.
 
 ### 12.7.4 Era files: history as archives
 
@@ -875,7 +895,7 @@ the bitmask. Piper Merriam, who supported the idea, wrote in January 2025: "The 
 and the need to brute force search the network for peers with the necessary data are ... the parts that make 7801
 not-elegant." Nethermind and Erigon said in December 2024 that they would pursue `etha`; it was kept out of `eth` on
 purpose, because "version numbers are not a good mechanism for optional features" (a Nimbus developer). Status: Draft,
-not deployed (November 2026).
+not deployed (December 2026).
 
 ## 12.8 The Portal network: a DHT for chain data
 
@@ -1019,12 +1039,12 @@ def content_id(block_number: uint64, content_type: uint8):
 >   (ethpandaops, Nethermind), and per-block lookup of expired data has no decentralised answer in production.
 > - **Status.** Era files: shipped and hosted. The Execution History Network: specified (portal-network-specs PR #407);
 >   one developer reported in October 2025 that "some EL clients" were integrating it. Which clients ship it, Geth
->   included, is not confirmed in our sources (November 2026). The Portal R&D channels were
+>   included, is not confirmed in our sources (December 2026). The Portal R&D channels were
 >   archived for inactivity on 2026-07-20; every other Portal sub-network is marked "legacy" in the wire specification.
 
-### 12.8.4 The picture in November 2026
+### 12.8.4 The picture in December 2026
 
-Table 12.6 - Where a node can get chain data (November 2026)
+Table 12.6 - Where a node can get chain data (December 2026)
 
 | Data | Source | Trust check | Status |
 |---|---|---|---|
@@ -1037,7 +1057,7 @@ Table 12.6 - Where a node can get chain data (November 2026)
 
 ## 12.9 Back to the Lisbon node
 
-We can now answer the two questions of Section 12.1 for the Lisbon node in November 2026.
+We can now answer the two questions of Section 12.1 for the Lisbon node in December 2026.
 
 **Trust.** The node trusts its consensus client's view of the head. The consensus client trusts a recent finalised
 checkpoint and the beacon chain's signatures after it (Chapter 22). Everything else the execution client receives is
@@ -1077,7 +1097,8 @@ The weak points are elsewhere, and they are the trust anchors and the channels:
 - **The head.** The execution client trusts the consensus client, and the consensus client trusts a checkpoint and BLS
   signatures (attestations and sync committees). BLS on BLS12-381 is broken by Shor's algorithm. A quantum attacker who
   can forge enough validator signatures can show a syncing node a false chain, and every hash check above would then
-  confirm the attacker's data perfectly. Chapters 22, 25 and 31 treat the consensus side.
+  confirm the attacker's data perfectly. The scheduled repair is PQ Orbit, the main feature of Izar: attestations get
+  hash-based leanXMSS signatures, and sync committees are removed (Section 31.6). Izar has no date.
 - **The peers.** Sync data travels over RLPx, whose handshake uses secp256k1 ECDH and ECIES, and Portal runs on discv5,
   whose identities are secp256k1 keys. A quantum attacker could impersonate peers, which makes eclipse attacks on a
   syncing node easier, although it still could not forge the data itself. Chapter 38 covers post-quantum channels and
@@ -1182,6 +1203,7 @@ The weak points are elsewhere, and they are the trust anchors and the channels:
 - **block-level access list (BAL)** - the per-block list of every account and slot touched, with post-values, committed
   to in the header since Amsterdam (EIP-7928).
 - **snap/2** - the version of `snap` that replaces healing with BAL application (EIP-8189).
+- **snap/3** - a draft next version of `snap` that serves ranges only in hash windows that move with the clock.
 - **weak subjectivity period** - the time for which a finalised checkpoint stays safe to start a node from; about
   3,532 epochs (15.7 days) with today's validator set.
 - **optimistic sync** - consensus-client import of beacon blocks whose execution payloads are not yet validated, while
@@ -1204,10 +1226,11 @@ The weak points are elsewhere, and they are the trust anchors and the channels:
 
 Primary sources:
 
-- `snap` protocol specification, current (snap/2), `caps/snap.md` in <https://github.com/ethereum/devp2p> - the
-  synchronisation loop, reorg recovery and retention rules.
+- `snap` protocol specification, current (snap/2), `execution/snap.md` in
+  <https://github.com/ethereum/network-specs> - the synchronisation loop, reorg recovery and retention rules.
+- snap/3 draft, <https://github.com/ethereum/network-specs/pull/341> - range requests limited to moving windows.
 - snap/1 specification as of 2021,
-  <https://github.com/ethereum/devp2p/blob/bc76b9809a30e6dc5c8dcda996273f0f9bcf7108/caps/snap.md> - the original
+  <https://github.com/ethereum/network-specs/blob/bc76b9809a30e6dc5c8dcda996273f0f9bcf7108/caps/snap.md> - the original
   algorithm, the healing description and the benchmark of Table 12.2.
 - EIP-8189, snap/2, <https://eips.ethereum.org/EIPS/eip-8189> - BAL-based healing, rationale, rollout rules.
 - EIP-7928, block-level access lists, <https://eips.ethereum.org/EIPS/eip-7928> - the BAL structure, sizes and retention.

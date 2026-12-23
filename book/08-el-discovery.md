@@ -2,7 +2,7 @@
 
 > **In one paragraph.** An execution client needs a few dozen peers that are alive, reachable, on the same chain
 > and honest, and it must find them with no server to ask. This chapter shows how the execution layer does it in
-> November 2026: the static secp256k1 node identity, the old discovery protocol discv4 with its signed UDP packets
+> December 2026: the static secp256k1 node identity, the old discovery protocol discv4 with its signed UDP packets
 > and endpoint proof, the Ethereum Node Record (ENR) with its fork identifier, signed node lists in DNS, and the
 > newer discv5 with its WHOAREYOU handshake, distance-based queries and a topic system that was specified three
 > times. We follow one discv4 exchange and one discv5 handshake packet by packet. Chapter 4 gave the theory; Chapter 9
@@ -35,20 +35,21 @@ The execution layer's peer-to-peer suite, **devp2p**, solves these four problems
 - first discv4, now also discv5 - finds more nodes and checks that they are alive. The **Ethereum Node Record** says
 what a node is: its key, its endpoints, and which chain it follows. Table 8.1 shows where each part stands.
 
-Table 8.1 - The execution-layer discovery stack in November 2026
+Table 8.1 - The execution-layer discovery stack in December 2026
 
-| Part | Specification | Crypto | Status (November 2026) |
+| Part | Specification | Crypto | Status (December 2026) |
 |---|---|---|---|
-| Node identity | `rlpx.md` "Node Identity" | static secp256k1 key | Mainnet since 2015 |
-| discv4 | `discv4.md`, EIP-8, EIP-868 | ECDSA signature on every packet | Mainnet since 2015; on by default in most clients, off in Erigon and Nimbus |
-| ENR | EIP-778, `enr.md` | ECDSA "v4" scheme | Mainnet since 2019 (discv4 EIP-868 in October 2019) |
+| Node identity | `transport/rlpx.md` "Node Identity" | static secp256k1 key | Mainnet since 2015 |
+| discv4 | `discovery/discv4/discv4.md`, EIP-8, EIP-868 | ECDSA signature on every packet | Mainnet since 2015; on by default in most clients, off in Erigon and Nimbus |
+| ENR | EIP-778, `discovery/enr.md` | ECDSA "v4" scheme | Mainnet since 2019 (discv4 EIP-868 in October 2019) |
 | Fork ID `eth` entry | EIP-2124, EIP-6122 | CRC32, no security role | Mainnet since 2019 |
-| DNS node lists | EIP-1459, `dnsdisc.md` | ECDSA on the tree root | Mainnet (geth, Besu) since 2019-2020; EIP status Stagnant |
-| discv5 v5.1 | `discv5/discv5-wire.md`, `-theory.md` | ECDH + HKDF + AES-GCM | Mainnet on the consensus layer since 2020; on by default in all major execution clients by October 2026 (Besu from its next release) |
+| DNS node lists | EIP-1459, `discovery/dnsdisc.md` | ECDSA on the tree root | Mainnet (geth first, 2019-2020); EIP status Stagnant |
+| discv5 v5.1 | `discovery/discv5/discv5-wire.md`, `-theory.md` | ECDH + HKDF + AES-GCM | Mainnet on the consensus layer since 2020; on by default in all major execution clients (Besu since version 26.10.0) |
 | TopDisc topic discovery | `discv5-theory.md`, merged 2026-06-15 | as discv5 | Specified; not deployed |
 
-All file names refer to the `ethereum/devp2p` repository. Everything in this chapter that is not marked otherwise
-is taken from these specifications at commit `88f1c808` (2026-10-30).
+All file names refer to the `ethereum/network-specs` repository. This is the former `ethereum/devp2p` under a new
+name, with its files moved into folders, so old links to single files no longer work. Everything in this chapter that
+is not marked otherwise is taken from these specifications as they were on 23 December 2026 (commit `42ceb27`).
 
 ## 8.2 Node identity and the enode URL
 
@@ -415,10 +416,11 @@ field names "because there is a max size limit of 300 bytes" (a PeerDAS develope
 >   not hold one record. The honest cost of (c): the cap leaves no room for a larger key. A post-quantum signature
 >   alone is larger than the whole record (Section 8.12).
 > - **Status.** Mainnet since 2019 (discv4 EIP-868, October 2019) and in discv5 from its start; only the "v4" scheme
->   exists in November 2026.
+>   exists in December 2026; issue #294 proposes another (Section 8.12).
 
 **Getting a record in discv4.** EIP-868 added `ENRRequest` (`[expiration]`) and `ENRResponse` (`[request-hash,
-ENR]`) and appended `enr-seq` to Ping and Pong. When a Pong shows a higher sequence number than the stored record, the
+ENR]`) and appended `enr-seq` to Ping and Pong. `request-hash` is the `hash` field from the header of the request.
+When a Pong shows a higher sequence number than the stored record, the
 node asks for the new record. The receiver "should verify that the node record is signed by the public key which
 signed the response packet", so Carol cannot answer for Bob. For the average 167-byte record the ENRResponse is
 98 + 2 + 33 + 167 = 300 bytes. Like FindNode, ENRRequest is answered only after an endpoint proof.
@@ -454,11 +456,14 @@ all passing):
   BPO2            1767747671  07c9462e   0           c68407c9462e80
 ```
 
-In November 2026 a mainnet node announces `[0x07c9462e, 0]`: the BPO2 fork has passed and no later fork is scheduled
-(Glamsterdam had no mainnet date yet; since 3 December 2026 mainnet is pencilled in for 26 January 2027). Its encoding
-`c6 84 07c9462e 80` is 7 bytes. The ENR stores it under the key
-`eth` as `[[FORK_HASH, FORK_NEXT]]`, about 12 bytes with the key name and the outer list. The Merge does not appear
-in the list because it was triggered by total difficulty, not by a block number.
+The hash for BPO2, `0x07c9462e`, is the current one on mainnet: BPO2 is the last fork that has passed. The next one,
+Glamsterdam, is scheduled for 26 January 2027, 14:40:23 UTC (timestamp 1,800,974,423). On 23 December 2026 the main
+development branches of Geth, Besu, Erigon, Nethermind and Reth carry this time. A node that runs such a build
+announces `[0x07c9462e, 1800974423]`, encoded `ca 84 07c9462e 84 6b58b057` (11 bytes). A node with an older build
+still announces `[0x07c9462e, 0]`, encoded `c6 84 07c9462e 80` (7 bytes). After the fork the hash becomes
+`0xb58019c7`. The ENR stores the fork ID under the key `eth` as `[[FORK_HASH, FORK_NEXT]]`, about 12 to 16 bytes with
+the key name and the outer list. The Merge does not appear in the list because it was triggered by total difficulty,
+not by a block number.
 
 When a node meets a peer's fork ID, it applies four rules (EIP-2124): equal hashes are compatible unless the peer's
 `FORK_NEXT` has already passed locally; a peer whose hash is a subset of the local past forks is accepted only if its
@@ -487,8 +492,8 @@ the Fusaka example.
 > - **Status.** Mainnet since 2019 (EIP-2124 Final; timestamps added by EIP-6122).
 
 Other registered entries are few: `les` (light-client server, retired with LES), `topic-discovery` for TopDisc
-(Section 8.10), and, proposed in October 2026, a `snap` entry listing the served snap versions (devp2p PR #287, not
-merged). An entry for the client name (EIP-7636) was withdrawn.
+(Section 8.10), and, proposed in October 2026, a `snap` entry listing the served snap versions (network-specs PR #287,
+still open on 23 December 2026; Nethermind already writes it). An entry for the client name (EIP-7636) was withdrawn.
 
 ## 8.5 DNS node lists (EIP-1459)
 
@@ -507,14 +512,13 @@ EIP-1459 (Felix Lange and Péter Szilágyi, 2018) publishes a node list in the D
 tree of DNS TXT records. The client needs only a URL:
 
 ```text
-enrtree://AM5FCQLWIZX2QFPNJAP7VUERCCRNGRHWZG3YYHIUV7BVDQ5FDPRT2@
+enrtree://AKPYQIUQIL7PSIACI32J7FGZW56E5FKHEFCCOFHILBIMW3M6LWXS2@
 nodes.example.org
 ```
 
 In a real URL the two lines are one line. Between `enrtree://` and `@` stands the base32 form of the compressed
-signing key; after `@` stands the DNS name. The key part is 53 base32 characters, which decode to 33 bytes. (The specification text says "compressed 32-byte",
-but its own example decodes to 33 bytes, the size of a compressed secp256k1 key.) The tree, from the specification's
-example zone:
+signing key; after `@` stands the DNS name. The key part is 53 base32 characters, which decode to 33 bytes, the size
+of a compressed secp256k1 key. The tree, from the specification's example zone:
 
 ```mermaid
 flowchart TD
@@ -581,8 +585,8 @@ Chapter 24 tell the full story).
 >   operator key and one crawler decide what new nodes see first, and the 2026 poisoning attack needed only 28
 >   addresses. In July and August 2026 developers discussed dropping DNS lists and decided to keep them as a
 >   fallback; one argued: "I would argue the DNS is part of our resilience".
-> - **Status.** Mainnet: geth reads the lists published at ethdisco.net, Besu uses DNS discovery, Nimbus does not.
->   EIP status Stagnant; kept as a fallback (July-August 2026).
+> - **Status.** Mainnet: on 23 December 2026 Geth, Besu, Erigon, Nethermind and Reth ship addresses of the lists
+>   published at ethdisco.net; Nimbus does not use them. EIP status Stagnant; kept as a fallback (July-August 2026).
 
 ## 8.6 discv5: why a new protocol
 
@@ -596,7 +600,7 @@ mangling or trivial sniffing".
 
 > **History.** discv5 was designed between 2017 and 2020. Version 5.0 used a 32-byte `tag` (the XOR of the source ID
 > and the hash of the destination ID) in front of every packet and a `magic` value to recognise WHOAREYOU. In
-> December 2019 an implementer found a "type confusion of WHOAREYOU and handshake attempt" (devp2p issue #131).
+> December 2019 an implementer found a "type confusion of WHOAREYOU and handshake attempt" (network-specs issue #131).
 > Felix Lange proposed a new packet format in May 2020 (issue #152), and version 5.1 was merged on 2020-10-07. It was
 > deliberately incompatible: "The 5.1 changes are not that big, but they are incompatible." The consensus layer's
 > Medalla testnet migrated in October 2020 with a bridge bootnode that kept "two tables" for the two versions, and the
@@ -749,7 +753,7 @@ id-signature   = id_sign(sha256("discovery v5 identity proof"
 Because `enr-seq` was 0, A must include its record. The test vector's handshake packet has 16 + 23 bytes of
 headers, `authdata` of 258 bytes (32 `src-id` + 1 + 1 + 64 signature + 33 ephemeral key + a 127-byte record) and the
 24-byte encrypted PING: 321 bytes. Without the record it is 194 bytes. (The spec text was corrected on 2026-06-08 to
-say explicitly that the HKDF salt is `challenge-data`; devp2p PR #271.)
+say explicitly that the HKDF salt is `challenge-data`; network-specs PR #271.)
 
 **B's checks.** B loads the stored challenge, verifies the record's signature, verifies `id-signature` against the key
 in the record, computes the same `secret` from its own static private key and A's ephemeral public key, derives the
@@ -820,7 +824,7 @@ OK, and that's also why we generally don't have retries."
 Every message is an RLP list whose first element is a `request-id` of at most 8 bytes, chosen by the requester and
 mirrored in the response. Table 8.5 lists the messages of the current specification.
 
-Table 8.5 - discv5 messages (`discv5-wire.md`, November 2026)
+Table 8.5 - discv5 messages (`discv5-wire.md`, December 2026)
 
 | Type | Message | `message-data` | Notes |
 |---|---|---|---|
@@ -860,7 +864,7 @@ drops records that are not at a requested distance. A client looking for a targe
 
 > **Design decision: FINDNODE by distance instead of by target**
 >
-> - **The question.** What should a lookup request contain? Debated in devp2p issue #141 in March 2020, after a
+> - **The question.** What should a lookup request contain? Debated in network-specs issue #141 in March 2020, after a
 >   simulation found discv5's FINDNODE slower than discv4's.
 > - **The options.** (a) A target ID, as in discv4. (b) One log-distance (v5.0). (c) A list of log-distances (v5.1).
 >   (d) "FIND-NODES-NEAR [d]": return the k nodes nearest to distance d.
@@ -902,7 +906,7 @@ everyone to participate in a multi-purpose data DHT ... But what you can always 
 specific sub-networks." TALKREQ "is for requests which have a single, small response". When the Portal network ran a
 stream transport (uTP) inside TALKREQ packets, a Nimbus developer pointed out that this "contradicts the discovery v5
 spec", because Nimbus used missing responses to decide when to drop a peer. Streaming over discv5 is still
-unspecified in November 2026.
+unspecified in December 2026.
 
 ## 8.10 Topic advertisement: why it never shipped, and TopDisc
 
@@ -925,7 +929,7 @@ well-known facts, because the record has 300 bytes.
 2. **Removed (2023).** "The topic advertisement mechanism is not ready yet and I have removed it in v5.2" (Lange, May
    2023, in the unmerged discv5.2 branch). A Lighthouse developer reported the view of discv5's Rust implementer:
    topic discovery "isn't implemented yet (it's harder than you might think)".
-3. **TopDisc (merged 2026-06-15, devp2p PR #270).** Based on the DISC-NG paper (IEEE EuroS&P 2024). A node that
+3. **TopDisc (merged 2026-06-15, network-specs PR #270).** Based on the DISC-NG paper (IEEE EuroS&P 2024). A node that
    offers a service is an **advertiser**; nodes that store advertisements are **registrars**; nodes that search are
    **discoverers**. Each builds a per-topic table centred on the 32-byte topic ID, from its ordinary table. An
    advertiser registers with up to `K_register = 5` registrars per bucket, from the bucket farthest from the topic to
@@ -936,15 +940,17 @@ well-known facts, because the record has 300 bytes.
    per pending request. Advertisements live `E = 15 min`. All times are local to the registrar, so no clock
    synchronisation is needed. One parameter, the ticket validity window `δ`, is still "TBD".
 
-**Update, 14 December 2026.** The values above are still those of the merged text. On 13 December 2026 Sergi Rene
-opened draft PR #338, which would rewrite TopDisc to match two research implementations, forks of go-ethereum and
-of the Rust discv5 library: the ENR key becomes `td`, `δ` becomes 5 s, `K_register` becomes 10, the base of the
-waiting time drops from `E` to `E/10`, and the lookup becomes an adaptive search. The PR has no review yet. No
+**Status on 23 December 2026.** The values above are still those of the merged text. On 13 December 2026 Sergi Rene
+opened PR #338, which would rewrite TopDisc to match two research implementations, forks of go-ethereum and
+of the Rust discv5 library: the ENR key is always `ng`, `δ` becomes 5 s, `K_register` becomes 10, the base of the
+waiting time drops from `E` to `E/10`, and the lookup becomes an adaptive search. The PR is open and has no review. No
 released client implements TopDisc. Chapter 46 explains the merged design and the proposal in full.
 
 The consensus layer never waited for topics. It put subnet membership into ENR bitfields (`attnets`, `syncnets`) and
 filters by fork digest; a researcher called this in 2020 "a workaround for phase0 until we have topic discovery"
-(Chapter 18). The execution layer filters by the `eth` fork ID.
+(Chapter 18). The fork after Hegotá, Izar, keeps this method with less to filter: its design, PQ Orbit, has one
+attestation subnet and no sync committees, so the record loses `syncnets` (Section 31.6). The execution layer filters
+by the `eth` fork ID.
 
 > **Design decision: topic advertisement - postponed, removed, re-specified**
 >
@@ -965,11 +971,10 @@ filters by fork digest; a researcher called this in 2020 "a workaround for phase
 >   judged it did not work. Staying with (b) has its own cost: light clients still cannot find servers, and every new
 >   service must squeeze a bit into the 300-byte ENR.
 > - **Status.** The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified
->   (June 2026), not deployed in any client as of November 2026; on 14 December 2026 still in no released client, and
->   draft PR #338 proposes a revision (Chapter 46). Nethermind offered to test it with
->   `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in the theory document but
->   `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with the hole-punching
->   messages of the unmerged discv5.2 draft.
+>   (June 2026), in no released client on 23 December 2026; open PR #338 proposes a revision (Chapter 46). Nethermind
+>   offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in
+>   the theory document but `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with
+>   the hole-punching messages of the unmerged discv5.2 draft.
 
 ## 8.11 Discovery in practice
 
@@ -1001,7 +1006,7 @@ ethrex could bootstrap discv5 from an enode URL.
 
 ### 8.11.2 The slow switch from discv4 to discv5
 
-Table 8.6 - Default discovery protocols of execution clients (from `--help` output, 2026-10-07)
+Table 8.6 - Default discovery protocols of execution clients (`--help` output, 2026-10-07; Besu from its changelog)
 
 | Client | discv4 | discv5 |
 |---|---|---|
@@ -1011,7 +1016,7 @@ Table 8.6 - Default discovery protocols of execution clients (from `--help` outp
 | Ethrex | on | on |
 | Erigon | off (switch exists) | on |
 | Nimbus (EL) | off | on |
-| Besu | on | off in v26.9.0; on by default in its next release |
+| Besu | on | on (default since v26.10.0; off in v26.9.0) |
 
 Why so slow? Geth's lead discovery developer said in 2025 that "the only reason we still have it at all in Geth is to
 support clients which are not running v5". There is no ENR flag that says "this node speaks v5", so a v5 node cannot
@@ -1034,8 +1039,9 @@ the Glamsterdam fork, others answered that it is not a fork matter.
 >   missing implementation could have delayed a fork, or a fork could have split discovery. The real cost of (b):
 >   execution clients have maintained two discovery stacks for six years, and the dual stack keeps the discv4 weakness
 >   alive that any IP address can be pinged for its node ID (goal 1.3.2).
-> - **Status.** Mainnet: both protocols run; discv5 on by default in all major clients by October 2026 (Besu from its
->   next release); turning discv4 off by default is under debate, possibly around Glamsterdam.
+> - **Status.** Mainnet: both protocols run; discv5 is on by default in all major clients (Besu since v26.10.0).
+>   Turning discv4 off by default is under debate; the specification index already calls discv4 "the legacy discovery
+>   protocol of the execution layer".
 
 ### 8.11.3 Crawlers
 
@@ -1069,7 +1075,8 @@ Forward secrecy would not help, because Shor also breaks the ephemeral key. The 
 public, so the larger danger is forged identities, not lost confidentiality.
 
 The ENR identity scheme was designed as the upgrade path ("introducing a new kind of node identity is a rare event").
-The size limit blocks it. The `wire-formats` experiment swaps only the key and signature of real records:
+The size limit blocks the direct form of that path, where the new key and signature replace the old ones. The
+`wire-formats` experiment swaps only the key and signature of real records:
 
 ```text
 == Record size if the identity key and signature were post-quantum (limit 300 B, discv5 packet limit 1280 B)
@@ -1083,11 +1090,23 @@ The size limit blocks it. The `wire-formats` experiment swaps only the key and s
 A Falcon-512 record is about 5.5 times the 300-byte limit and larger than a whole 1,280-byte packet; an ML-DSA-44
 record is about 12.7 times the limit and three packets long. Such a record could not travel in a NODES message, in a
 discv5 handshake, or in a 512-byte DNS TXT entry. A post-quantum discv5 handshake also needs a key encapsulation
-mechanism instead of ECDH, which means new handshake code. As of November 2026 nobody has proposed a post-quantum
-wire format for discv5 or a new ENR identity scheme in the devp2p repository. Chapter 38 compares the candidate
-directions: node IDs as hashes of large keys fetched separately, signature-free KEM-based authentication (the
-"Tectonic" RLPx proposal of March 2026, which would even drop signatures from discovery packets), and a move to QUIC
-with hybrid key exchange.
+mechanism instead of ECDH, which means new handshake code.
+
+On 20 November 2026 Felix Lange opened network-specs issue #294 with a way around the size limit. It is a proposal,
+not a specification:
+
+- The record loses its signature. Where the signature stood, it holds a 32-byte hash of a post-quantum public key
+  (the example calls the identity scheme `"mlk7"`), and `qh` holds the hashes of the node's TLS certificates.
+- discv5's transport and handshake are replaced by QUIC datagrams and a TLS handshake with the key encapsulation
+  ML-KEM-768.
+- The price: without a signature, a record that Carol relays about Bob can be altered. A node must fetch Bob's new
+  records from Bob, and check them in the handshake. Lange argues that a node visits each record's address anyway to
+  check that it is alive.
+
+A related open draft, network-specs PR #340 (15 December 2026), specifies a QUIC transport between nodes with an
+ML-DSA-44 node key in the TLS certificate (Chapter 9). Chapter 38 compares the candidate directions: node IDs as hashes
+of large keys fetched separately, signature-free KEM-based authentication (the "Tectonic" RLPx proposal of March 2026,
+which would even drop signatures from discovery packets), and a move to QUIC with hybrid key exchange.
 
 ## 8.13 Back to the home node
 
@@ -1116,7 +1135,8 @@ and Chapter 9 shows how RLPx turns them into an encrypted, authenticated session
 - An ENR is a signed, versioned key/value record of at most 300 bytes; real records are 134 to 185 bytes, of which the
   key and signature take about 110.
 - The `eth` entry holds the EIP-2124 fork ID, a 4-byte CRC32 of genesis and past forks plus the next fork, so that
-  nodes of other chains can be skipped before any TCP connection; on mainnet in November 2026 it is `[0x07c9462e, 0]`.
+  nodes of other chains can be skipped before any TCP connection; on 23 December 2026 the mainnet hash is
+  `0x07c9462e`, and the next fork it announces in up-to-date builds is Glamsterdam (26 January 2027).
 - DNS node lists publish a Merkle tree of records under one signature; they are cheap and always reachable, but they
   make new nodes trust one operator and its crawler, which was poisoned with 28 addresses in 2026.
 - discv5 replaces per-packet signatures with a WHOAREYOU handshake (95 + 63 + 321 + 103 bytes for a first PING) and
@@ -1210,11 +1230,12 @@ and Chapter 9 shows how RLPx turns them into an encrypted, authenticated session
 
 Primary sources:
 
-- `ethereum/devp2p`, https://github.com/ethereum/devp2p (commit `88f1c808`, 2026-10-30): `discv4.md` (packets,
-  endpoint proof, known issues), `enr.md`, `dnsdisc.md`, `rlpx.md` (node identity).
-- discv5 specification set, https://github.com/ethereum/devp2p/tree/master/discv5: `discv5-wire.md` (packets and
-  messages), `discv5-theory.md` (handshake, table, TopDisc), `discv5-rationale.md` (the "why" document: UDP,
-  encryption, amplification, Sybil), `discv5-wire-test-vectors.md` (the bytes used in Section 8.8).
+- `ethereum/network-specs`, https://github.com/ethereum/network-specs (commit `42ceb27`, 2026-12-23):
+  `discovery/discv4/discv4.md` (packets, endpoint proof, known issues), `discovery/enr.md`, `discovery/dnsdisc.md`,
+  `transport/rlpx.md` (node identity).
+- discv5 specification set, https://github.com/ethereum/network-specs/tree/master/discovery/discv5: `discv5-wire.md`
+  (packets and messages), `discv5-theory.md` (handshake, table, TopDisc), `discv5-rationale.md` (the "why" document:
+  UDP, encryption, amplification, Sybil), `discv5-wire-test-vectors.md` (the bytes used in Section 8.8).
 - EIP-778, Ethereum Node Records, https://eips.ethereum.org/EIPS/eip-778 - format, the 300-byte limit and its reason.
 - EIP-868, Node Discovery v4 ENR Extension, https://eips.ethereum.org/EIPS/eip-868 - ENRRequest, ENRResponse, `enr-seq`.
 - EIP-1459, Node Discovery via DNS, https://eips.ethereum.org/EIPS/eip-1459 - the tree format and its security
@@ -1232,7 +1253,8 @@ Experiments:
 
 Discussions, papers and posts:
 
-- devp2p issue #131, "type confusion of WHOAREYOU and handshake attempt", https://github.com/ethereum/devp2p/issues/131 -
+- network-specs issue #131, "type confusion of WHOAREYOU and handshake attempt",
+  https://github.com/ethereum/network-specs/issues/131 -
   the bug behind the v5.1 packet format; issue #152 (the format proposal) is linked from it.
 - zilm, FINDNODE simulation (2020), https://hackmd.io/@zilm/BykU7RRGL - the measurement that started the distance
   debate.

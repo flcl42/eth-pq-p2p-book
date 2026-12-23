@@ -5,11 +5,13 @@
 > breaks all of them, but in two different ways and on two different clocks. This chapter first sorts the attacks:
 > reading recorded sessions later, and pretending to be another node now. It then introduces the replacement tools
 > (key encapsulation, hybrid key exchange, authentication by key encapsulation, large signatures) and redoes each
-> protocol of Chapters 6, 8, 9 and 17 with them, counting bytes and round trips. It ends with the order of migration
-> and its reasons, which Chapter 41 places into the larger migration plan.
+> protocol of Chapters 6, 8, 9 and 17 with them, counting bytes and round trips. For the execution layer and for
+> discovery it follows the drafts of November and December 2026: QUIC with post-quantum node keys, and node records
+> without a signature. It ends with the order of migration and its reasons, which Chapter 41 places into the larger
+> migration plan.
 
 **You need:** Chapter 6 (Transports and secure channels), Chapter 8 (Discovery on the execution layer), Chapter 9
-(RLPx), Chapter 17 (libp2p as Ethereum uses it), Chapter 25 (The quantum threat).  **You will meet again:** Chapter
+(RLPx), Chapter 17 (libp2p as Ethereum uses it), Chapter 25 (The quantum threat). **You will meet again:** Chapter
 32 (ethp2p I), Chapter 41 (Migration), Chapter 42 (The decision catalogue), Chapter 43 (Open problems).
 
 ## 38.1 What a quantum attacker can do to each handshake
@@ -114,9 +116,9 @@ Bob's identity rests on one long-lived secp256k1 key:
 
 These public keys are published in ENRs and peer IDs, often for years. Mallory can therefore compute Bob's private key
 at leisure, long before the attack. During the attack she needs only a classical computer. A slow CRQC is enough; it
-does not need to finish within a handshake timeout (1 s in discv5, 5 s in ethp2p's `HANDSHAKE_IDLE_TIMEOUT`). With
-the private keys of both Alice and Bob, Mallory can run two ordinary handshakes and relay between them, a complete
-MITM.
+does not need to finish within a handshake timeout (1 s in discv5, 5 s by default in quic-go, the QUIC library of
+go-libp2p and ethp2p). With the private keys of both Alice and Bob, Mallory can run two ordinary handshakes and relay
+between them, a complete MITM.
 
 Breaking an *ephemeral* key during a live handshake is a different matter. That would need a CRQC that finishes within
 the timeout. We do not need to assume such a machine, because the static keys already give everything.
@@ -242,13 +244,18 @@ For the hybrid argument, three groups of statements matter.
   cryptography that protects the internet". These "do not affect NIST's post-quantum standards", and they are
   "unrelated to Anthropic's recent papers on lattice cryptography".
 
-As of 7 December 2026 no attack on elliptic curves has been published, no source names a runtime, and no key is known
-to have been broken. The lattice attack that was published is far from practical. So the two halves now carry doubts
-of different kinds. Against the lattice half there is a published quantum algorithm that does not work at real sizes;
-against the curve half there is an announced classical attack that nobody can examine. The property "secure if either
-part holds" does not change. What changes is which part a designer may treat as the safe one. The proposals of
-2025-2026 treated X25519 as the proven half and ML-KEM as the new half that needed a backup. A reader in December 2026
-must allow for the opposite case as well, and a hybrid covers both.
+On ACDE #251 (17 December) Drake added an update. A team of seven cryptanalysts now works on the question with him. He
+spoke of "generic baseline results that apply to all of the curves", which are "quite scary from an asymptotic
+standpoint" (00:08:29), and said: "we have some results that beat the public state of the art" (00:09:36). He published
+no attack and no number.
+
+On 23 December 2026 we know of no published attack on elliptic curves and of no broken key. The lattice attack that was
+published is far from practical. So the two halves now carry doubts of different kinds. Against the lattice half there
+is a published quantum algorithm that does not work at real sizes; against the curve half there is an announced
+classical attack that nobody can examine. The property "secure if either part holds" does not change. What changes is
+which part a designer may treat as the safe one. The proposals of 2025-2026 treated X25519 as the proven half and
+ML-KEM as the new half that needed a backup. A reader in December 2026 must allow for the opposite case as well, and a
+hybrid covers both.
 
 One more idea came from the lattice side. Vitalik Buterin wrote on 1 December that ring LWE and module LWE "get hit,
 but regular LWE remaind [sic] untouched". A reply to his post, written about stealth addresses, proposed FrodoKEM,
@@ -265,13 +272,15 @@ public keys and 9,752-byte ciphertexts, about eight and nine times the ML-KEM-76
 >   classical until a CRQC is near.
 > - **The choice and the reason.** (b), everywhere. TLS libraries ship X25519MLKEM768; the libp2p Noise proposal
 >   (libp2p/specs#723, June 2026) mixes ML-KEM-768 into the Noise chain "alongside the X25519 DHs" and "stays secure if
->   either primitive holds"; the Tectonic RLPx proposal uses X-Wing "to provide hybrid security". The PSE survey of
+>   either primitive holds"; the Tectonic RLPx proposal uses X-Wing "to provide hybrid security"; the draft for QUIC
+>   between nodes (December 2026, Section 38.3.6) requires support of X25519MLKEM768. The PSE survey of
 >   2025 calls composite (hybrid) keys "a strong recommendation from the IETF pquip team", because "PQ algorithms are
 >   still under scrutiny and may be vulnerable". December 2026 did not change the choice, because a hybrid also covers
 >   the new direction of doubt: if X25519 is weaker than believed, the ML-KEM half still protects the session.
 >   On 2 December Valsorda quoted the NSA: "If needing a hybrid key exchange, configure according to IETF RFC 10024
->   specifications." He reads this as saying "that you can use the X25519MLKEM768 hybrid key exchange since it's the
->   most widely available solution", and his own advice is: "get your TLS connections to X25519MLKEM768".
+>   specifications." RFC 10024 (August 2026) is the standard that defines X25519MLKEM768 for TLS 1.3. He reads this as
+>   saying "that you can use the X25519MLKEM768 hybrid key exchange since it's the most widely available solution", and
+>   his own advice is: "get your TLS connections to X25519MLKEM768".
 > - **If we had chosen differently.** (a) would gain simplicity: one primitive to implement and audit, 64 bytes less
 >   on top of about 2,272, and no dependence on a curve whose classical strength was publicly questioned in December
 >   2026. Tectonic's own third protocol (Section 38.3.4) is "quantum only", and the NSA's CNSA 2.0 suite, as Valsorda
@@ -280,8 +289,8 @@ public keys and 9,752-byte ciphertexts, about eight and nine times the ML-KEM-76
 >   session recorded until the switch stays exposed to a future CRQC, and its whole protection rests on the curve
 >   half, the half that was publicly doubted in December 2026.
 > - **Status.** Hybrid TLS: on mainnet consensus-layer QUIC connections where both peers' libraries support it
->   (Section 38.6). Hybrid Noise and hybrid RLPx: proposed. We found no proposal that changed after the December
->   statements, as of 7 December 2026.
+>   (Section 38.6). Hybrid Noise, hybrid RLPx and QUIC between execution nodes: proposed. No proposal dropped the
+>   classical half after the statements of December (checked on 23 December 2026).
 
 ### 38.2.3 Authentication with a KEM
 
@@ -333,23 +342,23 @@ consensus signatures.
 > **Design decision: KEM-based authentication or large signatures**
 >
 > - **The question.** How should a post-quantum handshake prove a node's identity? Open for devp2p since the PSE
->   survey (April 2025); asked again for libp2p in 2026.
-> - **The options.** (a) Replace each ECDSA signature by a post-quantum signature, field for field ("drop-in"). (b) Bind
->   node identity to a long-term KEM key and authenticate by encapsulation plus key confirmation, with no signatures
->   at all (Tectonic Labs, March 2026). (c) Keep classical signatures for now and fix only the key exchange (libp2p
->   proposals of 2026).
-> - **The choice and the reason.** Not decided. The PSE survey estimated that drop-in signatures add "~20 KB" to an
->   RLPx handshake and do not fit UDP discovery. Tectonic's argument for (b): a KEM is needed for key exchange anyway,
->   so using it also for authentication avoids a second large primitive; their recommended handshake is about 7 KB.
->   The libp2p argument for (c): authentication "cannot be broken retroactively", so it can wait.
-> - **If we had chosen differently.** (a) keeps today's message flow (initiator authentication in the first message)
->   but each side carries a key plus a signature: 3,732 bytes per side with ML-DSA-44, and records that cannot be
->   self-signed within 300 bytes. (b) is smaller and needs one primitive, but it costs a round trip, it needs the
->   peer's 1,216-byte KEM key before the handshake, and it gives up something signatures give for free: a record or
->   packet signed once can be checked by anyone later, a KEM proof convinces only the peer in the session. (c) costs
->   nothing now and leaves the whole identity problem for later.
-> - **Status.** (c) is the de facto state of libp2p; (a) for libp2p peer IDs is proposed (libp2p/specs PR #710,
->   ML-DSA); (b) is proposed for RLPx only.
+>   survey (April 2025); asked again for libp2p in 2026, and for both layers in December 2026.
+> - **The options.** (a) Replace each ECDSA signature by a post-quantum signature. (b) Bind node identity to a
+>   long-term KEM key and authenticate by encapsulation plus key confirmation, with no signatures at all (Tectonic Labs,
+>   March 2026). (c) Keep classical signatures for now and fix only the key exchange (libp2p proposals of 2026).
+> - **The choice and the reason.** Not decided, but the newest drafts of both layers take (a) with ML-DSA inside TLS
+>   1.3 (Sections 38.3.6 and 38.6.2). The reason is reuse: TLS defines the whole flow, and libraries implement it. Felix
+>   Lange (Geth) wrote about discovery: "I don't want to design a PQ-Noise handshake just for this protocol". Tectonic's
+>   argument for (b): a KEM is needed for key exchange anyway, so using it also for authentication avoids a second
+>   large primitive; their recommended handshake is about 7 KB. The libp2p argument for (c): authentication "cannot be
+>   broken retroactively", so it can wait.
+> - **If we had chosen differently.** (a) is the largest: about 18.6 KB were measured for a full handshake with
+>   ML-DSA-44. (b) is smaller and needs one primitive, but it costs a round trip, it needs the peer's 1,216-byte KEM key
+>   before the handshake, and it gives up something signatures give for free: a record or packet signed once can be
+>   checked by anyone later, a KEM proof convinces only the peer in the session. TLS has no standard for (b); a draft
+>   (AuthKEM) exists. (c) costs nothing now and leaves the whole identity problem for later.
+> - **Status.** (c) is the de facto state of libp2p on mainnet. (a) is proposed for QUIC between nodes (network-specs PR
+>   #340, ML-DSA-44) and for libp2p peer IDs (libp2p/specs PR #710, ML-DSA). (b) is proposed for RLPx only.
 
 ## 38.3 RLPx
 
@@ -411,8 +420,8 @@ against the ID. In all three Tectonic protocols, Bob sends it as the first messa
 `Keccak512(ID-HASH-DOMAIN || r_pk) == r_id`.
 
 The post then builds three handshakes. Its figures contain size slips that a reader pointed out on the thread in
-August 2026 (unanswered as of 18 November 2026); we recompute every message from the field sizes of Table 38.2
-(X-Wing public key 1,216 bytes, ciphertext 1,120 bytes, nonce 32 bytes, HMAC-Keccak256 tag 32 bytes).
+August 2026 (still without an answer on 23 December 2026); we recompute every message from the field sizes of Table
+38.2 (X-Wing public key 1,216 bytes, ciphertext 1,120 bytes, nonce 32 bytes, HMAC-Keccak256 tag 32 bytes).
 
 ### 38.3.4 Three KEM handshakes
 
@@ -528,8 +537,8 @@ Table 38.4 - RLPx handshakes compared (sizes in bytes, recomputed from field siz
 >   solve. Protocol 3 would save about 400 bytes per handshake (7,136 - 6,728), which for a node with 100 peers is
 >   about 40 KB per full rebuild of its peer set, at roughly 9 times the KEM computation and without the hybrid
 >   protection.
-> - **Status.** Proposed (ethresear.ch post, no EIP, no devp2p pull request as of 18 November 2026). The size figures
->   in the post still contain the errors corrected above.
+> - **Status.** Proposed (ethresear.ch post; no EIP and no pull request in the network-specs repository on 23 December
+>   2026). The size figures in the post still contain the errors corrected above.
 
 ### 38.3.5 What the extra round trip and the extra bytes cost
 
@@ -558,24 +567,50 @@ decapsulation for anyone who opens a TCP connection. ML-KEM is fast (about 8-10 
 Rebar benchmark's baseline of 15-20 µs for two operations), so this is not a serious denial-of-service lever, but it
 is a change from today.
 
-### 38.3.6 The other road: replace RLPx by QUIC
+### 38.3.6 The other road: QUIC with post-quantum node keys
 
-A second option leaves the RLPx handshake behind. In July 2026, Felix Lange opened devp2p pull request #276, a draft
-QUIC transport for devp2p (Chapter 9 names it as RLPx's possible successor). TLS 1.3 does the key exchange, with a self-signed
-certificate. The node key proves itself with a separate signature over a value exported from the TLS session:
+A second option leaves the RLPx handshake behind. Felix Lange's first QUIC draft (pull request #276, July 2026) became
+a transport for browsers, WebTransport, and was merged on 8 December (Chapter 9). For connections between nodes there
+is a second draft, `transport/quic.md`: pull request #340 of `ethereum/network-specs` (the new name of the devp2p
+repository), opened on 15 December 2026. Felix Lange and Bosul Mun presented it on the P2P networking call #13 the next
+day, as a direction to agree on for the execution and the consensus layer. It is an early text with several open points.
 
-```text
-id-proof  = sign(nodekey, challenge)
-challenge = "ENR-key-proof-v1=" || hex(tls-exported-key)    (node to node;
-            exporter label "ENR key binding v1", 32 bytes)
-```
+- **Identity.** The node key is an ML-DSA-44 key. The node ID "is computed by hashing the ML-DSA public key". During a
+  transition the ENR keeps the "v4" scheme with secp256k1 and also carries the hash of the node's TLS certificate, in
+  the entry `qh`.
+- **Key exchange.** TLS 1.3, with support of X25519MLKEM768 required.
+- **Authentication.** Both nodes present a self-signed certificate, and the key in it is the ML-DSA-44 node key itself.
+  Each side signs the handshake with this key (TLS `CertificateVerify`) and compares the hash of the other side's
+  certificate with the `qh` entry of that node's ENR.
+- **Record exchange.** The client writes its own node ID and the hash of the server's ENR that it knows into the first
+  TLS message. The server sends its current ENR if this hash is old. The place is unusual: an extra entry in the list
+  of application protocols (ALPN). Lange explained why: it is "the only point where we can actually tunnel some
+  information inside of the TLS handshake" (01:13:00).
 
-For the post-quantum question this splits the problem in two. The key exchange becomes a TLS library setting: a TLS
-stack that offers X25519MLKEM768 makes the session hybrid with no change to devp2p. The identity proof is still a
-secp256k1 signature and needs its own solution. On the All Core Devs consensus call of 12 November 2026, Felix Lange
-(Geth) said that he was working on the execution-layer conversion and that "it goes a bit beyond also just configuring
-the TLS differently", because node identities and the discovery protocol must change too. He placed it below user
-accounts and validators in priority. No design was public as of 18 November 2026.
+The last point has a price that the draft does not discuss (our reading). The first TLS message is not protected
+against an observer on the path. So an observer learns which node is dialing, which RLPx hides today.
+
+The sizes follow from Table 38.3. Each side sends one key and two signatures, the self-signature of the certificate and
+the one over the handshake: 1,312 + 2 × 2,420 = 6,152 bytes. With both sides and the hybrid key shares of 2,336 bytes
+this makes 14,640 bytes. The user `MysticRyuujin` measured such handshakes with quic-go and Go 1.27 (issue #294, 7
+December 2026) on one machine, with certificates on both sides, 1,280-byte datagrams and 50 ms of added round-trip time.
+The bytes are UDP payload:
+
+| Configuration | Client to server | Server to client | Round trips until the client is done |
+|---|---|---|---|
+| ECDSA P-256 + X25519 | 2.6 KB | 1.3 KB | 1 |
+| ML-DSA-44 + X25519MLKEM768 | 10.5 KB | 8.1 KB | 2 |
+| the same, resumed session | 7.7 KB | 1.6 KB | 1 |
+
+The second round trip comes from a rule of QUIC. Before a server has verified the client's address, it may send at most
+three times the bytes that it received. Two datagrams of 1,280 bytes allow 3 × 2,560 = 7,680 bytes, and the server's
+answer needs 8,100. Three remedies were tested: a token from an earlier connection, a resumed session, and slightly
+larger first datagrams (1,350 bytes, which completed 548 of 550 dials to real nodes). After the handshake, Go's default
+session ticket adds 4 to 6 KB more, because it contains the client's certificate.
+
+Compare this with Tectonic's Protocol 2. The QUIC handshake is 18.6 / 7.1 = 2.6 times larger, but it is faster: 1 or 2
+round trips in all, against one for TCP and two for the handshake. It also brings separate streams and a standard key
+exchange. No client ships it, and no fork depends on it: the node keys of today stay in Izar.
 
 ## 38.4 Discovery and the Ethereum Node Record
 
@@ -638,33 +673,36 @@ EIP-778 limits an ENR to 300 bytes because "records are relayed frequently and m
 protocols such as DNS". Count a typical execution-layer record in RLP:
 
 ```text
-signature 64 (+1)                             65
+signature 64 (+2)                             66
 seq                                            1
 "id" "v4"                              3 +  3 =  6
 "ip" <4 bytes>                         3 +  5 =  8
 "secp256k1" <33-byte compressed key>  10 + 34 = 44
 "tcp" <port>  "udp" <port>             4 +  3 + 4 + 3 = 14
 list header                                    2
-total                                        140 B
+total                                        141 B
 ```
 
 Real records agree. The EIP-778 test record (without `tcp`) is 134 bytes, and the 18 mainnet consensus-layer
 bootnode records measured in `experiments/wire-formats` are 134 to 185 bytes. A record with every current
 consensus-layer entry (`eth2`, `attnets`, `syncnets`, `cgc`, `nfd`, `quic`) is about 234 bytes, 66 bytes below the
-limit. The identity part, key plus signature, is 33 + 64 = 97 bytes of that. Now swap it for each
-post-quantum candidate (sizes from Table 38.3; one or two RLP length bytes more per field are ignored):
+limit. A crawl of mainnet on 7 December 2026 (issue #294) found execution-layer records of at most 205 bytes; 4.5 % of
+the 13,342 consensus-layer records had less than 36 bytes left. The identity part, key plus signature, is
+33 + 64 = 97 bytes. Now swap it for each post-quantum candidate (sizes from Table 38.3; one or two RLP length bytes
+more per field are ignored):
 
 Table 38.5 - An execution-layer ENR with a post-quantum identity (bytes)
 
-| Identity in the record | Identity bytes | Record size (140 - 97 + identity) | Fits 300? | Fits one 1,280-byte packet? |
+| Identity in the record | Identity bytes | Record size (141 - 97 + identity) | Fits 300? | Fits one 1,280-byte packet? |
 |---|---|---|---|---|
-| secp256k1 key + ECDSA (today) | 97 | 140 | yes | yes |
-| Falcon-512 key + signature | 1,563 | ~1,606 | no | no |
-| leanXMSS key + signature (22 Dec 2026) | 2,304 | ~2,347 | no | no |
-| ML-DSA-44 key + signature | 3,732 | ~3,775 | no | no |
-| leanSPHINCS key + signature (22 Dec 2026) | 6,812 | ~6,855 | no | no |
-| X-Wing KEM key, no signature | 1,216 | ~1,259 | no | barely, with nothing else |
-| hash of a KEM key, no signature | 32 | ~75 | yes | yes, but the record is not authenticated |
+| secp256k1 key + ECDSA (today) | 97 | 141 | yes | yes |
+| Falcon-512 key + signature | 1,563 | ~1,607 | no | no |
+| leanXMSS key + signature | 2,304 | ~2,348 | no | no |
+| ML-DSA-44 key + signature | 3,732 | ~3,776 | no | no |
+| leanSPHINCS key + signature | 6,812 | ~6,856 | no | no |
+| X-Wing KEM key, no signature | 1,216 | ~1,260 | no | barely, with nothing else |
+| hash of a key, no signature | 32 | ~76 | yes | yes, but the record is not authenticated |
+| hash of a key and two certificate hashes, no signature (Section 38.4.4) | 96 | 135 (exact) | yes | yes, but the record is not authenticated |
 
 (The PSE survey gives "~1.4 KB" for a Falcon record; it seems to count the key and signature as 1,328 bytes "for
 transport". Our field count gives about 1.6 KB. Neither fits.)
@@ -676,20 +714,21 @@ transport". Our field count gives about 1.6 KB. Neither fits.)
 
 The ENR format foresaw a change of key type. The mandatory `id` key names the **identity scheme**, the set of rules
 for keys, signatures and node IDs, and new schemes "need implementation consensus" through an EIP (Chapter 8). Only
-"v4" exists. As of 18 November 2026, no post-quantum identity scheme had been proposed in the devp2p repository. The
-mechanism is there; no scheme of the sizes above fits through it.
+"v4" is specified. The mechanism is there, but no record that signs itself with a scheme of the sizes above fits
+through it. The first concrete proposal, of 20 November 2026, therefore drops the signature (Section 38.4.4).
 
 The effects reach beyond one record:
 
 - **NODES responses.** A FINDNODE answer returns up to 16 records. Today they are already split over several packets
   (16 × 300 = 4,800 bytes > 1,280). With 1.6-3.8 KB records, a single record does not fit one packet, so UDP
   fragmentation or a new transfer method would be needed.
-- **Crawling and a full network view.** ethp2p's design notes say that "Storing ENR records of 10k peers only costs
-  7-9MiB, so a full network view is viable". With ML-DSA-44 records, 10,000 × 3,775 bytes ≈ 38 MB, before any crawl
+- **Crawling and a full network view.** Today the records of 10,000 peers need about 2 MB, so a node can store a full
+  view of the network. With ML-DSA-44 records it would be 10,000 × 3,776 bytes ≈ 38 MB, before any crawl
   traffic. The devp2p networking call of 7 October 2026 recorded that "post-quantum ENR growth motivates moving away
   from full-network crawl assumption", one argument for the topic-based discovery (TopDisc) merged in June 2026.
 - **DNS discovery.** EIP-1459 trees carry ENRs in DNS TXT records, which was one reason for the 300-byte limit; the
-  tree root itself is signed with a secp256k1 key.
+  tree root itself is signed with a secp256k1 key. A root signed with ML-DSA-44 is 3,311 characters long instead of
+  171. In a test of December 2026 such roots resolved through two common resolvers, over TCP (issue #294).
 - **Two identities on the consensus layer.** Consensus clients derive both the discv5 node ID and the libp2p peer ID
   from one secp256k1 key. The Nyx Foundation's inventory (October 2026) warns that if a post-quantum design separates
   them, "the node-ID-to-Peer-ID mapping must be authenticated and normative; client-local conventions would create
@@ -700,9 +739,10 @@ The effects reach beyond one record:
 > - **The question.** When the identity key grows to kilobytes, what is the node ID? It is the Kademlia position in
 >   discovery, the value in an enode or a static-peer list, and the thing a dialer checks in the handshake.
 > - **The options.** (a) The key itself, as in RLPx and discv4 today (64 bytes). (b) A hash of the key, as in discv5
->   (`keccak256(x || y)`, 32 bytes), libp2p for keys over 42 bytes (a SHA-256 multihash), and the Tectonic proposal
->   (`Keccak512`, 64 bytes). (c) A short ID assigned by a registry, for example a smart contract that stores public
->   keys, which the PSE survey mentions as a way to transmit "only the signature".
+>   (`keccak256(x || y)`, 32 bytes), libp2p for keys over 42 bytes (a SHA-256 multihash), the Tectonic proposal
+>   (`Keccak512`, 64 bytes) and the QUIC draft of December 2026 (a hash of the ML-DSA key). (c) A short ID assigned by
+>   a registry, for example a smart contract that stores public keys, which the PSE survey mentions as a way to
+>   transmit "only the signature".
 > - **The choice and the reason.** (b) in every post-quantum proposal. A post-quantum key cannot serve as a Kademlia
 >   position or fit an enode string, and a hash keeps the XOR distance metric of Chapter 4 unchanged. libp2p already
 >   does this: the ML-DSA peer-ID proposal notes that "Because all ML-DSA public key encodings are much larger than 42
@@ -712,30 +752,80 @@ The effects reach beyond one record:
 >   still syncing does not have, and registration would cost gas. The honest cost of (b): a hash cannot be used to
 >   encrypt or verify, so the full key must be delivered separately before authentication. That is the `init`
 >   message and the extra round trip of Section 38.3.4, and the reason discovery cannot authenticate in one packet.
-> - **Status.** Hashes are mainnet practice in discv5 and libp2p; KEM-key hashes are proposed (Tectonic, March 2026).
+> - **Status.** Hashes are mainnet practice in discv5 and libp2p; hashes of KEM keys (Tectonic, March 2026) and of
+>   ML-DSA keys (network-specs PR #340, December 2026) are proposed.
+
+### 38.4.4 The proposal of November 2026: a record without a signature
+
+On 20 November 2026 Felix Lange, the author of the ENR and main author of discv5, opened issue #294 in the network-specs
+repository, "Post-quantum ENR/discv5". It answers the size problem of this section with three changes. It is a
+proposal under discussion, not a specification.
+
+**1. The record loses its signature.** A 32-byte hash of the node's post-quantum public key takes the place of the
+signature. Compare the example record of the issue with today's:
+
+```text
+today                               issue #294
+[ <64-byte signature>,              [ <32-byte public-key hash>,
+  1,                                  1,
+  "id",        "v4",                  "id",   "mlk7",
+  "secp256k1", <33-byte key>,         "qh",   <64 bytes: two hashes>,
+  "ip",        ...,                   "ip",   ...,
+  "udp",       ... ]                  "udp",  ... ]
+```
+
+`qh` holds the hashes of the current and the next TLS certificate. Counted like the record of Section 38.4.3, the new
+record has 135 bytes, 6 fewer than today.
+
+**2. discv5 moves into QUIC datagrams.** Without a key in the record, the ECDH of today's discv5 handshake is
+impossible. A TLS 1.3 handshake with ML-KEM-768 replaces it, the same as in the QUIC draft of Section 38.3.6. So a node
+that meets a peer in discovery and later connects to it pays for one handshake only.
+
+**3. Records are only as good as their source.** Nobody can check an unsigned record that a third node passes on. An
+attacker could take Bob's record, change the address and increase the sequence number. Lange's rule is that a node
+accepts a new version of Bob's record only from Bob, over a connection that has checked Bob's key. He argues that this
+costs little, because discv5 already requires a node to contact Bob and see him alive before it passes his record on.
+
+The discussion of the issue found four difficulties:
+
+- **Filtering before dialing.** A consensus client reads `eth2` and `attnets` in a record to choose whom to dial. In an
+  unsigned record these entries are only hints, and a wrong hint costs a dial.
+- **Removal.** A widely used bootnode program removes and bans a node when a relayed record shows the wrong fork. With
+  unsigned records, any relaying node could trigger this against a healthy node. The rule "updates only from
+  source" must cover removals too.
+- **The transition.** Lange's first step keeps the signed "v4" record and adds the hash of the new key, 36 bytes. This
+  is safe as long as the old signature is. But 605 of 13,342 consensus-layer records would then exceed 300 bytes, and
+  geth, sigp/discv5, ChainSafe's discv5 and bootnodoor drop a whole NODES answer if one record in it is too large.
+- **Load on bootnodes.** A discv5 handshake is a few hundred bytes today, and a full post-quantum one is about 18.6 KB.
+  One mainnet bootnode completed 64 inbound handshakes per second. With Go's session tickets that would be about 0.8
+  to 0.9 MB/s of upload. Nearly all of these handshakes came from nodes that it had met in the hours before. With room
+  for 32,768 sessions instead of 1,024 the number fell to 5.4 per second, so a large cache of TLS sessions solves most
+  of this.
 
 > **Design decision: discovery without signatures**
 >
 > - **The question.** If no post-quantum signature fits a discovery packet or a 300-byte record, should discovery
 >   still authenticate anything?
 > - **The options.** (a) Post-quantum signed packets and records, with fragmentation or larger limits. (b) Unsigned,
->   hash-committed packets and records; the real identity check happens in the connection handshake (Tectonic). (c)
->   Move discovery to a stream transport such as QUIC, where kilobytes are cheap (the PSE survey: "To avoid moving
->   from UDP to TCP, perhaps QUIC could help"). (d) Reduce what discovery must carry: topic discovery instead of full
+>   hash-committed packets and records over UDP as today; the real identity check happens in the connection handshake
+>   (Tectonic). (c) Unsigned records, but a discovery protocol that runs over QUIC, where kilobytes are cheap and every
+>   contact authenticates the node (issue #294). (d) Reduce what discovery must carry: topic discovery instead of full
 >   crawls.
-> - **The choice and the reason.** No decision. Tectonic argues for (b): "an adversary can already locally generate
->   many key pairs" (Marcus et al., 2018), so a signature in discovery proves little, and the node ID learned in
->   discovery is checked when the connection is made. ethp2p follows the same principle for its records: "The record
->   adds endpoints and never decides identity" because "anyone can replay another node's record". The PSE survey
->   concluded that "Discv5 over UDP appears impractical due to oversized ENRs and fragmented handshakes".
+> - **The choice and the reason.** Not decided, but (c) is where the work goes: the author of discv5 proposes it, and
+>   his QUIC draft is made to carry discovery later. All designs agree that the record loses its signature. Tectonic's
+>   reason: "an adversary can already locally generate many key pairs" (Marcus et al., 2018), so a signature in
+>   discovery proves little. Lange's reason: the liveness check visits the node anyway. The PSE survey had already
+>   concluded that "Discv5 over UDP appears impractical due to oversized ENRs and fragmented handshakes", and that
+>   "perhaps QUIC could help".
 > - **If we had chosen differently.** (a) multiplies discovery traffic: a NODES answer of 16 ML-DSA-44 records is
 >   about 60 KB instead of at most 4.8 KB, and every forged packet costs a signature verification. With (b), Mallory
 >   can fill routing tables with false addresses for real node IDs at no cost; each such entry costs a victim one
->   failed dial before it is discarded. Today Mallory can only add entries under her own IDs. The defences against
->   table poisoning and eclipse attacks (Chapter 4) must then rely on handshake checks and peer scoring. (c) gives up
->   UDP's advantages for NAT traversal and statelessness that Chapter 8 explained.
-> - **Status.** (b) is proposed for discv4 (Tectonic, March 2026). For discv5 and the ENR, no proposal exists as of 18
->   November 2026; the question is open.
+>   failed dial before it is discarded. Today Mallory can only add entries under her own IDs. (c) closes this for the
+>   nodes that a node has contacted itself, but it gives up the advantages of plain UDP that Chapter 8 explained: one
+>   socket without state per peer, and small packets. Lange named this as the hard part in software (P2P call #13,
+>   01:18:55).
+> - **Status.** (b) is proposed for discv4 (Tectonic, March 2026). (c) is proposed for discv5 and the ENR (issue #294,
+>   open on 23 December 2026; no specification text). (d) is Specified in the discv5 documents (Chapter 46).
 
 ## 38.5 libp2p Noise
 
@@ -775,10 +865,15 @@ Getting there has taken care with details. The Noise protocol name is hashed int
 implementations that spell it differently cannot finish a handshake. The name was changed on 17 August 2026 from
 `Noise_XXhfs_25519+ML-KEM-768_ChaChaPoly_SHA256` to `Noise_XXhfs_25519+MLKEM768_ChaChaPoly_SHA256`, because the Noise
 naming rules allow only alphanumerics and `/`. By September 2026, four independent implementations (Rust, TypeScript,
-Python, Nim, with four different ML-KEM libraries) completed 48 of 48 cross-implementation runs. The protocol id is
-still provisional: `/noise-mlkem768-hfs/0.1.0` in the draft, `0.2.0` in the other implementations after the rename. The
-Rust implementation (rust-libp2p PR #6481, off by default) pins a patched copy of the `snow` Noise library until
-ML-KEM support ships in a `snow` release.
+Python, Nim, with four different ML-KEM libraries) completed 48 of 48 cross-implementation runs; a Go prototype
+followed in December. The protocol id is still provisional: `/noise-mlkem768-hfs/0.1.0` in the draft, `0.2.0` in most
+implementations after the rename. The Rust implementation (rust-libp2p PR #6481, off by default) pins a patched copy of
+the `snow` Noise library until ML-KEM support ships in a `snow` release.
+
+The lattice result of 30 November reached this draft too. An implementer measured what the next larger parameter set,
+ML-KEM-1024, would cost: 3,344 instead of 2,480 bytes with empty payloads, and two TCP segments instead of one for the
+first and the second message. The same comment advises to keep the draft at ML-KEM-768 and to give a 1024 suite its own
+name.
 
 ### 38.5.3 The downgrade problem
 
@@ -789,9 +884,10 @@ handshake. An implementer demonstrated this with two js-libp2p nodes in Septembe
 detects it afterwards: the chosen encrypter is "recorded locally on each side and never transmitted".
 
 This is exactly the attack Mallory needs for HNDL: she does not have to break anything today, only make sure that the
-session she records is classical. The only mitigation available is a mode in which "`/noise` is neither offered nor
-accepted", which the draft now recommends with a SHOULD. The general fix, an identity signature that covers the
-handshake hash and the offered protocols, would be a change to `/noise` itself.
+session she records is classical. The only complete mitigation is a mode in which "`/noise` is neither offered nor
+accepted", which the draft now recommends with a SHOULD. A weaker one was suggested in December: a node remembers which
+peers have completed a hybrid handshake before and reports a later classical session with them. The general fix, an
+identity signature that covers the handshake hash and the offered protocols, would be a change to `/noise` itself.
 
 > **Design decision: a new Noise protocol beside `/noise` instead of changing `/noise`**
 >
@@ -804,12 +900,12 @@ handshake hash and the offered protocols, would be a change to `/noise` itself.
 >   2019 partly because it has no cipher negotiation (Chapter 17), and a new id keeps that property. Mixed fleets
 >   fall back with "no flag day".
 > - **If we had chosen differently.** (b) would break every deployed `/noise` peer, or it would reintroduce in-band
->   negotiation, the complexity that Noise was chosen to avoid. (c) costs nothing in Noise but leaves every TCP
->   connection classical for as long as TCP remains a required fallback in the consensus specification. The weakness
->   of (a) is the silent downgrade of Section 38.5.3: until classical `/noise` is refused, an active attacker can
->   decide which sessions stay classical.
-> - **Status.** Proposed: libp2p/specs PR #727 (draft, open), rust-libp2p PR #6481 (open). As of 18 November 2026 no
->   Ethereum client uses hybrid Noise.
+>   negotiation, the complexity that Noise was chosen to avoid. (c) costs nothing in Noise, but it leaves TCP
+>   connections classical until TCP is retired or carries TLS; Ethereum is moving in this direction (Section 38.5.5).
+>   The weakness of (a) is the silent downgrade of Section 38.5.3: until classical `/noise` is refused, an active
+>   attacker can decide which sessions stay classical.
+> - **Status.** Proposed: libp2p/specs PR #727 (open) and rust-libp2p PR #6481 (draft), both checked on 23 December
+>   2026. We found no Ethereum client that uses hybrid Noise.
 
 ### 38.5.4 Post-quantum identities in Noise
 
@@ -829,13 +925,34 @@ total                                              9,974 B
 With ML-DSA-65 (payload about 5,273 bytes) the same count gives about 13,000 bytes. A comment on PR #710 estimates
 "XXhfs + ML-DSA-65 both sides ~9,400 B"; our field-by-field count is higher. The comment's own breakdown, "1,952 B
 public key + 3,309 B signature + overhead, per side", already gives more than 10,500 bytes for the two identities
-alone, so its total looks too low. Either way, identity costs three to four and a half times as many bytes as hybrid key exchange, and the round
-trips stay at 1.5. Language support is the practical brake: PR #710 notes that Go had "no public API" for ML-DSA as
-of Go 1.26.
+alone, so its total looks too low. Either way, identity costs three to four and a half times as many bytes as hybrid
+key exchange, and the round trips stay at 1.5. Language support was a brake: PR #710 (April 2026) notes that Go had "no
+public API" for ML-DSA as of Go 1.26. Go 1.27 can use ML-DSA-44 certificates in TLS (the measurement of Section 38.3.6).
 
-Is a post-quantum Noise static key needed too? The libp2p authors argue no: "in libp2p the Noise static key doesn't
-prove who you are, the identity key signs it for that", so hybrid secrecy plus a post-quantum identity signature
-covers both threats.
+Is a post-quantum Noise static key needed too? The libp2p authors first argued no: "in libp2p the Noise static key
+doesn't prove who you are, the identity key signs it for that". A comment on PR #727 of 3 December 2026 found a gap.
+The identity key signs only the static key, nothing of the session. If Mallory computes a node's X25519 static key, she
+can replay the old signature and pass as this node for as long as the identity key lives. As long as identities are
+elliptic-curve keys, this adds nothing, because she can compute the identity key as well. With post-quantum identities
+it "becomes the weakest part of authentication". The fix is the one of Section 38.5.3: the signature must cover the
+session.
+
+### 38.5.5 How long does Ethereum need Noise?
+
+Perhaps not long. The consensus specification still requires TCP with Noise as a fallback on 23 December 2026. On the
+P2P networking call #13 (16 December) Lucas Saldanha (Teku) recalled the plan: support of QUIC is mandatory for
+Glamsterdam, which reaches mainnet on 26 January 2027, "so eventually, in the next fork, we can deprecate" mplex and
+the rest of the TCP stack (01:20:51). He added that this plan is older than the post-quantum work and must be looked at
+again. Three opinions were on the table:
+
+- Keep a TCP fallback, because some networks block or slow down UDP. Lighthouse would like to keep TCP with yamux.
+- Give the TCP fallback TLS instead of Noise. Then the post-quantum work is done once: Lange said that "we can kind of
+  do the same things for PQ that we want to do on the quick" (QUIC, 01:25:16). Lighthouse and Prysm can already use
+  TLS over TCP.
+- Design a post-quantum Noise handshake. Lange sees its advantage, free choice of the message pattern, but QUIC forces
+  every client to solve the problem for TLS anyway (01:33:52).
+
+No decision was taken. If TCP goes or changes to TLS, hybrid Noise will never be needed on Ethereum's consensus layer.
 
 ## 38.6 libp2p TLS on QUIC
 
@@ -850,12 +967,25 @@ what happened:
   (the Go 1.24 release notes confirm that X25519MLKEM768 "is enabled by default when `Config.CurvePreferences` is
   nil", for modules that declare Go 1.24 or later).
 - rust-libp2p PR #6568 (merged 31 July 2026) switched to rustls with the AWS-LC provider and `prefer-post-quantum`, to
-  put X25519MLKEM768 first "while keeping interoperability with X25519". Whether Lighthouse ships it was not known to
-  its author on 12 November 2026.
-- On the All Core Devs consensus call of 12 November 2026, a client developer estimated that "approximately 80% of the
-  network already uses post-quantum TLS". This is an oral estimate, and it can apply only to QUIC connections between
-  peers that both support the group. The sources do not document the state of the other libp2p implementations used
-  by consensus clients.
+  put X25519MLKEM768 first "while keeping interoperability with X25519". Lighthouse supports the group from version
+  8.3.0.
+
+How much of the network uses it? In November a client developer estimated "approximately 80%" on a call. In December
+there was a measurement. `MysticRyuujin` ran one go-libp2p node on mainnet for just under 24 hours and recorded the
+group of every QUIC connection (issue #294, 9 December 2026). Of the inbound connections, 96 % used X25519MLKEM768, and
+of the outbound ones 76 %. The clients differ:
+
+| Client | QUIC connections with X25519MLKEM768 |
+|---|---|
+| Prysm | 100 % |
+| Caplin | 99 % |
+| Lodestar | 97 % |
+| Lighthouse | 57 % |
+| Teku | 0 % |
+
+Teku's transport library does not negotiate the group; the issue is open on 23 December 2026 (Teku #11932). The result
+of one node is a sample, not a census, but it suggests that most of the consensus layer's QUIC traffic is already safe
+from a later decryption. The hybrid group added about 1 ms at the median.
 
 The bytes: the `key_share` values grow from 32 + 32 = 64 bytes to 1,216 + 1,120 = 2,336 bytes, 2,272 bytes more.
 Chapter 17 counted the classical TLS messages of both sides at about 1.7 KB (libp2p's design notes say "less than 900
@@ -863,50 +993,71 @@ bytes", which fits one flight), and the whole QUIC handshake at about 3 to 3.6 K
 requires datagrams that carry Initial packets to be padded to 1,200 bytes. With the hybrid group the TLS messages
 grow to about 4 KB. On the wire the growth is a little smaller than 2,272 bytes, because the larger ClientHello fills
 padding that was sent anyway (it then needs two Initial datagrams); our rough estimate is 5 to 6 KB. The round trips
-stay at one. The Nyx inventory adds that hybrid TLS 1.3 groups are now standardised by the
-IETF (RFC 10024).
+stay at one. The hybrid groups for TLS 1.3 are an IETF standard since August 2026 (RFC 10024).
 
 Unlike Noise, the group choice is part of the TLS handshake transcript, which both sides check at the end, so an
 on-path attacker cannot quietly strip the hybrid group from an offer between two peers that support it. What remains
 is the fallback to X25519 for peers that do not; refusing those, as a client developer wrote in April 2026, means you
 "limit your accepted suites to prevent protocol downgrade by your counterpart".
 
-### 38.6.2 Authentication: two signatures to replace
+### 38.6.2 Authentication: three signatures to replace
 
-The libp2p certificate (Chapter 17) uses two signatures, and the Nyx inventory stresses that "PQ key exchange
-changes neither":
+The libp2p handshake (Chapter 17) needs three signatures from each side. The Nyx inventory names the first and the
+third and stresses that "PQ key exchange changes neither":
 
-1. **Peer-identity binding.** The secp256k1 identity key signs `"libp2p-tls-handshake:" || certificate public key`;
-   the result travels in an X.509 extension.
-2. **TLS `CertificateVerify`.** The certificate key (usually P-256) signs the handshake transcript.
+1. **Peer-identity binding.** The secp256k1 identity key, which libp2p calls the host key, signs
+   `"libp2p-tls-handshake:" || certificate public key`; the result travels in an X.509 extension.
+2. **The certificate's own signature.** The certificate is self-signed with the certificate key (usually P-256).
+3. **TLS `CertificateVerify`.** The certificate key signs the handshake transcript.
 
 Both keys are elliptic-curve keys, even on a connection whose key exchange is hybrid. P-256 is one of the curves
 that Valsorda's reading of the NSA advisory names (December 2026, Section 38.2.2); Section 38.9.4 asks what that
 means for identities.
 
-A complete post-quantum version needs both to change. With ML-DSA-44 for both, each side sends two keys and two
-signatures more: 2 × 3,732 = 7,464 bytes per side, about 15 KB per handshake on top of the hybrid 4 KB of TLS
-messages, so about 19 KB. This is our
-estimate; no proposal for it exists. One intermediate step follows from Section 38.1.5 (again our reasoning): if the
-identity key becomes post-quantum but the certificate key stays classical and is new for every connection, an
-attacker must break the certificate key *during* the handshake, which needs a much faster CRQC than breaking a key
-that is public for years. The libp2p TLS specification allows a new certificate key per connection; ethp2p's
-certificates, in contrast, are valid for 100 × 365 days (Section 38.7).
+A complete post-quantum version needs both keys to change. With ML-DSA-44 for both, each side sends two keys and three
+signatures: 2 × 1,312 + 3 × 2,420 = 9,884 bytes. Both sides and the hybrid 4 KB together make about 24 KB of TLS
+messages (our arithmetic). A server's first answer alone is then about 12 KB, far over QUIC's limit for unverified
+clients, so a second round trip follows unless the client brings a token from an earlier connection. ML-DSA in TLS 1.3
+is not a standard yet; the draft `draft-ietf-tls-mldsa` is in the queue of the RFC editor (23 December 2026).
+
+Two proposals of December 2026 say how the identity should change:
+
+> **Design decision: one node key in the certificate, or a host key that signs a TLS key**
+>
+> - **The question.** When node identities become ML-DSA keys, does the node key itself sign the TLS handshake? Asked
+>   in issue #294 on 3 December 2026.
+> - **The options.** (a) One key: the certificate contains the node key (network-specs PR #340). (b) Two keys, as in
+>   libp2p today: a long-lived host key signs a TLS key that the node can replace (Shouki Tsuda, Nyx Foundation,
+>   ethresear.ch 26386, 9 December 2026).
+> - **The choice and the reason.** Not decided. For (a): one key and one signature fewer per side, 6,152 instead of
+>   9,884 bytes, and no libp2p. Sukun Tarachandani put it as about 8 KB against 12 KB on the P2P call of 16 December
+>   (01:07:05). Nobody on the call defended the current libp2p handshake, but a Lighthouse developer pointed to ongoing
+>   work on libp2p itself. For (b): the key that signs every connection can be changed without a new identity, and
+>   libp2p's checks stay as they are.
+> - **If we had chosen differently.** With (a), a stolen TLS key means a new node ID, and with it new subnets and
+>   custody columns (Chapter 18). With (b), every handshake pays for the second key. If the ENR then holds the hash of
+>   the host key in libp2p's encoding, a dialer can compute the expected peer ID before it connects, as today.
+> - **Status.** Proposed, both. PR #340 is an early draft; the post is a research proposal. Izar needs neither.
+
+One intermediate step follows from Section 38.1.5 (our reasoning): if the identity key becomes post-quantum but the
+certificate key stays classical and is new for every connection, an attacker must break the certificate key *during*
+the handshake, which needs a much faster CRQC than breaking a key that is public for years. The libp2p TLS
+specification allows a new certificate key per connection; go-libp2p's certificates, and ethp2p's, are valid for
+100 × 365 days (Section 38.7).
 
 ## 38.7 ethp2p and the lean clients
 
-ethp2p (Chapters 32 and 33) shares the QUIC connection with libp2p and uses the libp2p certificate unchanged: a
-self-signed certificate for a fresh P-256 key, the secp256k1 identity signing it, ALPN `ethp2p_0`. Its specification
-disables session tickets, resumption and 0-RTT, "so every connection runs the full certificate check". Its record rule
-is the one discussed in Section 38.4: "The record adds endpoints and never decides identity". Its cryptography is
-classical, and no ethp2p document mentions post-quantum cryptography. The documented upgrade path is generic: "A new
-key type needs a new `Type` value, a new peer ID length and a decision about the signature scheme, and ships with a
-new application protocol name."
+ethp2p (Chapters 32 and 33) can share the QUIC connection with libp2p, and it uses the libp2p certificate unchanged: a
+self-signed certificate for a fresh P-256 key, with the secp256k1 identity signing it. Session tickets, resumption and
+0-RTT are disabled "so every connection completes full identity verification".
 
-Its key exchange is probably hybrid already, but only by inference: the code sets TLS 1.3 as the minimum and no curve
-preferences (`transport/handshake.go`), and its `go.mod` declares Go 1.27, so Go's default of X25519MLKEM768 applies.
-Nobody has captured an ethp2p handshake to confirm it; the ethp2p notes mark this as untested.
-The certificate is valid from one hour in the past to 100 × 365 days ahead, so the certificate key, not only the
+Since December 2026 its key exchange is hybrid by an explicit setting. The classical profile prefers X25519MLKEM768 and
+allows X25519; the profile named PQAI requires X25519MLKEM768 on ethp2p connections. Its identity is still secp256k1.
+The code contains one building block for later, a 32-byte commitment to a larger public key
+(`Keccak-256(scheme_byte || raw_public_key)`), so that "larger post-quantum public keys" can "be addressed later without
+exceeding compact discovery size limits". No message uses it yet; post-quantum signatures, such records and a protocol
+name `ethp2p_1pq` are listed as future work (repository at `22d4397`, 17 December 2026). The certificate is valid from
+one hour in the past to 100 × 365 days ahead, so the certificate key of a node that runs for a long time, not only its
 identity key, is public long enough for the slow attack of Section 38.1.5.
 
 The lean consensus devnets, the clean-slate post-quantum chain of Chapters 29 and 30, show the same picture. The
@@ -919,23 +1070,23 @@ experimentally (zeam and ethlambda, July 2026) use their own TLS setups; zeam's 
 ## 38.8 Before and after, in one table
 
 Table 38.6 - Handshakes and records before and after post-quantum changes (bytes; RTT = round trips after the
-transport connection exists)
+transport connection exists; for QUIC, all round trips)
 
-| Protocol | Today | Post-quantum version | Change | Status (18 Nov 2026) |
+| Protocol | Today | Post-quantum version | Change | Status (23 Dec 2026) |
 |---|---|---|---|---|
 | RLPx handshake | 701-899 B, 1 RTT | Tectonic P2 (X-Wing): 7,136 B, 2 RTT | ~9×, +1 RTT | Proposed |
+| RLPx replaced by QUIC | 701-899 B, 1 RTT plus 1 for TCP | network-specs PR #340 (ML-DSA-44): ~18.6 KB on the wire (measured), 1-2 RTT | ~23×, no more RTT | Proposed (early draft) |
 | discv4 packet header | 98 B, signed | 97 B, hash commitment, unauthenticated | none in size; loses authentication | Proposed |
-| discv5 handshake packet | 206-506 B | KEM ciphertext: ~1,229 B, initiator unauthenticated; with any PQ signature > 1,280 B | does not fit with authentication | no proposal |
-| ENR | 134-234 B (≤ 300) | 1.6-7.8 KB with PQ key + signature; ~75 B with an unsigned key hash | 5 to 26 times the 300-byte limit, or unsigned | no proposal |
+| discv5 handshake | packet of 206-506 B | in one UDP packet: ~1,229 B with a KEM ciphertext, initiator unauthenticated; as TLS over QUIC datagrams: ~18.6 KB | does not fit one packet with authentication | Proposed (issue #294) |
+| ENR | 134-234 B (≤ 300) | 1.6-6.9 KB with PQ key + signature; 135 B with hashes and no signature | 5 to 23 times the 300-byte limit, or unsigned | Proposed (issue #294, unsigned) |
 | libp2p Noise XX | 422 B, 1.5 RTT | XXhfs: 2,710 B; + ML-DSA-44 identities: 9,974 B; 1.5 RTT | +2,288 B; +9,552 B | Proposed (hybrid); Proposed (ML-DSA ids) |
-| libp2p TLS 1.3 / QUIC | TLS messages ~1.7 KB (3-3.6 KB on the wire with QUIC padding), 1 RTT | X25519MLKEM768: TLS messages ~4 KB (~5-6 KB on the wire); + ML-DSA-44 for both signatures: ~19 KB; 1 RTT | +2,272 B of TLS messages; +~15 KB | Mainnet by library default (hybrid); identity: no proposal |
-| devp2p QUIC draft | TLS + secp256k1 `id-proof` | hybrid through the TLS library; `id-proof` unchanged | as TLS | Proposed (devp2p PR #276) |
-| ethp2p | libp2p TLS, secp256k1 | hybrid probably by Go default (untested) | as TLS | identity: not specified |
+| libp2p TLS 1.3 / QUIC | TLS messages ~1.7 KB (3-3.6 KB on the wire with QUIC padding), 1 RTT | X25519MLKEM768: TLS messages ~4 KB (~5-6 KB on the wire), 1 RTT; + ML-DSA-44 for both keys: ~24 KB, 1-2 RTT | +2,272 B of TLS messages; +~20 KB | Mainnet by library default (hybrid); identity: Proposed |
+| ethp2p | libp2p TLS, secp256k1, hybrid by default | identity: a commitment primitive only | as TLS | hybrid shipped in the code; identity: Idea |
 
 The table shows the pattern of the whole chapter. Key exchange costs about 2.3 KB and no extra round trip in every
-protocol that has a handshake with room for it. Identity costs about 7 to 15 KB more per handshake with signatures, or a round
-trip and a redesign of discovery without them. And the two UDP objects, the discovery packet and the ENR, cannot hold
-any post-quantum identity at all.
+protocol that has a handshake with room for it. Identity costs about 7 to 20 KB more per handshake with signatures, or
+a round trip and new key rules without them. And the two UDP objects, the discovery packet and the ENR, cannot hold any
+post-quantum identity at all, only its hash.
 
 > **Try it.** The arithmetic of Tables 38.4 to 38.6 fits in a few lines of Python. Save this as `sizes.py` and run
 > `python sizes.py`:
@@ -986,35 +1137,39 @@ Three reasons support this order:
 3. **Dependencies.** A new identity key touches discovery, the ENR, the libp2p peer ID, the TLS certificate and the
    handshake at the same time. The Nyx inventory proposes a division of labour: the Ethereum side plans discv5, the
    libp2p side everything else, and "The overall migration cannot be completed without cooperation from the client
-   teams."
+   teams." Lange's drafts go another way: one QUIC transport without libp2p for both layers and for discovery. In issue
+   #294 he calls changes to libp2p "a non-goal for me".
 
 This order is the reverse of the order by damage (Table 38.1). That is not a contradiction. It is the result of
 doing the cheap, urgent fix now and the expensive, important fix before Q-day.
 
 ### 38.9.2 The two layers are at different points
 
-The consensus layer is ahead by accident: QUIC made TLS the handshake, and TLS libraries went hybrid on their own.
-The execution layer has no TLS to inherit. RLPx, discv4, discv5 and the ENR were unchanged as of 18 November 2026, and
-the execution-layer work led by Felix Lange (Geth) had not been presented. Opinions on urgency differ: on the same
-call, a consensus-layer developer considered the execution-layer change less urgent, and Lange placed it below
-accounts and validators.
+In key exchange the consensus layer is ahead by accident: QUIC made TLS the handshake, and TLS libraries went hybrid
+on their own. The execution layer has no TLS to inherit. RLPx, discv4, discv5 and the ENR are unchanged on 23 December
+2026. In identity the execution layer's people lead: issue #294 and pull request #340 are the first texts that say what
+a post-quantum node key, record and handshake look like. On the consensus call of 12 November Lange still placed this
+work below user accounts and validators in priority, and no fork has a place for it. Hegotá changes the signatures of
+accounts, Izar those of validators, and neither changes a node key.
 
 > **Design decision: upgrade RLPx in place or move the execution layer to QUIC**
 >
-> - **The question.** How should devp2p's transport become post-quantum? Open in November 2026.
+> - **The question.** How should devp2p's transport become post-quantum? Open since 2025.
 > - **The options.** (a) A KEM-based RLPx handshake (Tectonic Protocol 2), keeping RLPx framing. (b) A QUIC transport
->   with TLS 1.3 (devp2p PR #276), where hybrid key exchange comes from the TLS library and identity is a separate
->   proof. (c) Move to QUIC with a post-quantum Noise, as the PSE survey suggested ("Transitioning to QUIC combined
->   with a PQ-Noise approach ... appears promising as a replacement for RLPx").
-> - **The choice and the reason.** Not decided. For (a): the smallest change to clients, and no signatures. For (b):
->   it solves other long-standing RLPx problems too (head-of-line blocking, the reused keystream of Chapter 9) and
->   follows the consensus layer, which ethp2p and the strawmap's "ethp2p unification" (L*) point towards.
-> - **If we had chosen differently.** (a) keeps the frame layer that the devp2p specification itself calls "broken"
->   because both directions reuse one AES-CTR keystream, and needs its own new identity type in discovery anyway. (b)
->   gives hybrid confidentiality almost for free but still needs a post-quantum `id-proof` and a discovery redesign;
->   it is also a much larger engineering change for five execution clients. (c) has no specification at all.
-> - **Status.** (a) Proposed (ethresear.ch, March 2026). (b) Proposed (draft devp2p PR #276, updated 17 November
->   2026). (c) Idea.
+>   with TLS 1.3 and an ML-DSA-44 node key (network-specs PR #340). (c) Move to QUIC with a post-quantum Noise, as the
+>   PSE survey suggested ("Transitioning to QUIC combined with a PQ-Noise approach ... appears promising as a
+>   replacement for RLPx").
+> - **The choice and the reason.** Not decided formally, but only (b) is being written as a specification. On the P2P
+>   call of 16 December Lange said about the execution layer: "we for sure know that we have to replace the protocol
+>   there" (01:05:53). (b) solves other long-standing RLPx problems too (head-of-line blocking, the reused keystream of
+>   Chapter 9), it can be shared with the consensus layer, and discovery can run on the same connections.
+> - **If we had chosen differently.** (a) is the smallest change to clients and its handshake has 7.1 KB instead of
+>   18.6 KB. But it keeps the frame layer that the devp2p specification itself calls "broken" because both directions
+>   reuse one AES-CTR keystream, and it needs its own new identity type in discovery anyway. (c) would avoid TLS's fixed
+>   order of messages, which Lange dislikes, but it has no specification at all. The price of (b) is a much larger
+>   engineering change for five execution clients.
+> - **Status.** (a) Proposed (ethresear.ch, March 2026). (b) Proposed (draft PR #340, opened 15 December 2026). (c)
+>   Idea.
 
 ### 38.9.3 Ephemeral identity keys: a stopgap?
 
@@ -1032,21 +1187,22 @@ expect". No written design exists for the p2p layer.
 >   PSE survey (April 2025); stated on All Core Devs in November 2026.
 > - **The options.** (a) Wait for a clear quantum signal, then change everything. (b) Hybrid key exchange now,
 >   post-quantum identity later (before Q-day). (c) Change both at once, as one project.
-> - **The choice and the reason.** (b), in practice: TLS became hybrid through library defaults, hybrid Noise is
->   proposed, identity proposals are early. The arguments are the deadline, cost and dependency reasons of Section
->   38.9.1. Expert timelines also shortened: on the same call, a report from the October 2026 Cambridge workshop
->   said the experts' expected Q-day had moved from 2032 to 2029 within a year (Chapter 25 treats the estimates).
+> - **The choice and the reason.** (b) on the consensus layer, in practice: TLS became hybrid through library defaults,
+>   and identity proposals are early. The arguments are the deadline, cost and dependency reasons of Section 38.9.1. The
+>   execution layer is on its way to (c): its QUIC draft brings hybrid key exchange and ML-DSA identities together,
+>   because it replaces the transport anyway. Expert timelines also shortened: on the consensus call of 12 November
+>   2026, a report from the October 2026 Cambridge workshop said the experts' expected Q-day had moved from 2032 to
+>   2029 within a year (Chapter 25 treats the estimates).
 > - **If we had chosen differently.** (a) leaves every session recorded until the change readable after Q-day, and
->   gives the identity redesign, which needs all clients and a new discovery protocol, no time. (c) would delay the
->   cheap fix by the years the identity design needs; with consensus-layer TLS already hybrid, this is no longer a
->   real option there. The honest weakness of (b): until classical fallback is refused, an active attacker can force
->   classical sessions (Section 38.5.3), and a hybrid key exchange does nothing against impersonation. (b) also
->   assumes that identity keys stay safe until close to Q-day. If the classical attack on elliptic curves announced
->   in December 2026 is real, that assumption fails first (Section 38.9.4).
-> - **Status.** Hybrid TLS on mainnet consensus-layer QUIC connections where both sides support it; hybrid Noise
->   proposed; devp2p classical; post-quantum identities proposed for libp2p (ML-DSA peer IDs) and RLPx (KEM keys), no
->   proposal for discv5 and the ENR. None of the calls of December 2026 discussed transport or discovery keys (as of
->   7 December). Chapter 41 places this in the overall fork plan.
+>   gives the identity redesign, which needs all clients and a new discovery protocol, no time. (c) delays the cheap fix
+>   until the identity design is finished; for the execution layer this is the price today. The honest weakness of (b):
+>   until classical fallback is refused, an active attacker can force classical sessions (Section 38.5.3), and a hybrid
+>   key exchange does nothing against impersonation. (b) also assumes that identity keys stay safe until close to Q-day.
+>   If the classical attack on elliptic curves announced in December 2026 is real, that assumption fails first (Section
+>   38.9.4).
+> - **Status.** Hybrid TLS on mainnet consensus-layer QUIC connections where both sides support it; everything else is
+>   classical. Post-quantum node keys are Proposed for all protocols (Table 38.6) and Scheduled for none. Chapter 41
+>   places this in the overall fork plan.
 
 ### 38.9.4 December 2026: what if the curves fail before Q-day?
 
@@ -1057,7 +1213,7 @@ named secp256k1, BLS12-381 and BN254. Valsorda's reading of the NSA advisory nam
 runtime, and no attack is published. So we do not know whether anything has changed. We can say which parts of the
 network would be affected if a classical attack on 256-bit curves did exist.
 
-Table 38.7 - Which network keys rest on elliptic curves alone (state of 7 December 2026)
+Table 38.7 - Which network keys rest on elliptic curves alone (state of 23 December 2026)
 
 | Part of the network | Curve | Also protected by ML-KEM? | Curve named in December 2026 by |
 |---|---|---|---|
@@ -1080,17 +1236,17 @@ The December statements therefore raise questions that nobody has answered yet:
 
 - Does the order "key exchange first, identity later" still hold? The deadline argument for key exchange is
   unchanged. The argument that identity can wait until close to Q-day would become weaker.
-- If identities must move earlier, the ENR problem of Section 38.4.3 moves earlier with them. No post-quantum
-  signature fits 300 bytes, and no discv5 proposal exists. Would discovery accept unsigned, hash-committed records
-  (Section 38.4) sooner, or would the 300-byte limit be raised?
+- If identities must move earlier, the unsigned records and the QUIC discovery of Section 38.4.4 must move earlier with
+  them. They are an issue and an early draft today. The transition step of the proposal, a signed "v4" record that
+  contains the hash of the new key, would lose its protection together with secp256k1.
 - Do short-lived classical keys still help? A new certificate key per connection (Section 38.6.2) and ephemeral
   identity keys (Section 38.9.3) defeat a slow attack on a key that is public for years. Against a classical attack
   of unknown speed, nobody knows how short "short-lived" must be.
 
-As of 7 December 2026 none of the calls discussed transport or discovery keys. ACDE #250, the post-quantum consensus
-breakout #7 and the P2P networking call #12 of 2 December dealt with forks, validator signatures and proof broadcast.
-The Ethereum Foundation's warning of 6 December says that BN254 "should now be treated as insecure" and that
-"Ethereum L1 is not at risk". It does not mention the network layer.
+The calls of December spent their time on forks, validator signatures and proof broadcast. The exception was the P2P
+networking call #13 of 16 December, which discussed the QUIC draft for half an hour. Nobody there proposed a date for
+post-quantum node keys. The Ethereum Foundation's warning of 6 December says that BN254 "should now be treated as
+insecure" and that "Ethereum L1 is not at risk". It does not mention the network layer.
 
 ## 38.10 What is decided and what is open
 
@@ -1100,29 +1256,31 @@ Decided, in the sense of deployed or agreed:
   Protocol 3.
 - Node IDs and peer IDs of post-quantum keys will be hashes.
 - No post-quantum signature fits a 300-byte ENR or a 1,280-byte discovery packet; the experiments and every source
-  agree.
+  agree. All proposals drop the signature of the record.
 
-Open, as of 18 November 2026:
+Open on 23 December 2026:
 
-- Which identity key: a KEM key with signature-free authentication (Tectonic) or a lattice signature such as ML-DSA
-  (libp2p PR #710, the Nyx inventory's "de facto standard candidates")? One key for both layers, or two keys with an
-  authenticated mapping?
-- What replaces the ENR: a larger record on another transport, an unsigned record checked at connection time, or
-  something else. The question needs a discv5 proposal; none exists.
-- The protocol id, test vectors and parameter set of hybrid Noise, and when to refuse `/noise`.
-- Whether the execution layer upgrades RLPx or moves to QUIC.
-- Added in December 2026: whether the announced classical attack on elliptic curves, if it is confirmed, makes
-  post-quantum identities and a new discovery design urgent before Q-day (Section 38.9.4).
+- Which identity key: ML-DSA-44 in TLS certificates (network-specs PR #340, the Nyx proposal, libp2p PR #710) or a KEM
+  key with signature-free authentication (Tectonic)? The drafts lean to ML-DSA.
+- One node key in the certificate, or a host key that signs replaceable TLS keys (Section 38.6.2)? With it goes the
+  question whether the consensus layer keeps libp2p's handshake or takes the new QUIC transport.
+- The rules for unsigned records: which entries may be used before a node is contacted, and who may remove a node from
+  a table. And a format for DNS lists, which Lange is still thinking about.
+- What happens to the TCP fallback: retirement, TLS over TCP, or hybrid Noise (Section 38.5.5).
+- The fork or the date for any of this.
+- Whether the announced classical attack on elliptic curves, if it is confirmed, makes post-quantum identities urgent
+  before Q-day (Section 38.9.4).
 
-What would settle them: a concrete post-quantum discv5 and ENR design with measured lookup costs on a large
-simulated network (the Nyx author announced "a specific migration plan focused on Discv5"), handshake measurements
-of hybrid TLS on QUIC with real client mixes, and the execution-layer design announced on All Core Devs.
+What would settle them: a specification text for the record and for discovery over QUIC with measured lookup costs on a
+large simulated network, a reference implementation of the QUIC draft, which Lange announced as the next step after
+the text (P2P call #13, 01:13:38), and a decision of the consensus clients on libp2p.
 
 The opening problem was Mallory, recording today and impersonating tomorrow. The first half is mostly solved where
-TLS carries the session, and solvable for a few kilobytes elsewhere. The second half is not solved anywhere, and its
-hard core is not the handshake but discovery: a node must be found before it can be authenticated, and the record
-that lets it be found has room for 300 bytes. Chapter 39 turns to the other large post-quantum object on the
-execution-layer network, the signed transaction.
+TLS carries the session, and solvable for a few kilobytes elsewhere. The second half is not solved anywhere, but since
+December 2026 it has a design on paper. Its hard core is not the handshake but discovery: a node must be found before it
+can be authenticated, and the record that lets it be found has room for 300 bytes. The answer of the drafts is to put
+only a hash there and to ask the node itself for everything else. Chapter 39 turns to the other large post-quantum
+object on the execution-layer network, the signed transaction.
 
 ## Summary
 
@@ -1142,14 +1300,17 @@ execution-layer network, the signed transaction.
 - The signature-free RLPx proposal binds identity to a KEM key; its recommended explicit handshake is 7,136 bytes in
   four messages (the published 7,552 bytes count 32-byte tags as 256 bytes), one round trip more than today's
   701-899 bytes.
-- No post-quantum key plus signature fits the 300-byte ENR or a 1,280-byte discv5 packet; even an unsigned
-  KEM-ciphertext handshake fits only without authenticating the initiator, so discovery must be redesigned.
+- The execution layer's draft of December 2026 takes another road: QUIC with TLS 1.3, X25519MLKEM768 and an ML-DSA-44
+  node key in the certificate. A full handshake was measured at about 18.6 KB and one or two round trips.
+- No post-quantum key plus signature fits the 300-byte ENR or a 1,280-byte discv5 packet. Issue #294 therefore proposes
+  a record without a signature, which holds only hashes, and discovery over QUIC datagrams. A record can then be
+  trusted only if it comes from the node itself.
 - Hybrid Noise adds 2,288 bytes and no round trip, but as a separate protocol id it can be silently downgraded until
-  classical `/noise` is refused.
-- Consensus-layer QUIC connections negotiate hybrid key exchange through TLS library defaults when both sides support
-  it ("about 80 %" of the network is an oral estimate from the core developers' call of 12 November 2026); devp2p,
-  Noise over TCP,
-  ethp2p's identities and the lean devnets' identities are all still classical.
+  classical `/noise` is refused. Ethereum may never need it: QUIC is mandatory from Glamsterdam, and the TCP fallback is
+  planned to go or to change after it.
+- Consensus-layer QUIC connections negotiate hybrid key exchange when both sides support it: 96 % of the inbound and
+  76 % of the outbound connections of one measuring node in December 2026. Devp2p, Noise over TCP and all node
+  identities, also those of ethp2p and of the lean devnets, are still classical.
 
 ## Check yourself
 
@@ -1160,8 +1321,9 @@ execution-layer network, the signed transaction.
    of 7,552 bytes go wrong?
 4. Why does a hashed node ID cost a round trip in a KEM-based handshake?
 5. A designer proposes a discv5 handshake in which B answers a first packet with its X-Wing public key. What
-   discv5 rule does this break, and by what factor?
-6. Using Table 38.5, explain why a new ENR identity scheme name alone cannot make discovery post-quantum.
+   discv5 rule does this break, and by what factor? What happens to the same problem in QUIC?
+6. Using Table 38.5, explain why a new ENR identity scheme name alone cannot make discovery post-quantum. What does
+   issue #294 give up to make the record fit?
 7. An on-path attacker wants to record a classical session between two libp2p nodes that both support hybrid Noise
    over TCP. How can she do it today, and what stops her on QUIC?
 8. Why is the order "key exchange first, identity later" not in conflict with the statement that identity matters
@@ -1176,15 +1338,18 @@ execution-layer network, the signed transaction.
    nodes; the ephemeral key serves one session only.
 2. The bootnode's identity key is public for years, so it can be computed in advance and used later with a classical
    computer. Ephemeral keys exist only during the handshake and would have to be broken within its timeout (1 s in
-   discv5, 5 s in ethp2p).
+   discv5, 5 s in quic-go).
 3. `auth` = 1,216 + 1,216 + 1,120 + 32 = 3,584 B; `ack` = 1,120 + 1,120 + 32 + 32 = 2,304 B; with `init` 1,216 B and
    `conf` 32 B the total is 7,136 B. The figure counts each 256-bit tag as 256 bytes and gives `auth` 32 bytes less.
 4. Encapsulation needs the full public key, and a hash does not give it. The recipient must first send its 1,216-byte
    key (`init`), and the initiator checks it against the ID.
 5. The rule that an unknown sender gets only a WHOAREYOU smaller than its packet (63 bytes), which prevents
-   amplification. A 1,216-byte answer is about 19 times larger.
+   amplification. A 1,216-byte answer is about 19 times larger. QUIC allows a server three times the bytes that it
+   received. The first answer of an ML-DSA-44 server, about 8.1 KB, is over 3 × 2,560 = 7,680 bytes, so it waits one
+   round trip, unless the client brings a token or sends more first.
 6. The scheme name changes the rules, not the size limits. Every post-quantum key plus signature makes the record
-   1.6-7.8 KB, over the 300-byte limit and over one 1,280-byte packet; only an unsigned key hash fits.
+   1.6-6.9 KB, over the 300-byte limit and over one 1,280-byte packet; only hashes without a signature fit. Issue #294
+   gives up the property that a relayed record can be checked: a new version counts only if it comes from the node.
 7. She corrupts the hybrid protocol id during the plaintext multistream-select negotiation; both peers fall back to
    `/noise` without noticing. On QUIC the group choice is inside the TLS handshake transcript, which both sides check,
    so stripping it breaks the handshake.
@@ -1226,7 +1391,10 @@ execution-layer network, the signed transaction.
 - **Noise Hybrid Forward Secrecy (HFS)** - a Noise extension that mixes a KEM secret into the handshake next to the DH
   secrets.
 - **Downgrade attack** - an active attack that makes two peers use a weaker protocol than both support.
-- **Identity scheme (ENR)** - the named set of rules for keys, signatures and node IDs in an ENR; only "v4" exists.
+- **Identity scheme (ENR)** - the named set of rules for keys, signatures and node IDs in an ENR; only "v4" is
+  specified, and issue #294 proposes one without a signature.
+- **Host key (libp2p)** - the long-lived identity key of a libp2p node; it signs the key of the TLS certificate or the
+  static key of Noise, and the peer ID is derived from it.
 - **Search Module-LWE** - recovering the secret of a Module Learning With Errors instance, the problem under ML-KEM
   and ML-DSA; a quantum algorithm for it, asymptotic and impractical at real parameters, was published on 30 November
   2026.
@@ -1236,13 +1404,19 @@ execution-layer network, the signed transaction.
 ## Sources and further reading
 
 Specifications and standards
-- devp2p RLPx specification - https://github.com/ethereum/devp2p/blob/master/rlpx.md - the handshake, secrets and
-  the "Known Issues" of the frame layer.
-- devp2p ENR specification - https://github.com/ethereum/devp2p/blob/master/enr.md - the 300-byte limit and identity
-  schemes.
-- devp2p discv5 wire specification (`discv5/discv5-wire.md` in https://github.com/ethereum/devp2p) - the handshake
-  packet layout used in Section 38.4.2.
-- devp2p PR #276, QUIC transport draft - https://github.com/ethereum/devp2p/pull/276 - TLS 1.3 with an `id-proof`.
+- RLPx specification - https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md - the handshake, secrets
+  and the "Known Issues" of the frame layer. (`ethereum/network-specs` is the new name of `ethereum/devp2p`.)
+- ENR specification - https://github.com/ethereum/network-specs/blob/master/discovery/enr.md - the 300-byte limit and
+  identity schemes.
+- discv5 wire specification - https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-wire.md -
+  the handshake packet layout used in Section 38.4.2.
+- network-specs PR #340, QUIC between nodes (draft, opened 15 December 2026) -
+  https://github.com/ethereum/network-specs/pull/340 - ML-DSA-44 certificates, record exchange, `ethp2p/1`.
+- network-specs issue #294, "Post-quantum ENR/discv5" (20 November 2026) -
+  https://github.com/ethereum/network-specs/issues/294 - the unsigned record, and in its comments the measurements of 7
+  and 9 December: record sizes, handshake sizes, bootnode load, and hybrid key exchange per client.
+- RFC 10024, hybrid key agreement for TLS 1.3 (August 2026) - https://www.rfc-editor.org/rfc/rfc10024 - and the draft
+  "Use of ML-DSA in TLS 1.3", https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/.
 - FIPS 203 (ML-KEM) - https://csrc.nist.gov/pubs/fips/203/final - the KEM behind every proposal here.
 - NIST SP 800-227 - https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf - the KEM-based
   authenticated key exchange that Tectonic's Protocol 2 follows (Fig. 11).
@@ -1265,14 +1439,20 @@ Forum posts, surveys and calls
 - Bienvenido and Du (PSE), "Towards a Quantum-Safe P2P for Ethereum", April 2025 -
   https://pse.dev/blog/towards_a_quantum-safe_p2p_for_ethereum - the first survey and the drop-in estimates.
 - Nyx Foundation, "Inventory of PQ P2P migrations in the consensus layer", October 2026 -
-  https://ethresear.ch/t/inventory-of-pq-p2p-migrations-in-the-consensus-layer/26183 - the two TLS signatures and
+  https://ethresear.ch/t/inventory-of-pq-p2p-migrations-in-the-consensus-layer/26183 - the two TLS bindings and
   the consensus-layer migration targets.
+- Shouki Tsuda (Nyx Foundation), "Identifying nodes with post-quantum keys", 9 December 2026 -
+  https://ethresear.ch/t/26386 - the ML-DSA host key, the TLS key and the commitment in the ENR.
 - "Achieving quantum safety through ephemeral key pairs and account abstraction" - https://ethresear.ch/t/24273 - the
   ephemeral-key idea cited for the p2p layer.
 - pq.ethereum.org - https://pq.ethereum.org - the Ethereum Foundation post-quantum team's view of HNDL and priorities.
 - All Core Devs consensus call #191 (12 November 2026) and devp2p networking call #9 (7 October 2026), in the
   forkcast artifacts under `sources/_clones/ethereum_forkcast/` - the 80 % estimate, the execution-layer plans and the
   ENR-growth remark.
+- P2P networking call #13 (16 December 2026), record `p2pnetworking/2026-12-16_013` in the `ethereum/pm` clone, from
+  01:01:01 on - the QUIC draft, mandatory QUIC, and the future of Noise and TCP.
+- ethp2p at `22d4397` (17 December 2026), `specs/00-foundations/02-identity-and-profiles.md` and
+  `specs/01-transport/01-quic-and-tls.md`, https://github.com/ethp2p/ethp2p - the two profiles and the key commitment.
 - `experiments/wire-formats` - real ENR sizes and their growth with post-quantum identities.
 
 The statements of December 2026 (Chapter 25 gives the full account)
@@ -1289,8 +1469,8 @@ The statements of December 2026 (Chapter 25 gives the full account)
   post-quantum standards".
 - Justin Drake, post on X (3 December 2026) - https://x.com/drakefjustin/status/2128545577956782355 (read through a
   mirror) - the statement on secp256k1 and the "speculative" runtime guesses.
-- All Core Devs execution call #250 (3 December 2026), record `acde/2026-12-03_250` in the `ethereum/pm` clone
-  (`sources/_clones/pm`) - Drake's spoken statement.
+- All Core Devs execution calls #250 (3 December 2026) and #251 (17 December 2026), records `acde/2026-12-03_250` and
+  `acde/2026-12-17_251` in the `ethereum/pm` clone (`sources/_clones/pm`) - Drake's spoken statements.
 - Vitalik Buterin, FHE predictions "given recent lattice news" (1 December 2026) - https://ethresear.ch/t/26316 - ring
   and module LWE against plain LWE, and the FrodoKEM reply.
 - Ethereum Foundation, "A security warning about the BN254 curve" (6 December 2026) -

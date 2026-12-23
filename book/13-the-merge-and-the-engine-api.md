@@ -260,7 +260,7 @@ called with a payload of another fork, it returns error `-38005: Unsupported for
 
 Table 13.3 lists the methods by fork. The status column follows the book's labels.
 
-Table 13.3 - Engine API methods by fork (execution-apis, November 2026)
+Table 13.3 - Engine API methods by fork (execution-apis, December 2026)
 
 | Fork (EL name) | New or changed methods | What changed | Status |
 |---|---|---|---|
@@ -268,9 +268,9 @@ Table 13.3 - Engine API methods by fork (execution-apis, November 2026)
 | Shanghai | V2 of the three; `getPayloadBodiesByHashV1`, `getPayloadBodiesByRangeV1` | withdrawals in the payload; the consensus client can fetch payload bodies (at least 32 per call) | Mainnet since April 2023 |
 | Cancun | `newPayloadV3`, `forkchoiceUpdatedV3`, `getPayloadV3`, `getBlobsV1` | blob versioned hashes and parent beacon block root; `getPayload` returns a `blobsBundle`; blobs from the pool | Mainnet since 2024-03-13 (`getBlobsV1` added after Cancun, 2024) |
 | Prague | `newPayloadV4`, `getPayloadV4` | `executionRequests`: requests triggered on the execution layer for the consensus layer (EIP-7685) | Mainnet since 2025-05-07 |
-| Osaka | `getPayloadV5`, `getBlobsV2`, `getBlobsV3` | 128 cell proofs per blob for PeerDAS; `getBlobsV2` all-or-nothing, `getBlobsV3` partial | Mainnet since 2025-12-03 (V3 specified, partly implemented) |
-| Amsterdam | `newPayloadV5`, `getPayloadV6`, `forkchoiceUpdatedV4`, `getBlobsV4`, `getPayloadBodiesBy...V2` | block access list and slot number in the payload; `slotNumber` and `targetGasLimit` in the payload attributes, `custodyColumns` in the fork-choice call; cells instead of blobs | Devnet: on Sepolia since 2026-10-06; Hoodi fork set for 2026-12-15; mainnet not locked, pencilled for 2027-01-26 (7 December 2026) |
-| Bogota | `newPayloadV6`, `forkchoiceUpdatedV5`, `getInclusionListV1` | inclusion lists (FOCIL) | Specified (draft). FOCIL was scheduled for Hegotá; its champions withdrew it on 2026-12-03, decision pending |
+| Osaka | `getPayloadV5`, `getBlobsV2`, `getBlobsV3` | 128 cell proofs per blob for PeerDAS; `getBlobsV2` all-or-nothing, `getBlobsV3` partial; `newPayloadV4` and `forkchoiceUpdatedV3` continue | Mainnet since 2025-12-03 (V3 specified, partly implemented) |
+| Amsterdam | `newPayloadV5`, `getPayloadV6`, `forkchoiceUpdatedV4`, `getBlobsV4`, `getPayloadBodiesBy...V2` | block access list and slot number in the payload; `slotNumber` and `targetGasLimit` in the payload attributes, `custodyColumns` in the fork-choice call; cells instead of blobs | Scheduled: mainnet 2027-01-26; on Sepolia since 2026-10-06 and Hoodi since 2026-12-15 |
+| Bogota | `newPayloadV6`, `forkchoiceUpdatedV5`, `getInclusionListV1` | inclusion lists (FOCIL) | Specified (draft), with no fork: FOCIL was declined for Hegotá on 2026-12-10 |
 | all forks | `engine_exchangeCapabilities`, `engine_getClientVersionV1` | list of supported methods; client name and version for diversity statistics | Mainnet |
 
 Two mechanisms keep the pair in step. With `engine_exchangeCapabilities`, the consensus client sends the names of the
@@ -281,7 +281,7 @@ The second mechanism is the **timeout**. Most methods carry one, and the rule is
 software **MUST** wait for a specified `timeout` before aborting the call", and "**MAY** wait for response longer". A
 timeout is a promise of patience by the caller, not a deadline for the callee. Table 13.4 lists the values.
 
-Table 13.4 - Engine API timeouts (execution-apis, November 2026)
+Table 13.4 - Engine API timeouts (execution-apis, December 2026)
 
 | Method | Timeout | Note |
 |---|---|---|
@@ -526,18 +526,17 @@ schedule (Tables 16.2 and 16.3) and refers back here. Under Glamsterdam the list
 
 ### 13.5.1 What Glamsterdam changes at the seam
 
-Glamsterdam is not on mainnet (Sepolia since 6 October 2026; since the first days of December 2026 the Hoodi fork is
-set for 15 December and mainnet is pencilled in for 26 January 2027, not locked). Chapter 16 gives its schedule; three
-changes concern the seam. First, the payload travels in a separate envelope, due at 6 s, so Bob
-calls `engine_newPayloadV5` when the envelope arrives, with a 6 s timeout, and his vote at 3 s no longer waits for it.
-Second, `ExecutionPayloadV4` adds the `blockAccessList`, about 92.1 KiB compressed on average at today's gas limit.
-Third, the fork-choice call carries policy: `PayloadAttributesV4.targetGasLimit` hands the gas limit chosen on the
-consensus layer to the execution client, and `engine_forkchoiceUpdatedV4` adds `custodyColumns` (Section 13.6).
-Outside builders build with `engine_getPayloadV6` on their own execution clients. For Hegotá, a Bogota draft adds
-`engine_getInclusionListV1` (timeout 1 s, at most 8,192 bytes of transactions) and `engine_newPayloadV6`, which
-reports whether a payload satisfied the inclusion lists; as of November 2026 this is a specified draft. FOCIL's
-champions withdrew it from Hegotá on 3 December 2026, so these calls may not ship with that fork; the decision is
-pending (10 and 17 December 2026).
+Glamsterdam is not yet on mainnet. It runs on Sepolia since 6 October 2026 and on Hoodi since 15 December 2026, and is
+scheduled on mainnet for 26 January 2027. Chapter 16 gives its schedule; three changes concern the seam. First, the
+payload travels in a separate envelope, due at 6 s, so Bob calls `engine_newPayloadV5` when the envelope arrives, with
+a 6 s timeout, and his vote at 3 s no longer waits for it. Second, `ExecutionPayloadV4` adds the `blockAccessList`,
+about 92.1 KiB compressed on average at today's gas limit. Third, the fork-choice call carries policy:
+`PayloadAttributesV4.targetGasLimit` hands the gas limit chosen on the consensus layer to the execution client, and
+`engine_forkchoiceUpdatedV4` adds `custodyColumns` (Section 13.6). Outside builders build with `engine_getPayloadV6` on
+their own execution clients. A further draft, `bogota.md`, adds `engine_getInclusionListV1` (timeout 1 s, at most 8,192
+bytes of transactions) and `engine_newPayloadV6`, which reports whether a payload satisfied the inclusion lists. These
+calls were written for FOCIL, inclusion lists enforced by fork choice. FOCIL was declined for Hegotá on 10 December
+2026, after its champions had withdrawn it, so the draft has no fork.
 
 ## 13.6 Blobs and history across the seam
 
@@ -710,7 +709,8 @@ provers an execution witness arrives as "a ~500 MB hex-JSON blob" per block.
 > - **Status.** JSON-RPC: Mainnet since the Merge. Binary transport: **Specified**, not scheduled. EIP-8178 is a
 >   Draft, created 2026-03-01. `refactor.md` is merged in execution-apis as a "Draft / discussion document" whose
 >   text targets Amsterdam, and `refactor-ssz.md` calls itself a "Sketch" with placeholder constants. The SSZ breakout calls (machine-made
->   summaries) discussed opt-in, experimental use in Glamsterdam and possibly a mandatory switch in Hegotá. The
+>   summaries) discussed opt-in, experimental use in Glamsterdam and possibly a mandatory switch in Hegotá; on 23
+>   December 2026 the list of Hegotá's EIPs (EIP-8081) does not contain EIP-8178. The
 >   Amsterdam specification in the same repository still defines the JSON-RPC methods. Implementation pull requests
 >   exist for seven clients (Geth, Erigon, Nethermind, Prysm, Lighthouse, Teku, Lodestar). Re-check this status.
 
@@ -728,9 +728,9 @@ execution half runs devp2p. One process, two networks. The costs appeared throug
   bandwidth envelope defined in EIP-7870, yet today they do not coordinate... Neither knows what the other is doing, and
   neither yields." On Bob's 20 Mbit/s uplink, a burst of transaction relaying on devp2p competes with his attestation
   and his columns on libp2p.
-- **Every transport change is made twice.** QUIC took years on the consensus layer and is a draft on the execution
-  layer (devp2p PR #276). The post-quantum migration of handshakes and node identities must be designed twice
-  (Section 13.9).
+- **Every transport change is made twice.** QUIC took years on the consensus layer. On the execution layer only a
+  transport for browsers is specified, and QUIC between nodes is an open draft (network-specs PR #340). The
+  post-quantum migration of handshakes and node identities must be designed twice (Section 13.9).
 
 What would one network need? The sources contain no specification of a unified Ethereum network, only pieces and
 wishes. Collecting them gives six requirements.
@@ -743,8 +743,9 @@ wishes. Collecting them gives six requirements.
    benchmark (Chapter 23).
 2. **One identity and one handshake.** Both layers already use secp256k1 node keys. The ethp2p project shares one QUIC
    connection between ethp2p and libp2p ("one handshake, one congestion controller, one set of NAT mappings"), and the
-   execution-layer QUIC draft (devp2p PR #276) is titled "ethp2p QUIC transport". The open question was asked in the
-   ethp2p discussions: "Can we merge both these connection handshakes?"
+   execution-layer QUIC draft (network-specs PR #340) names its protocol `ethp2p/1`; it would also give execution nodes
+   a second, post-quantum node key. The open question was asked in the ethp2p discussions: "Can we merge both these
+   connection handshakes?"
 3. **One discovery.** Both layers already speak discv5, while the execution layer also keeps discv4 alive (Chapter 8).
    One table would need one record format that says which services a node offers on each layer.
 4. **One encoding.** RLP on one side, SSZ on the other. The execution layer is moving toward SSZ piece by piece
@@ -756,9 +757,9 @@ wishes. Collecting them gives six requirements.
    which means a single networking specification that every team implements. The ethp2p team announced a single
    website for the networking specifications of both layers ("netspecs") in 2026 (Chapter 32).
 
-> **Status (November 2026).** A unified network is **Proposed** at most. The strawmap of 2 November 2026 lists
-> "ethp2p unification" for the fork it calls L*, dated 2029-30 (Chapter 32). No EIP exists. The seam of this chapter
-> will stay, in some form, for every fork before that.
+> **Status (December 2026).** A unified network is **Proposed** at most. The strawmap of 14 December 2026
+> lists "p2p unification" for the fork it calls L*, around the middle of 2029 (Chapter 32). No EIP exists. The seam of
+> this chapter will stay, in some form, for every fork before that.
 
 ## 13.9 What changes in the post-quantum era
 
@@ -770,13 +771,15 @@ post-quantum separately; the Engine API does not care.
 What crosses the seam will change, because the objects change:
 
 - **Payloads grow.** Post-quantum transactions are planned as hash-based leanSPHINCS signatures inside frame
-  transactions, with signatures aggregated in the pool (EIP-8288) and proofs carried in block bodies (devp2p PR #288).
+  transactions, with signatures aggregated in the pool and proofs carried in block bodies (EIP-8288; the devp2p draft
+  for the block bodies, PR #288, is closed).
   Every such byte crosses the seam in `newPayload` and `getPayload`, twice as text while JSON remains (Chapter 39).
 - **Blob commitments change.** KZG commitments and proofs rest on pairings, which a quantum computer breaks. The draft
   EIP-8479 replaces them with Merkle commitments plus a LeanDA proof. Every structure that carries a 48-byte
   `KZGProof` today, `BlobsBundleV2` and the `getBlobs` responses, would need a new version (Chapter 40).
-- **Validator signatures do not cross the seam.** The Engine API carries no BLS signature. The large post-quantum
-  signatures and aggregate proofs of Chapters 26-31 stay on the consensus layer.
+- **Validator signatures do not cross the seam.** The Engine API carries no BLS signature. Under PQ Orbit (EIP-8558),
+  scheduled for Izar, the much larger leanXMSS signatures of validators travel on the consensus layer only, and are not
+  aggregated (Section 31.6).
 
 The largest post-quantum effect of this chapter is indirect. Because the Merge kept two networks, the post-quantum
 work on transports must be done twice: RLPx, discv4 and discv5 on the execution side, Noise, QUIC/TLS and discv5 on the
@@ -801,7 +804,7 @@ consensus side. Chapter 38 shows that the two are at different stages, and that 
 - The seam now carries data from the other network (`getBlobs`) and network policy (`custodyColumns` in Amsterdam), so
   the two layers depend on each other more than the Merge planned.
 - A unified network would need one forwarding rule that checks both execution and beacon state, one handshake, one
-  discovery, one encoding, one bandwidth controller, and a path that keeps client diversity; as of November 2026 it
+  discovery, one encoding, one bandwidth controller, and a path that keeps client diversity; as of December 2026 it
   is a strawmap item for L*.
 
 ## Check yourself
@@ -879,8 +882,9 @@ consensus side. Chapter 38 shows that the two are at different stages, and that 
 - Consensus specifications, <https://github.com/ethereum/consensus-specs> - `specs/bellatrix/optimistic-sync.md`
   (optimistic import and its restrictions), `specs/bellatrix/p2p-interface.md` (gossip checks on the payload, why
   invalid payloads are tolerated), `specs/bellatrix/validator.md` (`prepare_execution_payload`, `get_payload`).
-- devp2p specifications, <https://github.com/ethereum/devp2p> - `caps/eth.md` for what the Merge removed from `eth`;
-  pull request 276, <https://github.com/ethereum/devp2p/pull/276>, for the execution-layer QUIC draft.
+- Network specifications (formerly devp2p), <https://github.com/ethereum/network-specs> - `execution/eth.md` for what
+  the Merge removed from `eth`; pull request 340, <https://github.com/ethereum/network-specs/pull/340>, for the
+  execution-layer QUIC draft.
 - G. Rebuffo, "Binary SSZ Transport for the Engine API: An initial benchmark on a live network with Kurtosis",
   <https://ethresear.ch/t/24324> - sizes and encoding times of the Engine API calls, JSON against SSZ.
 - SSZ transport specification draft, <https://github.com/ethereum/execution-apis/pull/764>, and the EIP-8178 discussion,
@@ -889,4 +893,4 @@ consensus side. Chapter 38 shows that the two are at different stages, and that 
   execution pool.
 - ethp2p, <https://github.com/ethp2p/ethp2p> - design documents on shared connections and the EL/CL "conductor";
   Chapter 32 summarises them.
-- The strawmap, <https://strawmap.org> - "ethp2p unification" in L*.
+- The strawmap, <https://strawmap.org> - "p2p unification" in L* (version of 14 December 2026).

@@ -1,15 +1,14 @@
 # Chapter 46. discv5 in full, and topic discovery
 
-> **In one paragraph.** Chapter 8 showed how an Ethereum node finds its first peers and gave the main ideas of the
-> Node Discovery Protocol v5 (discv5). This chapter opens the protocol completely. Part A rebuilds discv5 from the
-> record to the lookup: what every node stores, the distance and the table, the packet with its masking and
-> encryption, the handshake with every input of its key derivation and signature, the messages, the lookup, the
-> attacks and the versions. A small experiment decodes the specification's own test vectors, so you can follow a
-> real handshake byte by byte. Part B treats topic discovery (TopDisc), the extension that lets a node find peers
-> that offer one particular service. It explains the problem, the three designs of the last ten years, the design
-> merged in June 2026, and the large rewrite proposed in an open pull request two days ago. After the chapter you can
-> implement discv5 and TopDisc from the text, compute a TopDisc waiting time by hand, and say why each rule exists
-> and what is still open.
+> **In one paragraph.** Chapter 8 showed how an Ethereum node finds its first peers and gave the main ideas of the Node
+> Discovery Protocol v5 (discv5). This chapter opens the protocol completely. Part A rebuilds discv5 from the record to
+> the lookup: what every node stores, the distance and the table, the packet with its masking and encryption, the
+> handshake with every input of its key derivation and signature, the messages, the lookup, the attacks and the
+> versions. A small experiment decodes the specification's own test vectors, so you can follow a real handshake byte by
+> byte. Part B treats topic discovery (TopDisc), the extension that lets a node find peers that offer one particular
+> service. It explains the problem, the three designs of the last ten years, the design merged in June 2026, and the
+> large rewrite proposed in an open pull request of 13 December 2026. After the chapter you can implement discv5 and
+> TopDisc from the text, compute a TopDisc waiting time by hand, and say why each rule exists and what is still open.
 
 **You need:** Chapter 4 (Kademlia, Sections 4.4 to 4.9), Chapter 8 (Sections 8.4 and 8.6 to 8.10), and for the
 cryptography Chapter 45 (SHA-256, HMAC and HKDF, Sections 45.4 to 45.7).  **You will meet again:** Chapter 18 (how
@@ -27,25 +26,28 @@ tasks that a protocol engineer meets:
 2. **Judging an attack.** Can an attacker with one server and a few hundred node IDs fill a node's table, or the
    advertisement cache of a topic registrar? You need the table rules, the limits and the admission formula.
 3. **Following the specification as it changes.** The discv5 text received five merged pull requests on
-   11 December 2026, and a 1,439-line rewrite of topic discovery was opened on 13 December 2026. You need to know
-   which text is the specification and which is a proposal.
+   11 December 2026, and a rewrite of topic discovery that adds 1,438 lines was opened on 13 December 2026. You
+   need to know which text is the specification and which is a proposal.
 
 This chapter therefore keeps three layers apart everywhere:
 
 - **The merged specification.** The repository formerly called `ethereum/devp2p` now redirects to
   `ethereum/network-specs`. On 4 December 2026 a commit by Felix Lange ("all: move execution specs into place",
   `f64ab67`) moved the discv5 files from `discv5/` to `discovery/discv5/`. We cite the state of `master` at commit
-  `9a2eb4d` of 11 December 2026. The date of the rename itself was not found.
+  `9a2eb4d` of 11 December 2026. On 23 December 2026 `master` is at `42ceb27` of 22 December, with no change to the
+  discovery files since then. The date of the rename of the repository was not found.
 - **Open pull requests.** Each one is named with its number, its author's GitHub name, its date and its review state,
   and is presented as a proposal. Section 46.25 lists all of them.
 - **Implementations.** We describe only code we read: upstream go-ethereum at commit `6fe8b63` (27 November 2026),
-  and the TopDisc forks `datahop/go-ethereum` (branch `topdisc`) and `datahop/discv5` (branch `topdisc`), both
-  last pushed on 1 December 2026 according to GitHub.
+  and the TopDisc forks `datahop/go-ethereum` (branch `topdisc`) and `datahop/discv5` (branch `topdisc`), as of
+  1 December 2026. Their one later commit that we saw, of 15 December, renames the capability key to `ng`. We also
+  read the description of the upstream go-ethereum pull request for TopDisc (Section 46.24.1).
 
-> **Status (14 December 2026).** discv5 v5.1 is Mainnet on the consensus layer since 2020 and on the execution layer
+> **Status (23 December 2026).** discv5 v5.1 is Mainnet on the consensus layer since 2020 and on the execution layer
 > beside discv4. TopDisc is Specified: merged on 15 June 2026 (PR #270), not deployed in any released client. Open
-> draft PR #338 (13 December 2026) proposes to rewrite most of TopDisc; it is Proposed. The v5.2 draft (PR #227) is
-> Proposed and has been open since March 2023.
+> PR #338 (opened 13 December 2026, ready for review since 15 December, no review yet) proposes to rewrite most of
+> TopDisc; it is Proposed. An open go-ethereum pull request implements it (Section 46.24.1). The v5.2 draft
+> (PR #227) is Proposed and has been open since March 2023.
 
 The experiment of this chapter lives in `experiments/discv5/`. It is written in plain Python with no dependencies.
 `packets.py` decodes the specification's wire test vectors; `topdisc.py` computes waiting times and simulates
@@ -653,7 +655,16 @@ does both, depending on the error. A record that fails RLP decoding or exceeds 3
 to decode, because `Nodes` is decoded as a list of `*enr.Record` and the size check is in `decodeRecord`. A record
 that decodes but fails a later check (an invalid signature, a distance that was not requested, a UDP port of 1,024 or
 lower, a duplicate, a relay address that the sender's network may not announce) is skipped by `verifyResponseNode`,
-and the other records are kept. A comment in issue #294 by `MysticRyuujin` (9 December 2026) reports the same
+and the other records are kept.
+
+A record can also arrive inside a handshake packet. Until December 2026 go-ethereum added such a record to the table
+without the three address checks of NODES responses: the relay address, the `--netrestrict` list and the UDP port
+above 1,024. Commit `42da9ad` (PR #36332, 10 December 2026, after the commit that this chapter reads) applies the
+same checks to both paths. The handshake itself still succeeds; only the table entry is refused. The commit does
+not require the record's address to equal the packet's source, "since nodes behind NAT legitimately announce a
+different address".
+
+A comment in issue #294 by `MysticRyuujin` (9 December 2026) reports the same
 whole-message behaviour for oversized records in geth, sigp/discv5, ChainSafe's discv5 and bootnodoor, and per-record
 skipping only in Nethermind. We did not check the other clients.
 
@@ -927,10 +938,10 @@ update topdisc theory" and several link fixes). PR #272 by Onur Ascigil (`oascig
 parameter rationale", added a separate document with the parameter study (opened 6 July, merged 19 August 2026;
 `harnen` left a review comment on 21 July).
 
-On 13 December 2026 Sergi Rene opened PR #338, "discovery/discv5: update topic discovery", as a draft: 1,439 lines
-added and 694 removed. Its description says it updates TopDisc "to what the go-ethereum and Rust discv5
-implementations run", meaning the forks of Section 46.24. It has no review yet. The next sections describe the merged
-text first and PR #338 second, in every section.
+On 13 December 2026 Sergi Rene opened PR #338, "discovery/discv5: topic discovery spec update", as a draft. On
+15 December he marked it ready for review. On 23 December it adds 1,438 lines, removes 692 and has no review yet.
+The same day, 15 December, he opened a pull request that implements it in upstream go-ethereum (Section 46.24.1).
+The next sections describe the merged text first and PR #338 second, in every section.
 
 > **Design decision: why topics are not stored at the closest nodes**
 >
@@ -1014,12 +1025,13 @@ tables or sent TopDisc requests. The merged text is inconsistent about the key:
   `ng = <version>`;
 - the entry file it links to, `enr-entries/ng.md`, defines the key `topic-discovery`, with `topic-discovery = 1`.
 
-So two implementers who follow the merged text can publish different keys and never find each other. PR #338 renames
-the entry to `td` (file `enr-entries/td.md`), "an RLP-encoded unsigned integer in canonical form, not a list", with
-`td = 1`, and uses `td` in every document. The datahop go-ethereum fork already uses `"td"` (Section 46.24).
+So two implementers who follow the merged text can publish different keys and never find each other. PR #338 settles
+this with `ng`: the entry file `enr-entries/ng.md` defines `ng = 1`, "an RLP-encoded unsigned integer in canonical
+form, not a list", and every document uses `ng`. The pull request first proposed the key `td`; the author changed it
+on 15 December 2026. The open go-ethereum pull request and both datahop forks use `ng` (Section 46.24).
 
-The key length matters for the 300-byte limit of Section 46.3. Our arithmetic: the entry `td = 1` costs 3 bytes of RLP
-(`0x82 't' 'd'`) plus 1 byte for the value, 4 bytes in all. `topic-discovery = 1` costs 16 + 1 = 17 bytes. Issue #294
+The key length matters for the 300-byte limit of Section 46.3. Our arithmetic: the entry `ng = 1` costs 3 bytes of RLP
+(`0x82 'n' 'g'`) plus 1 byte for the value, 4 bytes in all. `topic-discovery = 1` costs 16 + 1 = 17 bytes. Issue #294
 reports 605 of 13,342 consensus-layer records that would exceed 300 bytes if a 36-byte entry were added, so 13 bytes
 are not nothing for those records.
 
@@ -1195,7 +1207,7 @@ it reports the measurement.
 > **Design decision: answer every registration request, with a late grace (PR #338)**
 >
 > - **The question.** What should a registrar do with a retry that arrives outside the ticket's window, or with a
->   ticket it cannot use? Proposed on 13 December 2026 in draft PR #338.
+>   ticket it cannot use? Proposed on 13 December 2026 in PR #338.
 > - **The options.** (a) Drop it without an answer, which the merged text allows ("reject the request or treat it as
 >   a new registration attempt"). (b) Answer every decoded request, and credit a slightly late retry with its
 >   scheduled wait.
@@ -1207,7 +1219,7 @@ it reports the measurement.
 >   advertisers it serves, and ordinary delays of a few seconds destroy earned waiting time. The costs of (b): the
 >   registrar must remember credited tickets (up to 16,384 for 15 s) so that a late grace cannot be used twice, and an
 >   early ticket must be returned unchanged so that it does not become a second valid ticket.
-> - **Status.** Proposed (draft PR #338).
+> - **Status.** Proposed (open PR #338).
 
 **Single use.** Under PR #338 a registrar remembers each ticket it credits for `UsedTicketTTL = δ + ε` = 15 s, up to
 `UsedTicketLimit = 16,384` tickets, and treats a second presentation as a new attempt. Otherwise "an advertiser
@@ -1231,7 +1243,7 @@ source IP of reg traffic".
 - **PR #338**: the registrar MUST reject a request if the record is invalid, if its node ID is not the sender's, if
   it has no entry for the packet's address family, if that entry's address differs from the packet's source IP, or
   if its entry for the other family holds an unspecified, special-purpose or LAN address. "Only IP addresses are
-  compared: the UDP port is ignored." Its description notes the overlap: "#335 also checks the UDP port."
+  compared: the UDP port is ignored." So the two proposals overlap, and only PR #335 also checks the port.
 
 The difference between the two proposals is the port. A node behind a NAT that rewrites ports would fail PR #335's
 check if its record carries its local port. Neither proposal states this trade-off; it is our reading.
@@ -1624,7 +1636,7 @@ is dense enough, but not that it is sparse".
 > **Design decision: an adaptive search instead of a fixed walk (PR #338)**
 >
 > - **The question.** How should a discoverer choose which distance from `s` to query next? Proposed on 13 December
->   2026 in draft PR #338; not reviewed.
+>   2026 in PR #338; not reviewed.
 > - **The options.** (a) The merged walk: every bucket from far to near, `K_lookup` queries each, stop at `F_lookup`.
 >   (b) Always query near `s`. (c) An adaptive search that moves by the observed yield, in passes, with a result
 >   filter and mixing.
@@ -1640,8 +1652,8 @@ is dense enough, but not that it is sparse".
 >   TOPICQUERY messages and 5.04 s under (a), and 11 messages and 1.20 s under (c), but the slowest 5 % of lookups
 >   took 17.97 s under (c) against 6.36 s under (a) (Section 46.23). The costs of (c): many more rules and state
 >   (yield windows, two sets, a filter, a mixer), harder interoperability testing, and a lookup with no natural end.
-> - **Status.** Proposed (draft PR #338, 13 December 2026). The datahop go-ethereum and Rust forks implement it,
->   according to the PR description.
+> - **Status.** Proposed (open PR #338, 13 December 2026). The open go-ethereum pull request #36426 and the datahop
+>   forks implement the PR.
 
 ## 46.20 The wire messages
 
@@ -1676,15 +1688,17 @@ REGTOPIC "is always answered with a single REGCONFIRMATION response", optionally
 answered by zero or more TOPICNODES and NODES.
 
 PR #338 swaps `ENR` and `ticket` in REGTOPIC. Its text gives no reason for the swap that we found. The effect is
-that a merged implementation and a PR #338 implementation cannot decode each other's REGTOPIC, so the swap is a
-wire-incompatible change under the same message type and the same `td` version 1 that PR #338 introduces.
+that a merged implementation and a PR #338 implementation cannot decode each other's REGTOPIC. The swap is a
+wire-incompatible change under the same message type and the same version number 1. A merged implementation that
+follows the theory document publishes `ng = 1`, as PR #338 does. So the two would put each other in their tables and
+then fail to decode the requests. This is our reading; neither text discusses it.
 
 ### 46.20.2 PR #338's test vectors
 
 PR #338 adds TopDisc test vectors to `discv5-wire-test-vectors.md`. They are message plaintexts
 (`message-type || rlp(message-data)`), not whole packets. The experiment decodes all eight and encodes them again
-(`python topdisc.py vectors`, file `results/pr338_vectors.txt`). The output is labelled as coming from an open pull
-request:
+(`python topdisc.py vectors`, file `results/pr338_vectors.txt`). The experiment holds the vectors as first published
+on 13 December, when the entry was still `td`, and its output says so:
 
 ```text
 TopDisc message encodings from open PR #338 (draft, 13 December 2026):
@@ -1704,6 +1718,11 @@ REGTOPIC, first request (no ticket): 188 bytes, type 0x07 (REGTOPIC)
   ENR             138-byte record
   topic-distances [256, 255, 254]
 ```
+
+The rename of 15 December changed the record inside three of the vectors. It now carries `ng = 1`, placed before
+`secp256k1` because the keys are sorted, and therefore has a new signature. We checked the new vectors with the
+experiment's functions: the record's signature verifies, signing the same fields with node A's key gives the same
+bytes, and all eight messages decode and encode again. All sizes are unchanged, and the other vectors are identical.
 
 Count the 188 bytes by hand. The RLP list holds:
 
@@ -1747,7 +1766,7 @@ authentication tag of at least 87 bytes." Our `sizes.txt` agrees: 3 maximal reco
 ## 46.21 The parameters
 
 Table 46.9 collects every TopDisc parameter. "Merged" means the theory document at commit `9a2eb4d` (11 December
-2026). "PR #338" means open draft PR #338 (13 December 2026), a proposal. An empty cell means the text does not name
+2026). "PR #338" means open PR #338 as of 23 December 2026, a proposal. An empty cell means the text does not name
 the parameter.
 
 Table 46.9 - TopDisc parameters, merged and proposed
@@ -1988,24 +2007,30 @@ request: one MAC check, one tree walk of at most 32 steps, a few floating-point 
 
 ### 46.24.1 Implementations
 
-We read the code of two forks. Neither is part of an upstream client.
+We read the code of two forks, and there is now one pull request to an upstream client. On 23 December 2026 none of
+the three is merged into an upstream client.
 
-- **`datahop/go-ethereum`, branch `topdisc`.** The package `p2p/discover/topicindex` holds the registrar and the
-  tables. Its constants match PR #338: `occupancyExp = 10`, `waitTimeSafety = 1e-7`, a base modifier of 0.1,
-  `maxWaitTime = 24 * time.Hour`; the waiting time is `chargedService + chargedIP + baseTime*waitTimeSafety`, the
-  form of Section 46.17.2. Tickets are HMAC-sealed, with keys that live 6 hours (`ticketKeyLifetime`), so a ticket
-  older than that fails authentication. The ENR key is `"td"`. Its IP tree (`go_iptree.go` in our copy) uses the
+- **go-ethereum PR #36426** by `srene`, "p2p/discover, cmd/devp2p: add topic discovery", opened 15 December 2026,
+  open and without review on 23 December. It implements PR #338. By its description, every discv5 node would act as
+  a registrar "with no flag or configuration". Only the `devp2p` tool registers or searches, with the flags
+  `--topic-register` and `--topic-search`; "`geth` never registers or searches". In its code the key is `ng`, the
+  version 1, the lifetime 15 minutes, the cache 1,000 ads, the registration bucket 10 and the base factor 0.1.
+
+- **`datahop/go-ethereum`, branch `topdisc`.** The package `p2p/discover/topicindex` holds the registrar and the tables.
+  Its constants match PR #338: `occupancyExp = 10`, `waitTimeSafety = 1e-7`, a base modifier of 0.1, `maxWaitTime = 24 *
+  time.Hour`; the waiting time is `chargedService + chargedIP + baseTime*waitTimeSafety`, the form of Section 46.17.2.
+  Tickets are HMAC-sealed, with keys that live 6 hours (`ticketKeyLifetime`), so a ticket older than that fails
+  authentication. The ENR key is `"ng"` since 15 December 2026. Its IP tree (`go_iptree.go` in our copy) uses the
   balanced-depth rule that our model implements as `pr338`.
 - **`datahop/discv5`, branch `topdisc`** (Rust). `params.rs` lists every value of Table 46.9 for PR #338, plus local
   values such as `SEARCH_FILTER_LIMIT = 50_000`. Its test data include the message encodings that PR #338 publishes as
   test vectors.
 
-Upstream go-ethereum (commit `6fe8b63`) and the upstream sigp/discv5 library have no TopDisc code; sigp/discv5 removed
-its topic code in May 2023. A search of our clones of Nethermind, Besu, Erigon and Reth found no REGTOPIC or TopDisc
-code either. Erigon's documentation still describes a flag `--v5disc` as "the experimental RLPx V5 (Topic Discovery)
-mechanism"; the name probably comes from the 2016 package, and we did not check the code behind the flag. We found no
-TopDisc pull request in any upstream client. PR #338's description says it updates the specification "to what the
-go-ethereum and Rust discv5 implementations run", which we read as referring to these forks.
+The `master` branch of upstream go-ethereum (23 December 2026) has no TopDisc code. We saw no TopDisc pull request in
+the upstream sigp/discv5 library, which removed its topic code in May 2023. A search of our clones of Nethermind, Besu,
+Erigon and Reth of 23 December found no REGTOPIC or TopDisc code either. Erigon's documentation still describes a flag
+`--v5disc` as "the experimental RLPx V5 (Topic Discovery) mechanism"; the name probably comes from the 2016 package, and
+we did not check the code behind the flag.
 
 ### 46.24.2 Against the ENR bitfields of the consensus layer
 
@@ -2020,7 +2045,7 @@ Table 46.13 - ENR bitfields and TopDisc for finding subnet peers
 |---|---|---|
 | Where membership is stored | in the member's own signed record | in ads at registrars |
 | Cost of a change | a new record, `seq` + 1, propagated by PING/PONG | a registration per registrar, renewed every 15 min anyway |
-| Size limit | a share of the 300-byte record; 64 bits for 64 subnets | none per service; 4 bytes for the `td` entry |
+| Size limit | a share of the 300-byte record; 64 bits for 64 subnets | none per service; 4 bytes for the `ng` entry |
 | Search for a rare property | random walk, about 1/p records per hit | lookup towards the service ID |
 | Who can lie | only the member, about itself | registrars can withhold or choose ads; advertisers can flood |
 | Privacy | anyone can read the bitfield of any record | anyone can query a service; ads list members |
@@ -2029,18 +2054,24 @@ Table 46.13 - ENR bitfields and TopDisc for finding subnet peers
 For 64 attestation subnets with hundreds of members each, bitfields work: a random record has a good chance of
 matching. TopDisc pays off for properties that only a few nodes have, which is where random sampling is slowest:
 "1/p records per hit" means 1,000 records for a property of 0.1 % of nodes. The consensus-layer specification itself
-calls the bitfields temporary ("ENRs should ultimately not be used for this purpose", quoted in Chapter 18). As of 14
-December 2026, our clones of the consensus specifications and of the network specifications contain no reference to
-TopDisc outside the discv5 documents themselves. We found no proposal to use it
-for a particular Ethereum service, beyond the Nethermind remark of Chapter 8 (Section 8.10.2) about a fork-ID topic.
+calls the bitfields temporary ("ENRs should ultimately not be used for this purpose", quoted in Chapter 18).
+
+The set of bitfields will shrink. The fork Izar, which has no date, brings PQ Orbit (Section 31.6). Its
+specification has one attestation subnet, to which every node subscribes, and removes the sync committees. So
+`syncnets` leaves the node record, and `attnets` no longer tells one node from another. The custody of data columns
+(`cgc`) is not affected. Until Izar, the comparison above holds as written.
+
+As of 23 December 2026, our clones of the consensus specifications and of the network specifications contain no
+reference to TopDisc outside the discv5 documents themselves. We found no proposal to use it for a particular Ethereum
+service, beyond the Nethermind remark of Chapter 8 (Section 8.10.2) about a fork-ID topic.
 
 ## 46.25 Open pull requests and issues
 
 Table 46.14 lists every open pull request and issue in `ethereum/network-specs` that touches discv5 or TopDisc on
-14 December 2026, with the treatment in this chapter. PRs #330 and #331 are listed because they were closed, not
+23 December 2026, with the treatment in this chapter. PRs #330 and #331 are listed because they were closed, not
 merged, on 11 December 2026, and two small problems they addressed remain in the merged text.
 
-Table 46.14 - Open and recently closed discv5 pull requests and issues (state of 14 December 2026)
+Table 46.14 - Open and recently closed discv5 pull requests and issues (state of 23 December 2026)
 
 | Number | Author | Opened | State | Subject | In this chapter |
 |---|---|---|---|---|---|
@@ -2055,7 +2086,7 @@ Table 46.14 - Open and recently closed discv5 pull requests and issues (state of
 | #331 | `tcoratger` | 2026-11-30 | closed 2026-12-11, not merged | say that the masking key is the first 16 bytes of `dest-id` | below |
 | #335 | `rorupuntou` | 2026-12-12 | open, review required | REGTOPIC ENR endpoint must match the source address and port | 46.16.3 |
 | #337 | `rorupuntou` | 2026-12-12 | open, review required | 16-bit ENR ports; per-record NODES tolerance | 46.3, 46.7.2 |
-| #338 | `srene` | 2026-12-13 | open, draft, review required | TopDisc rewrite, `td` entry, test vectors | 46.13 to 46.24 |
+| #338 | `srene` | 2026-12-13 | open, review required | TopDisc rewrite, `ng` entry, test vectors | 46.13 to 46.24 |
 
 The two closed PRs point at small inconsistencies that remain in the merged theory document: it calls the signed
 text `id-signature-input` in the handshake steps but `id-sig-input` in the section "Identity-Specific Cryptography in
@@ -2069,6 +2100,9 @@ Three conflicts between open proposals need a decision before any of them merges
 3. **The REGTOPIC field order**: #338 swaps `ENR` and `ticket` relative to the merged text, under the same version
    number of the capability entry.
 
+One pull request outside this repository belongs to the list: go-ethereum #36426, the implementation of #338
+(Section 46.24.1).
+
 ## 46.26 Back to the problem
 
 The chapter opened with three tasks. For implementing and debugging, Part A gave every field, every key-derivation
@@ -2076,8 +2110,9 @@ input and the specification's own vectors, and the experiment reproduces all of 
 attacks, the table rules, the IP limits and the handshake properties of Section 46.9 hold for discv5 as deployed. For
 TopDisc, the answer is less settled. The merged design bounds registrar storage and makes flooding expensive, and a
 peer-reviewed paper supports it. The text that would be implemented next, PR #338, changes the waiting-time
-constants, the IP score, the search and the wire order of REGTOPIC, and has not yet been reviewed. For following the
-specification, Section 46.25 lists what is open on 14 December 2026.
+constants, the IP score, the search and the wire order of REGTOPIC. It has an open implementation in go-ethereum,
+but no review yet. For following the
+specification, Section 46.25 lists what is open on 23 December 2026.
 
 The new problem is the one Section 46.9.5 named: every property in this chapter rests on secp256k1. Chapter 38 asks
 what replaces the record signature and the handshake when that curve is no longer safe. Whatever replaces them must
@@ -2107,11 +2142,12 @@ also carry the four TopDisc messages.
 - The merged study and DISC-NG show that waiting-time admission imposes cost rather than excluding attackers: about
   36 % attacker share for a /24 attacker at four times the honest rate, about 80 % for an attacker with diverse
   addresses, and lookup eclipse rates below 0.5 % in DISC-NG's network simulations with 20 % to 50 % sybil nodes.
-- Open draft PR #338 renames the capability entry to `td`, fixes the service ID as SHA-256 of a string, divides the base
+- Open PR #338 names the capability entry `ng`, fixes the service ID as SHA-256 of a string, divides the base
   of the waiting time by ten, sets `δ` = 5 s with a 10 s grace, doubles `K_register`, replaces the lookup with an
   adaptive search with mixing, and swaps two REGTOPIC fields. Our model finds that its IP score gives honest random
   addresses a substantial score.
-- On 14 December 2026 no released client implements TopDisc; two research forks implement PR #338's version.
+- On 23 December 2026 no released client implements TopDisc; two research forks and an open go-ethereum pull request
+  implement PR #338's version.
 
 ## Check yourself
 
@@ -2198,10 +2234,10 @@ also carry the four TopDisc messages.
     which an attacker could fill with sybil ads; mixing releases results only after 10 registrars answered or 5 s
     passed, one per registrar per round. It does not enforce a minimum number of distinct registrars: if only one
     registrar answers, its results are released after 5 s anyway.
-16. Any three of: they look for different capability keys (`ng` or `topic-discovery` against `td`), so neither puts the
-    other in its service table; the REGTOPIC field order differs (`ENR, ticket` against `ticket, ENR`), so requests do
-    not decode; service IDs may be derived differently; the merged side has no defined `δ`; the PR #338 side rejects
-    records whose address differs from the packet source.
+16. Any three of: a merged implementation that follows the entry file looks for `topic-discovery` while PR #338 uses
+    `ng`, so neither puts the other in its service table; the REGTOPIC field order differs (`ENR, ticket` against
+    `ticket, ENR`), so requests do not decode; service IDs may be derived differently; the merged side has no defined
+    `δ`; the PR #338 side rejects records whose address differs from the packet source.
 17. TopDisc pays off for rare properties, where a random walk needs about 1/p records per hit (1,000 records for
     0.1 % of nodes) and where the record has no room for another field. Bitfields suffice for a few common, stable
     properties, such as the 64 attestation subnets, where a random record often matches and the record stays the
@@ -2268,7 +2304,8 @@ also carry the four TopDisc messages.
 
 Specifications (ethereum/network-specs, formerly ethereum/devp2p)
 
-- The repository, read at commit `9a2eb4d` (11 December 2026) through `sources/_clones/devp2p`:
+- The repository, read at commit `9a2eb4d` (11 December 2026; discovery files unchanged on 23 December) through
+  `sources/_clones/devp2p`:
   https://github.com/ethereum/network-specs
 - discv5 wire protocol, with the TopDisc messages:
   https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-wire.md
@@ -2314,6 +2351,9 @@ Implementations
 
 - go-ethereum, `p2p/discover` and `p2p/discover/v5wire`, read at commit `6fe8b63` (27 November 2026):
   https://github.com/ethereum/go-ethereum
+- go-ethereum PR #36332 (address checks for handshake records, commit `42da9ad`):
+  https://github.com/ethereum/go-ethereum/pull/36332
+- go-ethereum PR #36426 (TopDisc, open): https://github.com/ethereum/go-ethereum/pull/36426
 - The TopDisc forks, branch `topdisc`: https://github.com/datahop/go-ethereum and https://github.com/datahop/discv5
 - sigp/discv5, the Rust library used by Lighthouse: https://github.com/sigp/discv5
 

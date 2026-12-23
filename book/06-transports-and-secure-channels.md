@@ -951,19 +951,22 @@ So the transition starts with key exchange, and it has started unevenly, as the 
   (a property of the construction; it does not make X25519 the part to rely on, see the paragraph above).
   go-libp2p uses Go's TLS defaults, which offer it; rust-libp2p switched to a provider that supports it in July 2026.
   At All Core Devs consensus call (ACDC) #191 (2026-11-12) it was said, according to the call summary, that "~80% of
-  CL network already uses hybrid key exchange via go-libp2p". That is an oral estimate, not a measurement. The group
-  is negotiated only when both sides support it, so the estimate can apply only to QUIC connections between two such
-  peers. The key shares grow from 32 to 1,216 bytes from the client and from 32 to 1,120 bytes from the server:
-  1,216 + 1,120 − 64 = 2,272 bytes more (if the client sends only the hybrid share), so the `ClientHello` no longer fits in one 1,200-byte Initial datagram. No
+  CL network already uses hybrid key exchange via go-libp2p". That was an oral estimate. In December one mainnet node
+  measured it for a day: 96 % of its inbound and 76 % of its outbound QUIC connections were hybrid (Chapter 38,
+  Section 38.6.1). The group is negotiated only when both sides support it. The key shares grow from 32 to 1,216
+  bytes from the client and from 32 to 1,120 bytes from the server: 1,216 + 1,120 − 64 = 2,272 bytes more (if the
+  client sends only the hybrid share), so the `ClientHello` no longer fits in one 1,200-byte Initial datagram. No
   round trip is added. Status: Mainnet through library defaults, with no change to any Ethereum specification.
 - **Noise on TCP: classical.** A hybrid suite needs a new protocol ID. The proposal adds an ML-KEM-768 encapsulation
   to XX; with empty payloads the three messages become 1,216, 1,200 and 64 bytes. It keeps the secp256k1 identity
   signatures, and it suffers from the clear-text downgrade of Section 6.8.3. Status: Proposed (open libp2p pull
   requests, November 2026).
-- **RLPx: classical.** Its cryptography has not changed since Frontier in 2015 (EIP-8 changed only the encoding). The only concrete post-quantum design is the
-  signature-free, KEM-based "Tectonic" proposal (2026), at about 7,100-7,550 bytes in four messages against 701 to
-  899 bytes in two today (Chapter 9). The QUIC transport draft for devp2p (PR #276) would move key exchange to TLS
-  1.3, where hybrid groups exist, but keeps a secp256k1 identity proof. Status: Proposed.
+- **RLPx: classical.** Its cryptography has not changed since Frontier in 2015 (EIP-8 changed only the encoding).
+  The only concrete post-quantum design is the signature-free, KEM-based "Tectonic" proposal (2026), at about
+  7,100-7,550 bytes in four messages against 701 to 899 bytes in two today (Chapter 9). The other road is to
+  leave RLPx. A draft of 15 December 2026 (`transport/quic.md`, pull request #340 of `ethereum/network-specs`)
+  describes QUIC between Ethereum nodes: TLS 1.3 must support X25519MLKEM768, and both nodes sign the handshake with
+  ML-DSA-44, a lattice signature. The node key itself would then be post-quantum. Status: Proposed (Chapter 38).
 - **Bitcoin's BIP324** is ECDH-based too, and it reserved an upgrade path for a "PQC handshake upgrade".
 
 Identity is the harder half. Post-quantum signatures and keys are large, and no post-quantum signature fits the
@@ -1147,8 +1150,8 @@ Primary sources:
 - RFC 9221, unreliable datagrams in QUIC: https://www.rfc-editor.org/rfc/rfc9221 - the datagram extension.
 - RFC 8446, TLS 1.3: https://www.rfc-editor.org/rfc/rfc8446.html - the handshake, `Finished`, and the 0-RTT warnings
   (Sections 2.3 and 8).
-- devp2p RLPx specification: https://github.com/ethereum/devp2p/blob/master/rlpx.md - the ECIES handshake and frames.
-- discv5 rationale: https://github.com/ethereum/devp2p/blob/master/discv5/discv5-rationale.md - why discovery uses UDP,
+- devp2p RLPx specification: https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md - the ECIES handshake and frames.
+- discv5 rationale: https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-rationale.md - why discovery uses UDP,
   and NAT traversal.
 - libp2p TLS specification: https://github.com/libp2p/specs/blob/master/tls/tls.md - the self-signed certificate and
   the identity extension.
@@ -1165,7 +1168,9 @@ Pull requests, posts and talks:
 
 - consensus-specs PR #5330 "Mandate QUIC as primary transport": https://github.com/ethereum/consensus-specs/pull/5330 -
   the 2026 decision and the arguments for keeping TCP.
-- devp2p PR #276, QUIC transport draft: https://github.com/ethereum/devp2p/pull/276 - a possible successor to RLPx.
+- `ethereum/network-specs` pull request #340, draft of a QUIC transport between nodes:
+  https://github.com/ethereum/network-specs/pull/340 - a possible successor to RLPx. The related pull request #276,
+  merged on 8 December 2026, specifies WebTransport over QUIC for connections from browsers.
 - libp2p specs PR #727: https://github.com/libp2p/specs/pull/727 - hybrid ML-KEM Noise and the downgrade discussion.
 - PSE, "Towards a quantum-safe P2P for Ethereum" (2025): https://pse.dev/blog/towards_a_quantum-safe_p2p_for_ethereum -
   sizes of post-quantum handshakes and the case for QUIC.

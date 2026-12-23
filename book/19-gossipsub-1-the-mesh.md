@@ -53,11 +53,11 @@ is **lazy push** plus **pull**. Chapter 5 described this hybrid in general terms
 protocol, **gossipsub**, a libp2p publish-subscribe protocol in which each node forwards full messages to a bounded
 set of mesh peers and announces message IDs to others.
 
-> **Status (November 2026).** The consensus specification requires "the gossipsub v1 libp2p Protocol including the
+> **Status (23 December 2026).** The consensus specification requires "the gossipsub v1 libp2p Protocol including the
 > gossipsub v1.1 extension", protocol ID `/meshsub/1.1.0` (phase0 `p2p-interface.md`). This has been mainnet since
 > beacon chain genesis on 2020-12-01. Gossipsub v1.2 (`/meshsub/1.2.0`, which adds `IDONTWANT`) is implemented by all
 > five consensus-layer libp2p stacks and negotiated when both sides support it, but no consensus-layer fork mandates
-> it. Chapter 20 covers v1.2 and later work.
+> it, neither Glamsterdam nor the fork after Hegotá, Izar. Chapter 20 covers v1.2 and later work.
 
 ## 19.2 Topics and subscriptions
 
@@ -78,7 +78,8 @@ on a second topic and strangers on a third.
 
 Chapter 17 showed how the connection is set up. When it is up, each side opens a long-lived stream with protocol
 `/meshsub/1.1.0`. Everything gossipsub says travels on that stream as protobuf `RPC` messages. The base pubsub
-specification (`libp2p-specs/pubsub/README.md`) and gossipsub v1.0/v1.1 define:
+specification (`libp2p-specs/pubsub/README.md`) and gossipsub v1.0/v1.1 define the message below. Each `RPC` on
+the stream is preceded by its length in bytes, as an unsigned varint.
 
 ```protobuf
 syntax = "proto2";
@@ -145,22 +146,44 @@ The consensus specification fixes the topic string format:
 - `Name` is the message type, with a subnet number where the type is split into subnets.
 - `Encoding` is always `ssz_snappy`: the SSZ encoding, compressed with Snappy in block format (Chapter 3).
 
-"Clients MUST reject messages with an unknown topic." Table 19.1 lists the topics on mainnet in November 2026.
+"Clients MUST reject messages with an unknown topic." Table 19.1 lists the topics on mainnet and what the next two
+forks with a networking change make of them. **Gloas** is the consensus half of Glamsterdam, which reaches mainnet on
+26 January 2027. **Izar** is the post-quantum fork after Hegotá; it has a specification but no date. Its main feature,
+**PQ Orbit** (Section 31.6), limits how many validators vote in an epoch, so that the network can carry one large
+signature per vote without aggregation.
 
-Table 19.1 - Gossip topics on mainnet (Fulu), November 2026
+Table 19.1 - Gossip topics on mainnet (Fulu) and after the next forks (specifications of 23 December 2026)
 
-| Topic name | Message type | Typical size (SSZ) | Topics |
+| Topic name | Message type and typical size today (SSZ) | Gloas (Glamsterdam) | Izar |
 |---|---|---|---|
-| `beacon_block` | `SignedBeaconBlock` | about 150 KiB (unmeasured remark; measured execution block about 80 KiB compressed) | 1 |
-| `beacon_aggregate_and_proof` | `SignedAggregateAndProof` | about 490 B | 1 |
-| `beacon_attestation_{subnet_id}` | `SingleAttestation` | 240 B | 64 |
-| `sync_committee_contribution_and_proof` | `SignedContributionAndProof` | 360 B | 1 |
-| `sync_committee_{subnet_id}` | `SyncCommitteeMessage` | 144 B | 4 |
-| `voluntary_exit`, `proposer_slashing`, `attester_slashing`, `bls_to_execution_change` | rare operations | 112 B to about 2 MiB | 4 |
-| `data_column_sidecar_{subnet_id}` | `DataColumnSidecar` | variable | 128 |
+| `beacon_block` | `SignedBeaconBlock`, about 150 KiB (see below) | modified | modified |
+| `beacon_aggregate_and_proof` | `SignedAggregateAndProof`, about 490 B | modified rules | removed |
+| `beacon_attestation_{subnet_id}` (64 topics) | `SingleAttestation`, 240 B | modified rules | 1 topic, 2,408 B |
+| `sync_committee_contribution_and_proof` | `SignedContributionAndProof`, 360 B | unchanged | removed |
+| `sync_committee_{subnet_id}` (4 topics) | `SyncCommitteeMessage`, 144 B | unchanged | removed |
+| `voluntary_exit` | 112 B | unchanged | removed |
+| `bls_to_execution_change` | 172 B | unchanged | removed |
+| `proposer_slashing` | rare, 416 B | unchanged | new signatures |
+| `attester_slashing` | rare, up to about 2 MiB | ignored | used again |
+| `data_column_sidecar_{subnet_id}` (128 topics) | `DataColumnSidecar`, variable | modified | as Gloas |
+| `execution_payload` | the block's transactions and data | new | new signatures |
+| `execution_payload_bid` | a builder's offer for a slot | new | new signatures |
+| `payload_attestation_message` | a vote on the payload, 146 B | new | 2,314 B |
+| `proposer_preferences` | a proposer's wishes, 172 B | new | 2,340 B |
 
-The sizes of the small types are SSZ arithmetic from `sources/notes/cl-networking.md`; the block size is the
-unmeasured remark quoted above, with the measured compressed execution block beside it. Two light-client topics also exist (Chapter 22). Chapter 21 explains the attestation and sync
+Heze, the consensus half of Hegotá, adds no topic; it changes the types on `beacon_block` and `execution_payload`.
+
+- **Attester slashings are off in Gloas** (EIP-8560). A node answers IGNORE on the `attester_slashing` topic and
+  REJECT to a block that contains an attester slashing. The reason is that forging one with a quantum computer, or
+  another attack on elliptic curves, would cost the same however many validators it names. Izar turns them on again.
+- **Izar has one attestation subnet.** `ATTESTATION_SUBNET_COUNT_IZAR` = 1, and every node subscribes to
+  `beacon_attestation_0`. There are no sync committees, no `syncnets`, and `MetaData` moves to version 4 (Chapter 18).
+  The light-client topics go too. With 8,192 voting validators per epoch a slot has 256 votes of 2,408 bytes, which is
+  616,448 bytes (our arithmetic).
+
+The sizes of the small types are SSZ arithmetic from the specifications; the block size is the unmeasured remark of
+section 19.1, and the measured compressed execution block there was about 80 KiB. Two light-client topics also exist
+(Chapter 22). Chapter 21 explains the attestation and sync
 committee topics; Chapter 23 the data column topics. For this chapter only one fact matters: message sizes range from
 144 bytes to hundreds of kilobytes, and **one set of gossipsub parameters serves all of them**.
 
@@ -272,7 +295,8 @@ the libp2p values are "4 or 5" and "2" for a `D` of 6, and each client chooses i
 
 With the mesh in place, the forwarding rule is short. When a node receives a message on a topic it is subscribed to,
 it computes the message ID, checks `seen`, validates the message (section 19.7) and, if the message is new and valid,
-sends it to every peer in `mesh[topic]` except the peer it came from. That is all. There is no routing table, no
+sends it to every peer in `mesh[topic]`, but never back to the peer it came from or to its original source. That is
+all. There is no routing table, no
 knowledge of where the message has already been, and no acknowledgement. Each node pushes each new message about 7 to
 11 times, and the network is a random graph, so after a few hops nearly every subscriber has a copy.
 
@@ -414,7 +438,9 @@ forwards it to its own mesh, and adds it to its own cache, from which it will an
 Gossipsub v1.1 adds limits to this exchange, because IHAVE and IWANT invite spam. A node answers only a limited
 number of IWANTs per message and peer; it ignores IHAVEs beyond a cap per heartbeat; and for each IHAVE that it
 answered with IWANT, it tracks one random requested ID and penalises the announcer if that message never arrives
-(a "broken promise", Chapter 20). The specification leaves the exact limits to implementations.
+(a "broken promise", Chapter 20). Since December 2026 the v1.1 specification names the limits and gives reasonable
+defaults: `MaxIHaveMessages` = 10 IHAVE messages and `MaxIHaveLength` = 5,000 message IDs processed per peer and
+heartbeat, and `GossipRetransmission` = 3 answers to a peer's IWANT for one message.
 
 > **Example.** Frank's mesh on `beacon_block` consists of six peers that all happen to be overloaded during slot N.
 > No full block arrives from them in the first second. At Bob's next heartbeat, Bob, who is connected to Frank but not
@@ -606,16 +632,16 @@ For `beacon_block` the phase0 conditions are, in order:
 9. `[REJECT]` The finalised checkpoint is an ancestor of the block.
 10. `[REJECT]` The proposer is the expected proposer for the slot (IGNORE and queue if the shuffling is not known).
 
-Later forks add conditions, for example on the execution payload (Bellatrix) and on the number of blob commitments
-(Deneb, Electra). Read the list as a cost ladder. The cheap checks come first and are mostly IGNORE: they need only a
-lookup. The signature check costs a BLS verification and comes after the node knows that the block is not a repeat.
-The full state transition and the execution of the payload are *not* in the list. A node forwards a block after the
-proposer signature and the proposer index are checked, before it knows whether the block's contents are valid. This
-keeps the per-hop delay at milliseconds; the price is that a proposer can push a signed but invalid block through the
-network. The specification accepts this risk because only the scheduled proposer can do it, and only once per slot:
-the first condition drops every further block for the same slot and proposer. Bellatrix states the trade-off for
-execution payloads directly: invalid payloads may propagate, the denial of service being limited to validators who
-produce such blocks.
+Later forks add conditions, for example on the execution payload (Bellatrix), on the number of blob commitments
+(Deneb, Electra) and, in Gloas, on the absence of attester slashings. Read the list as a cost ladder. The cheap checks
+come first and are mostly IGNORE: they need only a lookup. The signature check costs a BLS verification and comes
+after the node knows that the block is not a repeat. The full state transition and the execution of the payload are
+*not* in the list. A node forwards a block after the proposer signature and the proposer index are checked, before it
+knows whether the block's contents are valid. This keeps the per-hop delay at milliseconds; the price is that a
+proposer can push a signed but invalid block through the network. The specification accepts this risk because only the
+scheduled proposer can do it, and only once per slot: the first condition drops every further block for the same slot
+and proposer. Bellatrix states the trade-off for execution payloads directly: invalid payloads may propagate, the
+denial of service being limited to validators who produce such blocks.
 
 The difference between IGNORE and REJECT is a judgement about intent. An honest peer can send a block whose parent
 this node has not seen yet, or a vote that arrives a few hundred milliseconds early. Punishing it would split honest
@@ -658,9 +684,9 @@ margin keeps gossip from being "overly brittle with respect to clock disparity".
 
 So far we have seen how a node forwards other people's messages. Its own messages get special treatment in gossipsub
 v1.1: **flood publishing**. With `FloodPublish` = true (the libp2p default), a node sends a message it originates "to
-all connected peers with a score above a publish threshold", whether or not it is subscribed to the topic. The mesh is
-still used to forward messages from others. The stated reason is to "counter eclipse attacks and ensure that a newly
-published message from an honest node will reach all connected honest nodes", and it also "reduces message
+all connected peers with a score at or above the publish threshold", whether or not it is subscribed to the topic. The
+mesh is still used to forward messages from others. The stated reason is to "counter eclipse attacks and ensure that a
+newly published message from an honest node will reach all connected honest nodes", and it also "reduces message
 propagation latency as the message is injected to more points in the network".
 
 For a 300-byte attestation, flooding to 100 peers costs 30 kB once per epoch, which is nothing. For a block from
@@ -746,6 +772,14 @@ payload above `MAX_PAYLOAD_SIZE` "or the type-specific SSZ bound, whichever is l
 practice. A `SingleAttestation` has a fixed size of 240 bytes, so a 1 MB message on an attestation topic can be dropped
 as soon as its Snappy header announces its length.
 
+The type-specific bound comes from the SSZ types: a list type has a maximum length. Gloas uses new list types whose
+encoding has no fixed bound of its own. Each of them therefore declares a `LIMIT`, which decoding enforces. An earlier
+draft of Gloas wrote separate size constants and count checks by hand; the specification removed them. For data
+column sidecars Gloas computes a tighter bound from the blob schedule (`compute_max_data_column_sidecar_size()`).
+In Izar no SSZ type bounds the number of signatures in a block, so the `beacon_block` topic checks the counts after
+decoding. The largest Izar block has 1,024 attestation signatures of 2,264 bytes, 2,318,336 bytes (our arithmetic),
+well below `MAX_PAYLOAD_SIZE`.
+
 > **Design decision: the maximum message size**
 >
 > - **The question.** How large may one gossip message be (2019, revised 2022 and 2025)?
@@ -762,8 +796,9 @@ as soon as its Snappy header announces its length.
 >   a global limit (d), one signed block of hundreds of megabytes, valid in signature and invalid in content, would be
 >   forwarded by every node before anyone executed it. The 15 MiB proposal was decided against at an All Core Devs
 >   call in December 2024; at 10 MiB, one maximum-size block already holds a 20 Mbit/s uplink for 4.2 s per copy.
-> - **Status.** Mainnet: 10 MiB since Bellatrix (2022-09-06), current form since January 2025. Gloas (specified, not
->   scheduled as of November 2026) adds explicit per-type maxima because its new SSZ types have no static bound.
+>   This limit is unchanged by Gloas.
+> - **Status.** Mainnet: 10 MiB since Bellatrix (2022-09-06), current form since January 2025. Gloas (mainnet
+>   26 January 2027) keeps it and gives each new SSZ list type a `LIMIT`.
 
 ## 19.10 All the parameters
 
@@ -771,7 +806,7 @@ Table 19.2 collects every gossipsub parameter with Ethereum's value. The first b
 specification; the second block comes from gossipsub v1.1 and is *not* set by Ethereum, so the libp2p recommendation
 or each client's own value applies.
 
-Table 19.2 - Gossipsub parameters: libp2p default and Ethereum's value (phase0 `p2p-interface.md`, November 2026)
+Table 19.2 - Gossipsub parameters: libp2p default and Ethereum's value (phase0 `p2p-interface.md`, 23 December 2026)
 
 | Parameter | Meaning | libp2p default | Ethereum | Reason given |
 |---|---|---|---|---|
@@ -790,6 +825,9 @@ Table 19.2 - Gossipsub parameters: libp2p default and Ethereum's value (phase0 `
 | `GossipFactor` | share of eligible peers that get IHAVE | 0.25 | not set | v1.1 |
 | `D_score` | peers kept by score when pruning | 4 or 5 for `D` = 6 | not set | v1.1 |
 | `D_out` | minimum outbound mesh peers | 2 for `D` = 6 | not set | v1.1; must be < `D_low` and ≤ `D`/2 |
+| `MaxIHaveMessages` | IHAVE messages processed per peer and heartbeat | 10 | not set | v1.1 |
+| `MaxIHaveLength` | message IDs processed per peer and heartbeat | 5,000 | not set | v1.1 |
+| `GossipRetransmission` | times one message is sent to a peer on IWANT | 3 | not set | v1.1 |
 | score weights and thresholds | peer scoring | "TBD" in libp2p | not set: "under investigation" since 2020 | Chapter 20 |
 | `MAXIMUM_GOSSIP_CLOCK_DISPARITY` | slot-range tolerance | - | **500 ms** | clock differences |
 | `MAX_PAYLOAD_SIZE` | uncompressed payload limit | - | **10,485,760 B** | 19.9 |
@@ -1080,22 +1118,28 @@ The cryptography that does break sits around gossipsub:
   an oral estimate, not a measurement. Since 2 December 2026 the elliptic-curve half of that hybrid (X25519) is the
   half that one public reading doubts (Section 17.12 gives the attribution, Section 25.9.3 the statements; no attack
   is published). Peer IDs are secp256k1 keys. Chapter 38 covers the replacements.
-- **Inside it**, the payloads. Every block, attestation and aggregate carries BLS signatures, and validation before
-  forwarding checks them at every hop. Chapters 26 to 28 replace them with hash-based signatures and proofs.
+- **Inside it**, the payloads. Today every block, attestation and aggregate carries BLS signatures, and validation
+  before forwarding checks them at every hop. Chapters 26 to 28 treat the hash-based signatures and proofs that
+  replace them.
 
 These replacements change the two numbers that this chapter showed to matter most: message size and per-hop
-validation time. A validator signature in the post-quantum specification branch is 2,264 bytes instead of 96 since
-15 December 2026 (leanXMSS, Chapter 26; the scheme is under audit, so the size is not final). So a single vote grows
-from 240 bytes to 240 - 96 + 2,264 = 2,408 bytes, about 2.4 kB. A rough count with today's subnet layout: about 384
-votes per subnet and slot × 2.4 kB = about 925 kB per slot, and with 4 to 8 copies per message (Table 19.3) a subnet
-member downloads 3.7 to 7.4 MB per slot, 2.5 to 4.9 Mbit/s for one subnet. Chapters 28 and 31 do the real arithmetic
-for the proposed designs, which change the committee layout, and Chapter 36 reports a simulation of one such subnet on
-gossipsub with home links. Votes of 2.4 kB also cross the 1 KB threshold below
-which go-libp2p sends no IDONTWANT, so the v1.2 mechanism starts to apply to them. An aggregate proof of about
-252 KiB for 1,300 signatures (leanVM, 22 December 2026; Chapter 27) is larger than a typical block of today, and a
-home relay needs about 103 ms of upload per copy at 20 Mbit/s (258,253 × 8 / 20,000,000). With flood publishing or a
-large mesh, the uplink arithmetic of section 19.1 returns. And because nodes validate before they forward, the
-verification time of a proof is paid once per hop, five to seven times on the path to the farthest node.
+validation time. A validator signature in the Izar specification is 2,264 bytes instead of 96 (leanXMSS, Chapter 26;
+the scheme is under audit, so the size is not final). A single vote grows from 240 to 2,408 bytes.
+
+The scheduled design, PQ Orbit (Section 31.6), answers with fewer votes instead of aggregation. All 256 votes of a slot
+cross the one attestation subnet as 616,448 bytes. With 4 to 8 copies per message (Table 19.3) a node downloads 2.5 to
+4.9 MB of votes per slot (our arithmetic). A block can carry up to 2,318,336 bytes of signatures, and at 20 Mbit/s one
+copy of those takes 0.93 s of upload. Votes of 2.4 kB also cross the 1 KB threshold below which go-libp2p sends no
+IDONTWANT, so the v1.2 mechanism starts to apply to them. Izar needs no new gossip protocol: gossipsub as today is the
+base case, and improvements stay optional (All Core Devs consensus call #194, 22 December 2026). A researcher's
+simulation of 1,000 nodes found that plain gossipsub still fell behind on 50/25 Mbit/s links in the PQ Orbit slot
+(Csaba Kiraly, "Efficient networking for a post-quantum slot", 22 December 2026; preliminary results).
+
+Aggregating the signatures into proofs is a later step that no fork has scheduled. PQ-Gasper is the reference design
+for it (Chapters 28 and 31). There an aggregate proof of about 252 KiB for 1,300 signatures (leanVM, 22 December
+2026; Chapter 27) is larger than a typical block of today. A home relay needs about 103 ms of upload per copy at
+20 Mbit/s (258,253 × 8 / 20,000,000). With flood publishing or a large mesh, the uplink arithmetic of section 19.1
+returns. And because nodes validate before they forward, the verification time of a proof is paid once per hop.
 
 Lean consensus keeps a cut-down gossipsub (Chapter 30). The ethp2p work replaces store-and-forward of full messages
 with erasure-coded broadcast exactly because of the duplicate and uplink costs measured here (Chapters 32 and 33);
@@ -1105,7 +1149,8 @@ Waggle and SEACAST attack the same costs in other ways (Chapters 34 and 35).
 
 - Gossipsub is a publish-subscribe protocol: nodes subscribe to topics such as `/eth2/8c9f62fe/beacon_block/ssz_snappy`,
   and each topic has its own mesh; Ethereum uses one topic per message type and subnet, with the fork digest and the
-  encoding in the name.
+  encoding in the name. Gloas adds four topics for the payload, its bids, its votes and proposer preferences; Izar
+  has one attestation subnet and removes the aggregate and sync committee topics.
 - Each node keeps between `D_low` = 6 and `D_high` = 12 mesh peers per topic and returns to `D` = 8 when it repairs;
   GRAFT and PRUNE add and remove symmetric mesh links, and the heartbeat repairs the mesh every 0.7 s.
 - New, valid messages are pushed in full to all mesh peers; with each node reaching about 7 new peers, 10,000 nodes are
@@ -1222,6 +1267,10 @@ Primary sources:
   exchange, flood publishing, adaptive gossip, outbound quotas, extended validators, spam limits.
 - libp2p pubsub interface: https://github.com/libp2p/specs/blob/master/pubsub/README.md - the `RPC` and `Message`
   protobufs and the signature policies.
+- Consensus specifications, `specs/gloas/p2p-interface.md` and `specs/izar/p2p-interface.md`:
+  https://github.com/ethereum/consensus-specs/tree/master/specs - the new, changed and removed topics.
+- Csaba Kiraly, "Efficient networking for a post-quantum slot" (2026): https://ethresear.ch/t/26514 - simulated PQ
+  slots on gossipsub and other protocols.
 - All gossipsub specifications, including v1.2 and v1.3: https://github.com/libp2p/specs/tree/master/pubsub/gossipsub
 - Vyzovitis et al., "GossipSub: Attack-Resilient Message Propagation in the Filecoin and ETH2.0 Networks" (2020):
   https://arxiv.org/abs/2007.02754 - the v1.1 evaluation, including the degree sensitivity behind `D` = 8.

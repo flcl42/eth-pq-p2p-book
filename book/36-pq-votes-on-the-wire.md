@@ -5,30 +5,42 @@
 > large simulation answered, for its model of the network: no, not on the links of EIP-7870. This chapter explains the
 > study, follows one home node through one slot with the arithmetic, and then takes the failure apart mechanism by
 > mechanism: the uplink, TCP, queues that expire, peer scoring and packet loss. Then it treats every proposed way out
-> as a design decision with a price. Afterwards you can read any simulation of post-quantum votes and ask the right
+> as a design decision with a price. The design that developers scheduled in December 2026, PQ Orbit, takes one of these
+> ways: only 256 validators vote in a slot. Section 36.11 puts its slot on the wire. The votes become a small load, and
+> the block becomes the large one. Afterwards you can read any simulation of post-quantum votes and ask the right
 > questions about it.
 
 **You need:** Chapter 19 (Gossipsub I), Chapter 20 (Gossipsub II), Chapter 21 (Attestations on the wire), Chapter 28
 (The attestation pipeline, redesigned), Chapter 31 (Roads to post-quantum finality). Chapters 33 to 35 help for
-Section 36.8.7. **You will meet again:** Chapter 37 (Choosing the broadcast layer), Chapter 41 (Migration), Chapter 42
-(The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory).
+Sections 36.8.7 and 36.11. **You will meet again:** Chapter 37 (Choosing the broadcast layer), Chapter 41 (Migration),
+Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory).
 
 ## 36.1 The question the specifications cannot answer
 
 A specification can say how large a message is and when it is due. It cannot say whether ten thousand real machines,
 on real home lines, will deliver it in time. Chapter 31 ended with exactly this gap.
 
-Recall the problem in one paragraph. **PQ-Gasper** is the draft that keeps today's consensus protocol and replaces its
-BLS signatures with hash-based signatures (Chapter 31). Since 15 December 2026 the signature is 2,264 bytes (leanXMSS,
-Chapter 26, Section 26.8.4). A whole vote, the signature together with the vote data, is 2,408 bytes (Chapter 28).
-Every validator still votes once per epoch, so about 25,000 votes travel in each 12-second slot. The draft
-splits them over 16 attestation subnets: gossip topics, each carrying the votes of one committee (Chapter 21). In
-every slot each subnet must bring about 1,540 votes to the committee's **aggregators**, the few validators that turn
-the votes into one proof. That is 1,537 × 2,408 ≈ 3.7 MB. One of today's 64 subnets carries about 384 BLS votes of
-240 bytes, 92 kB per slot (Chapter 31): 40 times less. And every node that joins a
-subnet, including a staker's machine at home, relays all of its votes to its peers. The draft fixes the 16 subnets,
-the signature size and a deadline 3 seconds into the slot. Whether the network can carry that, Chapter 31 said, "is
-answered by measurement, not by reading the specification".
+**Two designs, one scheduled.** This chapter needs two designs, and only one of them has a place in a fork.
+
+- **PQ-Gasper** is the draft that keeps today's consensus protocol, in which every validator votes once per epoch, and
+  replaces its BLS signatures with hash-based signatures (Chapter 31). It is not scheduled. It is the working draft
+  for the step in which votes are aggregated into proofs.
+- **PQ Orbit** (EIP-8558) is scheduled for Izar, the first post-quantum fork of the consensus layer, since 22 December
+  2026. At most 8,192 validators vote in an epoch, 256 in a slot, and nothing is aggregated (Section 31.6).
+
+Most of this chapter is about PQ-Gasper, because its load is what the simulations of November 2026 tested, and
+because the plan after Izar is to let every validator vote again. Section 36.11 applies the same method to PQ Orbit.
+A reader who only wants to know what Izar asks of a home node can start there.
+
+Recall the problem of PQ-Gasper. Since 15 December 2026 the signature is 2,264 bytes (leanXMSS, Chapter 26, Section
+26.8.4). A whole vote, the signature together with the vote data, is 2,408 bytes (Chapter 28). Every validator votes
+once per epoch, so about 25,000 votes travel in each 12-second slot. The draft splits them over 16 attestation
+subnets: gossip topics, each carrying the votes of one committee (Chapter 21). In every slot each subnet must bring
+about 1,540 votes to the committee's **aggregators**, the few validators that turn the votes into one proof. That is
+1,537 × 2,408 ≈ 3.7 MB. One of today's 64 subnets carries about 384 BLS votes of 240 bytes, 92 kB per slot (Chapter
+31): 40 times less. And every node that joins a subnet, including a staker's machine at home, relays all of its votes
+to its peers. The draft fixes the 16 subnets, the signature size and a deadline 3 seconds into the slot. Whether the
+network can carry that, Chapter 31 said, "is answered by measurement, not by reading the specification".
 
 The size is not final: the signature scheme is under audit. The study was run with 2,404-byte signatures, and this
 chapter keeps the numbers of every simulation with the size it was run with. Section 36.2.1 shows why the study's load
@@ -45,42 +57,42 @@ and the simulations behind them, merged on 25 November. Their headline is short:
 subnet.**" In the worst simulated slot, only 23 % of home nodes without validators and 53 % of **home stakers**
 (validators run on a home line) held every signature at the study's deadline, 8.0 s into the slot.
 
-This chapter is about that result: what was simulated, why the home nodes fail, and what could fix it. It describes
-the state of 27 November 2026, later than most of the book, for two reasons. The study appeared on 24-25 November. And
-the PQ-Gasper specification branch changed between 18 and 26 November in ways that matter for votes (Section 36.2.2).
-The status parts, Section 36.8.9 on the only public comparison of broadcast designs for the proofs, and the parts about
-the networking call of 2 December are updated to 2 December 2026. A second update, of 7 December 2026, adds the first
-simulations of votes on announce-and-request protocols (Section 36.8.10), and the first
-networking design of PQ-DC, the "strawman" of 3 and 4 December (Section 36.9). Our own arithmetic uses the message
-sizes of 15 December 2026.
+This chapter is about that result: what was simulated, why the home nodes fail, and what could fix it. Later sections
+add the evidence that followed: the comparisons of broadcast designs for the proofs and the devnets that ran them
+(Section 36.8.9), the first simulations of votes on announce-and-request protocols (Section 36.8.10), the first
+networking design of PQ-DC, the "strawman" of 3 and 4 December (Section 36.9), and the simulated slot of PQ Orbit
+(Section 36.11). The chapter describes the state of 23 December 2026. Each simulation keeps the date, the draft and the
+message sizes it was run with; our own arithmetic uses the sizes of 15 December 2026.
 
 One rule runs through the whole chapter. Three kinds of statement must never be mixed:
 
-- **What the specification says.** The `pq` branch (PQ-Gasper) and the `pq-dc` branch (**PQ-DC**, decoupled
-  consensus with post-quantum signatures) of the consensus specifications. Since 29 November 2026 the `pq` branch
-  also carries PQ-DC, as EIP-8453 in `specs/_features/eip8453/`, and that copy is the current one; `pq-dc` has not
-  moved since 17 November. Nothing is merged; all are drafts (Chapter 31).
+- **What the specification says.** Three texts of the consensus specifications matter here. The Izar upgrade in
+  `specs/izar/` (PQ Orbit) is merged into the main branch. The `pq` branch (PQ-Gasper) is not merged. It also carries
+  **PQ-DC**, decoupled consensus with post-quantum signatures, as EIP-8453 in `specs/_features/eip8453/`
+  (Chapter 31).
 - **What the model assumes.** The study's choices: when votes are published, what counts as a pass, which links the
   nodes have, which software they run. A model is a set of decisions made by its authors.
-- **What was measured on a real network.** Almost nothing yet. A small devnet of the `pq` branch ran in late November
-  2026 (Section 36.10), three more were planned for 8 December, and nobody has carried mainnet-sized post-quantum
-  vote traffic over real home lines.
+- **What was measured on a real network.** Little. Three devnets of the `pq` branch measured the broadcast of proofs
+  between 8 and 12 December 2026, with 65,536 validators on 189 machines (Section 36.8.9). A first small devnet of PQ
+  Orbit has run since 17 December, on servers and without a published study of delivery times (Section 36.11.5).
+  Nobody has carried mainnet-sized post-quantum vote traffic over real home lines.
 
 A simulation result is a measurement of the model, not of the network. When this chapter says "the home nodes fail",
 read "the simulated home nodes fail under the model's assumptions". The assumptions are listed, and Section 36.10
 shows how to judge them.
 
-> **Status (2 December 2026).** PQ-Gasper: specified in the unmerged branch `pq` (head `66f143ec8`, 1 December; this
-> chapter reads its vote rules at `b73c695`, 26 November). PQ-DC: specified in the unmerged branch `pq-dc` (unchanged
-> since `bde2349`, 17 November), and since 29 November also as EIP-8453 on the `pq` branch (commit `241e84f19`), with
-> its aggregation topics still to be specified. The study: a simulation, written up as drafts dated 24 November 2026
-> and not yet reviewed by others; the repository has moved on to `2736814` (30 November) with no new broadcast runs. No
-> decision between the two designs was taken at the consensus-layer call of 26 November (ACDC #192). On the
-> post-quantum breakout of 1 December, Justin Traglia proposed "end of January" as the deadline for that choice.
-> Since 15 December 2026 the `pq` branch (commit `4aa9b2e`) uses 2,264-byte signatures. Its EIP-8453 folder is the
-> current text of PQ-DC; the `pq-dc` branch is the version of 17 November. By 7 December dc-networking (`fe45a63`) held the
-> agent-written PQ-DC strawman with its Shadow runs of 4 December; WOOF for the proofs was EIP-8529, frozen on
-> 4 December for three devnets planned for 8 December, whose results are not yet known.
+> **Status (23 December 2026).**
+>
+> - **PQ Orbit** (EIP-8558): **Scheduled** for Izar at the consensus-layer call of 22 December (ACDC #194), and
+>   specified in `specs/izar/` of the consensus specifications. The fork epoch is not set. The maximum size of a block
+>   and optional changes to its broadcast are open.
+> - **PQ-Gasper** (EIP-8530 on the unmerged branch `pq`, head `4aa9b2e` of 15 December): **Specified**, on devnets, in
+>   no fork. **PQ-DC** (EIP-8453, the same branch): Specified with open parts, in no fork; its networking strawman is
+>   agent-written.
+> - **The study** (dc-networking): a simulation, written up as drafts dated 24 November 2026. The repository stands at
+>   `fe45a63` (7 December).
+> - **WOOF** for proofs (EIP-8529): **Devnet**, in an open pull request (#12792). Three devnets compared it with
+>   gossipsub between 8 and 12 December (Section 36.8.9).
 
 ## 36.2 The load, restated
 
@@ -139,19 +151,17 @@ mainnet crawl. Hosts with more than 8 validators hold most validators, so 97.6 %
 1 Gbit links (the study's report; the post rounds this to 98 %). The home nodes publish almost nothing. Their load is
 the votes of others, which they receive and forward.
 
-### 36.2.2 The clock: the specification of 26 November and the study's model
+### 36.2.2 The clock: the PQ-Gasper specification and the study's model
 
-This chapter uses the `pq` branch at commit `b73c695` of 26 November 2026. The branch has moved on since (head
-`66f143ec8`, 1 December, after EIP-8453 was added on 29 November). By 7 December its head was `67c1688`, which sets
-the payload timeliness committee to 128 members (`PTC_SIZE_PQ`). On 15 December commit `4aa9b2e` set
-`XMSS_SIGNATURE_SIZE` to 2,264. None of these changes touches
-the vote and aggregation timing of Table 36.2, the 4 aggregators or the inclusion delay of 2.
-Chapter 28 describes the state of 26 November in full:
-the staggered schedule with the specification's own timing table in Section 28.5.1, and the rules for forwarding and
-skipping aggregates in Section 28.8.1. Table 36.2 is only a recap of the four changes after 17 November that matter
-here.
+This chapter uses the `pq` branch at commit `4aa9b2e` of 15 December 2026. Its timing of votes and aggregates is that
+of 26 November. Three later changes matter for the load. A node joins **one** attestation subnet instead of two
+(`SUBNETS_PER_NODE_PQ = 1`, commit `780d3d1` of 7 December). The payload timeliness committee has 32 members
+(`PTC_SIZE_PQ`, the same day). And `XMSS_SIGNATURE_SIZE` is 2,264. Chapter 28 describes the pipeline in full: the
+staggered schedule with the specification's own timing table in Section 28.5.1, and the rules for forwarding and
+skipping aggregates in Section 28.8.1. Table 36.2 is only a recap of the four changes of November that matter here.
 
-Table 36.2 - Changes to the vote and aggregate stages of the `pq` branch after 17 November 2026 (recap of Chapter 28)
+Table 36.2 - Rules of the vote and aggregate stages of the `pq` branch, with the commits of November 2026 that brought
+them (recap of Chapter 28)
 
 | Change | Commit, date | What it means for this chapter |
 |---|---|---|
@@ -168,7 +178,7 @@ The study does not use this schedule. Its votes go out at 4.0-4.5 seconds and mu
 These are the times of today's beacon chain before the Gloas fork: attestations at one third of the slot, aggregation
 at two thirds. Figure 36.1 puts the two clocks on one line.
 
-Figure 36.1 - The vote window: specification (26 Nov) versus the model
+Figure 36.1 - The vote window: PQ-Gasper specification versus the model
 
 ```mermaid
 %%{init: {"gantt": {"fontSize": 14, "sectionFontSize": 14, "barHeight": 24, "leftPadding": 110}}}%%
@@ -178,7 +188,7 @@ gantt
     tickInterval 1second
     section Slot N
     slot N, 0 to 12 s                   :0, 12000
-    section Spec (26 Nov)
+    section Specification
     votes due, 3 s                      :milestone, 3000, 3000
     aggregator 0, 1.8 s to its cutoff   :3000, 4800
     aggregator 3, 3.6 s to its cutoff   :3000, 6600
@@ -306,9 +316,9 @@ save memory; the authors state that "Messages are queued and dropped exactly as 
 rules for scoring `IWANT` promises.
 
 Every simulated node is a member of the one subnet under test, and only of it. The 2,048 hosts "stand for one
-subnet's members". A real beacon node subscribes to two subnets (`SUBNETS_PER_NODE = 2`, Chapter 21), and the PQ
-draft changes only the mapping from node to subnet, not the number. "The load adds up per subnet joined", in the
-authors' words.
+subnet's members". This matches the current draft, in which a node joins one subnet (`SUBNETS_PER_NODE_PQ = 1`). When
+the study was written, the draft still had today's two subnets per node (`SUBNETS_PER_NODE = 2`, Chapter 21), so a real
+node would have carried twice the study's load: "The load adds up per subnet joined", in the authors' words.
 
 ### 36.3.3 The hosts and their links
 
@@ -859,11 +869,16 @@ from the calls and from other simulations. We sort all of them by the mechanism 
 bytes per subnet, less forwarding by home nodes, a better transport underneath, more time, or a different way to
 deliver votes.
 
-Table 36.10 - The avenues at a glance (27 November 2026; the row "New broadcast" as of 7 December 2026, the row
-"Smaller signatures" as of 15 December 2026)
+The first post-quantum fork has since taken an avenue that was not on the list in this form. PQ Orbit, scheduled for
+Izar, lets only a part of the validators vote, so that all votes of a slot fit on one subnet and no proof is needed.
+Section 36.11 puts that slot on the wire. The avenues below remain the options for a later fork in which every validator
+votes again.
+
+Table 36.10 - The avenues at a glance (23 December 2026)
 
 | Avenue | What it changes | Evidence | Main price | Status |
 |---|---|---|---|---|
+| Fewer voters per slot (PQ Orbit: 256) | bytes per subnet; no aggregation | load sweep: ≤ 300 per subnet passes; full-slot simulation (Section 36.11) | most validators do not vote in a given epoch; signatures sit in the block | Scheduled for Izar (EIP-8558, 22 December) |
 | More subnets (about 80) | bytes per subnet | load sweep: ≤ 300 per subnet passes | 5× more proofs to make and merge | Proposed (draft post) |
 | Validator cap or consolidation (about 150k) | bytes per subnet | same | who can stake | Idea |
 | Home nodes as leaves (two-tier) | forwarding by home nodes | diagnostic leaves; 80 % 1 Gbit run; other simulators | thinner, more fragile subnets | Idea; simulated in parts |
@@ -872,9 +887,9 @@ Table 36.10 - The avenues at a glance (27 November 2026; the row "New broadcast"
 | Builders or an aggregator role | who must receive all votes | none for votes | dependence on few parties | Idea; role postponed (24 November) |
 | Higher bandwidth floor (EIP-7870) | the uplink | follow-up study | excludes some home stakers; loss not fixed | Idea |
 | Smaller signatures | bytes per vote | 800-signature proxy for 1.2 kB fails | security margin of the signature, proving time | Idea; the `pq` branch specifies 2,264 bytes (15 December 2026, under audit) |
-| Bundling (EIP-8334) | messages per slot | per-message cost measured | little per byte for large votes | Specified for BLS (draft EIP, open pull request) |
+| Bundling (EIP-8334) | messages per slot | per-message cost measured | little per byte for large votes | Specified for BLS (draft EIP, open pull request); declined for Hegotá on 10 December |
 | TCP and queue fixes | transport | slow start after idle: margin at 400 | client and operator work | Idea (lever in simulation) |
-| New broadcast (Waggle binding, WOOF, SEACAST) | the protocol | until 2 December nothing for votes; first vote runs 3-5 December (Section 36.8.10); for proofs, several simulators (Sections 36.8.9, 36.8.10) | new stack, hard-fork switch-over | Proposed (Waggle draft; WOOF as EIP-8529 for proofs); for PQ votes: Proposed (Pollinate spec, paced pull in the PQ-DC strawman) |
+| New broadcast (Waggle binding, WOOF, SEACAST) | the protocol | votes: simulations of December (Section 36.8.10); proofs: several simulators and three devnets (Section 36.8.9) | new stack, hard-fork switch-over | proofs: Devnet (WOOF, EIP-8529); votes: Proposed (Pollinate spec, paced pull in the PQ-DC strawman) |
 | Inclusion two slots later | aggregate-to-proposer time | not a vote fix | votes reach the chain one slot later | Specified (`pq`, 18 November) |
 | Longer slots, slower finality | time | none | user experience; security of Gasper | Idea |
 
@@ -884,7 +899,8 @@ The most direct way out follows from Table 36.4: put fewer votes into each subne
 per slot. The post draws the consequence: "About 300 signatures per subnet per slot. At 25,000 per slot that is about
 80 subnets, five times leanVM's 16, so five times as many aggregates to merge. If home nodes keep joining two backbone
 subnets as today, the budget per subnet nearly halves. With 16 subnets, it means consolidating to about 150k
-validators."
+validators." The condition about two subnets no longer applies: since 7 December the `pq` branch puts each node into
+one.
 
 Our calculator shows what each choice moves. The vote stage shrinks; the proof stage grows.
 
@@ -905,55 +921,59 @@ proofs of 252 KiB, December 2026)
 | 16 subnets, 150,000 validators | 293 | 0.71 | 64 | 15.75 MiB |
 
 The calculator ties committees to subnets and gives each committee 4 aggregators, as the `pq` branch does. So 80
-subnets means 80 committees and 80 × 4 = 320 aggregates of 252 KiB each per slot. This is an upper bound: 252 KiB is the
-size that leanVM reports for 1,300 signatures, and a smaller committee gives a somewhat smaller proof. (The calculator
-also forwards all 4 aggregates of a committee, as the superset rule of the branch allows. The proof bytes produced do
-not depend on the forwarding rule.) An agent-written note on PQ-DC in the same repository finds that even 64 distinct leaf
-proofs per slot, 13 MiB with the proofs of November, are too many for one global topic: "A recursion tier has to sit
-between the subnets and the global topic (64 → 4 → 1)". With 80 subnets there would be 80 distinct leaf proofs. The 16 of the draft were chosen
-for the opposite reason: proofs are the scarce resource. On the first post-quantum consensus-layer call (17 November)
-a participant stated it directly: "the number of proofs scales of the number of committees and not the subnets". Our
-arithmetic adds one caution. The row with 64 subnets, 0.93 MB per subnet, lies just under the 0.96 MB
-at which 50/15 nodes already failed in Table 36.4. With 80 subnets it is 0.74 MB, about the 0.72 MB at which every
-class passed. But a node in two subnets then carries 1.48 MB, the load at which both home classes failed (1.44 MB).
+subnets means 80 committees and 80 × 4 = 320 aggregates of 252 KiB each per slot. This is an upper bound: 252 KiB is
+the size that leanVM reports for 1,300 signatures, and a smaller committee gives a somewhat smaller proof. (The
+calculator also forwards all 4 aggregates of a committee, as the superset rule of the branch allows. The proof bytes
+produced do not depend on the forwarding rule.) An agent-written note on PQ-DC in the same repository finds that even
+64 distinct leaf proofs per slot, 13 MiB with the proofs of November, are too many for one global topic: "A recursion
+tier has to sit between the subnets and the global topic (64 → 4 → 1)". With 80 subnets there would be 80 distinct
+leaf proofs. The 16 of the draft were chosen for the opposite reason: proofs are the scarce resource. On the first
+post-quantum consensus-layer call (17 November) a participant stated it directly: "the number of proofs scales of the
+number of committees and not the subnets". Our arithmetic adds one caution. The row with 64 subnets, 0.93 MB per
+subnet, lies just under the 0.96 MB at which 50/15 nodes already failed in Table 36.4. With 80 subnets it is 0.74 MB,
+about the 0.72 MB at which every class passed. A node that joined two such subnets would carry 1.48 MB, the load at
+which both home classes failed (1.44 MB).
 
 Two December documents give the layout question more weight. An agent-written study in dc-networking
 (`research/pq-gasper/multi-subnet-aggregation.md`, 1 December, 800,000 validators) counts how many aggregators an
 attacker must flood to halt finality: about 24 with the 16 aligned subnets of the specification, about 35 with 64
 "woven" subnets, in which each aggregator's committees cut across the others', and about 43 with 256. And the PQ-DC
-strawman of 3 December takes 64 vote subnets by Yann Vonlanthen's decision (Section 36.9). The `pq` branch also
-gained, on the way to `67c1688`, a devnet-only setting `X_COMMITTEE_COUNTS` that rotates the number of committees
-every 8 epochs (committees of 128 to 2,048 validators in the specification's example), so that one devnet can compare
-proving and aggregate traffic across committee sizes. No results from it were published by 7 December 2026.
+strawman of 3 December takes 64 vote subnets by Yann Vonlanthen's decision (Section 36.9). The `pq` branch also has a
+devnet-only setting `X_COMMITTEE_COUNTS` that rotates the number of committees every 8 epochs (committees of 128 to
+2,048 validators in the specification's example), so that one devnet can compare proving and aggregate traffic across
+committee sizes. The devnets of 8 to 12 December rotated from 1 to 16 committees per slot; Section 36.8.9 gives the
+results for the proofs.
 
 The other half of the trade is the validator count. A cap of about 150,000 validators would put 293 votes into each
 of 16 subnets and keep 64 proofs. The cost is not in the network: a cap decides who can stake. The avenues post lists
-it with the cost "Could worsen decentralization". The strawmap of November 2026 carries both a note on a cap of
-128,000 attesters and a long-term wish to "return to 1M attesters" (Chapter 28). Consolidation (EIP-7251) reduces the
-count without a cap, but slowly.
+it with the cost "Could worsen decentralization". The strawmap of 14 December 2026 has no cap on it, but it lists
+"return to 1M attesters" among the longer-term goals (Chapter 28), so its authors expect a smaller number until then.
+Consolidation (EIP-7251) reduces the count without a cap, but slowly.
 
 > **Design decision: keep subnets and shrink them, or change the dissemination protocol**
 >
 > - **The question.** The study shows that gossipsub subnets fail home nodes at about 1,600 votes of 2.4 kB per
->   subnet per slot and pass at about 300. Should the first post-quantum fork keep gossipsub subnets and reduce their
->   load, or change how votes travel? Raised by the study (24 November 2026); open.
+>   subnet per slot and pass at about 300. Should a post-quantum fork keep gossipsub subnets and reduce their
+>   load, or change how votes travel? Raised by the study (24 November 2026).
 > - **The options.** (a) Keep 16 subnets and accept that home nodes cannot relay (combine with Section 36.8.2). (b)
 >   About 80 subnets at today's validator count. (c) Keep 16 subnets and reduce the validator count to about 150,000.
 >   (d) Keep the count and change the protocol: direct delivery (Section 36.8.3) or a new broadcast (Section 36.8.7).
-> - **The choice and the reason.** None yet. The `pq` branch has 16 subnets because proofs scale with committees.
->   The study's author leans to neither option for PQ-Gasper and prefers PQ-DC ("to me it seems that doing PQ-DC seems
->   preferable"). Potuz stated in advance that he would rather move to decoupled consensus than change "slots per
->   epoch, slot duration, or any of those parameters that will blow up our codebases".
+>   (e) Keep every validator, but let only 8,192 of them vote in an epoch, on one subnet (PQ Orbit).
+> - **The choice and the reason.** For Izar, (e): 256 votes a slot, 0.62 MB, below the 300 votes that passed, and no
+>   proofs. The reasons lie mostly outside the network: no aggregation has to be ready for the fork (Section 31.6).
+>   For a later fork in which every validator votes again, nothing is chosen. The `pq` branch has 16 subnets because
+>   proofs scale with committees. The study's author leans to neither (b) nor (c) for PQ-Gasper and prefers PQ-DC ("to
+>   me it seems that doing PQ-DC seems preferable").
 > - **If we had chosen differently.** (b) passes the vote stage in the simulation's terms but multiplies proving by
 >   five: 320 aggregates and about 79 MiB of proofs produced per slot (Table 36.11), and a recursion tier that the
->   design does not have. It also leaves a node in two subnets at about 1.5 MB per slot, above the home boundary. (c)
->   keeps the proof stage at 64 proofs and passes the vote stage, but it is a change to staking, not to networking,
->   and the network cannot decide it alone. (d) keeps the validator set and the proof count, and pays with a new
->   protocol whose first vote runs, of 3 to 5 December 2026, are small or agent-written (Sections 36.8.3, 36.8.7 and
->   36.8.10). Option (a) changes the least in the specification, but it changes who carries the network.
-> - **Status.** 16 subnets: Specified (`pq` and `pq-dc` branches, 17 November 2026; unchanged at `pq` `67c1688`,
->   7 December). About 80 subnets and a cap of about 150,000: Proposed, as arguments in a draft post. Under debate as
->   of 7 December 2026; for PQ-DC the strawman proposes 64 vote subnets (Section 36.9).
+>   design does not have. (c) keeps the proof stage at 64 proofs and passes the vote stage, but it is a change to
+>   staking, not to networking, and the network cannot decide it alone. (d) keeps the validator set and the proof
+>   count, and pays with a new protocol whose vote runs are few, small or agent-written (Sections 36.8.3, 36.8.7 and
+>   36.8.10). Option (a) changes the least in the specification, but it changes who carries the network. Option (e)
+>   moves the problem from the subnet to the block, which now carries the signatures (Section 36.11).
+> - **Status.** (e): Scheduled for Izar (22 December 2026). 16 subnets: Specified (`pq` branch, in no fork). About 80
+>   subnets and a cap of about 150,000: Proposed, as arguments in a draft post. For PQ-DC the strawman proposes 64 vote
+>   subnets (Section 36.9).
 
 ### 36.8.2 Home nodes as leaves, or a lower mesh degree
 
@@ -997,7 +1017,8 @@ it's gonna backfire if you go away from the happy path". And the avenues post na
 >   forwarding.
 > - **The choice and the reason.** Today's beacon chain chose (a): every node joins two subnets, so the subnet
 >   backbone is wide and hard to capture (Chapter 21). The study shows that (a) fails home nodes at the PQ-Gasper load.
->   Nothing is decided for the post-quantum fork.
+>   Izar keeps (a) and shrinks the load: every node joins the one subnet and forwards its 256 votes. Nothing is decided
+>   for a later fork in which every validator votes.
 > - **If we had chosen differently.** (b) roughly halves copies in two independent simulators, with no latency cost in
 >   an honest network; it is weaker when most peers withhold, and D = 3 already disconnected some peers in one of them.
 >   Whether D = 4 alone brings a 50/15 node from 115 % of its uplink to the half-uplink line is untested. Under (c)
@@ -1008,8 +1029,8 @@ it's gonna backfire if you go away from the happy path". And the avenues post na
 >   about 2 % of signatures, mostly because its home peers, whose uplinks were full, dropped forwards too. The honest
 >   case for (a) is security: a backbone of thousands of independent home nodes is the reason today's subnets are
 >   hard to eclipse.
-> - **Status.** (a): mainnet since 2020 (with BLS). (b): idea, open pending a security review. (c), (d): ideas,
->   simulated in parts.
+> - **Status.** (a): Mainnet since 2020 (with BLS); Scheduled for Izar with one subnet. (b): Idea, open pending a
+>   security review. (c), (d): Ideas, simulated in parts.
 
 ### 36.8.3 Votes straight to aggregators
 
@@ -1074,7 +1095,8 @@ future idea ...)".
 >   of aggregators. (d) A hybrid with gossip as a fallback (the group's open question "point-to-point primary").
 > - **The choice and the reason.** Today's beacon chain chose (a) in 2020: votes reach aggregators who are secret
 >   until they publish, the voter's network address is hidden in a crowd of relays, and anyone can join. The
->   dc-networking requirements kept (a) for the BLS design. Nothing is decided for post-quantum votes.
+>   dc-networking requirements kept (a) for the BLS design. Izar keeps (a) too, and has no aggregators: each proposer
+>   collects the votes itself. Nothing is decided for a fork that aggregates.
 > - **If we had chosen differently.** (b) and (c) cut the bytes a node receives per needed vote byte from about 4-6 to
 >   1.02 in simulation and remove relaying from home nodes. They reveal which node runs which validator to the chosen
 >   recipients. In PQ-Gasper the aggregators are public anyway, 1 to 2 epochs ahead, so (b) makes them a fixed
@@ -1085,8 +1107,8 @@ future idea ...)".
 >   connections and much redundant proving. The honest case for (b) and (c) is that today's subnets already leak
 >   which node hosts which validator to an observer who watches subscriptions (Chapter 24), so the privacy loss is
 >   one of degree.
-> - **Status.** (a): Mainnet (BLS, since 2020). (c): Proposed, with a design and a small simulation in the
->   repository. (b): Idea, one item of a draft post.
+> - **Status.** (a): Mainnet (BLS, since 2020), Scheduled for Izar. (c): Proposed, with a design and a small simulation
+>   in the repository. (b): Idea, one item of a draft post.
 
 ### 36.8.4 Who aggregates: builders, an aggregator role, fewer aggregators
 
@@ -1137,7 +1159,8 @@ winning bids are below that". The avenues post states the cost: "vote inclusion 
 >   frees home nodes from subnets altogether; the price is that vote inclusion and fork-choice safety depend on a few
 >   commercial parties. Under (a) a home staker can be drawn and must then receive a whole committee in 1.8 to 3.6
 >   seconds, which the study's home classes could not do at 1,600 votes.
-> - **Status.** (a): Specified (`pq` branch). (b): Idea for PQ-Gasper, postponed on 24 November 2026; EIP-8292, a
+> - **Status.** Open for the fork that brings aggregation. Izar does not need an answer, because nobody aggregates in
+>   it. (a): Specified (`pq` branch). (b): Idea for PQ-Gasper, postponed on 24 November 2026; EIP-8292, a
 >   related role, is a draft EIP. (c): Idea, explored in a draft post. (d): Proposed (WB-PQ).
 
 ### 36.8.5 Raise the floor
@@ -1164,12 +1187,12 @@ every speed tested; a bandwidth recommendation does not change a line's loss.
 >   of 17 November).
 > - **If we had chosen differently.** (b) would let a home node relay one subnet in the model, but only on a line that
 >   loses almost no packets, and with two seeds passing by a few nodes. It excludes every staker whose line is slower,
->   and the sources give no count of how many that would be. A node in two subnets needs about twice as much. In the model a
->   line with 0.05 % loss fails at 1,000/200 too, so a higher number on paper does not guarantee delivery. (c) answers
->   a different problem: the study found that "Validators don't change it", because the load is forwarding, not
->   publishing. A per-validator floor fits direct delivery (Section 36.8.3), where a node's upload grows with its
+>   and the sources give no count of how many that would be. Every further subnet needs about as much again. In the
+>   model a line with 0.05 % loss fails at 1,000/200 too, so a higher number on paper does not guarantee delivery. (c)
+>   answers a different problem: the study found that "Validators don't change it", because the load is forwarding,
+>   not publishing. A per-validator floor fits direct delivery (Section 36.8.3), where a node's upload grows with its
 >   validators, better than gossip.
-> - **Status.** Idea. EIP-7870 is a Living informational EIP.
+> - **Status.** Idea. EIP-7870 is a Living informational EIP, unchanged on this point on 23 December 2026.
 
 ### 36.8.6 Fewer bytes, fewer messages, a better transport
 
@@ -1226,7 +1249,7 @@ The fourth avenue of the post is the largest change: "**Fully new vote broadcast
 waggle** (first-class partial messages, EC broadcast, per-topic priority, etc.). *Cost:* a new p2p stack and a
 hard-fork switch-over, **not clear if enough on its own.**"
 
-Recap, with pointers. Waggle is a draft libp2p framework for objects made of pieces, which leaves the dissemination
+Recap, with pointers. Waggle is an experimental protocol for objects made of pieces, which leaves the dissemination
 policy to the application (Chapter 34, Section 34.2). The current text of EIP-8334 is such a policy for votes, written
 for BLS (Section 34.5). The one parameter that matters here: a node pushes each new vote to
 `ATTESTATION_PUSH_FACTOR` = 8 random peers, then advertises what it holds and lets peers request the rest. SEACAST
@@ -1294,10 +1317,12 @@ agents, runs rounds of 32 slots with inclusion three slots later (k = 3) in Shad
 
 The vote study stops at 8.0 s and leaves out the second half of the pipeline (Section 36.10.1). After the votes, each
 aggregator broadcasts its proof. In the `pq` branch each of the 16 committees has 4 aggregators, so up to 64 proofs of
-about 200 to 300 kB travel per slot, broadcast at 7.2 to 9.0 s (Table 36.2). The new broadcast designs of Chapters 33
-to 35 were built for large objects like these. One public harness has run several designs side by side on the same
-simulated network: leansim. This section tells what it ran, what it found and what it does not show. It reads the report the
-way Section 36.10 reads the vote study: the model first, then the results, then the limits.
+about 200 to 300 kB travel per slot, broadcast at 7.2 to 9.0 s (Table 36.2). Izar has no such stage; this section
+matters for the fork that brings aggregation. The new broadcast designs of Chapters 33 to 35 were built for large
+objects like these. One public harness has run several designs side by side on the same simulated network: leansim.
+This section tells what it ran, what it found and what it does not show. It reads the report the way Section 36.10
+reads the vote study: the model first, then the results, then the limits. The end of the section compares it with the
+first devnets.
 
 **Who ran it, and on what.** leansim is Kamil Salakhiev's simulator, in the repository `kamilsa/leansim`. It is
 written in Rust, uses QUIC, and runs under Shadow 3.3.0, the simulator of the vote study. Kamil is the champion of
@@ -1444,11 +1469,11 @@ less than the average. Still, three things follow, by our arithmetic:
 - The whole proof on gossipsub does not fit a home uplink like Bob's. With four proofs per committee it would need
   more than two slots of his uplink; even with one proof per committee it needs 8 s.
 - The proofs leave at 7.2 to 9.0 s of slot N, and the votes of slot N+1 are due at 3 s of that slot, 15 s on slot N's
-  clock. That leaves Bob about 7.8 s of uplink between the first proof and the next burst of votes, a burst that
-  alone already overfills his uplink on gossipsub (Section 36.4). Announce and pull (5.2 s) fits in that gap on average; WOOF with four
-  proofs per committee (9.5 s) does not; WOOF with one proof per committee (2.3 s) does. On the call of 2 December
-  Sukun Tarachandani made the same point about the simulated hosts: "22MB in 4s is pretty much full bw utilisation of
-  that node which will interfere with other messages."
+  clock. That leaves Bob about 7.8 s of uplink between the first proof and the next burst of votes, a burst that alone
+  already overfills his uplink on gossipsub (Section 36.4). Announce and pull (5.2 s) fits in that gap on average; WOOF
+  with four proofs per committee (9.5 s) does not; WOOF with one proof per committee (2.3 s) does. On the call of 2
+  December Sukun Tarachandani made the same point about the simulated hosts: "22MB in 4s is pretty much full bw
+  utilisation of that node which will interfere with other messages."
 - One copy of 64 proofs is already 5.1 s of Bob's uplink. As for the votes (Section 36.8.7), only a design in which
   home nodes upload less than they receive goes below that floor. The report does not split bytes by link class, so it
   cannot tell whether any of the designs does that.
@@ -1462,13 +1487,13 @@ less than the average. Still, three things follow, by our arithmetic:
   not tuned for proofs". "SEACAST was run with its reference constants; nothing was tuned for 200 kB proofs on this
   network. Several of them are sized for a 1 MiB payload." The report adds: "We have not run the sweep that would show
   which of these costs the time." Gossipsub ran at two mesh settings only.
-- **No adversary and a clean network.** All hosts are honest, and links have "no jitter, no loss" (Kiraly's runs of
-  3 December added withholders and liars; see below). The vote study
-  found that loss on the access line matters more than speed (Section 36.6.5). The report of 30 November names what is
-  missing: SEACAST "is the one to tune if erasure coding matters, for example against withholding producers, which
-  none of these runs model". Felix, of the Geth team, asked on the call of 2 December to compare "the behavior in
-  some kind of degraded network state". And the WOOF draft names a cost that no run measures: because pieces travel before anyone
-  can check the proof, "an aggregator can make the network disseminate an invalid proof".
+- **No adversary and a clean network.** All hosts are honest, and links have "no jitter, no loss" (Kiraly's runs of 3
+  December added withholders and liars; see below). The vote study found that loss on the access line matters more than
+  speed (Section 36.6.5). The report of 30 November names what is missing: SEACAST "is the one to tune if erasure coding
+  matters, for example against withholding producers, which none of these runs model". Felix, of the Geth team, asked on
+  the call of 2 December to compare "the behavior in some kind of degraded network state". And the WOOF draft names a
+  cost that no run measures: because pieces travel before anyone can check the proof, "an aggregator can make the
+  network disseminate an invalid proof".
 - **Proofs only, and the most proofs.** "These are proof transfers only: the runs carry no signature traffic or
   proving, which would compete for the same uplinks in a real slot." And: "All four always broadcast ... This is the
   most traffic the schedule can cause." In the specification an aggregator skips an aggregate that adds nothing.
@@ -1499,18 +1524,20 @@ good enough, to be honest." Mikhail Kalinin wrote in the chat that "Announce and
 trade latency for low bandwidth consumption", and then, "it seems a good candidate for FG part, for AC part we need
 low latency". Csaba Kiraly warned that "we are just making calls too early, on, before actually doing the evaluation".
 Kamil answered that WOOF need not choose: "for Woof, we can design it so that, yeah, it has both. I mean, we can just
-do a parameter change." Section 36.11 gives the outcome.
+do a parameter change."
 
-**What happened in the following days (3 to 7 December 2026).** The WOOF draft became a pull request to the EIPs
-repository on 2 December (ethereum/EIPs #12792) and received the number **EIP-8529** on 3 December; its authors are
-Kamil Salakhiev and Daniel Knopik. On 3 December two commits set `PUSH_PHASE` from 250 ms to 0 and `REQUEST_DELAY`
-from 100 ms to 0. The EIP now says: "With `PUSH_PHASE` and `REQUEST_DELAY` set to `0`, only the aggregator pushes
-chunks. Every other node announces the chunks it holds and requests those it lacks as soon as it learns of them, so
-the protocol is essentially a segmented announce-and-pull protocol." The EIP does not give the reason. On the
-breakout of 4 December Kamil said "I freezed the commit" and "If no other comments changing wire format, yeah, we can
-freeze ... the Woolf [WOOF] spec", and called the EIP "not, like, some final thing". The head of the pull request was
-`d8b7046` (4 December) and had not changed by 7 December; which commit he froze is not in the call's record. The EIP
-text of 4 December uses `XMSS_SIGNATURE_SIZE` 2404, a 2,843-byte header for a committee of 2,048 and "77%" for a
+**What WOOF became.** The WOOF draft became a pull request to the EIPs repository on 2 December (ethereum/EIPs #12792)
+and received the number **EIP-8529** on 3 December; its authors are Kamil Salakhiev and Daniel Knopik. On 3 December
+two commits set `PUSH_PHASE` from 250 ms to 0 and `REQUEST_DELAY` from 100 ms to 0. The EIP now says: "With
+`PUSH_PHASE` and `REQUEST_DELAY` set to `0`, only the aggregator pushes chunks. Every other node announces the chunks
+it holds and requests those it lacks as soon as it learns of them, so the protocol is essentially a segmented
+announce-and-pull protocol." The EIP does not give the reason. On the breakout of 4 December Kamil froze the text for
+the devnets and called the EIP "not, like, some final thing". The head of the pull request, still open on 23 December,
+is `2d8a596` of 11 December. It adds `ANNOUNCE_PEERS` = 6: a node announces an aggregate to at most six peers in a
+round, 50 ms apart, and not to all peers at once. On 22 December Kamil opened the same protocol as a second text,
+`consensus/woof.md`, in `ethereum/network-specs` (pull request #343, open). Two changes proposed by Csaba Kiraly are
+also open: Reed-Solomon coding, so that any 32 of the 64 chunks rebuild the proof, and up to two spare requests per
+aggregate. The EIP still uses `XMSS_SIGNATURE_SIZE` 2404, a 2,843-byte header for a committee of 2,048 and "77%" for a
 signature in every chunk; with 2,264 bytes these become 2,703 bytes and 72 % (our arithmetic).
 
 Csaba Kiraly ran Kamil's variants and his own in leansim on 3 December ("WOOF protocol variants"; Shadow 3.3.0,
@@ -1538,10 +1565,40 @@ stacks are compared, and liars that announce only what honest peers announce wer
 rows reproduce Kamil's (KW4 3,262 ms against Kamil's 3,253 ms), which is a cross-check of the harness by a second
 person.
 
-> **Design decision: how to carry the aggregate proofs on the next devnet**
+**The devnets (8 to 12 December 2026).** Then the same question went to real clients. ethPandaOps launched three devnets
+one after another on the same 189 machines, and Kamil Salakhiev reported the results. 65,536 validators ran on 182
+nodes: 127 supernodes with 1 Gbit/s, 30 large nodes with 100/50 Mbit/s and 25 small nodes with 50/15 Mbit/s. Every
+slot had 2,048 votes. The number of committees rotated from 1 to 16, so a slot carried proofs for 1 to 16 committees,
+each of 175 to 213 KB. Only the transport of the proofs changed: gossipsub on pq-devnet-2, WOOF with a push phase of
+250 ms on pq-devnet-3, and WOOF as EIP-8529 has it now, with announce and pull, on pq-devnet-4.
+
+Table 36.16 - Three devnets, the same machines: time until a node holds an aggregate of a committee (95th percentile
+in seconds from the committee's first broadcast; supernodes / large / small nodes; 8 to 12 December 2026)
+
+| Committees per slot | pq-devnet-2, gossipsub | pq-devnet-3, WOOF with push | pq-devnet-4, WOOF with announce and pull |
+|---|---|---|---|
+| 1 | 0.5 / 1.0 / 1.7 | 0.8 / 1.0 / 1.5 | 0.9 / 1.1 / 1.5 |
+| 4 | 0.4 / 1.0 / 2.2 | 1.5 / 1.9 / 8.5 | 0.9 / 1.2 / 1.9 |
+| 8 | 0.5 / 1.2 / 3.9 | 4.7 / 4.5 / >24 | 1.1 / 1.4 / 2.7 |
+| 16 | 0.5 / 1.9 / 12.3 | 6.2 / 8.1 / >24 | 2.9 / 4.3 / 6.9 |
+
+At 16 committees the uplink of a small node was full in 51 % of the seconds with gossipsub, 63 % with the pushing WOOF
+and 49 % with announce and pull. The report concludes that announce and pull "is the safest for the network as a
+whole", that "GossipSub is the fastest among supernodes", and that WOOF with the push phase "is the least safe". So the
+devnets agree with the simulations on the main point: with many proofs, a slow node is better served by pulling
+pieces. They disagree on the push phase, which looked good in the first leansim runs and failed on real clients.
+
+Three limits belong to the table. The supernodes were 70 % of the machines, far more than on mainnet. "The devnets did
+not cover the worst case", in which all four aggregators of every committee send: 19 to 34 proofs a slot were
+broadcast at 16 committees, of 64 possible. And client faults are part of the result. Without the Lodestar, Nimbus and
+Prysm nodes as receivers, announce and pull needed 2.6 s instead of 6.9 s on small nodes at 16 committees, and
+gossipsub 15.8 s instead of 12.3 s.
+
+> **Design decision: how to carry the aggregate proofs**
 >
 > - **The question.** Which broadcast carries the post-quantum aggregate proofs, up to 64 objects of 200 to 300 kB per
->   slot? Asked on the post-quantum breakouts of 27 November and 1 December and on P2P call #12 (2 December 2026).
+>   slot? Asked on the post-quantum breakouts of 27 November and 1 December and on P2P call #12 (2 December 2026). It
+>   concerns the devnets and a fork with aggregation, not Izar, which has no aggregate proofs.
 > - **The options.** (a) The whole proof on gossipsub, as the `pq` branch specifies. (b) WOOF: signed pieces on
 >   Waggle, a short push, then rarest-first requests. (c) Announce and pull of the whole proof, on a request-response
 >   stream or on Waggle. (d) SEACAST on Waggle, with erasure-coded chunks. (e) WOOF with no relay pushes and no request
@@ -1551,8 +1608,8 @@ person.
 >   protocols "on top of Waggle", and the proof protocol was given the name WOOF. Whether WOOF pushes pieces, only
 >   announces and pulls, or does both was left to a further call on 3 December, according to the call's machine
 >   summary. Kamil had said on 1 December that WOOF can become announce and pull "just by simple configuration change".
->   On 3 December his commits chose (e), and on 4 December he froze the text for the devnets "if no other comments
->   changing wire format". The EIP gives no reason; Kiraly's runs show (e) as the fastest of Kamil's variants.
+>   On 3 December his commits chose (e) for the EIP. Kiraly's runs show (e) as the fastest of Kamil's variants, and the
+>   devnets showed it as the safest of the three transports they tested (Table 36.16).
 > - **If we had chosen differently.** (a) is the only option already in every client, and a node checks the proof
 >   before it forwards it; but it sent 6.3 to 6.8 times the one-copy bytes, 86 MB per host with four proofs per
 >   committee, about 34 s of Bob's uplink. (b) gave the only full coverage by 4 s in every run, at 1.8 to 1.9 times one
@@ -1564,21 +1621,20 @@ person.
 >   the report names as what matters against withholding producers. In Kiraly's runs (f) was as fast as (e) with
 >   honest peers, at 13 % more bytes, and two to three times faster with 20 % withholders or liars (1,502 against
 >   3,400 ms; 1,633 against 3,650 ms); the comparison crosses two software stacks.
-> - **Status.** (e): Proposed, EIP-8529 ("Fast leanVM Proof Broadcast (WOOF)"), an open pull request (#12792) in
->   Draft, head `d8b7046` of 4 December 2026; it is the text frozen for the two Waggle devnets planned for
->   8 December, which differ only in their parameters (Kamil Salakhiev, 4 December). (f):
->   Proposed by one author, not adopted. (a): Specified; the `pq` branch still specifies gossipsub at `67c1688`
->   (7 December). No devnet results were published by 7 December 2026.
+> - **Status.** (e): Devnet (pq-devnet-4, 12 December 2026), as EIP-8529 in an open pull request (#12792, head
+>   `2d8a596`). For PQ devnet 5 Kamil Salakhiev said they "might just stick with WOOF" (P2P call #13, 16 December). (b):
+>   Devnet (pq-devnet-3), the slowest of the three. (a): Specified in the `pq` branch, Devnet (pq-devnet-2). (f):
+>   Proposed by one author, not adopted. No fork contains aggregate proofs yet.
 
 Chapter 37 (Choosing the broadcast layer) puts these designs side by side for every object that must travel, not
 only for the proofs.
 
 ### 36.8.10 Votes by announce and request: the first runs (December 2026)
 
-Section 36.8.7 ended with a floor and a question: does a new broadcast make home nodes upload less? In the first week
-of December 2026 the first simulations of single votes on something other than gossipsub appeared. All of them use
+Section 36.8.7 ended with a floor and a question: does a new broadcast make home nodes upload less? In December 2026
+the first simulations of single votes on something other than gossipsub appeared. All runs of this section use
 a signature of 2,404 bytes, so their votes are 4 to 6 % larger than those of the current draft. All are small, young or
-written by agents. This section lists them with their
+written by agents, or come from the author of one candidate. This section lists them with their
 origin, because their origin decides how much weight they can carry.
 
 **The idea.** Gossipsub pushes every vote along the mesh and sends announcements only as a repair. An
@@ -1612,7 +1668,7 @@ window. The **paced pull** is the configuration of an earlier agent study with o
 of its own votes to 2 partners and pulls the rest within a download budget of 5 Mbit/s on EIP-7870 nodes. The pass
 rule is that 99 % of each class holds every vote.
 
-Table 36.16 - Gossipsub against paced pull in the strawman's Shadow runs (2,048 nodes, 977 votes of 2,509 B; agent
+Table 36.17 - Gossipsub against paced pull in the strawman's Shadow runs (2,048 nodes, 977 votes of 2,509 B; agent
 runs of 4 December 2026)
 
 | Run | 50/15 nodes holding every vote at 12 s (worst slot / mean) | Copies received per vote |
@@ -1634,13 +1690,45 @@ message (disciplined IWANT), send a node's own messages round-robin (batch publi
 a node's own votes until its last one of the slot. With these, 50/15 nodes pass 400 votes per subnet, and 50/25 nodes
 pass 600 with the hold; 1,600 still fails.
 
-**Kiraly's full slot over SEACAST.** In a draft of 5 December 2026 Csaba Kiraly simulated a whole slot of the `pq`
-branch, with votes of 2,548 bytes in 2 subnets of 1,953, in his simulator Wavetank (1,000 nodes in five tiers, from
-pools at 10 Gbit/s to homes at 50/25). SEACAST delivered every kind of message to every tier in time in every slot of
-three seeds; gossipsub delivered 4 to 8 % of the votes in time at 100/50 by the fourth slot. The median node of a home
-tier received about 17 to 24 MB per slot with SEACAST against 67 to 158 MB with gossipsub. Two limits: Wavetank is not
-public, and the 50/25 tier holds no member of a vote subnet, while the 100/50 tier holds only 12, so the run does not
-test home nodes that relay a vote subnet.
+**Kiraly's full slot, four arms.** The first simulation of a whole slot comes from Csaba Kiraly, the author of SEACAST
+("Efficient networking for a post-quantum slot", 22 December 2026, updated on 23 December; the full tables are in his
+note "Gossipsub and SEACAST over a full post-quantum slot"). 1,000 nodes run go-libp2p over QUIC in virtual time: 100
+staking operators at 10 Gbit/s, 600 rented servers at 500/500 Mbit/s, and 100 home nodes each at 200/100, 100/50 and
+50/25. The block goes out at 0 s, the payload (1 MiB) and the columns at 1 s, the votes at 3 s, the aggregates from
+7.2 s and the payload timeliness votes at 9 s. Each run has four slots in a row, from a cold start, with three seeds.
+He compares four set-ups, which he calls arms:
+
+- **Gossipsub** as Prysm configures it: mesh degree 8, a heartbeat of 700 ms, and a request to every peer that
+  announces a missing message.
+- **Gossipsub-Plus**, his stopgap. The wire format stays. A node asks one announcer at a time and spreads its
+  announcements over the heartbeat, at most 16 `IHAVE` messages in each.
+- **EIP-8529 for the aggregates**, plain gossipsub for everything else.
+- **SEACAST** for everything (Chapter 35).
+
+Table 36.18 - A PQ-Gasper slot in four arms: the least share delivered in time over four slots and three seeds
+(1,000 nodes, payload of 1 MiB, signatures of 2,404 B; Kiraly, 22 December 2026)
+
+| Message and deadline | Home tier | Gossipsub | Gossipsub-Plus | EIP-8529 + gossipsub | SEACAST |
+|---|---|---:|---:|---:|---:|
+| Block, 3 s | 50/25 | 1 % | 98 % | 4 % | 100 % |
+| Payload, 6 s | 100/50 | 8 % | 100 % | 100 % | 100 % |
+| Payload, 6 s | 50/25 | 0 % | 9 % | 0 % | 100 % |
+| Votes, 5 s (12 nodes in a vote subnet) | 100/50 | 4.4 % | 92.8 % | 61.9 % | 100 % |
+| Votes inside the aggregates, 12 s | 50/25 | 0.1 % | 27.1 % | 97.9 % | 100 % |
+| Payload timeliness votes, 12 s | 50/25 | 1.6 % | 76.2 % | 1.8 % | 100 % |
+| Received per slot, median node | 50/25 | 67-75 MB | 42-75 MB | 67-75 MB | 19-21 MB |
+
+The last row explains the others. A downlink of 50 Mbit/s carries 75 MB in 12 s, so under plain gossipsub it is full,
+and the traffic of one slot runs into the next. The table has two uses for this chapter. It confirms the study of
+Section 36.3 with other software, another transport and a whole slot: gossipsub as configured today does not carry
+PQ-Gasper to slow home nodes. And it shows that replacing the broadcast of one kind of message is not enough. With the
+proofs on EIP-8529 the votes inside them arrive, and the block and the payload on the same link still do not.
+
+Read it with its limits. The author of one arm ran all four. The run holds 2 of the 16 vote subnets, 3,906 votes; the
+50/25 tier joins no vote subnet and the 100/50 tier has only 12 members in one, so it does not test home nodes that
+relay votes. All nodes are honest, signatures and chunks are not checked, and coding costs no time. The code of the
+runs is public (tag `pq-slot-code` of `cskiraly/eth-networking-studies`), and version 0.4.0 of his simulator
+**Wavetank** repeats a part of them, without Gossipsub-Plus. We found no rerun by others.
 
 What these runs show together, by our reading: on one topic of a few hundred to two thousand votes, a pull-based
 protocol delivers about one copy per vote where gossipsub delivers four to eight, and home nodes then keep up. None
@@ -1652,33 +1740,40 @@ of them shows a home node relaying a full 1,537-vote subnet with everything else
 >   gossipsub? Asked by the PQ-DC write-up of 3 December 2026 and the strawman of 4 December.
 > - **The options.** (a) Gossipsub as today, possibly tuned (disciplined IWANT, batch publishing). (b) Pollinate on
 >   Waggle (Sukun Tarachandani's spec). (c) The paced pull of the strawman. (d) SEACAST, run for votes only in
->   Kiraly's draft full slot.
-> - **The choice and the reason.** Not made. Yann Vonlanthen's write-up (human) says "Approach: POLLINATE - or tuned
->   gossipsub" for votes. The strawman's overview, written by agents, puts "the paced pull or Pollinate" into its
->   decision table as proposed. The reason is the runs above: about one copy per vote instead of four, and home nodes
->   that keep up when votes travel alone.
+>   Kiraly's full slot.
+> - **The choice and the reason.** For Izar, (a), because 256 votes a slot are few and the call of 22 December wanted
+>   no change of the network layer (Section 36.11). Sukun Tarachandani, Pollinate's own author, wrote in the chat of
+>   P2P call #13 (16 December): "I think pq-orbit will be fine without it and that's the point of the system, minimal
+>   possible changes. If orb-devnet-1 shows issues then we can use pollinate." For PQ-DC the choice is not made. Yann
+>   Vonlanthen's write-up (human) says "Approach: POLLINATE - or tuned gossipsub" for votes. The strawman's overview,
+>   written by agents, puts "the paced pull or Pollinate" into its decision table as proposed. The reason is the runs
+>   above: about one copy per vote instead of four, and home nodes that keep up when votes travel alone.
 > - **If we had chosen differently.** (a) is in every client and has been run at full scale; tuned, it carries 400 to
 >   600 votes per subnet on home links, not 1,600, and 3.95 copies per vote in the strawman's runs. (b) and (c) cost a
 >   round trip per hop and a new protocol on Waggle; their runs are at 100 to 2,048 nodes, with agent code or agent
->   reports, and under full slot load nothing passes at 50/15 yet. (d) has the strongest full-slot result, in a
->   simulator that others cannot run.
-> - **Status.** (a): Mainnet (with BLS). (b), (c): Proposed for PQ-DC, not in any specification. On the breakout of
->   4 December an attestation protocol on Waggle was "maybe not for the third DevNet, maybe fourth" (Kamil Salakhiev).
+>   reports, and under full slot load nothing passes at 50/15 yet. (d) has the strongest full-slot result, from its
+>   own author, with few home nodes in a vote subnet.
+> - **Status.** (a): Mainnet (with BLS), Scheduled for Izar. (b), (c), (d): Proposed, not in any specification. No
+>   devnet has carried votes on anything but gossipsub.
 
 ## 36.9 What this means for PQ-Gasper against PQ-DC
 
-Chapter 31 ended with four measurements that would settle the choice between the two drafts. The first was "the time
-for about 25,000 messages of 2.4 kB to cover 16 subnets". The study gives the first answer, for one subnet and in
-simulation: on gossipsub as configured today, with EIP-7870 home links, they do not cover it in time. The fast nodes
-carried the subnet when 80 % of hosts were fast, and in Nashatyrev's simulation, where home nodes do not join
-subnets; and home nodes on lines of about 100/100 with almost no loss carried it too.
+In November 2026 these two drafts competed for the first post-quantum fork. Since 22 December that fork has PQ Orbit,
+and the two drafts are candidates for what comes after it. The question of this section is therefore no longer urgent,
+but it is still the question of the network: what does each design ask of a home node once every validator votes again?
+
+One of the measurements that Chapter 31 asks for is "the time for about 25,000 messages of 2.4 kB to cover 16
+subnets". The study gives the first answer, for one subnet and in simulation: on gossipsub as configured today, with
+EIP-7870 home links, they do not cover it in time. The fast nodes carried the subnet when 80 % of hosts were fast, and
+in Nashatyrev's simulation, where home nodes do not join subnets; and home nodes on lines of about 100/100 with almost
+no loss carried it too.
 
 So PQ-Gasper on gossipsub needs at least one of the avenues of Section 36.8. Which ones would it need, and what would
 PQ-DC need instead? The study's author answered with a sorting, in slides for the working group's call of 17
 November. The slides are in the `personal/` folder, unreviewed, and the author marks his uncertainty: "question marks
 are where I'm least sure which side they fall on".
 
-Table 36.17 - The author's first sorting of the avenues (personal slides, 17 November 2026)
+Table 36.19 - The author's first sorting of the avenues (personal slides, 17 November 2026)
 
 | Keep for PQ-DC (upgrades) | Revert for PQ-DC (shortcuts) |
 |---|---|
@@ -1753,7 +1848,7 @@ and 1,047 s near two thirds (Gasper today: 954 s), and a fast path outside the s
 silence with the woven layout against 24 with the aligned one.
 
 Their Shadow runs (Section 36.8.10) pass for votes alone and fail at full slot load for every link class. None of the
-changes is in a specification branch as of 7 December 2026: `pq-dc` and EIP-8453 on `pq` still have rounds of 8
+changes is in a specification branch as of 23 December 2026: EIP-8453 on `pq` still has rounds of 8
 slots and 16 subnets.
 
 > **Design decision: rounds of 32 slots for the PQ-DC networking design**
@@ -1772,7 +1867,7 @@ slots and 16 subnets.
 >   participation slower than Gasper's today (1,047 against 954 s), so the design leans on a fast path, and reward
 >   and leak constants must be reviewed.
 > - **Status.** Proposed: decided by Yann Vonlanthen for the networking design, not specified (`SLOTS_PER_ROUND` is
->   8 in EIP-8453 at `pq` `67c1688`, 7 December 2026).
+>   8 in EIP-8453 at `pq` `4aa9b2e`, 15 December 2026).
 
 > **Design decision: 64 vote subnets and 4 aggregation subnets for PQ-DC**
 >
@@ -1790,7 +1885,7 @@ slots and 16 subnets.
 >   The woven layout makes an attacker silence 37 aggregators instead of 24, at the price of a new merge rule in the
 >   specification.
 > - **Status.** Proposed: subnets decided by Yann Vonlanthen for the networking design; woven covers, global topic
->   and re-merge proposed by agents. Not in any specification branch as of 7 December 2026.
+>   and re-merge proposed by agents. Not in any specification branch as of 23 December 2026.
 
 So the study does not decide between the two drafts, and its author does not claim that it does. It shows that both
 need a better way to carry votes than gossipsub subnets with every home node relaying. It also shows where the
@@ -1799,31 +1894,25 @@ votes have that deadline, and the large volume has minutes. Mikhail Kalinin put 
 November: "with decoupled Consensus, we don't have to, you know, compromise bandwidth requirements or whatever. We
 have more freedom."
 
-The debate on 27 November 2026 stands as follows. The consensus-layer call of 26 November (ACDC #192) took no decision.
-A participant summarised: "The PQ Consensus, either it be PQGasper or PQDC, is still in the research phase. PQGasper
-raises difficult questions, such as increasing hardware and bandwidth requirements, whether to introduce an aggregate
-role ..." Another relayed informal timelines he had heard, not commitments: "leanVM production ready, so aggregation
-... ready and formally verified by maybe July 2027", and "PQCL, with aggregation, maybe PQDC, I don't know, by
-mid-2028". Both branches remain unmerged.
+**The debate in December 2026.** PQ Orbit took the pressure out of this choice. On the breakout of 15 December the
+developer cayman wrote in the chat: "It makes sense to me to just skip pq-gasper and go straight to pq-dc after
+pq-orbit", because PQ-Gasper "has always been just a patch fork to urgently transition to pq". Mikhail Kalinin, Justin
+Traglia, Ben Edgington and Potuz reacted with approval. Barnabé Monnot saw it differently: "so right now I'm happy with
+pq-orbit -> pq-gasper -> pq-dc as a path, and pq-gasper following shortly after pq-orbit", because he wants the full
+validator set to vote again as soon as possible. The network enters this debate directly. Mikhail Kalinin wrote that he
+is "just not sure that any new p2p protocol is on the critical path to pq-dc", which leaves more time for each large
+object. Kamil Salakhiev answered that "gossipsub is still inefficient for large objects broadcast", "especially if we
+care about slow nodes".
 
-Two things changed by 2 December. PQ-DC now also lives on the `pq` branch: EIP-8453, decoupled consensus, was added
-there on 29 November (commit `241e84f19`, "Add EIP-8453 decoupled consensus on top of PQ"). Its p2p text still says of
-the aggregation topics only "Specify this topic". And the post-quantum breakout of 1 December set a target date.
-Kevaundray Wedderburn asked when the group wants to decide between PQ-Gasper and PQ-DC. Justin Traglia answered: "I mean, we're not gonna
-make a decision next week. I think our deadline should be end of January, and if we come to a decision before that,
-that would be great." Mark (ethDreamer) wants data first: "the very first thing that we need to do on the next devnet
-is actually just get a baseline measurement with gossipsub" (Section 36.10.3).
-
-> **Design decision: PQ-Gasper or PQ-DC, in the light of the study**
+> **Design decision: PQ-Gasper or PQ-DC after PQ Orbit, in the light of the study**
 >
-> - **The question.** Does the first simulation of PQ-Gasper's vote stage change the choice between the two drafts of
->   Chapter 31? Asked on the working group's calls since 17 November 2026.
+> - **The question.** Which design should bring back the votes of the whole validator set after Izar, and what does the
+>   simulation of PQ-Gasper's vote stage say about it? Asked on the working group's calls since 17 November 2026.
 > - **The options.** (a) PQ-Gasper with gossipsub as configured. (b) PQ-Gasper with one or more avenues of Section
 >   36.8 (leaves, more subnets, a cap, a new broadcast, direct delivery, builders). (c) PQ-DC, with a vote transport
 >   still to be designed.
-> - **The choice and the reason.** None yet (ACDC #192, 26 November 2026). The study's author prefers (c): "to me it
->   seems that doing PQ-DC seems preferable". The pq-dc commit had already said that PQ-Gasper's aggregation load
->   "looks infeasible within a slot".
+> - **The choice and the reason.** None yet. The study's author prefers (c): "to me it seems that doing PQ-DC seems
+>   preferable". Several developers would go to it straight from PQ Orbit.
 > - **If we had chosen differently.** (a) is ruled out by the study for home nodes on EIP-7870 links, unless its
 >   assumptions are wrong in the optimistic direction (Section 36.10). (b) can be made to pass in simulation, at the
 >   prices of Section 36.8: proving, staking rules, a thinner backbone, privacy or a new stack; several of these are
@@ -1831,10 +1920,8 @@ is actually just get a baseline measurement with gossipsub" (Section 36.10.3).
 >   1.86 MB per slot with their VRF proofs, are above the home boundary on gossipsub by our extrapolation, and
 >   its finality votes need the same new transport. Its own aggregation topics are still left unspecified in the
 >   specification; the agents' strawman of 4 December proposes 4 aggregation subnets and a global topic.
-> - **Status.** Under debate, with a proposed deadline of "end of January" (Justin Traglia, 1 December 2026).
->   PQ-Gasper: specified (`pq`, read at `b73c695` of 26 November; head `67c1688`, 7 December 2026). PQ-DC: specified
->   (`pq-dc`, `bde2349`, 17 November 2026; and as EIP-8453 on `pq` since `241e84f19`, 29 November 2026, the current
->   text); its networking design is a strawman (Proposed, 3 and 4 December 2026).
+> - **Status.** Under debate on 23 December 2026, with no date and no fork. PQ-Gasper and PQ-DC (EIP-8453): Specified
+>   on the `pq` branch (`4aa9b2e`), PQ-DC with open parts; its networking design is a strawman (Proposed).
 
 ## 36.10 How to read a simulation study
 
@@ -1843,7 +1930,8 @@ is actually just get a baseline measurement with gossipsub" (Section 36.10.3).
 The authors list their caveats openly. Collected in one place, they are the questions that any reader should ask of
 any simulation of votes:
 
-- **One subnet per node.** Real nodes join two subnets in the draft. "The load adds up per subnet joined."
+- **One subnet per node.** This is what the draft asks since 7 December 2026. An operator with aggregator duties in
+  several committees, or any node that joins more subnets, carries more: "The load adds up per subnet joined."
 - **No aggregation.** "Aggregation is not part of the subnet's gossip and is not simulated." Neither is anything after
   8.0 s: the proofs on the global topic, the merge, the block.
 - **The model's clock, not the specification's.** Votes at 4.0-4.5 s and a deadline at 8.0 s, not the 3 s and the
@@ -1864,7 +1952,7 @@ any simulation of votes:
 - **No large nodes on slow links.** Hosts with more than 8 validators are always on 1 Gbit.
 
 Some of these make the result pessimistic (TCP without TLP and RACK, independent loss, slow verification). Others make
-it optimistic (one subnet per node, bundles, a smaller network, no attackers, short runs). The authors name caveats in
+it optimistic (bundles, a smaller network, no attackers, short runs). The authors name caveats in
 both directions; they call the failure at 1,600 "large and steady". Our reading: the verdict at 1,600 is far from the
 boundary, 23 % and 53 % complete against a bar of 99 %, so a model error that moves the boundary by one load step does
 not change it.
@@ -1872,9 +1960,9 @@ not change it.
 ### 36.10.2 Three studies, three models
 
 Two other simulators looked at the same problem in November 2026. Their models differ, and so their numbers cannot be
-compared directly. Table 36.18 shows how.
+compared directly. Table 36.20 shows how.
 
-Table 36.18 - Three simulations of post-quantum votes (as published by 27 November 2026; write-ups as of 2 December)
+Table 36.20 - Three simulations of post-quantum votes (as published in November 2026)
 
 | | dc-networking (Shadow) | Nashatyrev (jvm-libp2p) | Salakhiev (own simulator) |
 |---|---|---|---|
@@ -1894,15 +1982,15 @@ the network runs super nodes"). Barnabé Monnot's analytical model of aggregatio
 simulation, assumes 2 copies of each signature per node; the dc-networking post notes that "our earlier runs measured
 4 to 5".
 
-The first week of December added more models, not fewer (Section 36.8.10): Sukun Tarachandani's runs on 100 and
+December added more models, not fewer (Section 36.8.10): Sukun Tarachandani's runs on 100 and
 200 nodes with QUIC and Pollinate, the strawman's Shadow runs on 2,048 and 512 nodes written up by agents, and Csaba
-Kiraly's Wavetank on 1,000 nodes in five tiers. Each uses its own link classes, vote counts and signature size (2,404,
+Kiraly's Wavetank on 1,000 nodes in five tiers. Each uses its own link classes, vote counts and vote sizes (2,404,
 2,509 and 2,548 bytes), so the same caution applies: compare each with its own baseline, as each author does, and not
 across studies.
 
 ### 36.10.3 Simulations or devnets
 
-The working group has not agreed how networking questions will be settled. On the call of 24 November, Kevaundray
+How are networking questions settled, by simulations or by devnets? On the call of 24 November, Kevaundray
 Wedderburn reported an idea to "use simulation and devnets for, let's say, 100 nodes, then 200 nodes, and then 300
 nodes, and then we check that the simulation and the devnets are sort of matching", and to extrapolate from the
 simulations beyond that.
@@ -1915,65 +2003,268 @@ generate the new set of keys". Kamil Salakhiev reported that "the peak uplink an
 "we need, like, 512, just to get the aggregations to be triggered". A devnet of this size does not test the vote load
 of mainnet.
 
-By 2 December a devnet path had taken shape. PQ devnet-0 was launched on 23 November and runs the `pq` branch at
-`2f43bc0f` on plain gossipsub. The breakout of 1 December discussed a later devnet of the `pq` branch, pq-devnet-2;
-do not confuse it with the lean devnet of the same name from January 2026 (Chapter 27). On the breakout of 1 December, Mark
-(ethDreamer) asked for "a baseline measurement with gossipsub" first: "That's the whole point of pq-devnet-2". Justin
-Traglia agreed: "Yeah, let's do pq-devnet-2 as soon as possible." Barnabas suggested relaunching the network "on the
-same set of nodes" for each of the networking changes, so that they can be compared. The ethpandaops image builder
-already lists two images for proof broadcast, `pq-devnet-0-waggle` (Kamil's Lighthouse branch with pieces on Waggle)
-and `pq-devnet-0-seacast` (a Prysm branch with SEACAST). No results from either were found on 2 December.
+Then the developers asked for a comparison on real clients. On the breakout of 1 December, Mark
+(ethDreamer) asked for "a baseline measurement with gossipsub" first, and Barnabas suggested relaunching the network
+"on the same set of nodes" for each networking change. That is what happened from 8 to 12 December: pq-devnet-2, 3 and 4
+ran on the same machines and differed only in the transport of the proofs (Table 36.16). (Do not confuse pq-devnet-2
+with the lean devnet of the same name from January 2026, Chapter 27.) All clients implement one telemetry
+specification, so gossip and Waggle are measured the same way.
 
-The plan became concrete on the breakout of 4 December 2026. Justin Traglia relayed Barnabas's proposal of three
-devnets for Tuesday 8 December, run side by side: PQ DevNet 2 on gossipsub, the baseline that Mark asked for; "PQ
-DevNet2 waggle"; and a third that the transcript writes as "Waggle Announce Pool", which we read as announce and pull.
-Kamil Salakhiev explained that the two Waggle devnets "share the same codebase, it's just a different parameter set",
-because with the push window at 0 ms WOOF is in effect a segmented announce and pull. All clients were asked to
-implement version 0.6 of the telemetry specification, so that gossip and Waggle can be measured the same way. A later
-devnet, PQ DevNet 3, is to use the single-tree XMSS, "WOOF v1 (which implies having waggle v1)", and no slot-indexed
-leaves (Kevaundray Wedderburn, in the chat); its date is open. Votes on Waggle are "maybe not for the third DevNet,
-maybe fourth" (Kamil Salakhiev), that is, perhaps not until PQ DevNet 4. On 7 December 2026, when this section was
-written, the devnets of 8 December had not yet produced results.
+The comparison is a good example of what each tool can do. The simulator leansim had run WOOF with a push phase as one
+of the best designs for one proof per committee. On the devnets it was the slowest of the three as soon as a slot had
+four or more committees. The devnets also showed differences between client implementations, which no simulator has.
+In return, the simulations ran 3,712 hosts and the worst case of 64 proofs, which the devnets did not reach.
 
-So on 27 November 2026 the evidence about post-quantum votes on the wire is one careful simulation study with stated
-limits, one smaller simulation with a different model, oral reports, and a small devnet. That is enough to rule out
+Two devnets come next, both without a date on 23 December. **pq-devnet-5** runs PQ-Gasper with WOOF as in pq-devnet-4.
+It starts with BLS and changes to post-quantum signatures at epoch 5. **orb-devnet-1** runs PQ Orbit (Section 36.11.5).
+
+So the evidence about the votes of PQ-Gasper is one careful simulation study with stated limits, several smaller
+simulations with different models, and devnets with a twelfth of mainnet's votes per slot. That is enough to rule out
 the simplest plan, PQ-Gasper on unchanged gossipsub with every home node relaying. It is not enough to choose a
-replacement. By 2 December one more simulator had compared broadcast designs for the proofs (Section 36.8.9); for the
-votes themselves the evidence had not changed. By 7 December the first vote runs of announce and request had
-appeared (Section 36.8.10): small, partly written by agents, and all with 2,404-byte signatures.
+replacement.
 
 > **Try it.** Read the study as a reviewer. Take Table 36.4 and the list of Section 36.10.1, and for each caveat write
 > down whether it moves the 50/25 boundary up or down, and by how much you would guess. Then check your guesses
 > against the single-change runs of Table 36.5. The exercise shows which assumptions are worth a new run.
 
-## 36.11 What is decided and what is open
+## 36.11 The PQ Orbit slot on the wire
 
-Written into the draft or settled on calls, as far as public sources show on 27 November 2026, with the calls and
-specification changes up to 7 December 2026 (nothing here is scheduled for a fork; the post-quantum scope of the fork
-Hegotá is to be discussed on the consensus-layer call of 10 December, ACDC #193, and fixed on 17 December, ACDE #251):
+Everything so far is about votes that a proof must compress. The first post-quantum fork, Izar, does without the proof.
+Section 31.6 explains PQ Orbit: at most 8,192 validators vote in an epoch, 256 in each slot, and the next block carries
+their signatures one by one. This section asks the chapter's question again for that design. Can home nodes carry it?
+The answer has two halves. The votes have become easy. The block has become the new problem.
 
-- The unmerged `pq` branch keeps 16 subnets and 4 sampled aggregators per committee, staggers the aggregators 0.6 s
-  apart, skips redundant aggregates and includes votes two slots later. None of this changes the vote window that the
-  study examined. Everything on the branch still travels on gossipsub. Since 15 December 2026 (`4aa9b2e`) its
-  signature is 2,264 bytes and a vote 2,408 bytes; the scheme is under audit.
-- No decision has been taken between PQ-Gasper and PQ-DC. A separate aggregator role was postponed on 24 November.
-  Since 29 November PQ-DC is also written on the `pq` branch as EIP-8453. Justin Traglia proposed "end of January" as
-  the deadline for the choice (1 December).
-- For the proofs, not the votes, the P2P networking call #12 of 2 December came close to a decision. Kamil Salakhiev:
-  "I think we kind of have the consensus that we don't want to use gossip-sub", and "we want to build new protocols on
-  top of Waggle. ... Anyone is against that?" No objection is recorded in the transcript. The proof protocol is to be
-  called WOOF; what it does inside is not decided. Kamil: "It's not for mainnet, definitely", and "let's say it's
-  final for the devnet, for the upcoming devnet". The call's machine summary records as decisions "No gossip-sub for
-  PQ proof propagation; new protocols to be built on top of Waggle (reconfirming the Mumbai agreement)" and that the
-  choice of techniques was "deferred to follow-up call on December 3"; its targets put the WOOF specification before
-  the post-quantum breakout of 4 December. Its action item named a pull request in the networking specifications
-  repository; the specification went instead to the EIPs repository, as EIP-8529 (ethereum/EIPs #12792, opened
-  2 December). On 3 December it chose no relay pushes and no request delay, and on 4 December Kamil froze it for the
-  devnets of 8 December, unless someone asked for a change of wire format (Section 36.8.9). The votes themselves stay
-  on gossipsub subnets for now; Barnabas had put it this way on 27 November: "Just the aggregation proofs are going to
-  go into an alternative P2P stack, and everything else stays on gossip-sub."
-- For PQ-DC's networking, Yann Vonlanthen decided on 3 December 2026 for rounds of 32 slots coupled to the slot,
+### 36.11.1 What travels
+
+Izar has one vote topic, `beacon_attestation_0`, and every node subscribes to it. The topics for aggregates, exits,
+credential changes and sync committees are gone (`specs/izar/p2p-interface.md`). So a node with no validators receives
+exactly what a staker receives, apart from data columns. Table 36.21 lists one copy of everything.
+
+Table 36.21 - One PQ Orbit slot, one copy of each message (full attesting set of 8,192; 21 blobs; median payload at a
+gas limit of 200 million; Kiraly, "What a node must receive in a post-quantum slot", 23 December 2026)
+
+| Message | When | Number × size | Bytes per slot |
+|---|---|---|---:|
+| Beacon block, with 256 signatures inside | from 0 s, needed by 3 s | 1 × 587,029 B | 0.59 MB |
+| Execution payload with its access list | after the block, needed by 6 s | 1 × 1.06 MB | 1.06 MB |
+| Data columns, node with 8 of 128 | with the payload | 8 × about 44 kB | 0.35 MB |
+| Votes (`SingleAttestation`) | due at 3 s | 256 × 2,408 B | 0.62 MB |
+| Payload timeliness votes | due at 9 s | 32 × 2,314 B | 0.07 MB |
+| **Sum: the receive floor** | | | **2.70 MB** |
+
+The **receive floor** is the number of bytes that a node must receive if it gets every message exactly once. No
+protocol can go below it, and real traffic is a multiple of it. Table 36.22 compares the designs.
+
+Table 36.22 - Receive floor per slot in MB (736,480 validators, 21 blobs; same source)
+
+| Node | Today, payload at 60M gas | PQ Orbit | PQ-Gasper, one proof per committee | PQ-DC (EIP-8453) |
+|---|---:|---:|---:|---:|
+| 8 data columns | 1.26 | 2.70 | 9.47 | 19.0 |
+| 64 data columns | 3.81 | 5.16 | 11.9 | 21.5 |
+| 128 data columns | 6.71 | 7.98 | 14.8 | 24.3 |
+
+PQ-Gasper's floor rises to 22.0 MB for a node with 8 columns if all four aggregators of every committee send a proof.
+The PQ-DC column assumes that no finality aggregate reaches the node, because the draft leaves their topic open.
+Part of the growth from today to PQ Orbit has nothing to do with signatures: with a payload at 200 million gas, today's
+rules would need about 2.1 MB.
+
+PQ Orbit's floor also does not grow with the validator count. Once the attesting set is full, more validators only
+wait longer for their turn. If the attesting set itself grew to 16,384, the limit of its type, the floor would be
+3.9 MB.
+
+### 36.11.2 The votes: below the line
+
+The whole network now has one vote subnet, and it carries 256 × 2,408 = 616,448 bytes per slot. That is a sixth of one
+PQ-Gasper subnet (3.70 MB), and 6.7 times one of today's subnets (92 kB).
+
+Compare it with Table 36.4. Every link class passed at 300 signatures or 0.72 MB per subnet, and 50/15 nodes began to
+fail at 400. Orbit's 256 votes lie below that line. This is our extrapolation, and it has a weak point: the study put
+today's traffic into the background, not a block of 0.59 MB. Kiraly's simulation has that block, but it does not report
+the delivery of Orbit's votes under gossipsub separately.
+
+The other load, checking the signatures, is small. At our estimate of 22 µs for one leanXMSS signature (Section
+28.3.3), 256 of them take about 6 ms of one core.
+
+The developers share this view of the votes. "For attestations I really think we should be fine", wrote Francesco
+D'Amato in the chat of ACDC #194 (22 December 2026, 01:21:09).
+
+### 36.11.3 The block: every signature a second time
+
+Every signature crosses the network twice: first in the vote, then in the block that includes it. The second copy is
+579,584 bytes per slot, about 21 % of the floor. It is there so that a node that missed a vote can still check the
+block. It also arrives at the worst time. The block must reach the voters before 3 s, and it starts at one machine.
+
+**The usual block** has 256 signatures and weighs 0.59 MB. **After missed slots** it grows, because the votes of the
+missed slots still wait. The limit is 1,024 signatures, the votes of four slots (Section 31.6.4). Potuz explained on
+ACDC #194 why the limit cannot be one slot. The chain should be able to finalise even "with, like, 23% of the
+blocks", and "then you need at least 3 attestations, even in the best case"; that is "1.5 megabytes, in the worst case,
+with 3" (01:19:39 and 01:20:21). With today's sizes three slots of votes are 1.74 MB.
+
+Table 36.23 - Upload time of one Orbit block (our arithmetic: size × copies × 8 / uplink)
+
+| Votes in the block | Size | 1 copy at 20 Mbit/s | 8 copies at 15 Mbit/s | 8 copies at 20 Mbit/s | 8 copies at 25 Mbit/s |
+|---|---:|---:|---:|---:|---:|
+| one slot (256) | 0.59 MB | 0.23 s | 2.5 s | 1.9 s | 1.5 s |
+| two slots (512) | 1.17 MB | 0.47 s | 5.0 s | 3.7 s | 3.0 s |
+| three slots (768) | 1.75 MB | 0.70 s | 7.4 s | 5.6 s | 4.5 s |
+| four slots (1,024) | 2.33 MB | 0.93 s | 9.9 s | 7.4 s | 6.0 s |
+
+Why eight copies? A gossipsub node sends a new message whole to each of its about eight mesh peers. If the uplink
+serves the eight connections side by side, all copies finish at the same late moment, and until then no peer can forward
+the block. Suppose Bob in Lisbon, at 20 Mbit/s, proposes. A usual block leaves his house after 1.9 s, and 1.1 s remain
+for all further hops. A block with two slots of votes leaves after 3.7 s, when the voters have already decided without
+it. If that block is late as well, its slot is lost, and the next block is no smaller.
+
+This is a problem of sending whole objects, not of capacity. One copy of the largest block needs only 0.93 s. Chunks
+let Bob send different parts to different peers, and each peer can forward a part before it has the rest (Section 34.1).
+
+**The payload has the same shape.** Its median at 200 million gas is 1.06 MB. Kiraly estimates that somebody who pays
+for it can fill one with about 5.6 MB that compression cannot shrink. "No EIP states it", he notes about this number. It
+needs no post-quantum signature, so every design faces it. With the largest payload the Orbit floor is 7.2 MB, and with
+the largest block as well 9.0 MB, more than three times the usual slot.
+
+### 36.11.4 What the simulations found
+
+**A usual slot.** Kiraly ran PQ Orbit in the network of Section 36.8.10: 1,000 nodes in five tiers, a publisher with 10
+Gbit/s, four slots in a row. The block has one slot of signatures. Table 36.24 shows the slowest tier.
+
+Table 36.24 - PQ Orbit at 50/25 Mbit/s: how many of 100 home nodes had the object in time, in slots 1 / 2 / 3 / 4
+(range over three seeds; Kiraly, 23 December 2026, Tables 17a and 17b)
+
+| Object and deadline | Gossipsub | Gossipsub-Plus | SEACAST |
+|---|---|---|---|
+| Block of 0.59 MB, 3 s | 87-93 / 23-26 / 9-13 / 7-10 | 99-100 / 100 / 100 / 100 | 100 in every slot |
+| Payload of 1.05 MB, 6 s | 19-29 / 2-5 / 0 / 0 | 99-100 / 100 / 100 / 100 | 100 in every slot |
+| Payload of 1.68 MB, 6 s | 7-12 / 0-1 / 0 / 0 | 91-94 / 91-98 / 94-97 / 93-96 | 100 in every slot |
+| Payload of 5.6 MB, 6 s | 0 in every slot | 1-6 / 0 / 0 / 0 | 100 in every slot |
+| Payload of 1.68 MB from a home builder, 6 s | 0 in every slot | 0 in every slot | 100 in every slot |
+| Received per slot, median node, payload of 1.05 MB | 69-75 MB | 24-27 MB | 8-9 MB |
+
+The first line is the important one. The design has no aggregates and few votes, and still plain gossipsub loses the
+slowest home nodes from the second slot on. The last line says why. The floor is 2.7 MB, and gossipsub brings about 70:
+nodes request the same large message from every peer that announces it. The copies fill the downlink, and the
+leftovers of one slot delay the next. **Gossipsub-Plus** changes no message. It asks one announcer at a time and
+spreads its announcements. That is enough for the usual slot. In these runs its nodes also dropped votes older than
+12 s; one run without this rule met every deadline too.
+
+**The block after missed slots** has its own simulations, by the same author. His draft EIP-8554, "Fast Beacon Block
+Broadcast" (open pull request EIPs #12890, 10 December 2026), cuts the block into chunks of 16 KiB that travel on the
+existing gossipsub topic. A second draft, "Bitmap-Based Chunk Broadcast" (EIPs #13020, 23 December, still without a
+number), adds bitmaps, with which nodes tell each other which chunks they hold. It names Waggle (Chapter 34) as its
+preferred transport. The runs use the five tiers of Table 36.24 with three slots in a row, a payload of 1 MiB, 128
+columns and 256 votes beside the block. Table 36.25 has the results.
+
+Table 36.25 - Largest block that reached 99 % of 1,000 nodes within 3 s in all nine simulated slots, by proposer
+(tested: 0.58, 1.16, 1.74 and 2.32 MB of signatures; EIPs #12890 and #13020)
+
+| Way to send the block | Home, 25 Mbit/s up | Server, 500 Mbit/s | Data centre, 10 Gbit/s |
+|---|---:|---:|---:|
+| Whole, gossipsub defaults | none (only 0.58 MB run) | none | none |
+| Whole, requested from one peer at a time | none | 0.58 MB | 0.58 MB |
+| Chunks to the whole mesh | 1.16 MB | 1.16 MB | 1.16 MB |
+| Chunks as EIP-8554 recommends: push to two peers, announce to the rest | 1.16 MB | 1.74 MB | 1.74 MB |
+| Chunks with bitmaps (EIPs #13020) | 2.32 MB | 2.32 MB | 2.32 MB |
+
+Read three things from it. Better requests alone make the usual block safe from a server, but not from a home
+proposer. Chunks on gossipsub carry the block after one missed slot from everybody, if nodes also accept more control
+messages: the draft asks for at least 512 per heartbeat, and gossipsub's default is 10 `IHAVE`s. Only the bitmaps
+carried the largest block from a home line, so, in the draft's words, "the need for this EIP depends on how many
+signatures a block may hold".
+
+> **Try it.** Suppose a proposer at 15 Mbit/s sends eight whole copies side by side. How large may the block be if all
+> copies must be out after 3 s? Solve size × 8 copies × 8 bits / 15,000,000 = 3 s. The result is 0.70 MB: enough for one
+> slot of signatures, not for two.
+
+### 36.11.5 What nobody has tested
+
+The runs of Table 36.24 and Table 36.25 come from one author, with one simulator, who also wrote the winning designs.
+His text lists the limits openly:
+
+- **No missed slots.** In the runs of Table 36.24 every block carried one slot of signatures. Those of Table 36.25 have
+  larger blocks, but no slot is missed: every slot has a block of the same size, released on time.
+- **No misbehaviour.** "No simulated node misbehaved" (EIP-8554). Nobody withholds a chunk or lies about it.
+- **No mixture.** All nodes run the same software: "We did not test a mix of upgraded and unmodified clients". An
+  optional improvement will meet exactly that mixture.
+- **No CPU time.** Checking signatures and chunks and coding cost nothing.
+- **One strong publisher.** In Table 36.24 a node with 10 Gbit/s publishes the block. The home builder was
+  tested only for the payload.
+- **No consequences.** The model does not say how validators vote when half of the home nodes lack the block.
+- **The bitmaps ran over gossipsub's connections**, not over Waggle.
+
+**The devnet that runs.** orb-devnet-0 started on 17 December 2026 with PQ Orbit active from its first slot. Its public
+explorer, read on 23 December at epoch 1,486, shows the design working:
+
+- 45,116 validators. The core has its full 7,168 members, with 61.09 % of the active stake; the orbit has its full
+  1,024, with 1.12 %.
+- All of the 98 completed epochs before it are finalized. The target votes had between 88.4 and 92.2 % of the attesting
+  stake.
+- The median epoch had 29 blocks in its 32 slots, the worst 22. So slots without a block are common there, and the next
+  block has to carry the older votes too.
+
+The number of votes per slot, 256, is the one planned for mainnet, although the devnet has far fewer validators. But the
+devnet does not answer the question of this section. Its 40 to 53 nodes run on servers, so it says nothing about home
+links, and nobody has published how long a block takes to reach the nodes. The explorer shows only when its own node had
+each block. In the 42 latest slots of that moment four had no block, and the block after such a slot arrived 0.17 to
+0.48 s into its slot, against 0.10 to 0.41 s for the others (our count). That is one observer on fast links.
+
+**The devnet that is planned.** orb-devnet-1 has no launch date yet. Its specification says "orbit consensus on
+gossipsub", with Izar at epoch 10, about 75,000 validators and 30 nodes. Fifteen of them are limited to 25-50 Mbit/s, so
+it can test the slow end of Table 36.24. Thirty nodes cannot test the number of hops of mainnet.
+
+### 36.11.6 What was decided
+
+ACDC #194 scheduled PQ Orbit for Izar on 22 December 2026 and then discussed the network for seven minutes. Potuz
+asked to "agree that we do not want to have P2P changes for broadcasting of the CL block", together with "a constraint
+of the maximum size of that block" (01:17:55). D'Amato found this "most consistent with this being a fast path"
+(01:18:20). Kamil Salakhiev proposed optional changes: chunks through partial messages, Waggle, or a block without the
+signatures that the peers already hold (01:20:29). Mikhail Kalinin put the two together (01:21:39): "Let's just say
+that we have the P2P stack as we have it today, and it's not gonna change. That's the worst case", but "I don't think
+we should agree that we will not use them if we have them". Ben Edgington closed with "I think we're broadly in
+agreement" (01:25:22). The maximum size of a block was left for later.
+
+> **Design decision: a new broadcast for the block in Izar, or gossipsub as it is**
+>
+> - **The question.** The block of PQ Orbit is 0.59 MB in a usual slot and up to 2.33 MB after missed slots. Must the
+>   network layer change before Izar?
+> - **The options.** (a) No change: gossipsub, and block limits that it can carry. (b) Local changes without a new
+>   message, as in Gossipsub-Plus: ask one peer at a time, spread announcements. Each client can ship them alone. (c)
+>   Chunks on the existing topic (EIP-8554); its commitment to the chunks is a field of the block, so it needs a fork.
+>   (d) Chunks with bitmaps, preferably on Waggle (EIPs #13020). (e) A block that names the signatures instead of
+>   repeating them: eight-byte references to 256 signatures take 2,048 bytes instead of 579,584 (Kiraly, "Rebuilding
+>   Ethereum blocks and payloads from data the network already holds", 23 December). (f) Fewer signatures per block.
+> - **The choice and the reason.** (a) is the base case, and (b) to (e) stay possible as options. PQ Orbit was chosen
+>   because it needs little new code. A dependency on a new broadcast would give that up. Sending chunks "just to have
+>   a bit of a larger set" is not worth it now, D'Amato wrote, although he "100%" wants chunks later (chat, 01:21:50).
+> - **If we had chosen differently.** (c) and (d) carry larger blocks in simulation, but every client must implement
+>   them before the fork, and a mistake would delay the switch to post-quantum signatures. (e) saves the most. Its hard
+>   case is a missing vote: "this requires Pollinate so that nodes can fetch attestations that are missing when the
+>   block is received" (Daniel Knopik, chat of P2P call #13, 01:34:56). Also, XMSS signatures are not unique, so a
+>   reference must name the exact bytes. (f) is free for the network, but with fewer votes per block the chain
+>   finalises less easily after missed slots.
+> - **Status.** (a): Scheduled for Izar. (b): each client's own choice, with no specification.
+>   (c) and (d): Proposed. (e): Idea. (f): the specification says 1,024 signatures; a lower limit is under discussion.
+
+Our reading: the choice fits the evidence for the votes and is a bet for the block. The simulations say that gossipsub
+with its present request rules leaves the slowest home nodes behind in a *usual* slot. The cheapest answer, (b), needs
+no fork and no agreement, so it can come as soon as a devnet shows the problem. The open question is the block after
+missed slots. No published run with whole blocks on gossipsub delivered one in time, and a calm devnet will not
+show the problem. Somebody must stop proposers on purpose and measure the next block.
+
+## 36.12 What is decided and what is open
+
+Decided, as far as public sources show on 23 December 2026:
+
+- **For Izar, the first post-quantum fork:** PQ Orbit, with 256 whole votes per slot on one gossipsub topic and no
+  aggregates (Scheduled, 22 December). The network protocol of today is the base case, and improvements are optional
+  (Section 36.11.6). The scheme behind the 2,264-byte signature is under audit.
+- **For the proofs of a later fork:** on P2P networking call #12 (2 December) nobody objected to carrying them on a new
+  protocol over Waggle instead of gossipsub. The protocol is WOOF, EIP-8529. It ran on two devnets in December and is
+  planned for pq-devnet-5 (Section 36.8.9). This is a decision for devnets. Kamil Salakhiev said on that call: "It's not
+  for mainnet, definitely".
+- **For PQ-DC's networking:** Yann Vonlanthen decided on 3 December for rounds of 32 slots coupled to the slot,
   64 vote subnets and 4 aggregation subnets (Section 36.9). These are design decisions, not specification text.
+
+Not decided: whether PQ-Gasper or PQ-DC follows PQ Orbit, and when.
 
 Established in simulation, under the stated assumptions:
 
@@ -1984,6 +2275,8 @@ Established in simulation, under the stated assumptions:
 - A node needs about 100/75-100 Mbit/s on a line with almost no loss to carry one subnet in the model, and loss on the
   access line matters more than speed.
 - Home nodes that do not relay do much better, and 1 Gbit nodes carry a full subnet.
+- In a usual slot of PQ Orbit, gossipsub with Prysm's settings brings the block and the payload to most 50/25 nodes too
+  late from the second slot on. Asking one peer at a time repairs this for a payload of 1 MiB.
 
 Open:
 
@@ -1993,31 +2286,32 @@ Open:
 2. **The specification's clock.** No study yet uses the votes at 3 s and the staggered cutoffs of 4.8 to 6.6 s.
 3. **How many fast nodes mainnet has**, and how many subnets each can carry. The leaf avenue depends on it.
 4. **Whether a lower mesh degree on weak nodes is safe** against eclipse and splits; a security review is pending.
-5. **Whether a new broadcast is enough.** Since 3 to 5 December 2026 there are first vote runs of Pollinate, the
-   paced pull and SEACAST (Section 36.8.10): at 100 to 2,048 nodes, partly written by agents, and with
-   2,404-byte signatures. Under full slot load the strawman's runs failed for every class. For the proofs, two people's
-   runs in leansim now exist (Section 36.8.9), Kiraly's with withholders and liars.
-6. **Two subnets per node.** The load of a real node is about twice the simulated load.
-7. **Aggregation and proofs on the wire**, the second half of the pipeline, which the study left out on purpose. The
-   leansim runs cover the transfer of proofs only, with no votes, proving or loss in the same slot.
-8. **PQ-DC's own vote transport**, including whether 512 head votes of 3,633 bytes (1.86 MB per slot) fit the
-   critical path, and the aggregation topics that `pq-dc` and EIP-8453 on `pq` both leave unspecified ("Specify this
-   topic"). EIP-8529 (WOOF) would replace the gossipsub topic for aggregates of PQ-Gasper with a Waggle topic of the
-   same name. For PQ-DC's topics there are now two agent-written proposals: the Weave draft (Section 36.3.1), on
-   gossip topics, and the strawman of 4 December, with 4 aggregation subnets and a global topic (Section 36.9).
-   Whether Yann Vonlanthen accepts the agents' parts of the strawman is open.
+5. **Whether a new broadcast is enough for the votes of all validators.** The first vote runs of Pollinate, the
+   paced pull and SEACAST (Section 36.8.10) have 100 to 2,048 nodes and are partly written by agents.
+   Under full slot load the strawman's runs failed for every class. SEACAST carried a whole slot, in runs by its own
+   author.
+6. **The block of PQ Orbit after missed slots**: how many signatures a block may hold, and how a block of 1.2 to 2.3 MB
+   leaves a home line (Section 36.11.3).
+7. **Aggregation and proofs at mainnet's size.** The devnets had 65,536 validators, at most 34 proofs in a slot instead
+   of 64, and mostly fast machines (Section 36.8.9). The simulations of proofs ran without votes in the same slot.
+8. **PQ-DC's own vote transport**, including whether 512 head votes of 3,633 bytes (1.86 MB per slot) fit the critical
+   path, and the aggregation topics that EIP-8453 leaves unspecified ("Specify this topic"). There are two
+   agent-written proposals: the Weave draft (Section 36.3.1), on gossip topics, and the strawman of 4 December, with 4
+   aggregation subnets and a global topic (Section 36.9). Whether Yann Vonlanthen accepts the agents' parts of the
+   strawman is open.
 
-Return to the question of Section 36.1. A specification could not tell whether the network carries post-quantum
-votes. A simulation now says: not in the simplest form, and it says why. The reason is not the size of a signature or
-the speed of a CPU. It is that gossip asks every member to upload several copies of everything, in a burst, over the
-slowest direction of a home line, through a transport that punishes queues. Every way out either asks home nodes to
-upload less, gives the network fewer bytes, or changes who receives what. Each has a price in security, in proving,
-in staking rules or in new code.
+Return to the question of Section 36.1. A specification could not tell whether the network carries post-quantum votes.
+The simulations now say: not the votes of all validators in the simplest form, and they say why. The reason is not the
+size of a signature or the speed of a CPU. It is that gossip asks every member to upload several copies of everything,
+in a burst, over the slowest direction of a home line, through a transport that punishes queues. Every way out either
+asks home nodes to upload less, gives the network fewer bytes, or changes who receives what. Each has a price in
+security, in proving, in staking rules or in new code. Izar takes the second way: it gives the network fewer bytes,
+and pays in the stake that votes.
 
 The study also leaves a new problem in plain view: votes are not the only thing that elliptic curves protect on the
 wire. The peers that carry them identify themselves with secp256k1 keys and encrypt their connections with elliptic-
-curve key agreement. The next chapter, Chapter 38 (Secure channels and node identity after elliptic curves), asks what
-replaces those.
+curve key agreement. Chapter 37 first compares all the candidates for the broadcast layer. Chapter 38 (Secure channels
+and node identity after elliptic curves) then asks what replaces those keys.
 
 ## Summary
 
@@ -2035,9 +2329,8 @@ replaces those.
 - In the model a node needs about 100 Mbit/s down and 75 to 100 up to carry one subnet, on a line with at most about
   0.01 % loss; with the modelled home-line loss no tested speed passed, which the authors consider harsher than real
   lines.
-- The study's model differs from the specification of 26 November 2026: votes at 4.0-4.5 s and a deadline at 8.0 s
-  instead of 3 s and staggered cutoffs at 4.8-6.6 s, bundles instead of single attestations, and one subnet per node
-  instead of two.
+- The study's model differs from the PQ-Gasper draft: votes at 4.0-4.5 s and a deadline at 8.0 s
+  instead of 3 s and staggered cutoffs at 4.8-6.6 s, and bundles instead of single attestations.
 - The ways out either shrink the subnet (about 80 subnets or about 150,000 validators, at the price of proofs or of
   staking rules), stop home nodes from relaying (at the price of a thinner backbone), deliver votes directly to
   aggregators (at the price of privacy and connections), or replace the broadcast (at the price of a new stack whose
@@ -2045,6 +2338,15 @@ replaces those.
 - The study counts 2,404 bytes per vote, and a whole vote of the current draft (15 December 2026, 2,264-byte signature,
   under audit) is 2,408 bytes. So the study's result applies to the current draft without scaling: 3.7 MB per subnet
   per slot, five times the 0.72 MB that every class passed.
+- PQ Orbit, the design scheduled for Izar, has one vote subnet with 256 votes, 0.62 MB per slot. This is below the
+  boundary of the study (our extrapolation). A node must receive at least 2.70 MB per slot, against 9.47 MB with
+  PQ-Gasper and 1.26 MB today.
+- Its hard part is the block, which repeats the signatures: 0.59 MB in a usual slot and up to 2.33 MB after missed
+  slots, due within 3 s. In simulation, gossipsub with Prysm's settings brought the usual block to 7 to 26 of 100 slow
+  home nodes in time from the second slot on; Gossipsub-Plus and SEACAST brought it to all. Blocks after missed slots
+  needed chunks.
+- For Izar the developers keep gossipsub as the base case and allow optional improvements (ACDC #194, 22 December 2026).
+  The maximum size of a block is still open.
 - No broadcast can go below one copy per node: 7.7 Mbit/s for one subnet, half of a 15 Mbit/s uplink. A design helps
   home nodes only if they upload less than they receive.
 - A vote takes two packets of 1,500 bytes, or three on paths of 1,280 bytes. Two notes found no cliff at the packet
@@ -2064,11 +2366,11 @@ replaces those.
   to 6.8 times one copy. SEACAST trailed WOOF untuned and was removed from the runs on 1 December.
 - For Bob's 20 Mbit/s uplink, the average bytes of four proofs per committee mean about 34 s of uplink on gossipsub,
   9.5 s with WOOF and 5.2 s with announce and pull; the runs had no loss, no adversary and no votes in the same slot.
-- On 2 December the P2P call recorded no objection to carrying the proofs on Waggle under the name WOOF, for the
-  devnet. WOOF became EIP-8529; on 3 December it dropped relay pushes and the request delay, which makes it a
-  segmented announce and pull, and on 4 December it was frozen for three side-by-side devnets planned for 8 December.
+- WOOF became EIP-8529, a segmented announce and pull without relay pushes. On three devnets on the same machines (8 to
+  12 December) it was the safest of three transports for slow nodes with 16 committees: 6.9 s at the 95th percentile,
+  against 12.3 s with gossipsub and more than 24 s for WOOF with its earlier push phase.
   Kiraly's runs found it two to three times slower with 20 % withholders or liars than his erasure-coded SW-Pull+2.
-  The choice between PQ-Gasper and PQ-DC (proposed deadline: end of January) is open.
+- Whether PQ-Gasper or PQ-DC follows PQ Orbit is open.
 
 ## Check yourself
 
@@ -2098,6 +2400,14 @@ replaces those.
     of 1,600 votes in 4 seconds, as a share of a 15 Mbit/s uplink, for today's 2,408-byte votes and for the smaller
     ones. Does a perfect broadcast then leave a 50/15 node below the half-uplink line? Why does this not mean that the
     1,600-vote subnet would pass on gossipsub?
+14. PQ Orbit publishes 0.62 MB of votes per slot on a topic that every node joins, and then sends almost the same bytes
+    again. Where do they go the second time? Why is the second copy the harder one for the network, although it is
+    smaller than the first?
+15. Two slots in a row had no block. Alice proposes the next block from a home line with 25 Mbit/s up. How large can her
+    block be? Use Table 36.23 and Table 36.25: does it arrive in time as a whole message, with EIP-8554, and with
+    bitmaps?
+16. A colleague says: "Orbit's receive floor is 2.7 MB in a slot of 12 s. That is 1.8 Mbit/s, so a line of 50/25 Mbit/s
+    has no problem." Give two reasons why Table 36.24 shows the opposite.
 
 ### Answers
 
@@ -2122,7 +2432,7 @@ replaces those.
    the same fan-out as a degree-8 mesh. Whether control messages get their own stream or priority. Whether the push
    factor would be lowered on weak nodes, and with what effect on resilience. And whether anyone has simulated it with
    post-quantum votes, home links and loss; by 2 December 2026 nobody had published that (the leansim runs of Section
-   36.8.9 concern proofs, not votes). By 7 December the first vote runs on Waggle used Pollinate, not the EIP-8334
+   36.8.9 concern proofs, not votes). The first vote runs on Waggle used Pollinate, not the EIP-8334
    binding, on 100 and 200 nodes with no loss stated (Section 36.8.10).
 8. One copy of 3,846,400 bytes in 4 s is about 7.7 Mbit/s, which is 51 % of a 15 Mbit/s uplink; the 50/15 class passed
    at 46 % and failed at 56 % in the study. To go below, home nodes must upload less than they receive, so that fast
@@ -2134,12 +2444,13 @@ replaces those.
    slot. The limits: the
    head-vote topic is global, its messages are single votes and not bundles, and head votes expire after one slot,
    so lateness means loss. The study simulated none of this.
-10. One copy of 64 proofs is 12.80 MB per host. Announce and pull: 13.1 / 12.80 ≈ 1.02. WOOF: 23.7 / 12.80 ≈ 1.85.
-    Per proof of 200 kB, WOOF sends about 171 kB more than one copy, against 5 kB for announce and pull. Part of it is
-    fixed by the design: a 192-byte path on every 3,125-byte piece (6.1 %) and the 2,400-byte signature, which rides
-    on some pieces and makes up 7.6 to 9.1 % of the bytes. By our rough estimate these two are about 50 kB of the
-    171 kB. The rest is duplicate pieces (probably from the pushes, which go out before the receivers can say what
-    they hold), framing and the inventory messages every 50 ms. The report does not split the rest further. Announce and pull has almost no duplicates because a host fetches each proof once, from one peer.
+10. One copy of 64 proofs is 12.80 MB per host. Announce and pull: 13.1 / 12.80 ≈ 1.02. WOOF: 23.7 / 12.80 ≈ 1.85. Per
+    proof of 200 kB, WOOF sends about 171 kB more than one copy, against 5 kB for announce and pull. Part of it is fixed
+    by the design: a 192-byte path on every 3,125-byte piece (6.1 %) and the 2,400-byte signature, which rides on some
+    pieces and makes up 7.6 to 9.1 % of the bytes. By our rough estimate these two are about 50 kB of the 171 kB. The
+    rest is duplicate pieces (probably from the pushes, which go out before the receivers can say what they hold),
+    framing and the inventory messages every 50 ms. The report does not split the rest further. Announce and pull has
+    almost no duplicates because a host fetches each proof once, from one peer.
 11. Announce and pull: "probably because a host needs only one proof per committee and more producers put one
     closer"; the report adds "we did not measure hop counts". For WOOF the report gives no cause. A plausible reading
     (ours): a WOOF host fetches the pieces of every proof, so with four producers per committee it moves four times
@@ -2154,17 +2465,26 @@ replaces those.
     The table shows how one untuned implementation did on one network, not how SEACAST does.
 13. Today: 1,600 × 2,408 = 3,852,800 bytes; × 8 / 4 s ≈ 7.7 Mbit/s, 51 % of 15 Mbit/s. With 1,200-byte signatures a
     vote is 144 + 1,200 = 1,344 bytes: 1,600 × 1,344 = 2,150,400 bytes ≈ 4.3 Mbit/s, 29 %, below the half-uplink line
-    (the 50/15 class passed at 46 %). But the line was observed for gossipsub, which sends several copies; a node in
-    two subnets needs twice the floor; blocks, proofs and head votes share the uplink; and 2.15 MB is still more than
-    the 1.92 MB proxy that failed both home classes on gossipsub (Section 36.5.2). The floor says what is possible,
-    not what a protocol achieves.
+    (the 50/15 class passed at 46 %). But the line was observed for gossipsub, which sends several copies; blocks,
+    proofs and head votes share the uplink; and 2.15 MB is still more than the 1.92 MB proxy that failed both home
+    classes on gossipsub (Section 36.5.2). The floor says what is possible, not what a protocol achieves.
+14. Into the next beacon block, which contains the 256 signatures (579,584 bytes). The votes start at 256 different
+    machines and are 256 small messages, so many uplinks work in parallel, and one late vote costs one vote. The block
+    starts at one uplink, is one message that a peer must receive completely before it forwards it, and is due within
+    3 s. If it is late, the whole slot suffers.
+15. Three slots of votes wait: 768 signatures, about 1.75 MB. As a whole message, eight copies need 4.5 s at 25 Mbit/s,
+    so it is too late before the first peer can forward it. With EIP-8554 the home proposer was reliable up to 1.16 MB
+    in simulation, so 1.74 MB is not safe (two of nine slots had no node with the block in time). With bitmaps 2.32 MB
+    passed in all nine slots. Alice may also include fewer votes: the limit is a maximum, not a duty.
+16. The floor counts one copy, and gossipsub brought about 70 MB per slot to the median node of this tier, 26 times as
+    much, which fills a 50 Mbit/s downlink. And the average hides the deadlines: the block has 3 s and the payload about
+    5 s, and each hop must receive the whole object before it can send it on.
 
 ## Terms introduced
 
 - **dc-networking** - the Ethereum Foundation repository that tracks the networking of decoupled consensus with
   post-quantum signatures, and that published the Shadow study of PQ-Gasper votes in November 2026.
-- **Shadow** - a discrete-event network simulator that runs real node binaries as processes and simulates the
-  network and TCP under them.
+
 - **Home staker** - a validator run on a home line; in the study, a home node with at least one validator, on the
   EIP-7870 attester link of 50/25 Mbit/s.
 - **Link class** - a group of simulated hosts with the same link; in the study 50/15 Mbit/s (EIP-7870 full node),
@@ -2195,24 +2515,12 @@ replaces those.
   subscribers chosen by rendezvous hashing, with tree aggregation; named after the Wonderboom paper.
 - **Rendezvous hashing** - choosing recipients for a key as the candidates with the highest hash of key and
   candidate, so that every party computes the same set without coordination.
-- **Staggered aggregators** - the `pq` branch rule (19 November 2026) that gives the four aggregators of a committee
-  cutoffs 0.6 s apart, at 4.8 to 6.6 s, and broadcasts at 7.2 to 9.0 s.
-- **PQ devnet-0** - the first devnet of the beacon-chain `pq` branch, running in November 2026; small, and not a test
+
+- **PQ devnet-0** - the first devnet of the beacon-chain `pq` branch, in November 2026; small, and not a test
   of mainnet vote load.
 - **leansim** - Kamil Salakhiev's simulator (Rust, QUIC, run under Shadow) that compared broadcast designs for
   post-quantum aggregate proofs on 3,713 hosts in November and December 2026.
-- **WOOF** - "Waggle Proofs": aggregate proofs cut into 64 signed Merkle pieces, carried on Waggle; a draft EIP of
-  23 November 2026, the name chosen on 2 December 2026 for the proof protocol of the post-quantum devnets (Chapter 34,
-  Section 34.6), and EIP-8529 since 3 December. Since 3 December only the aggregator pushes and every other node
-  announces and requests at once: "essentially a segmented announce-and-pull protocol".
-- **EIP-8529** - the number of WOOF, "Fast leanVM Proof Broadcast", an open pull request (ethereum/EIPs #12792) by
-  Kamil Salakhiev and Daniel Knopik; frozen for the devnets on 4 December 2026.
-- **KW1, KW4** - in Kiraly's runs of 3 December 2026, KW1 is WOOF as first drafted and KW4 is WOOF with the EIP-8529
-  settings: no push phase and no request delay.
-- **SW-Pull+2** - a SEACAST profile for WOOF with erasure-coded chunks, no pushes, one ask per peer and two spare
-  asks.
-- **Withholder / liar** - an adversarial peer that announces chunks but never serves them; a liar also announces every
-  chunk.
+
 - **MTU (maximum transmission unit)** - the largest packet a path carries without splitting it, 1,500 bytes on most
   paths; the **MTU budget** is the largest signature with which a vote still fits in one or two packets.
 - **Announce and request** - a broadcast for many small messages in which nodes tell peers which messages they hold
@@ -2222,19 +2530,26 @@ replaces those.
   written by an agent).
 - **Paced pull ("Hum")** - the strawman's announce-and-request configuration: a node pushes its own votes to 2
   partners and pulls the rest within a download budget (5 Mbit/s on EIP-7870 nodes); proposed by agents.
-- **PQ-DC strawman** - the first concrete networking design of PQ-DC, written by agents from Yann Vonlanthen's
-  write-up of 3 December 2026 (dc-networking `research/strawman/`); Yann has not reviewed the agents' text.
+
 - **Cohort** - the validators of a round that vote in a given slot: 31,250 at 1,000,000 validators and 32-slot rounds.
 - **Aggregation subnet** - in the strawman, a topic on which leaf proofs travel to intermediate aggregators, who
   merge them; 4 of them.
-- **Announce and pull** - a broadcast in which a node that holds a whole object tells its peers, and each peer
-  fetches the object from one of them; close to one copy per node, at the cost of a full transfer per hop.
+
 - **One-copy multiple** - the bytes a node sends divided by one transfer of every object to every other node; a
   broadcast that delivers everything cannot go below 1.
 - **Weave** - an agent-written draft (v0, 30 November 2026) in the dc-networking repository for proving, merging and
   carrying PQ-DC finality votes on gossip topics; not reviewed.
-- **pq-devnet-2** (of the `pq` branch) - the planned devnet of the beacon-chain post-quantum branch, meant first to
-  measure gossipsub as a baseline; not the lean devnet of the same name.
+- **pq-devnet-2, -3, -4** (of the `pq` branch) - three devnets of 8 to 12 December 2026 on the same 189 machines, which
+  carried the aggregate proofs on gossipsub, on WOOF with a push phase, and on WOOF with announce and pull; not the lean
+  devnets of the same names.
+- **orb-devnet-0, -1** - the devnets of PQ Orbit; the first runs since 17 December 2026 on servers, the second, with
+  slow links, has no launch date yet.
+- **Receive floor** - the bytes that a node must receive in a slot if every message on its topics reaches it exactly
+  once; real traffic is a multiple of it.
+- **Gossipsub-Plus** - Csaba Kiraly's stopgap for gossipsub without a new message format: a node requests a missing
+  message from one announcer at a time and spreads its announcements over the heartbeat.
+- **EIP-8554** - "Fast Beacon Block Broadcast", a draft (open pull request EIPs #12890) that cuts the beacon block into
+  chunks of 16 KiB on the existing gossipsub topic.
 
 ## Sources and further reading
 
@@ -2250,10 +2565,9 @@ replaces those.
 - PQ-Gasper specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - state described
   here: commit `b73c695` of 26 November 2026; `validator.md`, section "Construct aggregate", has the staggered timing
   table; `p2p-interface.md` has the subnet and aggregate rules. Copies in `sources/raw/dc-networking/specs/`. The
-  branch head on 2 December 2026 was `66f143ec8` (1 December); on 7 December 2026 it was `67c1688`, with
-  `PTC_SIZE_PQ` 128, `X_COMMITTEE_COUNTS` for devnets in `pq/`, and, in `eip8453/`, the
-  current PQ-DC text (512 expected head-vote tickets). The sizes of signatures, keys and VRF proofs are those of commit
-  `4aa9b2e` (15 December 2026).
+  sizes and constants given in this chapter (signatures, keys, VRF proofs, one subnet per node, 32 seats in the payload
+  timeliness committee) are those of the branch head `4aa9b2e` (15 December 2026); `eip8453/` there holds the
+  current PQ-DC text (512 expected head-vote tickets).
 - PQ-DC specification: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit
   `bde2349`, unchanged from 17 November to 2 December 2026; head votes and the aggregation topics still to be
   specified.
@@ -2280,7 +2594,7 @@ replaces those.
 - EIP-7870, hardware and bandwidth recommendations: <https://eips.ethereum.org/EIPS/eip-7870> - the link classes.
 - EIP-8334, bundled attestation propagation (draft, open pull request): <https://github.com/ethereum/EIPs/pull/11905> -
   the Waggle binding for votes; Chapter 34 explains it.
-- Waggle draft specification: <https://github.com/libp2p/specs/pull/732> - the framework; Chapter 34.
+- Waggle: <https://github.com/ethereum/network-specs/blob/master/broadcast/waggle.md> - the framework; Chapter 34.
 - EIP-8292, post-quantum attestation aggregators (draft): <https://eips.ethereum.org/EIPS/eip-8292> - the opt-in
   aggregator role and the super-aggregator.
 - Anton Nashatyrev, post-quantum attestation measurements and simulation:
@@ -2305,8 +2619,10 @@ replaces those.
 Added for the update of 7 December 2026:
 
 - EIP-8529, "Fast leanVM Proof Broadcast (WOOF)": <https://github.com/ethereum/EIPs/pull/12792> - open pull request,
-  head `d8b7046` (4 December 2026); `PUSH_PHASE` and `REQUEST_DELAY` 0 since 3 December. Copy:
-  `sources/raw/update-2026-12/networking/EIPs-pr12792_eip-8529-woof_d8b7046df4.md`.
+  head `2d8a596` (11 December 2026); `PUSH_PHASE` and `REQUEST_DELAY` 0 since 3 December. The same protocol as a
+  networking specification: <https://github.com/ethereum/network-specs/pull/343> (open since 22 December). Kiraly's
+  proposed changes: <https://github.com/kamilsa/EIPs/pull/3> (coding), <https://github.com/kamilsa/EIPs/pull/4> (spare
+  requests).
 - dc-networking at commit `fe45a63` (7 December 2026), in the repository above: `overview.md` and
   `research/strawman/README.md` (agent-written; Yann Vonlanthen has not reviewed them),
   `research/strawman/write-up-*.md` (Yann's write-up, human); `research/pq-gasper/multi-subnet-aggregation.md`,
@@ -2318,8 +2634,10 @@ Added for the update of 7 December 2026:
 - Csaba Kiraly, "WOOF protocol variants" (3 December 2026):
   <https://notes.ethereum.org/@cskiraly/woof-protocol-variants>;
   "SEACAST for WOOF: the SW-Pull+2 profile": <https://notes.ethereum.org/@cskiraly/seacast-for-woof-sw-pull2>.
-- Csaba Kiraly, the full PQ slot over SEACAST (draft, 5 December 2026):
-  <https://notes.ethereum.org/@cskiraly/pq-slot-over-seacast> - Wavetank, which is not public.
+- Csaba Kiraly, "Efficient networking for a post-quantum slot" (22 December 2026, updated on 23 December):
+  <https://ethresear.ch/t/efficient-networking-for-a-post-quantum-slot/26514>, with the full tables in "Gossipsub and
+  SEACAST over a full post-quantum slot": <https://notes.ethereum.org/@cskiraly/pq-slot-over-seacast> - Section 2.10
+  has PQ Orbit. The code is in <https://github.com/cskiraly/eth-networking-studies>, tag `pq-slot-code`.
 - Csaba Kiraly, "The MTU budget for post-quantum votes" (7 December 2026):
   <https://notes.ethereum.org/@cskiraly/pq-vote-mtu>.
 - Kamil Salakhiev, "Crossing the MTU Is Not the Goal": <https://notes.ethereum.org/@kamilsa/r1dqD6wqMg>.
@@ -2328,3 +2646,23 @@ Added for the update of 7 December 2026:
   summary turn "Woolf" into "Waggle".
 - leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
   the 2,264 bytes, under audit; explained in Chapter 26, Section 26.8.4.
+
+For PQ Orbit on the wire and the devnets (read on 23 December 2026):
+
+- Izar specification: <https://github.com/ethereum/consensus-specs/tree/v1.7.2/specs/izar> - `p2p-interface.md` has the
+  single vote topic and the removed topics, `validator.md` the order in which a proposer packs votes.
+- Csaba Kiraly, "What a node must receive in a post-quantum slot":
+  <https://notes.ethereum.org/@cskiraly/pq-slot-bytes> - the receive floors; and the summary "Post-quantum blocks and
+  payloads: how large can they get, and can home nodes keep up?":
+  <https://ethresear.ch/t/post-quantum-blocks-and-payloads-how-large-can-they-get-and-can-home-nodes-keep-up/26527>.
+- Csaba Kiraly, "Rebuilding Ethereum blocks and payloads from data the network already holds":
+  <https://ethresear.ch/t/rebuilding-ethereum-blocks-and-payloads-from-data-the-network-already-holds/26525>.
+- EIP-8554, "Fast Beacon Block Broadcast": <https://github.com/ethereum/EIPs/pull/12890> - open pull request, head
+  `6a42ef2`; and "Bitmap-Based Chunk Broadcast": <https://github.com/ethereum/EIPs/pull/13020> - draft pull request.
+- Kamil Salakhiev, report on pq-devnet-2, 3 and 4: <https://notes.ethereum.org/@kamilsa/rJc7jEKxQg>.
+- ethpandaops, specifications of the devnets: <https://notes.ethereum.org/@ethpandaops/pq-devnet-5>,
+  <https://notes.ethereum.org/@ethpandaops/orb-devnet-0> and <https://notes.ethereum.org/@ethpandaops/orb-devnet-1>.
+  Explorer of the first: <https://dora.orb-devnet-0.ethpandaops.io>, read on 23 December 2026.
+- Calls: ACDC #194 (22 December 2026, the network from 01:17:38), post-quantum breakout #10 (15 December), P2P
+  networking call #13 (16 December) and ACDT #108 (21 December), as transcripts and chats at
+  <https://github.com/ethereum/forkcast>. The transcripts are machine-made; the times are positions in the recording.

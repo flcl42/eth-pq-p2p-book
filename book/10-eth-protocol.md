@@ -32,8 +32,11 @@ So the execution layer needs an application protocol with three jobs:
 2. **Serve chain data on request**: headers, block bodies, receipts and, since 2026, block access lists.
 3. **Spread pending transactions**: every new transaction must reach the block producers within a second or two.
 
-This is the `eth` protocol, also called the **Ethereum Wire Protocol**. Its specification is the file `caps/eth.md`
-in the `ethereum/devp2p` repository. In November 2026 the file says: "The current protocol version is **eth/72**."
+This is the `eth` protocol, also called the **Ethereum Wire Protocol**. Its specification is the file `execution/eth.md`
+in the `ethereum/network-specs` repository. Until December 2026 the repository was called `ethereum/devp2p` and the
+file `caps/eth.md`; this chapter still says "the devp2p text" for this document, and "devp2p PR" for the repository's
+pull requests, whose numbers did not change. The files `rlpx.md` (now `transport/rlpx.md`) and `snap.md` (now
+`execution/snap.md`) are cited by name. On 23 December 2026 `eth.md` says: "The current protocol version is **eth/72**."
 
 The hard part is not designing such a protocol once. The hard part is changing it. Ethereum has seven
 independent execution clients (Geth, Nethermind, Besu, Erigon, Reth, Nimbus EL, Ethrex). They release on their own
@@ -42,18 +45,18 @@ upgrade (a hard fork) is a heavy, slow event that core developers do not want to
 chain under the protocol changes every year: new transaction types, new header fields, the end of mining, blobs, new
 gas limits.
 
-The rest of this chapter is the story of how `eth` went from eth/60 to eth/72 under these conditions. We first look at the
-mechanism that makes change possible at all (Section 10.2), then at the handshake (Section 10.3), then at each version
-as a decision: the problem, the change, and what it made possible or removed.
+The rest of this chapter is the story of how `eth` went from eth/60 to eth/72 under these conditions. We first look at
+the mechanism that makes change possible at all (Section 10.2), then at the handshake (Section 10.3), then at each
+version as a decision: the problem, the change, and what it made possible or removed.
 
 ## 10.2 How a version is chosen
 
 ### 10.2.1 Capabilities in `Hello`
 
 Chapter 9 explained that the RLPx `Hello` message lists the node's **capabilities**. A capability is an application
-protocol name plus a version number, for example `eth/72` or `snap/2`. A node lists every version it implements. In
-November 2026 the Geth master branch lists the `eth` versions 72, 71, 70 and 69 (file `eth/protocols/eth/protocol.go`,
-`ProtocolVersions = []uint{ETH72, ETH71, ETH70, ETH69}`).
+protocol name plus a version number, for example `eth/72` or `snap/2`. A node lists every version it implements. On
+23 December 2026 the Geth master branch lists the `eth` versions 72, 71, 70 and 69 (file
+`eth/protocols/eth/protocol.go`, `ProtocolVersions = []uint{ETH72, ETH71, ETH70, ETH69}`).
 
 When both `Hello` messages have arrived, each side computes the **shared capabilities**. The RLPx specification gives
 the rule: a capability is shared if both sides list the same name and the same version; capabilities that are not
@@ -148,9 +151,9 @@ requires the fork ID check ("disconnecting at a detected incompatibility"), and 
 In practice a node disconnects when:
 
 1. `vsn` differs from the negotiated version - in some clients only. Geth and reth require equality, Erigon checks a
-   range but passes the negotiated version as both of its ends (so equality in effect), Nethermind ignores the field on purpose and uses the negotiated version for
-   every decision, and no such check was found in Besu (measure A4 in Section 10.17.1, at the commits of November
-   2026);
+   range but passes the negotiated version as both of its ends (so equality in effect), Nethermind ignores the field on
+   purpose and uses the negotiated version for every decision, and no such check was found in Besu (measure A4 in
+   Section 10.17.1, at the commits of November 2026);
 2. `networkid` or `genesis` differs from its own;
 3. `forkid` fails the EIP-2124 validation rules. In short: if both fork hashes are equal, the peers are
    compatible unless the remote node announces a next fork that the local node has already passed without it. If the
@@ -190,11 +193,11 @@ the first `eth` messages on the connection, and only after them may other `eth` 
 >   (the `eth` entry of the ENR, Chapter 8). (c) Put it in the `eth` handshake as well. (d) Send the full list of forks
 >   or a cryptographic hash of it.
 > - **The choice and the reason.** (c). Discovery filtering is cheaper, because it avoids a TCP connection and an RLPx
->   handshake. But the authors of EIP-2364 (Péter Szilágyi and Tim Beiko) argued that "discovery is a bit fuzzy": records can be
->   stale, ENR support was not mandatory in 2019, and peers found through DNS lists or other means still need a
->   filter. Against (d), EIP-2124 keeps the identifier at 4 bytes (a CRC32, not a cryptographic hash, because "nodes
->   can lie at any time") so that it fits in the 300 bytes that discovery allows for all ENR entries, and it announces only the next fork, because future forks
->   can be postponed.
+>   handshake. But the authors of EIP-2364 (Péter Szilágyi and Tim Beiko) argued that "discovery is a bit fuzzy":
+>   records can be stale, ENR support was not mandatory in 2019, and peers found through DNS lists or other means still
+>   need a filter. Against (d), EIP-2124 keeps the identifier at 4 bytes (a CRC32, not a cryptographic hash, because
+>   "nodes can lie at any time") so that it fits in the 300 bytes that discovery allows for all ENR entries, and it
+>   announces only the next fork, because future forks can be postponed.
 > - **If we had chosen differently.** With (a), a node that missed an upgrade keeps its connections until the first
 >   block it cannot validate; it occupies peer slots of upgraded nodes, and they must detect the split by failed
 >   imports, which costs execution time. EIP-2364 names the macro effect: keeping incompatible nodes apart "ensures
@@ -225,9 +228,9 @@ into `Status`.
 `GetBlockHeaders`/`BlockHeaders` and `GetBlockBodies`/`BlockBodies`. The point is that a header is small and checkable
 on its own: under proof-of-work its seal can be verified without the body. A node can download the header chain
 first, check that it is a real chain, and only then fetch the bodies, from many peers in parallel, checking each body
-against the `txs-root` and `ommers-hash` of its header. The `skip` field of `GetBlockHeaders` lets a node fetch a
-sparse "skeleton" of headers from one peer and fill the gaps from others. `NewBlockHashes` gained block numbers, and
-the block number left `Status` again.
+against the `txs-root` and `ommers-hash` of its header. The `skip` field of `GetBlockHeaders`, the number of blocks left
+out between two returned headers, lets a node fetch a sparse "skeleton" of headers from one peer and fill the gaps from
+others. `NewBlockHashes` gained block numbers, and the block number left `Status` again.
 
 **eth/63 (2016): state and receipts.** eth/63 added `GetNodeData`/`NodeData` (fetch any trie node or contract code by
 its Keccak-256 hash) and `GetReceipts`/`Receipts`. Together they made **fast sync** possible: download headers and
@@ -379,8 +382,8 @@ transaction at a time (Chapter 11); other clients use other caps (Section 10.17.
 > 300 bytes, and that this transaction will never arrive as a push. It schedules the fetch on its own.
 
 The example is invented for illustration. Note one open point: what `txsize` should mean for a type 3 transaction,
-whose pooled form carries a wrapper that the consensus encoding does not, is the subject of an open devp2p pull
-request (#281) in November 2026.
+whose pooled form carries a wrapper that the consensus encoding does not, is the subject of a devp2p pull
+request (#281) that is still open on 23 December 2026.
 
 ## 10.6 Requests that know their answers: eth/66
 
@@ -456,7 +459,7 @@ the devp2p text, which three clients already use.
 
 > **Common mistake.** "The request ID is always followed by one nested list." That is the eth/66 rule for the ten
 > messages EIP-2481 changed. For messages added or changed later (`GetReceipts` since eth/70, `GetCells`, `Cells`),
-> read the exact layout in `caps/eth.md`. When an EIP and the devp2p text disagree on a wire format, clients have
+> read the exact layout in `execution/eth.md`. When an EIP and the devp2p text disagree on a wire format, clients have
 > converged on the devp2p text, but the conflict should be reported and fixed in both places.
 
 ## 10.7 Removing what clients cannot serve: eth/67
@@ -500,12 +503,12 @@ using the eth protocol".
 >   because they do not store the state in a compatible way. The Ethereum Wire Protocol should accurately reflect the
 >   capabilities of clients, and should not contain messages which are impossible to implement in some clients."
 >   Avoiding the hash-to-node mapping in the database is "the main motivation".
-> - **If we had chosen differently.** With (a), a syncing node cannot know in advance which peers will answer; it
->   learns by failed requests, one peer at a time, and the message stays in every client's code. With (b), every
->   client pays for a second index of hundreds of millions of trie nodes only to serve a sync method that the benchmark
->   in the snap/1 text of `snap.md` showed to be about five times slower (10 h 50 min against 2 h 6 min at block 11,177,000).
->   The honest cost of (c): a node that implements only `eth` can no longer sync state at all; state sync now depends
->   on a second capability.
+> - **If we had chosen differently.** With (a), a syncing node cannot know in advance which peers will answer; it learns
+>   by failed requests, one peer at a time, and the message stays in every client's code. With (b), every client pays
+>   for a second index of hundreds of millions of trie nodes only to serve a sync method that the benchmark in the
+>   snap/1 text of `snap.md` showed to be about five times slower (10 h 50 min against 2 h 6 min at block 11,177,000).
+>   The honest cost of (c): a node that implements only `eth` can no longer sync state at all; state sync now depends on
+>   a second capability.
 > - **Status.** Mainnet since eth/67 (2022). The IDs `0x0d`-`0x0e` remain unused in eth/72.
 
 ## 10.8 The Merge: block propagation leaves `eth`
@@ -527,7 +530,7 @@ MUST discard them from the first finalized block, MUST remove the handlers after
 keep sending them. Blocks now reach the execution client through the Engine API (`engine_newPayload`, Chapter 13).
 
 No new version number was created. The devp2p change log calls the state "eth/67 with the merge": "No new wire protocol
-version was created for this change, and the message codes stay assigned." In November 2026, eth/72 still lists both
+version was created for this change, and the message codes stay assigned." eth/72 still lists both
 messages with the note "deprecated", and since devp2p PR #280 (2026-08-27) the text says "Peers that keep sending it
 should be disconnected." The section on block propagation in the spec starts with a warning that it "only applies to
 PoW and PoA (clique) networks". The clients apply these rules in four ways: Geth disconnects at the first such message,
@@ -542,8 +545,8 @@ and reth ignores them without disconnecting (Section 10.17.9, measure I1).
 >   deprecate the messages by rule, keep the codes assigned. (c) Remove them later in an unrelated version.
 > - **The choice and the reason.** (b). The Merge was already the largest coordinated change in Ethereum's history; a
 >   behaviour rule needed no wire coordination at the fork, and old and new nodes could keep their connections. Early
->   drafts of EIP-7642 (eth/69) planned (c), but the removal was dropped on 2024-12-20 ("don't remove NewBlock(Hashes)"),
->   so eth/69 changed only what its own problem required.
+>   drafts of EIP-7642 (eth/69) planned (c), but the removal was dropped on 2024-12-20 ("don't remove
+>   NewBlock(Hashes)"), so eth/69 changed only what its own problem required.
 > - **If we had chosen differently.** With (a), every client would have needed a new `eth` version in the same release
 >   as the Merge code, and a node with the wrong version at the transition would have lost its peers at the worst
 >   moment. With (c), every later version would have carried a second, unrelated change, which makes reviews and
@@ -597,9 +600,9 @@ The receiver checks it: "If `earliest > latest`, the peer should be disconnected
 peers purely on the basis of their BlockRangeUpdate".
 
 The two texts disagree on how often to send the update. EIP-7642 says "at most once per epoch (32 blocks)", which is
-32 × 12 s = 384 s, about 6.4 minutes. The devp2p text recommends "about once every two minutes". The devp2p text also
-writes the range condition as `earliest >= b >= latest`, which reads backwards; the intended meaning is
-`earliest <= b <= latest`. Implementers should follow the devp2p frequency and the obvious meaning of the range.
+32 × 12 s = 384 s, about 6.4 minutes. The devp2p text recommends "about once every two minutes". Implementers
+should follow the devp2p frequency. (Until December 2026 the devp2p text also wrote the range condition backwards, as
+`earliest >= b >= latest`; it now says `earliest <= b <= latest`, pull request #304.)
 
 > **Example.** In November 2026 the Lisbon node keeps bodies and receipts only after the Merge. Its `Status` announces
 > `earliest` near the Merge boundary (block 15,537,393 in the text of EIP-7639), and `latest` and `latestHash` for its
@@ -693,12 +696,13 @@ Rebuffo, June 2025) derives two numbers from this:
 - a whole block can do more: at a block gas limit of 10 MiB × 8 = 83,886,080 gas, "~83M", the `Receipts` message for
   one block "could exceed 10MiB".
 
-At the 200 million gas that Glamsterdam targets (Sepolia went to 200M at its fork on 2026-10-06), the worst case is
-200,000,000 / 8 = 25,000,000 bytes of log data, about 23.8 MiB in one block. Normal blocks are far smaller: a
-measurement of 100 mainnet blocks in February 2026 found 212.13 KB of receipts per block on average and 534.66 KB at
-most. The limit matters because an attacker or an unusual transaction can create the worst case. A client developer reported on 2026-02-16 that, according to a core developers' testing
-call, blocks with too-large receipts broke networking in tests. One of the EIP authors wrote on 2025-11-28: "we need
-this EIP to scale beyond 80M gas so it is somewhat urgent to get it launched in clients."
+At the 200 million gas of Glamsterdam (Sepolia since its fork on 6 October 2026; mainnet from the fork on 26 January
+2027), the worst case is 200,000,000 / 8 = 25,000,000 bytes of log data, about 23.8 MiB in one block. Normal blocks are
+far smaller: a measurement of 100 mainnet blocks in February 2026 found 212.13 KB of receipts per block on average and
+534.66 KB at most. The limit matters because an attacker or an unusual transaction can create the worst case. A client
+developer reported on 2026-02-16 that, according to a core developers' testing call, blocks with too-large receipts
+broke networking in tests. One of the EIP authors wrote on 2025-11-28: "we need this EIP to scale beyond 80M gas so it
+is somewhat urgent to get it launched in clients."
 
 ### 10.10.2 The change
 
@@ -715,7 +719,7 @@ Receipts (0x10)
 ```
 
 When `lastBlockIncomplete` is 1, the last list is cut, because sending it whole "would overflow a message size of
-10MB". The client asks again with `firstBlockReceiptIndex` set to the number of receipts it already has; the server
+10 MiB". The client asks again with `firstBlockReceiptIndex` set to the number of receipts it already has; the server
 omits the earlier ones from the first list.
 
 A partial list cannot be checked against `receipts-root`. EIP-7975 therefore requires sanity checks on it: the total
@@ -790,6 +794,9 @@ GetBlockAccessLists (0x12): [request-id: P, [blockhash₁: B_32, ...]]
 BlockAccessLists    (0x13): [request-id: P, [block-access-list₁, ...]]
 ```
 
+Amsterdam also adds `slot-number` to the header (EIP-7843). On 23 December 2026 `eth.md` does not list that field
+yet; devp2p pull request #305, which adds it, is open.
+
 The response is positional: element `i` answers hash `i`, and an unavailable BAL is the RLP empty string `0x80`. The
 receiver hashes each BAL and compares it with the header. BALs exist only after the fork and only within the
 retention period of EIP-7928. A BAL is a list of per-account entries, sorted by address, each with storage changes,
@@ -814,9 +821,9 @@ the transactions, and n+1 post-execution calls and withdrawals (Chapter 12 shows
 >   protocol gains two messages, and BALs are now defined in two capabilities (eth/71 and snap/2), which some
 >   developers questioned (Section 10.14).
 > - **Status.** Specified: EIP-8159 Last Call; devp2p text merged 2026-06-04; implemented by several clients; listed
->   among the Glamsterdam networking EIPs. Its messages carry data only after Amsterdam, which is on the Sepolia
->   testnet (since 2026-10-06; the Hoodi fork was postponed on 22 October and is set for 15 December 2026) and not yet
->   scheduled on mainnet (November 2026; pencilled for 26 January 2027, ACDE #250, 3 December 2026).
+>   among the Glamsterdam networking EIPs. Its messages carry data only after Amsterdam, which runs on the
+>   Sepolia testnet (since 6 October 2026) and on Hoodi (since 15 December 2026) and is scheduled on mainnet for
+>   26 January 2027, 14:40:23 UTC.
 
 ## 10.12 eth/72: cells instead of blobs
 
@@ -862,8 +869,8 @@ Cells    (0x15): [request-id: P, [txhash₁: B_32, ...],
   must be a subset of the requested mask; a peer that sends cells inconsistent with it "must be disconnected".
 
 > **Example.** Bob's node is a sampler for a 2-blob transaction announced by Carol's node with an all-ones mask. Its
-> consensus client has a validator attached and custodies 8 columns: 3, 17, 30, 64, 77, 90, 101, 120. Following EIP-8070, it adds one random extra
-> column as "sampling noise", say 45, so its mask has 9 bits set:
+> consensus client has a validator attached and custodies 8 columns: 3, 17, 30, 64, 77, 90, 101, 120. Following
+> EIP-8070, it adds one random extra column as "sampling noise", say 45, so its mask has 9 bits set:
 >
 > ```text
 > set indices in order:  i = 0  1  2  3  4  5  6  7   8
@@ -884,7 +891,7 @@ designs (an array of masks, union types, run-length encoding) were judged not wo
 The same limit applies to `GetCells`: transactions that need different cells must go into different requests. The
 eth/73 draft starts from here (Section 10.13).
 
-Two smaller conflicts remain between the EIP and the devp2p text in November 2026. The EIP says a provider requests
+Two smaller conflicts remain between the EIP and the devp2p text on 23 December 2026. The EIP says a provider requests
 with an "all-ones" mask; the devp2p text says "more than half of the total cell indices". The EIP fixes p = 0.15 and
 requires the sampling-noise column; the devp2p text makes p a local value of at least `MIN_P` = 0.15 and does not
 mention the noise column. For wire formats, follow the devp2p text; for behaviour, the EIP is more detailed.
@@ -894,13 +901,16 @@ design note (about 2026-03-30) proposes to "always full-fetch from eth/71 peers"
 transactions the node holds in full. EIP-8070 says it "does not strictly require a hard fork", but recommends deploying
 it "within the context of a hard fork".
 
-> **Status (November 2026).** EIP-8070 is in Last Call (deadline 2026-11-01). The devp2p text was merged on
-> 2026-07-02 and Geth's implementation on 2026-07-15; other clients are implementing it. It ran on Glamsterdam devnets
-> (optional on devnet 7) and is listed among the Glamsterdam networking EIPs, not among the EIPs scheduled for the
-> fork. Glamsterdam itself has run on the Sepolia testnet since 6 October 2026 (its Hoodi fork was postponed and is set
-> for 15 December 2026); the sources do not say whether clients enable the sparse blob pool there. Status label:
-> **Devnet** (Glamsterdam devnets); not in use on mainnet. Open: the request-ID layout (Section 10.6.3), the Engine
-> API field that tells the execution client its custody columns, and the effect of replace-by-fee.
+> **Status (23 December 2026).** EIP-8070 is in Last Call; its deadline (2026-11-01) has passed without a change of
+> status. The devp2p text was merged on 2026-07-02 and Geth's implementation on 2026-07-15. On their main branches,
+> Nethermind offers eth/72 when its blob pool is enabled; reth offers it only with the flag `--eth.v72` (off by
+> default) and now samples cells; Besu serves and fetches cells but does not advertise eth/72 yet; Erigon has no
+> eth/72. It ran on Glamsterdam devnets (optional on devnet 7) and is listed among the Glamsterdam networking EIPs,
+> not among the EIPs scheduled for the fork. Glamsterdam runs on Sepolia (since 6 October 2026) and Hoodi (since
+> 15 December 2026) and is scheduled on mainnet for 26 January 2027; the sources do not say whether clients enable
+> the sparse blob pool there. Status label: **Devnet** (Glamsterdam devnets); not in use on mainnet. Open: the
+> request-ID layout (Section 10.6.3), the Engine API field that tells the execution client its custody columns, and
+> the effect of replace-by-fee.
 
 ## 10.13 eth/73 and beyond: drafts that queue for numbers
 
@@ -930,13 +940,13 @@ also notes a privacy cost: per-transaction masks "reveal more information about 
 
 EIP-8408 is the base of everything that follows. The wire types of reth already define `Eth73` as "Indexed cell
 requests and responses (EIP-8408)" (`crates/net/eth-wire-types/src/version.rs` at commit `856ba66e`), although reth's
-default version list still ends at eth/71.
+default version list still ends at eth/71 (also on 23 December).
 
 **From three claims to a chain.** Until late November 2026, two other drafts also called themselves eth/73: EIP-8437
 (proof wrapper propagation, EIPs pull request #12423, opened 2026-10-05) and EIP-8479 (post-quantum PeerDAS, created
-2026-10-26, pull request #12604, opened 2026-11-01). A fourth, opened as EIP-8498 in pull request #12551 (2026-10-20), called itself
-eth/74 and assumed EIP-8408 as eth/73. Between 22 and 26 November 2026 the authors put the drafts in a row, each
-version extending the one before. This is the state on 2026-11-27, checked in each EIP and pull request:
+2026-10-26, pull request #12604, opened 2026-11-01). A fourth, opened as EIP-8498 in pull request #12551 (2026-10-20),
+called itself eth/74 and assumed EIP-8408 as eth/73. Between 22 and 26 November 2026 the authors put the drafts in a
+row, each version extending the one before. This is the state on 2026-11-27, checked in each EIP and pull request:
 
 - **eth/74: EIP-8512, "eth/74 - Dependency Proof Exchange"** (Wahrstätter, Coratger, Buterin; Draft; created
   2026-11-22 and merged on 2026-11-23 through pull request #12551, which replaced the EIP-8498 text). It "extends
@@ -967,40 +977,46 @@ version extending the one before. This is the state on 2026-11-27, checked in ea
   Propagation", keeping `0x18`-`0x1a` and moving the rest to eth/76. Its author closed it on 2026-11-30. On
   2026-12-01 the same author opened pull request #12784, "Update EIP-8437: eth/75 aggregate-only propagation", which
   would make EIP-8437 an aggregate-only mempool transport over eth/74. It is open (Proposed). A second pull request,
-  #12787, adapts EIP-8288 to the proof frames of EIP-8141.
+  #12787, adapts EIP-8288 to the proof frames of EIP-8141. Both were still open on 23 December 2026.
 - **eth/76: claimed twice on 2026-11-27, once since 2026-11-30.** Pull request #12713 (opened 2026-11-24) proposed
-  EIP-8518, "eth/76 - Aggregated Proof Propagation", which extends eth/75 and adds the manifest messages
-  `0x1b`/`0x1c`. Its author closed it unmerged on 2026-11-30, a few seconds after #12712. Pull request #12784 (above),
-opened the next day from a branch named `eip8518-aggregate-only`, treats aggregate transport as an eth/75 text, not as
-a new version. EIP-8479, now titled
-  "Post-Quantum PeerDAS" (pull request #12604, head `25542ad`, updated 2026-11-26), "provisionally introduces
-  `eth/76`" for post-quantum cells: `GetCells` keeps its forms, but `Cells` returns cells of variable size with Merkle
-  authentication paths instead of fixed 2,048-byte cells checked against KZG proofs (Chapter 40). Its text admits that
-  "the coordinated version/message identifiers remain pending". Since 30 November 2026 it is the only candidate for
-  eth/76.
+  EIP-8518, "eth/76 - Aggregated Proof Propagation", which extends eth/75 and adds the manifest messages `0x1b`/`0x1c`.
+  Its author closed it unmerged on 2026-11-30, a few seconds after #12712. Pull request #12784 (above), opened the next
+  day from a branch named `eip8518-aggregate-only`, treats aggregate transport as an eth/75 text, not as a new version.
+  EIP-8479, now titled "Post-Quantum PeerDAS" (pull request #12604, head `3df20cb`, last commit 2026-12-08, open), says:
+  "This EIP introduces `eth/76` for the post-quantum transaction and cell formats below." `GetCells` keeps its forms,
+  but `Cells` returns the 2,048-byte cells with Merkle authentication paths instead of KZG proofs. When at least 64
+  cells per blob are returned, the paths are left empty and the receiver rebuilds the blob to check them (Chapter 40).
+  Blobs of variable size, a part of its first draft, moved to EIP-8521 (pull request #12720). Its text admits that "the
+  coordinated version/message identifiers remain pending". Since 30 November 2026 it is the only candidate for eth/76.
 
 The devp2p repository follows the same order: pull requests #322 (eth/74, EIP-8512, "built on eth/72"), #323 (eth/75,
 EIP-8437 as narrowed in #12712, stacked on #322) and #324 (eth/76, aggregated proof propagation, stacked on #323) were
-opened on 2026-11-26. All three were still open on 8 December 2026, with no change since 2026-11-27. The EIP pull
-requests that they follow were closed on 2026-11-30, so the text of #323 and #324 may be out of date. An earlier pull
-request, #288, which added proofs to block bodies for EIP-8288, was closed without merging on 2026-11-27.
+opened on 2026-11-26. All three were still open on 23 December 2026, with no change of their text since 2026-11-27. The
+EIP pull requests that they follow were closed on 2026-11-30, so the text of #323 and #324 may be out of date. An
+earlier pull request, #288, which added proofs to block bodies for EIP-8288, was closed without merging on 2026-11-27.
 
 The history teaches the cost of a linear sequence (Section 10.14): unrelated features must queue for numbers, and a
 draft that is not scheduled (EIP-8408 itself says it is "not a claim that current network traffic requires a new
 protocol version") still holds the place that every later draft builds on.
 
-Two more drafts change announcements without a number yet. EIP-8077 ("eth/XX", Considered for Inclusion for Hegotá)
-adds the sender address and nonce of each announced transaction, so that a fetcher can schedule around nonce gaps.
-EIP-8094 ("eth/vhash") would send blob transactions without sidecars and fetch blobs by versioned hash, so that a
-fee replacement does not resend unchanged blobs; it was Declined for Inclusion in Hegotá.
+Two more drafts change announcements without a number yet. EIP-8077 ("eth/XX") adds the sender address and nonce of
+each announced transaction, so that a fetcher can schedule around nonce gaps. The core developers declined it for
+Hegotá on 17 December 2026 (ACDE #251); the pull request that records this in the fork's meta-EIP (#12989) is open.
+EIP-8094 ("eth/vhash") would send blob transactions without sidecars and fetch blobs by versioned hash, so that a fee
+replacement does not resend unchanged blobs; it was also Declined for Inclusion in Hegotá.
 
-> **Status (November 2026; eth/76 updated 7 December 2026).** eth/73 (EIP-8408), eth/74 (EIP-8512) and eth/75
-> (EIP-8437) are merged Drafts (**Specified**); none is scheduled. eth/76 had two unmerged candidates, EIP-8518 and
-> EIP-8479. EIP-8518 was closed on 2026-11-30, so EIP-8479 (**Proposed**) is the only one left. The devp2p texts for
-> eth/74 to eth/76 were open pull requests on 2026-11-27. The chain depends on things the sources do not settle:
-> whether measurements show fragmented cell requests in practice (for EIP-8408, on which all later versions build),
-> whether EIP-8288 is scheduled (for eth/74 to eth/76), and whether post-quantum data availability is scheduled (for
-> EIP-8479).
+The change to `eth` that Hegotá does bring comes from frame transactions (EIP-8141, scheduled; Chapter 39). The
+current text of the EIP says that in the `eth` version of that fork their receipts have their own shape,
+`[tx-type, cumulative-gas, payer, [[status, [execution-gas-used, state-gas-used], logs], ...]]` (devp2p pull request
+#283, open), and that announcements and requests name a frame transaction by a separate **payload hash**,
+`keccak256(0x06 || payload)`. The sources give this version no number.
+
+> **Status (23 December 2026).** eth/73 (EIP-8408), eth/74 (EIP-8512) and eth/75 (EIP-8437) are merged Drafts
+> (**Specified**); none is scheduled. eth/76 had two unmerged candidates, EIP-8518 and EIP-8479. EIP-8518 was closed
+> on 2026-11-30, so EIP-8479 (**Proposed**) is the only one left. The devp2p texts for eth/74 to eth/76 are open pull
+> requests. The chain depends on things the sources do not settle: whether measurements show fragmented cell requests
+> in practice (for EIP-8408, on which all later versions build), whether EIP-8288 is scheduled (for eth/74 to
+> eth/76), and whether post-quantum data availability is scheduled (for EIP-8479).
 
 ## 10.14 Companion capabilities: `snap` and the retired ones
 
@@ -1010,7 +1026,7 @@ fee replacement does not resend unchanged blobs; it was Declined for Inclusion i
 specification calls it a "dependent satellite" of `eth`: "to run `snap`, you need to run `eth` too". It has no
 handshake of its own; it relies on the `eth` `Status` for chain and fork checks. Its messages are:
 
-Table 10.1 - `snap` messages (snap/2, devp2p master, November 2026)
+Table 10.1 - `snap` messages (snap/2, `execution/snap.md`, 23 December 2026)
 
 | ID | Message | In snap/1 | In snap/2 |
 |---|---|---|---|
@@ -1025,7 +1041,8 @@ decisions of snap/2 belong here. First, it defines its own BAL messages instead 
 'sync primitives belong in satellite protocols' philosophy", as its author put it; a client developer questioned the
 duplication. Second, the new messages got new IDs (`0x08`/`0x09`) rather than the freed `0x06`/`0x07`, because, as a
 Besu developer argued, "aliasing message IDs across versions is more error prone, whereas gaps are operationally
-harmless and ID space is abundant". snap/2 is not tied to a fork; clients roll it out on their own schedules.
+harmless and ID space is abundant". snap/2 is not tied to a fork; clients roll it out on their own schedules. A draft
+snap/3 is open as devp2p pull request #341.
 
 **Retired capabilities.**
 
@@ -1070,13 +1087,13 @@ harmless and ID space is abundant". snap/2 is not tied to a fork; clients roll i
 ### 10.15.1 Every message of eth/72
 
 Table 10.2 is the full message catalogue of the current specification. "Kind" says whether a message is a request,
-a response, or a push that nobody answers. The soft limits are the recommendations of `caps/eth.md`; the hard limit
-for any message is 16 MiB of uncompressed data in RLPx ("should be rejected", `rlpx.md`), and `caps/eth.md` calls the
-practical `eth` limit "typically 10 MiB". Geth, reth, Erigon and Besu enforce 10 MiB on inbound messages; Nethermind
+a response, or a push that nobody answers. The soft limits are the recommendations of `execution/eth.md`; the hard limit
+for any message is 16 MiB of uncompressed data in RLPx ("should be rejected", `rlpx.md`), and `execution/eth.md` calls
+the practical `eth` limit "typically 10 MiB". Geth, reth, Erigon and Besu enforce 10 MiB on inbound messages; Nethermind
 enforces only the 16 MiB RLPx cap, and Besu serves responses up to 10 MiB instead of stopping at the 2 MiB soft limit
 (measures B4 and D1 in Section 10.17).
 
-Table 10.2 - The `eth` messages in eth/72 (devp2p master, November 2026)
+Table 10.2 - The `eth` messages in eth/72 (`execution/eth.md`, 23 December 2026)
 
 | ID | Message | Encoding | Kind | Added / last changed | Soft limit |
 |---|---|---|---|---|---|
@@ -1101,11 +1118,11 @@ Table 10.2 - The `eth` messages in eth/72 (devp2p master, November 2026)
 | `0x15` | `Cells` | `[request-id, [txhash: B_32, ...], [[cell: B_2048, ...], ...], cells: B_16]` | response | eth/72 | 2 MiB |
 
 Integers without a type are `P`. Twenty-two IDs, of which four are unused and two deprecated: sixteen messages do real
-work in November 2026.
+work on 23 December 2026.
 
 ### 10.15.2 The versions as decisions
 
-Table 10.3 - `eth` versions, the problem each solved, and status (November 2026)
+Table 10.3 - `eth` versions, the problem each solved, and status (23 December 2026)
 
 | Version | Year | EIP | Change | Problem it solved | Status |
 |---|---|---|---|---|---|
@@ -1140,9 +1157,9 @@ What breaks is the content that `eth` carries:
 - **Transaction signatures.** Every pool rule of Section 10.5 assumes that the sender "can be determined from their
   signature", today an ECDSA signature on secp256k1. Shor's algorithm breaks it.
 - **Blob commitments and proofs.** `PooledTransactions` carries KZG commitments and cell proofs, and every cell in
-  `Cells` is checked against them. KZG uses pairings on BLS12-381; it is not post-quantum. EIP-8479 (a draft for
-  post-quantum data availability and the only candidate for eth/76 since 30 November 2026, Chapter 40) would change
-  what travels with each cell.
+  `Cells` is checked against them. KZG uses pairings on BLS12-381; it is not post-quantum. EIP-8479 (a draft, still an
+  open pull request, for post-quantum data availability and the only candidate for eth/76 since 30 November 2026,
+  Chapter 40) would change what travels with each cell.
 
 The size problem is easy to compute. The post-quantum signature that the transaction track currently prefers,
 leanSPHINCS, is 6,772 bytes (state of 22 December 2026, Chapter 26); a simple transfer that carries it has about 7,012
@@ -1169,11 +1186,11 @@ to answer it, and one of the few peer slots for as long as the connection lasts.
 The previous sections describe what honest peers do. The specification says much less about what a node must do when
 a peer is not honest. Most of the protection lives in the clients: limits, timeouts, counters, caches and penalties
 that each team added over ten years, often after an incident. This section lists all of them: 79 measures, taken from
-`caps/eth.md`, `rlpx.md`, the EIPs that changed `eth`, and the code of five execution clients (go-ethereum, Nethermind,
-reth, Erigon and Besu). A **security measure** here is any rule, limit or penalty that protects a node speaking `eth`
-(or the RLPx layer directly under it) against denial of service, resource exhaustion, useless or lying peers, or
-privacy leaks. **Denial of service (DoS)** means making a node unable to serve honest peers, usually by making it
-spend bandwidth, memory, CPU or slots on the attacker.
+`execution/eth.md`, `rlpx.md`, the EIPs that changed `eth`, and the code of five execution clients (go-ethereum,
+Nethermind, reth, Erigon and Besu). A **security measure** here is any rule, limit or penalty that protects a node
+speaking `eth` (or the RLPx layer directly under it) against denial of service, resource exhaustion, useless or lying
+peers, or privacy leaks. **Denial of service (DoS)** means making a node unable to serve honest peers, usually by making
+it spend bandwidth, memory, CPU or slots on the attacker.
 
 **How to read the list.** The measures are grouped by threat, from the first message of a session (group A) to privacy
 (group L). Each group opens with a short visible text: the threat, an example, and the idea behind the defences. The
@@ -1204,6 +1221,26 @@ Table 10.4 - Commits read for this section (research date 2026-11-27)
 | reth | `856ba66e1478c880436355f80102a4c99a310180` | 2026-11-26 | `crates/net/` |
 | Erigon | `bb867db342292c231e43a2af319824eb348683a2` | 2026-11-27 | repository root |
 | Besu | `b26bf7ff4a1e9158c89b7c2c511485095c2bc406` | 2026-11-27 | file name only (each name is unique in the repository) |
+
+**What changed by 23 December 2026.** The tables keep the commits of Table 10.4, so their line numbers stay valid.
+The main branches were read again on 23 December (go-ethereum `9c1288e`, Nethermind `e891d126`, reth `df02194`,
+Erigon `06e6448`, Besu `7c0b305`). This was a search of the new commits, not a new reading of all 79 measures. These
+changes of behaviour were found; "not in the tables" means that only this list records them:
+
+- reth: it bans a peer that sends another message in place of `Status` (A1); it accepts `Hello` versions above 5
+  (A10); it caps the items of one `Transactions` message at 6,144 (B5); it disconnects a peer whose delivery does
+  not match the announced type or size (F5); it fetches cells and disconnects a peer whose transaction fails its own
+  cell proofs (D7, F10, G6). Not in the tables: it now backs off instead of banning a useless peer on an established
+  session, and it serves `eth` requests one peer at a time.
+- Besu: it serves and fetches cells, at most 64 transactions per `GetCells` (D7). Not in the tables: a cap on
+  transaction tasks in flight per peer, and a bound on block bodies when they are decoded.
+- Erigon (not in the tables): it paces `GetPooledTransactions` per peer (a burst of 32 requests, then 10 a second)
+  and announces at most 4,096 executable transactions to a new peer.
+- Nethermind (not in the tables): it asks the next announcer at once for transactions that a response left out (F6).
+- Specification (`rlpx.md`): the node key in `Hello` must now equal the static key of the handshake, else disconnect
+  with 0x09. Whether the clients check this was not examined. A further open devp2p pull request (#336) would
+  require a disconnect for a typed transaction whose data does not decode (B9), and EIP-8141 requires one for a
+  provably invalid frame transaction.
 
 Table 10.5 - The threat groups
 
@@ -1241,7 +1278,7 @@ session to change its claimed chain or head. The victim then serves a peer whose
 **Measure.** The first `eth` message must be `Status`. Any other message before it, or a second `Status`, ends the
 session.
 
-**Specified in.** `caps/eth.md`, Status: "This message should be sent just after the connection is established and
+**Specified in.** `execution/eth.md`, Status: "This message should be sent just after the connection is established and
 prior to any other eth protocol messages." The specification has no rule for a second `Status`.
 
 **In the clients.**
@@ -1267,8 +1304,8 @@ sends is useless and fails validation later.
 
 **Measure.** Compare `networkid` and `genesis` with the local values; disconnect on any difference.
 
-**Specified in.** Not stated as a rule. `caps/eth.md` defines the fields but does not list the checks (Section 10.3.2);
-the motivation of EIP-2124 assumes them.
+**Specified in.** Not stated as a rule. `execution/eth.md` defines the fields but does not list the checks (Section
+10.3.2); the motivation of EIP-2124 assumes them.
 
 **In the clients.**
 
@@ -1341,7 +1378,7 @@ treated under the rules of an older version.
 
 **Measure.** Require `vsn` to equal the negotiated version (or ignore the field and use only the negotiated version).
 
-**Specified in.** Not stated as a check. `caps/eth.md` defines `vsn` only as "the current protocol version".
+**Specified in.** Not stated as a check. `execution/eth.md` defines `vsn` only as "the current protocol version".
 
 **In the clients.**
 
@@ -1373,9 +1410,9 @@ version".
 >   effect is that a peer whose two numbers disagree is treated as broken.
 > - **If we had chosen differently.** (a) and (c) are both safe, because neither lets the field steer anything. The
 >   unsafe variant is the one nobody chose: reading `vsn` to decide which rules apply. The fork ID entered `Status` in
->   eth/64, so code that skipped the fork check for "versions below 64" would let Mallory write 63 and pass. The cost
->   of (a) is fragility: an honest client with a bug in this one field loses every Geth, reth and Erigon peer. (b) is harmless
->   as long as the claimed number is not used.
+>   eth/64, so code that skipped the fork check for "versions below 64" would let Mallory write 63 and pass. The cost of
+>   (a) is fragility: an honest client with a bug in this one field loses every Geth, reth and Erigon peer. (b) is
+>   harmless as long as the claimed number is not used.
 > - **Status.** Mainnet: client behaviour at the commits of Table 10.4. Not specified.
 
 <details>
@@ -1413,8 +1450,8 @@ node that looks for history (Section 10.9.2) wastes requests on it or mis-ranks 
 
 **Measure.** Validate the range in `Status` and in every `BlockRangeUpdate`; disconnect if it is impossible.
 
-**Specified in.** `caps/eth.md`, BlockRangeUpdate: "If `earliest > latest`, the peer should be disconnected." The same
-section warns that clients "must take care to not disconnect all syncing peers purely on the basis of their
+**Specified in.** `execution/eth.md`, BlockRangeUpdate: "If `earliest > latest`, the peer should be disconnected." The
+same section warns that clients "must take care to not disconnect all syncing peers purely on the basis of their
 BlockRangeUpdate". The zero-hash rule is client practice.
 
 **In the clients.**
@@ -1491,8 +1528,8 @@ lacks `snap` when the node needs `snap`. It still holds a slot.
 
 **Measure.** Test the peer right after the handshake, or limit how many such peers the node keeps.
 
-**Specified in.** Implementation only: no specification requires it. `caps/eth.md` warns against the opposite error:
-clients "must take care to not disconnect all syncing peers".
+**Specified in.** Implementation only: no specification requires it. `execution/eth.md` warns against the opposite
+error: clients "must take care to not disconnect all syncing peers".
 
 **In the clients.**
 
@@ -1534,9 +1571,10 @@ compression.
 | Erigon | no check found; the version only switches Snappy on | - | `p2p/transport.go` l.154 |
 | Besu | no check found; the version only switches Snappy on | - | `DeFramer.java` l.194 |
 
-**Without it.** The two clients that check break the forward-compatibility rule of `rlpx.md`: reth refuses version 4
-peers and any future version 6, and Nethermind refuses versions above 5, so a future p2p version could not be rolled
-out without a client release first. Geth, Erigon and Besu follow the rule and decide only whether to compress. The
+**Without it.** At the commits of Table 10.4, the two clients that check break the forward-compatibility rule of
+`rlpx.md`: reth refuses version 4 peers and any future version 6 (since December it refuses only versions below 5),
+and Nethermind refuses versions above 5, so a future p2p version could not be rolled out without a client release
+first. Geth, Erigon and Besu follow the rule and decide only whether to compress. The
 sources record no attack through this field. Nethermind's client-ID filter, which runs in the same validator, is
 measure K4.
 
@@ -1644,7 +1682,7 @@ such messages from many peers fill memory.
 
 **Measure.** Reject any `eth` message above about 10 MiB and disconnect the sender.
 
-**Specified in.** `caps/eth.md`, Basic Operation: "Client implementations should enforce limits on protocol message
+**Specified in.** `execution/eth.md`, Basic Operation: "Client implementations should enforce limits on protocol message
 sizes. The underlying RLPx transport limits the size of a single message to 16.7 MiB. The practical limits for the eth
 protocol are lower, typically 10 MiB. If a received message is larger than the limit, the peer should be
 disconnected."
@@ -1675,7 +1713,7 @@ response ever happens depends on a single body exceeding the 2 MiB soft limit.
 **Measure.** Cap the number of items per message. Requests above the cap are clamped (served partly) or punished.
 
 **Specified in.** Only soft recommendations: 4,096 items for `NewPooledTransactionHashes`, 256 hashes for
-`GetPooledTransactions`, 64 hashes for `GetCells`. For requests, `caps/eth.md` adds: "The recipient may enforce an
+`GetPooledTransactions`, 64 hashes for `GetCells`. For requests, `execution/eth.md` adds: "The recipient may enforce an
 arbitrary limit on the response (size or serving time), which must not be considered a protocol violation." Treating a
 larger message as a violation is client policy beyond the specification.
 
@@ -1711,7 +1749,7 @@ peer, cost far more CPU and disk than any honest exchange needs. The sources rec
 >   hashes, one after another, and the node parses each one before it drops the excess. With (b), the thresholds must
 >   agree, and they do not: an eth/68 announcement of 5,000 hashes is accepted by Nethermind (limit 16,384) and by Geth
 >   (no handler limit), but disconnects the sender at Erigon and Besu (limit 4,096). The soft limit of 4,096 in
->   `caps/eth.md` is a recommendation, so a client that sends 5,000 breaks no rule and still loses peers.
+>   `execution/eth.md` is a recommendation, so a client that sends 5,000 breaks no rule and still loses peers.
 > - **Status.** Mainnet: client behaviour at the commits of Table 10.4. No normative inbound item limit exists
 >   (Section 10.17.13).
 
@@ -1806,13 +1844,13 @@ Nethermind, whatever the number of peers.
 with a payload that does not decode.
 
 **Measure.** Unknown type: disconnect. Known type with an invalid payload: disconnect (EIP-2976) or discard
-(`caps/eth.md`); the two texts disagree.
+(`execution/eth.md`); the two texts disagree.
 
-**Specified in.** `caps/eth.md`: "Implementations should disconnect peers sending transactions of unknown type."
+**Specified in.** `execution/eth.md`: "Implementations should disconnect peers sending transactions of unknown type."
 EIP-2976: "If a client receives a `TransactionType` it doesn't recognize via any message, it **SHOULD** disconnect the
 peer that sent it" and "If a client receives a `TransactionPayload` that isn't valid for the `TransactionType`, it
-**SHOULD** disconnect the peer that sent it." The conflict with the discard rule of `caps/eth.md` is devp2p issue #311
-(opened 2026-11-22, open).
+**SHOULD** disconnect the peer that sent it." The conflict with the discard rule of `execution/eth.md` is devp2p issue
+#311 (opened 2026-11-22, open).
 
 **In the clients.**
 
@@ -1872,7 +1910,7 @@ replayed response could be matched to the wrong request.
 
 **Measure.** The requester chooses a 64-bit request ID; the responder copies it into the response.
 
-**Specified in.** EIP-2481 (eth/66). `caps/eth.md`: the responding "peer must mirror the value in the `request-id`
+**Specified in.** EIP-2481 (eth/66). `execution/eth.md`: the responding "peer must mirror the value in the `request-id`
 element of the response message."
 
 **In the clients.**
@@ -1899,7 +1937,7 @@ the receiver's decoding and validation.
 **Measure.** Accept a response only if it matches an outstanding request by ID and message type; punish or drop the
 rest.
 
-**Specified in.** Not stated explicitly; `caps/eth.md` says only that the responder must mirror the ID.
+**Specified in.** Not stated explicitly; `execution/eth.md` says only that the responder must mirror the ID.
 
 **In the clients.**
 
@@ -1970,8 +2008,8 @@ stores data it did not ask for or cannot tell which request item was skipped.
 
 **Measure.** A response must not contain more items than requested; `PooledTransactions` must keep the request order.
 
-**Specified in.** `caps/eth.md`, PooledTransactions: "The transactions must be in same order as in the request, but it
-is OK to skip transactions which are not available." Item counts are implied by the request.
+**Specified in.** `execution/eth.md`, PooledTransactions: "The transactions must be in same order as in the request, but
+it is OK to skip transactions which are not available." Item counts are implied by the request.
 
 **In the clients.**
 
@@ -2061,7 +2099,7 @@ connection for everything else on it.
 **Measure.** Stop appending items once the response reaches about 2 MiB. A **soft limit** decides when to stop adding
 items; it is not a maximum for one item, so a single item may exceed it.
 
-**Specified in.** `caps/eth.md`: "clients should also impose 'soft' limits on the requests and responses which they
+**Specified in.** `execution/eth.md`: "clients should also impose 'soft' limits on the requests and responses which they
 send", with 2 MiB for `BlockHeaders`, `BlockBodies`, `Receipts`, `BlockAccessLists` and `Cells`. The clearest
 definition is in EIP-8159: the soft limit "governs when to stop appending additional items, not the maximum size of an
 individual item."
@@ -2089,10 +2127,11 @@ exchange work smoothly over the same peer connection".
 > - **The options.** (a) A soft limit: stop adding items once the total reaches 2 MiB; one item may exceed it (Geth,
 >   Erigon, reth, and Nethermind with extra hard caps). (b) Fill responses up to the message cap of 10 MiB (Besu). (c) A
 >   strict 2 MiB maximum with no overshoot.
-> - **The choice and the reason.** (a) is the specification's recommendation and the majority practice. `caps/eth.md`
->   gives the reason: limiting requests and responses "ensures that concurrent activity, e.g. block synchronization and
->   transaction exchange work smoothly over the same peer connection". EIP-8159 rules out (c): "Responses containing a
->   single BAL that exceeds 2 MiB are still valid". The sources give no reason for Besu's choice.
+> - **The choice and the reason.** (a) is the specification's recommendation and the majority practice.
+>   `execution/eth.md` gives the reason: limiting requests and responses "ensures that concurrent activity, e.g. block
+>   synchronization and transaction exchange work smoothly over the same peer connection". EIP-8159 rules out (c):
+>   "Responses containing a single BAL that exceeds 2 MiB are still valid". The sources give no reason for Besu's
+>   choice.
 > - **If we had chosen differently.** With (b), one response occupies the Lisbon uplink for about 4.2 s, and every
 >   transaction announcement on the same connection waits behind it; the requester must also buffer up to 10 MiB per
 >   response before it can check anything. The honest advantage of (b) is fewer round trips: 100 MiB of bodies take
@@ -2108,9 +2147,9 @@ exchange work smoothly over the same peer connection".
 **Measure.** Cap the number of items served and the number of lookups per request; stop at the first block that is
 not held.
 
-**Specified in.** `caps/eth.md` allows it: the number of BALs in one request "may be subject to implementation-defined
-limits", and the recipient of `GetPooledTransactions` or `GetCells` "may enforce an arbitrary limit on the response".
-No number is required.
+**Specified in.** `execution/eth.md` allows it: the number of BALs in one request "may be subject to
+implementation-defined limits", and the recipient of `GetPooledTransactions` or `GetCells` "may enforce an arbitrary
+limit on the response". No number is required.
 
 **In the clients.**
 
@@ -2228,12 +2267,12 @@ prevent amplification attacks."
 | Besu | `DEFAULT_MAX_GET_BLOCK_ACCESS_LISTS` | 128 | `EthProtocolConfiguration.java` l.28 |
 
 **Without it.** We searched all five clients for a limiter on `GetBlockAccessLists`. None has a rate limit for BAL
-requests, so the "SHOULD apply rate limiting" of EIP-8159 is not implemented as such. Geth, reth and Erigon have only the
-per-request caps above (Erigon's sentry forwards the request with "no permit change", `p2p/sentry/sentry_grpc_server.go` l.533-535). Two generic bounds also cover BAL
-requests: Nethermind serves at most 32 sync requests in flight per peer and drops the rest
-(`MaxSyncServeRequestsInFlight`, `BackgroundTaskSchedulerWrapper.cs` l.54, l.121-133), and Besu caps snap requests,
-including the snap form of `GetBlockAccessLists`, at 8 in flight per peer and 200 in total (D8). Erigon's cap of 32
-re-executions per request is the only bound on regeneration CPU.
+requests, so the "SHOULD apply rate limiting" of EIP-8159 is not implemented as such. Geth, reth and Erigon have only
+the per-request caps above (Erigon's sentry forwards the request with "no permit change",
+`p2p/sentry/sentry_grpc_server.go` l.533-535). Two generic bounds also cover BAL requests: Nethermind serves at most 32
+sync requests in flight per peer and drops the rest (`MaxSyncServeRequestsInFlight`, `BackgroundTaskSchedulerWrapper.cs`
+l.54, l.121-133), and Besu caps snap requests, including the snap form of `GetBlockAccessLists`, at 8 in flight per peer
+and 200 in total (D8). Erigon's cap of 32 re-executions per request is the only bound on regeneration CPU.
 
 </details>
 
@@ -2246,9 +2285,9 @@ or serves anything itself. It consumes the uplink of honest nodes.
 **Measure.** Cap cells per response, rate-limit cell requests, and disconnect peers whose requests far exceed their
 announcements.
 
-**Specified in.** `caps/eth.md`, GetCells: "To manage uplink bandwidth usage, a node may rate-limit GetCells requests.
-The node can also observe whether peers respect `MIN_P` and select peers to disconnect based on that information."
-EIP-8070: "Nodes MAY elect to disconnect peers who exceed some locally-determined fairness heuristic."
+**Specified in.** `execution/eth.md`, GetCells: "To manage uplink bandwidth usage, a node may rate-limit GetCells
+requests. The node can also observe whether peers respect `MIN_P` and select peers to disconnect based on that
+information." EIP-8070: "Nodes MAY elect to disconnect peers who exceed some locally-determined fairness heuristic."
 
 **In the clients.**
 
@@ -2259,6 +2298,9 @@ EIP-8070: "Nodes MAY elect to disconnect peers who exceed some locally-determine
 | reth | `MAX_CELLS_SERVE`; reth does not fetch cells itself | 1,024 | `network/src/eth_requests.rs` l.76 |
 | Erigon | no eth/72 at this commit | - | `p2p/protocols/eth/protocol.go` l.36-47 |
 | Besu | eth/72 is defined but not advertised ("Not advertised yet ... a peer that negotiated eth/72 would expect this node to answer GetCells"); `EthServer` has no `GetCells` handler, so no cell serving and no limits | - | `EthProtocolVersion.java` l.46-58; `EthServer.java` l.82-126 |
+
+On 23 December, reth fetches sampled cells as well, and Besu has a `GetCells` handler (at most 64 transactions, the
+response bounded by 10 MiB), although it still does not advertise eth/72.
 
 **Without it.** EIP-8070 names the attack: "A peer can send an excessive volume of blob data requests without
 reciprocating with announcements, thus consuming bandwidth without contributing to the network." Chapter 11 discusses
@@ -2274,7 +2316,7 @@ work and CPU than `eth` requests, and they arrive on the same connection.
 
 **Measure.** Clamp the requested response size, cap lookups and serving time, and bound concurrent state requests.
 
-**Specified in.** `caps/snap.md`: `responseBytes` is a "Soft limit at which to stop returning data", and "The
+**Specified in.** `execution/snap.md`: `responseBytes` is a "Soft limit at which to stop returning data", and "The
 responding node is allowed to return **less** data than requested (own QoS limits)".
 
 **In the clients.**
@@ -2304,10 +2346,10 @@ old bodies from cold storage, trie nodes by hash, regenerated BALs.
 answer state by hash (`GetNodeData` was removed in eth/67); return "unavailable" for missing BALs. The requester must
 tolerate refusals.
 
-**Specified in.** `caps/eth.md`, Receipts: "If the server does not have the receipts of a certain block in its storage,
-it should end the response at that block." BlockAccessLists: "The RLP empty string (`0x80`) is returned for blocks
-where the BAL is unavailable." EIP-8159: "A peer returning empty entries for available blocks may be misbehaving but
-could also have pruned the data legitimately."
+**Specified in.** `execution/eth.md`, Receipts: "If the server does not have the receipts of a certain block in its
+storage, it should end the response at that block." BlockAccessLists: "The RLP empty string (`0x80`) is returned for
+blocks where the BAL is unavailable." EIP-8159: "A peer returning empty entries for available blocks may be misbehaving
+but could also have pruned the data legitimately."
 
 **In the clients.**
 
@@ -2342,7 +2384,7 @@ it already sent before.
 
 **Measure.** Remember per peer the hashes sent to it or received from it, and never send those again in the session.
 
-**Specified in.** `caps/eth.md`: "Nodes must not resend the same transaction to a peer in the same session and must
+**Specified in.** `execution/eth.md`: "Nodes must not resend the same transaction to a peer in the same session and must
 not relay transactions to a peer they received that transaction from." Also: "A node should never send a transaction
 back to a peer that it can determine already knows of it".
 
@@ -2371,8 +2413,8 @@ every honest node that relays them.
 **Measure.** Send the full transaction to a small set of peers and only the hash to the others (two-tier propagation,
 Section 10.5).
 
-**Specified in.** `caps/eth.md`: the `Transactions` message "is typically sent to a small, random fraction of connected
-peers. All other peers receive a notification of the transaction hash". EIP-2464 introduced the scheme.
+**Specified in.** `execution/eth.md`: the `Transactions` message "is typically sent to a small, random fraction of
+connected peers. All other peers receive a notification of the transaction hash". EIP-2464 introduced the scheme.
 
 **In the clients.**
 
@@ -2385,7 +2427,7 @@ peers. All other peers receive a notification of the transaction hash". EIP-2464
 | Besu | full to `Math.round(Math.sqrt(currPeerCount))` randomly shuffled peers, hashes to the rest | round(√n) full | `TransactionBroadcaster.java` l.93-132 |
 
 **Without it.** With 50 peers and a 500-byte transaction, full broadcast sends about 4.6 times the bytes of a √n push
-(Section 10.5.2). Note that Erigon does not announce to every peer, unlike the sentence of `caps/eth.md`.
+(Section 10.5.2). Note that Erigon does not announce to every peer, unlike the sentence of `execution/eth.md`.
 
 </details>
 
@@ -2431,13 +2473,13 @@ transaction would cross the 4 KiB line, and this difference would decide whether
 >   evident one is that surplus copies of large transactions cost more than a round trip (Chapter 11). Nethermind's
 >   4 KiB rule cites that Geth pull request. The sources give no written reason for Nethermind's
 >   announce-only relay or Erigon's fixed counts.
-> - **If we had chosen differently.** For a 128 KiB transaction and 50 peers, (a) sends 6 surplus copies, about
->   768 KiB per relaying node; (b) saves them but adds a request round trip at every hop, plus the fetcher's wait
->   (Chapter 11). (c) sends almost no duplicate bodies, but every hop through a Nethermind node costs an announcement, up
->   to 1 s of batching and a request round trip, so a transaction that crosses three such nodes can arrive seconds
->   later. (c) also tells a peer that a full `Transactions` message from a Nethermind node very likely carries a
->   transaction submitted to that node (measure L1). (d) bounds the cost per node, but most of an Erigon node's up to 64
->   peers never hear of a remote transaction from it, so degenerate parts of the network must rely on other clients.
+> - **If we had chosen differently.** For a 128 KiB transaction and 50 peers, (a) sends 6 surplus copies, about 768 KiB
+>   per relaying node; (b) saves them but adds a request round trip at every hop, plus the fetcher's wait (Chapter 11).
+>   (c) sends almost no duplicate bodies, but every hop through a Nethermind node costs an announcement, up to 1 s of
+>   batching and a request round trip, so a transaction that crosses three such nodes can arrive seconds later. (c) also
+>   tells a peer that a full `Transactions` message from a Nethermind node very likely carries a transaction submitted
+>   to that node (measure L1). (d) bounds the cost per node, but most of an Erigon node's up to 64 peers never hear of a
+>   remote transaction from it, so degenerate parts of the network must rely on other clients.
 > - **Status.** Mainnet: client behaviour at the commits of Table 10.4. The specification says only "small, random
 >   fraction".
 
@@ -2503,8 +2545,8 @@ that may treat them as a violation.
 
 **Measure.** Reject transactions above about 128 KiB at pool admission (larger for blob transactions with their blobs).
 
-**Specified in.** `caps/eth.md`: "Implementations may enforce other validation rules for transactions. For example, it
-is common practice to reject encoded transactions larger than 128 kB."
+**Specified in.** `execution/eth.md`: "Implementations may enforce other validation rules for transactions. For example,
+it is common practice to reject encoded transactions larger than 128 kB."
 
 **In the clients.**
 
@@ -2516,10 +2558,10 @@ is common practice to reject encoded transactions larger than 128 kB."
 | Erigon | `ValidateSerializedTxn`: `txnMaxSize`; blob and wrapped frame transactions `blobTxnMaxSize` including sidecars | 128 KiB; 1 MiB | `txnprovider/txpool/pool.go` l.1632-1660 |
 | Besu | `DEFAULT_TX_POOL_MAX_TX_BYTES` (added by the 2026 fix) | 128 KiB | `TransactionPoolConfiguration.java` l.42-114 |
 
-**Without it.** Besu advisory GHSA-rw6m-h55m-hggm (published 2026-10-02, fixed in 26.8.1): Besu had no encoded-size
-cap, so it accepted and gossiped transactions above 128 KiB. reth "records a bad-import strike per delivery and bans
-the relaying peer for 12 hours once its reputation threshold is crossed", and Erigon "disconnects the relaying peer on first delivery", so an attacker could make
-a Besu node "lose connectivity to all of its reth and erigon peers".
+**Without it.** Besu advisory GHSA-rw6m-h55m-hggm (published 2026-10-02, fixed in 26.8.1): Besu had no encoded-size cap,
+so it accepted and gossiped transactions above 128 KiB. reth "records a bad-import strike per delivery and bans the
+relaying peer for 12 hours once its reputation threshold is crossed", and Erigon "disconnects the relaying peer on first
+delivery", so an attacker could make a Besu node "lose connectivity to all of its reth and erigon peers".
 
 </details>
 
@@ -2544,8 +2586,8 @@ the end of a list.
 **Measure.** Require equal lengths and punish violations; use types and sizes to skip unwanted or oversized
 transactions before fetching.
 
-**Specified in.** `caps/eth.md`, NewPooledTransactionHashes: "All three payload elements must contain an equal number
-of items."
+**Specified in.** `execution/eth.md`, NewPooledTransactionHashes: "All three payload elements must contain an equal
+number of items."
 
 **In the clients.**
 
@@ -2598,7 +2640,8 @@ receiver download far more than it expected.
 
 **Measure.** Limit each `GetPooledTransactions` request to 256 hashes and, by the announced sizes, to about 128 KiB.
 
-**Specified in.** `caps/eth.md`: "The recommended soft limit for GetPooledTransactions requests is 256 hashes (8 KiB)."
+**Specified in.** `execution/eth.md`: "The recommended soft limit for GetPooledTransactions requests is 256 hashes (8
+KiB)."
 
 **In the clients.**
 
@@ -2649,7 +2692,7 @@ fetcher planned the request by the announced sizes, so its byte budget and type 
 
 **Measure.** Compare each delivered transaction's type and size with the announcement; punish a mismatch.
 
-**Specified in.** Implementation only: no specification requires it. `caps/eth.md` defines `txsize` but no penalty.
+**Specified in.** Implementation only: no specification requires it. `execution/eth.md` defines `txsize` but no penalty.
 
 **In the clients.**
 
@@ -2657,7 +2700,7 @@ fetcher planned the request by the announced sizes, so its byte budget and type 
 |---|---|---|---|
 | go-ethereum | type differs -> `dropPeer`; size differs by more than 8 bytes -> `dropPeer` ("a few bytes of wiggle-room are tolerated") | 8 B slack | `eth/fetcher/tx_fetcher.go` l.798-850 |
 | Nethermind | exact match (a Geth-style blob size estimate is also accepted); per-peer shape cache "A fixed 8192 entries, allocated on the first announcement. Lossy"; mismatch -> `SubprotocolException` "invalid pooled tx type or size" | exact; disconnect | `Eth68ProtocolHandler.cs` l.58, l.449-495 |
-| reth | no check found | not found | - |
+| reth | no check found (since December: type, and size within 8 bytes, else disconnect) | 8 B slack | - |
 | Erigon | `announcedSizeSlack` ("Matches go-ethereum's inline threshold of 8"); one-shot check, "so the same announcement can't be replayed" -> kick | 8 B slack | `txnprovider/txpool/fetch.go` l.693-733, l.1188-1196 |
 | Besu | exact match (eth/72 uses the blob-elided size) -> `MalformedRlpFromPeerException` | exact; disconnect | `GetPooledTransactionsFromPeerTask.java` l.136-185 |
 
@@ -2676,7 +2719,7 @@ delays the transaction's arrival from honest peers.
 **Measure.** On timeout, ask another announcer; stop asking the silent peer, lower its score, or disconnect it after a
 statistical test.
 
-**Specified in.** `caps/eth.md` allows refusals: "It is permissible to first announce a transaction via
+**Specified in.** `execution/eth.md` allows refusals: "It is permissible to first announce a transaction via
 NewPooledTransactionHashes, but then to refuse serving it via PooledTransactions. This situation can arise when the
 transaction is included in a block (and removed from the pool) in between the announcement and the request."
 
@@ -2753,9 +2796,10 @@ validation, or an honest peer that follows slightly different rules.
 **Measure.** Discard invalid transactions without disconnecting the sender, except where a rule says otherwise
 (unknown types, blob sidecar errors).
 
-**Specified in.** `caps/eth.md`: "Unless noted otherwise, implementations must not disconnect peers for sending invalid
-transactions, and should ... discard them instead. This is because the peer might be operating under slightly different
-validation rules." EIP-2976 asks the opposite for a payload invalid for its type ("**SHOULD** disconnect"); devp2p issue
+**Specified in.** `execution/eth.md`: "Unless noted otherwise, implementations must not disconnect peers for sending
+invalid transactions, and should ... discard them instead. This is because the peer might be operating under slightly
+different validation rules." EIP-2976 asks the opposite for a payload invalid for its type ("**SHOULD** disconnect");
+devp2p issue
 #311 (opened 2026-11-22) is open.
 
 **In the clients.**
@@ -2779,26 +2823,26 @@ disconnect from the Besu node that relayed it, potentially isolating the Besu no
 >
 > - **The question.** A peer relays a transaction that fails local validation. Is the peer hostile, or does it run a
 >   client with slightly different rules? The specification answered "tolerate"; three of five clients punish anyway,
->   and the conflict with EIP-2976 is open as devp2p issue #311 (November 2026).
+>   and the conflict with EIP-2976 is open as devp2p issue #311 (23 December 2026).
 > - **The options.** (a) Discard and keep the peer (Geth and Besu, apart from malformed messages and blob errors).
 >   (b) Disconnect on the first invalid transaction of a kind (Nethermind for format errors; Erigon for malformed and
 >   oversized transactions). (c) A reputation cost per transaction and a ban after a few (reth: four bad transactions,
 >   then 12 hours).
-> - **The choice and the reason.** `caps/eth.md` gives the argument for (a): "the peer might be operating under
+> - **The choice and the reason.** `execution/eth.md` gives the argument for (a): "the peer might be operating under
 >   slightly different validation rules". The argument for (b) and (c) is the cost of validation. EIP-2976 adds a
 >   warning, but only about unknown transaction types: clients that do not disconnect such peers "may be susceptible to
 >   DoS attacks". The clients' own reasons for their
 >   thresholds are not stated in the sources.
-> - **If we had chosen differently.** The 2026 incident shows what (b) and (c) cost when rules differ. Besu had no
->   128 KiB size cap. Anyone could submit a few oversized but otherwise valid transactions to a Besu node; Besu relayed
+> - **If we had chosen differently.** The 2026 incident shows what (b) and (c) cost when rules differ. Besu had no 128
+>   KiB size cap. Anyone could submit a few oversized but otherwise valid transactions to a Besu node; Besu relayed
 >   them; reth recorded a strike per delivery and banned the Besu node for 12 hours once its reputation fell below the
 >   threshold (four strikes, by the weights of measure F8), and Erigon kicked it at once and again after each
->   reconnection. The Besu node lost "connectivity to all of its reth and erigon peers" (GHSA-rw6m-h55m-hggm,
->   published 2026-10-02, fixed in Besu 26.8.1). At the reth commit of Table 10.4, an oversized transaction no longer
->   counts as a bad one (`OversizedData` is marked "local setting" in `crates/transaction-pool/src/error.rs`
->   l.385-388); Erigon still kicks. Under (a) everywhere, the same transactions would only have cost validation work. The honest case
->   for (b): a peer that sends 1,000 format-invalid transactions per second costs CPU, and only (b) or (c) stop it
->   quickly; Nethermind adds rate rules (G1) for that case.
+>   reconnection. The Besu node lost "connectivity to all of its reth and erigon peers" (GHSA-rw6m-h55m-hggm, published
+>   2026-10-02, fixed in Besu 26.8.1). At the reth commit of Table 10.4, an oversized transaction no longer counts as a
+>   bad one (`OversizedData` is marked "local setting" in `crates/transaction-pool/src/error.rs` l.385-388); Erigon
+>   still kicks. Under (a) everywhere, the same transactions would only have cost validation work. The honest case for
+>   (b): a peer that sends 1,000 format-invalid transactions per second costs CPU, and only (b) or (c) stop it quickly;
+>   Nethermind adds rate rules (G1) for that case.
 > - **Status.** Mainnet: client behaviour at the commits of Table 10.4. Specification conflict open (devp2p #311).
 
 <details>
@@ -2837,7 +2881,7 @@ verify, and so wastes the requester's bandwidth and verification work (Section 1
 **Measure.** The response mask must be a subset of the request mask; inconsistent or unverifiable cells disconnect;
 requests include a random extra column to test the provider; free riders are limited (D7).
 
-**Specified in.** `caps/eth.md`, Cells: "The `cells` bitmap must be a subset of the corresponding request's bitmap.
+**Specified in.** `execution/eth.md`, Cells: "The `cells` bitmap must be a subset of the corresponding request's bitmap.
 Peers sending invalid or not requested element must be disconnected." EIP-8070: a requester must "request at least ONE
 randomly selected column. A failure to serve this extra column can be interpreted as a strong sign of misbehavior."
 
@@ -2850,6 +2894,9 @@ randomly selected column. A failure to serve this extra column can be interprete
 | reth | invalid `Cells` responses (`validate_response`) -> bad message, the session stays open; blob transactions on eth/72 dropped, because cell fetching is not implemented | -16,384 reputation, no disconnect | `network/src/session/active.rs` l.398-410; `network/src/transactions/mod.rs` l.1448-1465 |
 | Erigon | no eth/72 at this commit | - | - |
 | Besu | eth/72 supported | not read | - |
+
+On 23 December, reth fetches cells and disconnects the peer that delivered a transaction whose cells fail their
+proofs; other bad cell responses cost reputation only.
 
 **Without it.** A sampling node would download and verify data it did not ask for. Chapter 11 lists the further attacks
 on the sparse blob pool and how the random extra column exposes providers that hold only part of the data.
@@ -3005,7 +3052,8 @@ a provider, or be flooded.
 
 **Measure.** Token buckets for cell requests sent and for cell serving work.
 
-**Specified in.** `caps/eth.md`, GetCells: "To manage uplink bandwidth usage, a node may rate-limit GetCells requests."
+**Specified in.** `execution/eth.md`, GetCells: "To manage uplink bandwidth usage, a node may rate-limit GetCells
+requests."
 
 **In the clients.**
 
@@ -3016,6 +3064,8 @@ a provider, or be flooded.
 | reth | not found (reth does not fetch cells) | - | - |
 | Erigon | no eth/72 at this commit | - | - |
 | Besu | not read | - | - |
+
+The reth row describes `856ba66`; reth now fetches cells, and its request budgets were not read.
 
 **Without it.** Geth's own comment gives the worst case it accepts: 1,536 cells of 2,048 bytes, 1,536 × 2,048 =
 3,145,728 bytes, about 3 MB, in one burst per peer. Without the bucket, the burst would have no bound at all.
@@ -3030,8 +3080,8 @@ and may change peer selection.
 
 **Measure.** Send updates rarely (about every 32 blocks); drop excess incoming updates.
 
-**Specified in.** `caps/eth.md`: "It is recommended to send an update about once every two minutes." EIP-7642 says "at
-most once per epoch (32 blocks)".
+**Specified in.** `execution/eth.md`: "It is recommended to send an update about once every two minutes." EIP-7642 says
+"at most once per epoch (32 blocks)".
 
 **In the clients.**
 
@@ -3265,7 +3315,8 @@ sending them.
 **Specified in.** EIP-3675: nodes "SHOULD NOT send" them; "Beginning with receiving the `FIRST_FINALIZED_BLOCK`, the
 networking stack **MUST** discard the following ingress messages"; from the next finalized block it "**MUST** remove
 the handlers"; "Peers that keep sending these messages after the handlers have been removed **SHOULD** be
-disconnected." `caps/eth.md` (since devp2p PR #280, 2026-08-27): "Peers that keep sending it should be disconnected."
+disconnected." `execution/eth.md` (since devp2p PR #280, 2026-08-27): "Peers that keep sending it should be
+disconnected."
 
 **In the clients.**
 
@@ -3322,9 +3373,9 @@ partial receipt lists, bound the sync queues, and choose sync peers with care.
 **Measure.** Since the Merge, the target head comes from the consensus client. Headers are fetched backwards from it,
 and each batch must link by parent hash to the trusted head, so a fake chain fails at its first header.
 
-**Specified in.** `caps/eth.md`, Chain Synchronization: "It is assumed that every node is aware of the canonical chain
-somehow, be it through communication with a consensus node, or by acting as a light client to the Ethereum consensus
-protocol." With a known head, "the node will first fetch headers from the head down to the genesis block".
+**Specified in.** `execution/eth.md`, Chain Synchronization: "It is assumed that every node is aware of the canonical
+chain somehow, be it through communication with a consensus node, or by acting as a light client to the Ethereum
+consensus protocol." With a known head, "the node will first fetch headers from the head down to the genesis block".
 
 **In the clients.**
 
@@ -3349,7 +3400,7 @@ eth/62 began to repair (Section 10.4). Chapter 12 explains the backward sync in 
 **Measure.** Check each piece against the root or hash in its header: transactions root, withdrawals root, ommers hash,
 receipts root (with blooms recomputed for eth/69), and the BAL hash.
 
-**Specified in.** `caps/eth.md`: "Retrieved block bodies must be validated against the headers." For BALs: "The BAL
+**Specified in.** `execution/eth.md`: "Retrieved block bodies must be validated against the headers." For BALs: "The BAL
 must be validated by computing `keccak256(rlp.encode(bal))` and comparing against the `block-access-list-hash` in the
 corresponding block header."
 
@@ -3433,8 +3484,8 @@ data in memory. Geth's comment on `maxQueuedHeaders` names the purpose directly:
 
 **Measure.** Rank sync peers, put weak ones to sleep, drop the worst, and reserve slots for useful ones.
 
-**Specified in.** Implementation only. `caps/eth.md` limits it: clients "must take care to not disconnect all syncing
-peers purely on the basis of their BlockRangeUpdate."
+**Specified in.** Implementation only. `execution/eth.md` limits it: clients "must take care to not disconnect all
+syncing peers purely on the basis of their BlockRangeUpdate."
 
 **In the clients.**
 
@@ -3678,9 +3729,9 @@ published finding, and no published study confirms it. The path in Nethermind is
   (`Eth68ProtocolHandler.cs` l.397-424).
 - A transaction submitted through `eth_sendRawTransaction` or `eth_sendTransaction` carries the flag
   `PersistentBroadcast` (`EthRpcModule.cs` l.782; `PersistentBroadcastEnabled` is true by default). If its maximum fee
-  is at least 70 % of the base fee, `TxBroadcaster.cs` l.121-139 and l.456-474 hand it to every peer. The handler of a peer
-  sends nothing if that peer announced the hash before (`SyncPeerProtocolHandlerBase.cs` l.229-241). Otherwise it sends a full
-  `Transactions` message if the transaction carries no blobs and is at most 4 KiB (`CanBeBroadcast`,
+  is at least 70 % of the base fee, `TxBroadcaster.cs` l.121-139 and l.456-474 hand it to every peer. The handler of a
+  peer sends nothing if that peer announced the hash before (`SyncPeerProtocolHandlerBase.cs` l.229-241). Otherwise it
+  sends a full `Transactions` message if the transaction carries no blobs and is at most 4 KiB (`CanBeBroadcast`,
   `TransactionExtensions.cs` l.20, l.148); otherwise it sends an announcement (`Eth68ProtocolHandler.cs` l.383-395).
 - After each new head, a share of the local transactions (5 % plus one, by default) is pushed again, in full if at
   most 4 KiB and without blobs (`TxBroadcaster.cs` l.235-327).
@@ -3691,9 +3742,9 @@ a full `Transactions` message from a Nethermind node over eth/65 or later means 
 that node, or that the node is pushing one of its own local transactions again.
 
 Erigon leaks in a narrower case, by the same kind of reading (`txnprovider/txpool/pool.go` l.3094-3137 at `bb867db3`).
-It pushes remote transactions only below 4 KiB, to 3 peers, but local ones of any size without blobs, to 10 peers. A full
-push of a transaction of 4 KiB or more from an Erigon node therefore marks it as local. Other leaks: the
-`Hello` client ID reveals the client version, which helps attackers find vulnerable nodes.
+It pushes remote transactions only below 4 KiB, to 3 peers, but local ones of any size without blobs, to 10 peers. A
+full push of a transaction of 4 KiB or more from an Erigon node therefore marks it as local. Other leaks: the `Hello`
+client ID reveals the client version, which helps attackers find vulnerable nodes.
 
 </details>
 
@@ -3702,7 +3753,7 @@ push of a transaction of 4 KiB or more from an Erigon node therefore marks it as
 Table 10.6 collects the places where the five clients behave differently. Each cell summarises a measure above; open
 the measure for the constant, the file and the line.
 
-Table 10.6 - Where the five clients differ (commits of Table 10.4, November 2026)
+Table 10.6 - Where the five clients differ (commits of Table 10.4; changes to 23 December 2026 in brackets)
 
 | Aspect (measure) | go-ethereum | Nethermind | reth | Erigon | Besu |
 |---|---|---|---|---|---|
@@ -3711,41 +3762,41 @@ Table 10.6 - Where the five clients differ (commits of Table 10.4, November 2026
 | `Status` timeout (A5) | 5 s | 3 s | 10 s | 5 s | 20 s |
 | Second `Status` (A1) | disconnect | disconnect | disconnect | disconnect | checks run again, accepted |
 | Required-block challenge (A8) | if configured; timeout -> 0x03 | not found | if configured; failure -> ban | not found | if configured; mismatch -> 0x10 |
-| p2p version in `Hello` (A10) | not checked | 4 or 5, else 0x06 | must equal 5, else 0x06 | not checked | not checked |
+| p2p version in `Hello` (A10) | not checked | 4 or 5, else 0x06 | must equal 5, else 0x06 [now: at least 5] | not checked | not checked |
 | Wrong fork ID (A3) | disconnect | disconnect, not redialled | 3 min backoff | disconnect | disconnect, not denylisted |
 | Unsolicited response (C2) | disconnect | disconnect (pooled transactions: ignore) | disconnect | ignore | disconnect |
 | Late response (C3) | disconnect after 5 min | ignore | session closed after 2 min | ignore | useless if other requests of that type are outstanding, else unsolicited: disconnect |
 | Response size (D1) | 2 MiB soft | 2 MiB soft; 10/15 MiB hard | 2 MiB soft | 2 MiB soft | up to 10 MiB |
 | Push policy (E2, E3) | ⌈√n⌉ per sender, at most 4 KiB | relayed: announce only; local (at most 4 KiB): all peers | round(√n), no size rule | 3 or 10 peers; announce to 6 or 20 | round(√n), no size rule |
-| Delivery vs announcement (F5) | ±8 bytes | exact | no check found | ±8 bytes | exact |
+| Delivery vs announcement (F5) | ±8 bytes | exact | no check found [now ±8 bytes] | ±8 bytes | exact |
 | Invalid transaction (F8) | discard | disconnect (format errors) | -16,384, ban after four | kick (malformed, oversized) | discard |
 | Block gossip after the Merge (I1) | disconnect at once | discard, then disconnect | ignore | disconnect on eth/69+ | disconnect after finality |
 | Reputation and bans (H2, H3) | none; churn | score; 15 min delays | score; 12 h ban | none | score 100-150; 500-entry denylist |
 | Rate limits (G1-G5) | 200 ms reject throttle | flood controller | ping limiter | token buckets | 60 s message expiry |
 | Default peers (K1) | 50 (34 inbound) | 50 (no inbound share) | 100 out + 30 in | 64 | 25 (at most 15 inbound) |
 | Inbound throttle (K2) | 30 s per IP | 5 min per /24 | 30 s per IP | 30 s per IP | 1 pending per IP |
-| eth/72 cells (D7, F10) | yes | yes, with free-rider rule | serves cells, does not fetch | no eth/72 | supported, limits not read |
+| eth/72 cells (D7, F10) | yes | yes, with free-rider rule | serves cells, does not fetch [now fetches] | no eth/72 | supported, limits not read [serves, not advertised] |
 
-**Measures found in one client only.** Geth: the per-sender push set, churn with inclusion protection, the 200 ms reject throttle, and the 5-minute tracker that disconnects very late responses.
-Nethermind: the transaction flood controller, the test for unproductive announcers, a disconnect for more than 1,024
-requested headers, the minimum page size for eth/70 receipts, the per-/24 inbound filter, and the client-ID filter.
-reth: the ping limiter, 12-hour bans, the inverted outbound/inbound default, and the 320-entry known-transaction
-cache. Erigon: token buckets on block announcements and header requests, the cap of 32 BAL regenerations, and
-announcing to only 6 peers. Besu: the 1 MiB `Transactions` limit, the denylist without expiry, the 60 s message expiry,
-10 MiB responses, the non-standard disconnect code 0x0f, and accepting a second `Status`.
+**Measures found in one client only.** Geth: the per-sender push set, churn with inclusion protection, the 200 ms reject
+throttle, and the 5-minute tracker that disconnects very late responses. Nethermind: the transaction flood controller,
+the test for unproductive announcers, a disconnect for more than 1,024 requested headers, the minimum page size for
+eth/70 receipts, the per-/24 inbound filter, and the client-ID filter. reth: the ping limiter, 12-hour bans, the
+inverted outbound/inbound default, and the 320-entry known-transaction cache. Erigon: token buckets on block
+announcements and header requests, the cap of 32 BAL regenerations, and announcing to only 6 peers. Besu: the 1 MiB
+`Transactions` limit, the denylist without expiry, the 60 s message expiry, 10 MiB responses, the non-standard
+disconnect code 0x0f, and accepting a second `Status`.
 
-**What the specifications leave open (November 2026).**
+**What the specifications leave open (23 December 2026).**
 
-- The conflict between EIP-2976 and `caps/eth.md` on payloads invalid for their type (devp2p issue #311, open). As F8
-  shows, this is not academic: rule differences between clients already caused disconnect cascades in 2026.
+- The conflict between EIP-2976 and `execution/eth.md` on payloads invalid for their type (devp2p issue #311, open). As
+  F8 shows, this is not academic: rule differences between clients already caused disconnect cascades in 2026.
 - Disconnect reasons are used inconsistently (devp2p issue #221, open since 2023-01-27; H1), and Besu uses a code
   (0x0f) that `rlpx.md` does not define.
 - There are no normative inbound item limits. Clients disagree: 4,096, 16,384 or no limit for announcements (B5).
 - There is no normative timeout for any request (C6).
 - `rlpx.md` says that implementations "must ignore any difference in protocol version", yet reth and Nethermind
-  disconnect peers whose p2p version in `Hello` they do not expect (A10).
+  disconnect peers whose p2p version in `Hello` they do not expect (A10; reth, since December, only below 5).
 - "Soft limit" is defined only in EIP-8159 and the eth/74 draft (D1); Besu does not apply a 2 MiB soft limit at all.
-- The text of `BlockRangeUpdate` still reads `earliest >= b >= latest`, backwards (Section 10.9.2).
 - EIP-7975's per-transaction receipt check is implemented in full by one client only (J3).
 - EIP-8159 asks for rate limiting of BAL requests; no client has a BAL rate limiter (D6).
 - Only EIP-8437, a draft, specifies a numeric serving budget (G9).
@@ -3762,7 +3813,7 @@ announcing to only 6 peers. Besu: the 1 MiB `Transactions` limit, the denylist w
   be listed here.
 - Not verified for this section: for reth, the downloaders crate (J1, J3) and RLP canonicality in `alloy_rlp`; for
   Erigon, eth/70 receipt checks, a per-peer known-transaction cache, the RLPx Snappy check (assumed identical to Geth)
-  and the size of refused-hash caches; for Besu, eth/72 cell serving limits, whether a pushed
+  and the size of refused-hash caches; for Besu, the full set of eth/72 cell limits, whether a pushed
   blob transaction disconnects, the outstanding-request limit and the exact reason for the 10 MiB `DeFramer` limit; for
   Nethermind, the runtime path from `SubprotocolException` to the wire reason.
 
@@ -3789,10 +3840,11 @@ describes.
   deprecated `NewBlock` and `NewBlockHashes` without a version change because execution clients can no longer validate
   blocks alone.
 - eth/69 removed total difficulty and receipt blooms, saving hundreds of gigabytes per full receipt sync, and eth/70
-  paginated receipts because one block's receipts can exceed 10 MiB above about 83 million gas.
+  paginated receipts because one block's receipts can exceed 10 MiB above about 83 million gas; Glamsterdam's limit of
+  200 million gas is scheduled on mainnet for 26 January 2027.
 - eth/70 is in mainnet use between clients that offer it (Geth since May 2026). eth/71 serves block access lists in
   their own messages, and eth/72 replaces blob transfer in the pool by cell requests with 128-bit masks; both are
-  specified and implemented in Geth, but their content is not in mainnet use in November 2026.
+  specified and implemented in Geth, but their content is not in mainnet use on 23 December 2026.
 - Three unrelated drafts claimed eth/73 in the autumn of 2026; by 27 November they were arranged as a chain (eth/73
   indexed cell masks, EIP-8408; eth/74 dependency proofs, EIP-8512; eth/75 proof wrappers, EIP-8437), with two drafts
   competing for eth/76 until 30 November, a direct cost of keeping one linear version sequence instead of feature
@@ -3804,9 +3856,9 @@ describes.
   ID, late responses, oversized requests and invalid transactions, whether to push full transactions, and what to do
   with block gossip after the Merge. When their rules differ, honest nodes can disconnect each other, as the 2026 Besu
   advisory on oversized transactions showed.
-- Some threats remain open in November 2026: nothing protects the origin of a transaction, only one client punishes
-  a peer that answers requests but almost never delivers what it announced, no client rate-limits BAL requests, and four Geth advisories of 2026 are still
-  undisclosed.
+- Some threats remain open on 23 December 2026: nothing protects the origin of a transaction, only one client punishes a
+  peer that answers requests but almost never delivers what it announced, no client rate-limits BAL requests, and four
+  Geth advisories of 2026 are still undisclosed.
 
 ## Check yourself
 
@@ -3827,7 +3879,7 @@ describes.
 10. Mallory announces 256 transactions of 112 bytes each to a Geth node and then delivers 128 KiB transactions. How
     many bytes did the fetcher plan for, what stops the delivery, and which measure punishes her?
 11. In 2026 a Besu node without a 128 KiB size cap relays a few 150 KiB transactions. What happens to its reth and
-    Erigon peers, and which sentence of `caps/eth.md` would have avoided the cascade if every client followed it?
+    Erigon peers, and which sentence of `execution/eth.md` would have avoided the cascade if every client followed it?
 12. reth backs off for 3 minutes from a peer with a wrong fork ID but bans a peer with a wrong genesis. Why the
     difference, and what would each choice cost if applied to the other case?
 
@@ -3860,9 +3912,9 @@ describes.
     transaction with its announcement and drops a peer whose size differs by more than 8 bytes (F5).
 11. reth records a bad-import strike for each delivery and bans the relaying peer for 12 hours once its reputation
     falls below the threshold; Erigon disconnects it on the first delivery and again after each reconnection. The
-    Besu node loses all its reth and Erigon peers (GHSA-rw6m-h55m-hggm). `caps/eth.md` says that implementations "must
-    not disconnect peers for sending invalid transactions", because a peer "might be operating under slightly different
-    validation rules" (F8).
+    Besu node loses all its reth and Erigon peers (GHSA-rw6m-h55m-hggm). `execution/eth.md` says that implementations
+    "must not disconnect peers for sending invalid transactions", because a peer "might be operating under slightly
+    different validation rules" (F8).
 12. A wrong fork ID is often temporary: the peer may upgrade and "come back online with an updated version any time",
     so a short backoff keeps the door open. A wrong genesis never changes, so a ban saves repeated handshakes. Banning
     for a fork ID would exclude honest operators who upgrade late, often many at once around a fork; only backing off
@@ -3872,7 +3924,7 @@ describes.
 ## Terms introduced
 
 - **`eth` protocol (Ethereum Wire Protocol)** - the devp2p capability through which execution clients exchange chain
-  data and pending transactions; specified in `caps/eth.md`.
+  data and pending transactions; specified in `execution/eth.md`.
 - **Capability** - an application protocol name and version (for example `eth/72`) listed in the RLPx `Hello`
   message; peers run the highest version both list.
 - **Shared capability** - a capability name and version listed by both peers of a connection.
@@ -3928,11 +3980,14 @@ describes.
 
 **Specifications**
 
-- `ethereum/devp2p`, `caps/eth.md` - https://github.com/ethereum/devp2p/blob/master/caps/eth.md - the authoritative
-  wire formats of eth/72, the transaction and cell exchange rules, and the change log back to the PoC versions.
-- `ethereum/devp2p`, `caps/snap.md` - https://github.com/ethereum/devp2p/blob/master/caps/snap.md - the satellite
-  rationale and the snap/1 and snap/2 messages.
-- `ethereum/devp2p`, `rlpx.md` (local copy `sources/_clones/devp2p/rlpx.md`) - the capability-sharing and message-ID
+- `ethereum/network-specs`, `execution/eth.md` - https://github.com/ethereum/network-specs/blob/master/execution/eth.md
+  - the authoritative wire formats of eth/72, the transaction and cell exchange rules, and the change log back to the
+  PoC versions.
+- `ethereum/network-specs`, `execution/snap.md` -
+  https://github.com/ethereum/network-specs/blob/master/execution/snap.md - the satellite rationale and the snap/1 and
+  snap/2 messages.
+- `ethereum/network-specs`, `transport/rlpx.md`
+  (https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md) - the capability-sharing and message-ID
   rules of Section 10.2.
 - go-ethereum `eth/protocols/eth/protocol.go` -
   https://github.com/ethereum/go-ethereum/blob/master/eth/protocols/eth/protocol.go - supported versions and
@@ -3969,21 +4024,25 @@ describes.
   author on 2026-11-30) - one of the two eth/76 candidates on 2026-11-27.
 - EIP-8479, post-quantum PeerDAS (Draft, https://github.com/ethereum/EIPs/pull/12604, head `25542ad`;
   `sources/raw/eth-security/eips/eip-8479-PR12604-25542ad.md`) - the other eth/76 candidate, and the only one since
-  2026-11-30, with Merkle-authenticated `Cells`; first proposed as eth/73.
+  2026-11-30, with Merkle-authenticated `Cells`; first proposed as eth/73. The local copy is the older head; the pull
+  request was read again at `3df20cb` on 23 December 2026.
 - EIP-7542, EIP-7639 and EIP-7801 (`sources/_clones/EIPs/EIPS/`) - the alternatives to eth/69's history range.
 - EIP-706 (Snappy and the 16 MiB limit) - https://eips.ethereum.org/EIPS/eip-706 - the rule behind measure B1.
 
 **Security measures (Section 10.17)**
 
-- Research notes `sources/notes/eth-protocol-security.md` (2026-11-27) - 78 of the 79 measures (all but A10) with file and line for each
-  client, the timeline of incidents, and the list of points not verified; raw excerpts in `sources/raw/eth-security/`.
-- `caps/eth.md`, `rlpx.md` and `caps/snap.md` at devp2p commit `277ceb399c15df86efb17d51eb58200c26879784`
-  (2026-11-20; copies in `sources/raw/eth-security/spec/`) - every normative sentence quoted in the measures.
-- devp2p issue #311 (EIP-2976 against `caps/eth.md` on invalid payloads) -
-  https://github.com/ethereum/devp2p/issues/311; issue #221 (inconsistent disconnect reasons); PR #280 (disconnect
-  peers that keep sending block messages) and PR #292 (per-transaction gas limit in block validity).
-- devp2p pull requests for eth/74, eth/75 and eth/76, opened 2026-11-26 - https://github.com/ethereum/devp2p/pull/322,
-  https://github.com/ethereum/devp2p/pull/323, https://github.com/ethereum/devp2p/pull/324.
+- Research notes `sources/notes/eth-protocol-security.md` (2026-11-27) - 78 of the 79 measures (all but A10) with file
+  and line for each client, the timeline of incidents, and the list of points not verified; raw excerpts in
+  `sources/raw/eth-security/`.
+- `caps/eth.md`, `rlpx.md` and `caps/snap.md` (the paths of that time) at devp2p commit
+  `277ceb399c15df86efb17d51eb58200c26879784` (2026-11-20; copies in `sources/raw/eth-security/spec/`) - every normative
+  sentence quoted in the measures.
+- devp2p issue #311 (EIP-2976 against `execution/eth.md` on invalid payloads) -
+  https://github.com/ethereum/network-specs/issues/311; issue #221 (inconsistent disconnect reasons); PR #280
+  (disconnect peers that keep sending block messages) and PR #292 (per-transaction gas limit in block validity).
+- devp2p pull requests for eth/74, eth/75 and eth/76, opened 2026-11-26 -
+  https://github.com/ethereum/network-specs/pull/322, https://github.com/ethereum/network-specs/pull/323,
+  https://github.com/ethereum/network-specs/pull/324.
 - go-ethereum - https://github.com/ethereum/go-ethereum - commit `6fe8b63d41be9218808adb9b25d6b21c55b37b54`
   (2026-11-27); read `eth/protocols/eth/`, `eth/fetcher/tx_fetcher.go`, `p2p/tracker/tracker.go`, `p2p/server.go`.
 - Nethermind - https://github.com/NethermindEth/nethermind - commit `9f7193e51602998742c2dae5bdea6dfc464cfd1e`
@@ -3994,10 +4053,10 @@ describes.
   read `p2p/sentry/sentry_grpc_server.go` and `txnprovider/txpool/fetch.go`.
 - Besu - https://github.com/besu-eth/besu - commit `b26bf7ff4a1e9158c89b7c2c511485095c2bc406` (2026-11-27); read
   `EthProtocolManager.java`, `PeerReputation.java`, `EthServer.java`, `EthProtocolConfiguration.java`.
-- go-ethereum security advisories (local copy `sources/raw/eth-security/geth-security-advisories.md`) - GHSA-4xc9-8hmq-j652
-  (CVE-2024-32972, `GetBlockHeaders` overflow), GHSA-ppjg-v974-84cm (CVE-2023-40591, ping flood), GHSA-q26p-9cq4-7fc2
-  (CVE-2025-24883, invalid curve point), GHSA-m6j8-rg6r-7mv8 (CVE-2026-26315, ECIES key bits), GHSA-59hh-656j-3p7v
-  (CVE-2021-41173, `snap/1` crash), and the undisclosed 2026 advisories.
+- go-ethereum security advisories (local copy `sources/raw/eth-security/geth-security-advisories.md`) -
+  GHSA-4xc9-8hmq-j652 (CVE-2024-32972, `GetBlockHeaders` overflow), GHSA-ppjg-v974-84cm (CVE-2023-40591, ping flood),
+  GHSA-q26p-9cq4-7fc2 (CVE-2025-24883, invalid curve point), GHSA-m6j8-rg6r-7mv8 (CVE-2026-26315, ECIES key bits),
+  GHSA-59hh-656j-3p7v (CVE-2021-41173, `snap/1` crash), and the undisclosed 2026 advisories.
 - Besu security advisories (local copy `sources/raw/eth-security/besu-security-advisories.md`) - GHSA-rw6m-h55m-hggm
   (no 128 KiB cap, disconnect cascade), GHSA-6r9q-wjp4-34gh (pre-`Status` connections), GHSA-j2j5-x2rr-cv75
   (`NewBlockHashes` fan-out), GHSA-pcv4-pxhv-99m7 (`snap` threads), GHSA-mp5j-q856-vvx7 (receipt bytes outside the

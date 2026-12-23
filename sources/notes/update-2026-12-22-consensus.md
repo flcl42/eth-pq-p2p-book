@@ -62,8 +62,7 @@ Read `git -C sources/_clones/EIPs show upd-1222:EIPS/eip-8558.md` in full. All v
 | 21 Dec, ACDT #108 | EIP-8565 (VOUCH) and EIP-4758 join Hegotá devnet 1 | tldr.json |
 | 22 Dec, ACDC #194, 14:00 UTC | **Agenda**: EIP-8560 to be confirmed; fee of EIP-8483; EIP-8558 in depth with a "potential decision on the PQ design for Izar" | https://github.com/ethereum/pm/issues/2346 |
 
-**Outcome of ACDC #194: NOT YET KNOWN.** (To be filled in by the coordinator from the record of the call. Until then write: "On 22 December the choice
-between PQ Orbit and PQ Gasper was on the agenda of ACDC #194".)
+**Outcome of ACDC #194: PQ Orbit was chosen as the main feature of Izar. See `update-2026-12-23-izar.md`, which replaces Sections 1 to 3 where they differ.**
 
 Glamsterdam: mainnet on 26 January 2027, 14:40 UTC, epoch 505,600; Hoodi forked on 15 December. The meta EIP-8081 for Hegotá is not updated
 (https://github.com/ethereum/EIPs/pull/12989 is open), so the calls are ahead of it.
@@ -108,7 +107,7 @@ Report "Devnets 2-4 networking report" by Kamil Salakhiev, https://notes.ethereu
 - Limits: three client implementations differ strongly from the rest; the worst case, all four aggregators of every committee broadcasting, was not reached.
 - Appendix B: erasure coding keeps small nodes at a 95th percentile of about 4.4 s with 0 to 10 % withholding peers, against 5.0 to 5.4 s without coding.
 - Next: PQ devnet 5 "might just stick with WOOF" (Kamil, 00:17); for Orbit devnets "pq-orbit will be fine without it [Pollinate] and that's the point of the
-  system, minimal possible changes. If orb-devnet-1 shows issues then we can use pollinate" (Bosul Mun, chat 01:01:40). Another participant objected that nodes need it to fetch attestations missing from a block.
+  system, minimal possible changes. If orb-devnet-1 shows issues then we can use pollinate" (Sukun Tarachandani, chat 01:01:40). Another participant objected that nodes need it to fetch attestations missing from a block.
 
 ## 6. Networking rules
 

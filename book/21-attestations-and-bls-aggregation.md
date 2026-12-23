@@ -5,8 +5,8 @@
 > tens of thousands of signature checks per slot. This chapter follows the votes of one slot from signing to
 > inclusion: 64 committees, 64 subnets, about 1,024 aggregates on one global topic, and eight compact aggregates in
 > the next block. It gives the message counts, bytes and deadlines at every stage, for one node and for the whole
-> network, and it ends with the list of places where the design depends on cheap BLS aggregation. Chapter 28 redoes
-> the same arithmetic with post-quantum signatures.
+> network. It ends with what replaces this pipeline: from the Izar fork 256 votes per slot travel on one subnet and
+> nobody aggregates them. Chapter 28 redoes the same arithmetic with post-quantum signatures.
 
 **You need:** Chapter 2 (BLS signatures), Chapter 14 (committees and what an attestation says), Chapter 16 (the slot
 deadlines), Chapters 19-20 (gossipsub). **You will meet again:** Chapter 22 (sync committees and light clients),
@@ -97,11 +97,13 @@ slot.
 >   votes. Gasper's design (Chapter 15), with about 30,000 votes per slot at one million validators, depends on it.
 > - **If we had chosen differently.** With (a), a block would carry 24,587 separate signatures for one slot, about
 >   24,587 × 64 = 1.57 MB with Ed25519, and every node would check 24,587 signatures per slot to follow the chain.
->   With (b), the chain would have had to cap or rotate validators from the start; this is the road that the
->   post-quantum designs of Chapter 31 now take. The honest advantage of (a) and (b): no pairing-based cryptography,
->   so nothing that a quantum computer breaks beyond ordinary elliptic curves, and no dependency on one fragile
->   algebraic trick. Chapter 25 explains why that dependency is now the problem.
-> - **Status.** Mainnet since genesis (2020-12-01). Its replacement is under debate (Chapters 27, 28, 31).
+>   With (b), the chain would have had to cap or rotate validators from the start. This is the road that the first
+>   post-quantum fork takes: in PQ Orbit 256 validators vote per slot and every signature stays separate (section
+>   21.13). The honest advantage of (a) and (b): no pairing-based cryptography, so nothing that a quantum computer
+>   breaks beyond ordinary elliptic curves, and no dependency on one fragile algebraic trick. Chapter 25 explains why
+>   that dependency is now the problem.
+> - **Status.** Mainnet since genesis (2020-12-01). Its replacement, PQ Orbit (EIP-8558), is Scheduled for the fork
+>   Izar since 22 December 2026; Izar has no date (Chapter 31, section 31.6).
 
 ## 21.3 Three simple designs that fail
 
@@ -120,10 +122,11 @@ are lower estimates. With four copies each node receives
 29.2 MB / 12 s = 2.43 MB/s ≈ 19.5 Mbit/s
 ```
 
-and forwards about as much. With 8 copies the figure doubles to about 39 Mbit/s. The home node's uplink is 20 Mbit/s. The votes alone would fill it, before blocks and
-blob data. Each node would also verify 24,587 BLS signatures per slot, about 2,050 per second. In 2020 this was more
-than a hypothetical: before the long-lived subnets existed, clients subscribed to all subnets as a workaround, and
-client developers reported that verifying all unaggregated attestations was "the biggest bottleneck".
+and forwards about as much. With 8 copies the figure doubles to about 39 Mbit/s. The home node's uplink is 20 Mbit/s.
+The votes alone would fill it, before blocks and blob data. Each node would also verify 24,587 BLS signatures per
+slot, about 2,050 per second. In 2020 this was more than a hypothetical: before the long-lived subnets existed,
+clients subscribed to all subnets as a workaround, and client developers reported that verifying all unaggregated
+attestations was "the biggest bottleneck".
 
 **Naive design 2: send every vote directly to the proposer.** Bob alone needs the votes for the block, so why
 broadcast them? Three reasons break this. First, nobody knows which node hosts Bob's validator; the network does not
@@ -220,7 +223,8 @@ A full topic name contains the fork digest (Chapter 19) and the encoding, for ex
 >   each subnet. With S = 128: 384 votes per node, but only about 8,115 × 2 / 128 ≈ 127 backbone nodes per subnet,
 >   a thinner mesh that is easier to eclipse, and a 128-bit ENR field. The shards never came (the sharding plan was
 >   replaced by data availability sampling, Chapter 23), so the original reason is gone; the number stayed because
->   nothing forced a change. The post-quantum branch `pq` of the specifications reduces it to 16 (Chapter 28).
+>   nothing forced a change. Izar reduces it to 1, because 256 votes per slot need no split (section 21.13).
+>   PQ-Gasper, the unscheduled design on the `pq` branch of the specifications, uses 16 (Chapter 28).
 > - **Status.** Mainnet since genesis (2020-12-01).
 
 ## 21.5 Stage 1: one vote, one message
@@ -254,9 +258,10 @@ class SingleAttestation(Container):
     signature: BLSSignature           # 96 bytes
 ```
 
-`AttestationData` is `slot` (8 bytes), `index` (8 bytes, always 0 since Electra), `beacon_block_root` (32 bytes) and
-the two checkpoints `source` and `target` (each an 8-byte epoch plus a 32-byte root). All fields have fixed size, so
-the SSZ encoding is exactly 8 + 8 + 128 + 96 = **240 bytes**.
+`AttestationData` is `slot` (8 bytes), `index` (8 bytes), `beacon_block_root` (32 bytes) and the two checkpoints
+`source` and `target` (each an 8-byte epoch plus a 32-byte root). The `index` is always 0 since Electra; from the
+Glamsterdam fork it says 0 or 1, and 1 means that the voter saw the payload of the block (Chapter 16). All fields
+have fixed size, so the SSZ encoding is exactly 8 + 8 + 128 + 96 = **240 bytes**.
 
 On the wire the message gets three layers (Chapter 19 shows them in detail). The sizes below are our derivation from
 the protobuf definitions, for a two-digit subnet number:
@@ -283,7 +288,8 @@ Gossipsub nodes check a message before they forward it (Chapter 19). For `beacon
 specification lists the conditions in order; the most important ones are:
 
 - `[IGNORE]` no other valid attestation was seen for this target epoch and this validator (one vote per epoch);
-- `[REJECT]` `data.index` is 0; the committee index is in range; the attestation is on the correct subnet;
+- `[REJECT]` `data.index` is 0 (from Glamsterdam: 0 or 1); the committee index is in range; the attestation is on the
+  correct subnet;
 - `[IGNORE]` the voted block has been seen (the message "MAY be queued until block is retrieved");
 - `[IGNORE]` the slot is not in the future, and the epoch is the current or the previous one;
 - `[REJECT]` the attester is a member of the committee; the signature is valid; the target is an ancestor of the
@@ -351,8 +357,9 @@ How thick is the backbone? With 8,115 consensus-layer nodes (17 November 2026) a
 8,115 nodes × 2 subnets / 64 subnets ≈ 254 backbone nodes per subnet
 ```
 
-Some nodes subscribe to all 64 subnets (a reviewer of consensus-specs PR #3545 speaks of "subscribe-all-subnets nodes"), and each
-slot's aggregators join for a short time. The sources give no current count of such nodes, so take 254 as the floor.
+Some nodes subscribe to all 64 subnets (a reviewer of consensus-specs PR #3545 speaks of "subscribe-all-subnets
+nodes"), and each slot's aggregators join for a short time. The sources give no current count of such nodes, so take
+254 as the floor.
 
 > **History.** At genesis the rule was per validator: each validator picked `RANDOM_SUBNETS_PER_VALIDATOR` = 1 random
 > subnet for 256 to 512 epochs and advertised it. Before that rule worked in practice, clients in early 2020
@@ -442,11 +449,16 @@ block have identical data. At `get_aggregate_due_ms()`, which is `AGGREGATE_DUE_
 # phase0/validator.md
 def get_aggregate_signature(attestations):
     signatures = [attestation.signature for attestation in attestations]
-    return bls.Aggregate(signatures)
+    return bls_aggregate_signatures(signatures)
 ```
 
+`bls_aggregate_signatures` calls `bls.Aggregate` and returns `None` in one rare case: the sum is the point at
+infinity, because the signers' public keys cancel out. No verifier accepts such an aggregate, so the validator does
+not publish it.
+
 For 384 votes this is 383 point additions. Compared with the network time on either side, the computation cost is
-close to zero. Remember this: in Chapter 28 the same step becomes a proof that takes seconds.
+close to zero. Remember this: post-quantum signatures have no such step. PQ Orbit drops the stage (section 21.13), and
+the designs that keep it replace the additions by a proof that takes seconds (Chapter 28).
 
 > **Design decision: secret self-selection of aggregators**
 >
@@ -463,9 +475,9 @@ close to zero. Remember this: in Chapter 28 the same step becomes a proof that t
 > - **If we had chosen differently.** (a) puts up to 24,587 aggregates of about 555 bytes on the global topic per
 >   slot, about 54.6 MB per node with four copies, and gives Mallory unlimited valid-looking traffic. (b) is cheap to
 >   verify and needs no signature in the message, but Mallory learns the aggregators of every committee an epoch in
->   advance and can flood their nodes during their slot. Option (b) is what the post-quantum `pq` branch now uses
+>   advance and can flood their nodes during their slot. Option (b) is what PQ-Gasper uses on the `pq` branch
 >   (`AGGREGATORS_PER_COMMITTEE` = 4 sampled by balance), because a hash-based signature is not unique and cannot
->   serve as a lottery ticket (Chapter 28).
+>   serve as a lottery ticket (Chapter 28). PQ Orbit has no aggregators at all.
 > - **Status.** Mainnet since genesis (2020-12-01). Note: the text of EIP-7251 (Electra) says that it "changes the VRF
 >   lottery to consider weight", but the Electra specification does not modify `is_aggregator`; the lottery still
 >   counts validators, not balance.
@@ -493,8 +505,8 @@ close to zero. Remember this: in Chapter 28 the same step becomes a proof that t
 >   online. With 64, the global topic would carry four times today's load. The honest case for fewer: the 1,024
 >   aggregates are the largest message count on the network (section 21.8), and most of them repeat each other, so
 >   a target near 8 (P ≈ 3 × 10⁻⁴, 0.6 committees lost per epoch) would halve that load at a visible cost in lost votes.
-> - **Status.** Mainnet since genesis (2020-12-01). The post-quantum `pq` branch uses 4 sampled aggregators per
->   committee (Chapter 28).
+> - **Status.** Mainnet since genesis (2020-12-01); the role ends at Izar. PQ-Gasper, which is not scheduled, uses 4
+>   sampled aggregators per committee (Chapter 28).
 
 ## 21.8 Stage 3: the global aggregate topic
 
@@ -542,7 +554,7 @@ global topic carries about 1.3 bytes per vote, against 240 bytes per vote on the
 
 The Electra specification checks, in order (abridged):
 
-- `[REJECT]` `data.index` is 0 and exactly one bit is set in `committee_bits`;
+- `[REJECT]` `data.index` is 0 (from Glamsterdam: 0 or 1) and exactly one bit is set in `committee_bits`;
 - `[IGNORE]` no valid aggregate with a superset of these aggregation bits has been seen for this `AttestationData`;
 - `[IGNORE]` this is the first valid aggregate for this target epoch from this aggregator;
 - `[IGNORE]` the voted block has been seen (MAY be queued); the slot is not in the future and the epoch is the
@@ -618,9 +630,10 @@ does not help here: the go-libp2p implementation does not send it for messages u
 >   every vote whose data message arrived late would wait, or be dropped, and an attacker could send signatures that
 >   refer to data nobody has. Note what (b) does not change: the message count, which drives the `IHAVE` overhead and
 >   the per-message processing.
-> - **Status.** Rejected for the BLS design (2024). Bundling of attestations came back on the P2P call agenda in July
->   2026 (a "Bundling attestations EIP" item), with no decision found in the sources. With post-quantum signatures
->   of 2,264 bytes the question returns in a different form (Chapter 28).
+> - **Status.** Rejected for the BLS design (2024). Two related ideas came back in 2026. "Bundled Attestation
+>   Propagation" removes duplicate bytes on the subnets (EIPs pull request #11905, open on 23 December 2026). In
+>   EIP-8243, one operator sends one batch for several of its validators (Draft, declined for Hegotá). PQ Orbit with its
+>   256 votes per slot makes both less urgent.
 
 ## 21.9 Stage 4: into the block
 
@@ -647,7 +660,10 @@ def compute_on_chain_aggregate(network_aggregates):
     for a in aggregates:              # concatenate the committees' bitfields
         for b in a.aggregation_bits:
             aggregation_bits.append(b)
-    signature = bls.Aggregate([a.signature for a in aggregates])
+    signature = bls_aggregate_signatures(
+        [a.signature for a in aggregates])
+    if signature is None:             # the sum is the point at infinity
+        return None
     committee_indices = [first_committee(a) for a in aggregates]
     committee_bits = [i in committee_indices
                       for i in range(MAX_COMMITTEES_PER_SLOT)]
@@ -684,8 +700,8 @@ proofs of Casper FFG expensive, in particular inside zero-knowledge circuits.
 >   `committee_bits`.
 > - **If we had chosen differently.** With (a), the block spends 17,728 bytes instead of 3,310 on one slot's votes,
 >   and a verifier needs 64 pairing checks instead of 1. With (c), the network would need one more gossip round inside
->   a 12-second slot that has no free time (section 21.11). The cost of (b): `AttestationData.index` is now always
->   0 and the network needed the new `SingleAttestation` type (section 21.5).
+>   a 12-second slot that has no free time (section 21.11). The cost of (b): `AttestationData.index` lost its meaning
+>   (Glamsterdam gives it a new one), and the network needed the new `SingleAttestation` type (section 21.5).
 > - **Status.** Mainnet since Electra (2025-05-07).
 
 ### 21.9.2 Deadlines after the slot
@@ -714,8 +730,23 @@ EIP-7251, also in Electra, raised the maximum effective balance from 32 ETH to `
 the number of P2P messages over the network, the number of BLS signatures that need to be aggregated each epoch". Each
 vote's weight in the fork choice and in finality is its effective balance, so a consolidated validator still sends one
 240-byte message per epoch. The EIP recorded "over 830,000 validators" in October 2023; the reference count of
-November 2026 is 786,795. The sources do not separate how much of the difference comes from consolidation and how
-much from exits, so this book does not claim a number.
+November 2026 is 786,795. Then the decline became fast: on 23 December 2026 the beacon API showed 679,424 active
+validators, so 21,232 votes per slot, 14 % less than the numbers of this chapter. The sources do not separate how much
+of the difference comes from consolidation and how much from exits, so this book does not claim a number.
+
+### 21.9.4 Evidence against double voters, and why it pauses
+
+A block carries one more object made of votes. A validator that signs two conflicting votes can be punished
+(Chapter 15). The evidence is an `AttesterSlashing`: two conflicting votes, each with the list of its signers and one
+aggregate signature. It travels on the global topic `attester_slashing`, and a block holds at most
+`MAX_ATTESTER_SLASHINGS_ELECTRA` = 1 of them.
+
+Here the aggregate signature becomes a risk. The verifier adds the public keys of all listed validators and checks the
+signature against that one sum. Whoever finds the private key of the sum can forge a vote in the name of all of them,
+and section 24.4.6 follows this attack. EIP-8560 therefore stops the evidence from the Glamsterdam fork
+until Izar: a node `IGNORE`s every message on the `attester_slashing` topic, and it `REJECT`s a block that contains an
+attester slashing. The votes themselves do not change. Izar allows the evidence again, because there each listed
+validator has its own signature.
 
 ## 21.10 The second pipeline: sync committees
 
@@ -736,9 +767,9 @@ The aggregator lottery is the same idea with `TARGET_AGGREGATORS_PER_SYNC_SUBCOM
 `modulo = max(1, 512 // 4 // 16) = 8`. Framed for gossip, the 512 messages are about 512 × 196 B ≈ 100 kB per slot
 network-wide in unique bytes and the 64 contributions about 64 × 433 B ≈ 28 kB. Members know their duty 256 epochs
 ahead, advertise the subnet in the `syncnets` record field, and join a few epochs before their period starts. Without
-aggregation, light clients would need 512 signatures and 512 × 96 = 49,152 bytes per slot instead of 160 bytes. The
-post-quantum branches remove sync committees entirely, "whose hundreds of signatures per slot serve only light
-clients" (Chapter 28).
+aggregation, light clients would need 512 signatures and 512 × 96 = 49,152 bytes per slot instead of 160 bytes. This
+pipeline ends at Izar: "Sync committees are removed in Izar, and with them the light client protocol"
+(`specs/izar/p2p-interface.md`; Chapter 22, section 22.11).
 
 ## 21.11 The full ledger of one slot
 
@@ -790,10 +821,12 @@ validators) network rounds, where C is "how many signatures can be safely simult
 subnet", with realistic C "in the hundreds or low thousands". With C ≈ 384 and 24,587 votes per slot,
 log₃₈₄(24,587) ≈ 1.7, so two rounds: the subnet round and the global round. That is the pipeline of this chapter.
 
-> **Status (November 2026).** The Gloas fork (ePBS, Chapter 16) moves the deadlines to `ATTESTATION_DUE_BPS_GLOAS` =
-> 2500 (3 s) and `AGGREGATE_DUE_BPS_GLOAS` = 5000 (6 s), so stage 1 and stage 2 each lose one second and the payload
-> uses the second half of the slot. Gloas is specified and runs on Sepolia since 6 October 2026; mainnet is expected
-> around January 2027. The message counts and sizes of this chapter do not change.
+> **Status (23 December 2026).** The Gloas fork (ePBS, Chapter 16) moves the deadlines to `ATTESTATION_DUE_BPS_GLOAS`
+> = 2500 (3 s) and `AGGREGATE_DUE_BPS_GLOAS` = 5000 (6 s), so stage 1 and stage 2 each lose one second and the payload
+> uses the second half of the slot. Gloas is the consensus part of Glamsterdam: on Sepolia since 6 October and on Hoodi
+> since 15 December 2026, Scheduled for mainnet on 26 January 2027. The message counts and sizes of this chapter do not
+> change. A vote for the block of its own slot always has `data.index` = 0, so the votes of a normal slot still merge
+> into one on-chain attestation.
 
 ### 21.11.2 One node
 
@@ -914,26 +947,60 @@ forwards late, and a late forward is a lost forward in a pipeline with 4-second 
 **Too many or too large messages.** The home node's attestation traffic is about 2 Mbit/s on average and several
 times that in the bursts. Any change that multiplies the number of votes per slot or the size of each vote multiplies
 these numbers. Section 21.3 showed that a factor of about 10, one global topic, already fills the home node's uplink.
+Post-quantum signatures are such a change.
 
 ## 21.13 What changes in the post-quantum era
 
 BLS signatures rest on pairings over an elliptic curve. A large quantum computer running Shor's algorithm would
 recover private keys from public keys, so every BLS signature in this chapter could be forged (Chapter 25). The
-replacements that the post-quantum work uses, hash-based signatures of the XMSS family (Chapter 26), are 2,264 bytes
-in the `pq` specification branch (15 December 2026; the scheme is under audit) instead of 96, and they
-**cannot be added together**: aggregation becomes a zero-knowledge proof that takes about a second to compute on a good
-machine and about 250 kilobytes to send (Chapter 27).
+replacement is leanXMSS, a hash-based signature scheme of the XMSS family (Chapter 26). Its signatures have 2,264
+bytes instead of 96 (the scheme is under audit), and they **cannot be added together**. A design then has two ways
+out: let fewer validators vote and keep every signature, or turn aggregation into a zero-knowledge proof.
 
-This is the list that Chapter 28 takes up. Every item is a place where today's design depends on BLS aggregation
-being cheap, small or unique:
+### 21.13.1 The scheduled way: 256 votes and no aggregation
+
+On 22 December 2026 the core developers scheduled **PQ Orbit** (EIP-8558) for Izar, the fork after Hegotá. Izar has no
+date. Section 31.6 of Chapter 31 describes the design; this is what it does to the pipeline of this chapter.
+
+- **256 votes per slot.** At most 8,192 validators vote in an epoch: a core of 7,168 and an orbit of 1,024. That makes
+  8,192 / 32 = 256 votes per slot, in 8,192 // 32 // 128 = 2 committees.
+- **One subnet.** `ATTESTATION_SUBNET_COUNT_IZAR` and `SUBNETS_PER_NODE_IZAR` are both 1. Every node subscribes to
+  `beacon_attestation_0` and receives every vote. This is naive design 1 of section 21.3. It works now because a slot
+  has 24,587 / 256 ≈ 96 times fewer votes.
+- **No aggregators.** The topic `beacon_aggregate_and_proof` disappears, "because XMSS signatures cannot be aggregated
+  like BLS signatures" (`specs/izar/p2p-interface.md`). Stages 2 and 3 and the lottery go with it.
+- **Whole signatures in the block.** The proposer builds the block's attestations from the single votes that it
+  received. An attestation keeps its bitfields and carries a list with one signature for each set bit.
+- **No second pipeline.** The sync committee topics of section 21.10 disappear too.
+
+```text
+votes, one copy         256 × 2,408 B = 616,448 B ≈ 0.62 MB per slot
+votes, four copies      4 × 616,448 B ≈ 2.47 MB per slot ≈ 1.6 Mbit/s
+signatures in a block   256 × 2,264 B = 579,584 B ≈ 0.58 MB
+largest block           1,024 × 2,264 B = 2,318,336 B ≈ 2.32 MB
+```
+
+These are SSZ sizes without the gossip frame, and our arithmetic. The third line replaces the 3,310 bytes of one
+slot's on-chain attestation today. The fourth line can occur after missed slots, when the votes of several slots wait
+for one block; `MAX_ATTESTATION_SIGNATURES_PER_BLOCK` = 1,024 is the limit. So the votes cost the home node about as
+much as today's pipeline (about 2.2 Mbit/s inbound, Table 21.3), and the block becomes the large message. The price of
+the design is not in the network: fewer validators stand behind each vote count (Chapter 31, section 31.6.6).
+
+### 21.13.2 The other way: aggregation by proof
+
+The second way lets every validator keep its vote. PQ-Gasper, the design on the `pq` branch of the specifications,
+takes this way, and no fork has it scheduled. Its aggregation is a zero-knowledge proof that takes about a second to
+compute on a good machine and about 250 kilobytes to send (Chapter 27).
+
+The list below shows why this is hard, and Chapter 28 works through it. Every item is a place where today's design
+depends on BLS aggregation being cheap, small or unique:
 
 1. **Small votes.** A `SingleAttestation` is 240 bytes because its signature is 96 bytes. With a 2,264-byte signature
-   it is 240 - 96 + 2,264 = 2,408 bytes in SSZ, ten times as much: the 5.9 MB of
-   unique vote bytes per slot becomes 24,587 × 2,408 B = about 59.2 MB. The
-   PQ-Gasper draft also cuts the subnets from 64 to 16, so each subnet carries about 1,537 votes instead of 384. The
-   home node's two backbone subnets then bring about 29.6 MB per slot with four copies (2 × 1,537 × 2,408 bytes × 4,
-   Chapters 28 and 31) instead of 0.9 MB. That is about 19.7 Mbit/s on average (29.6 MB × 8 / 12 s), practically the
-   whole 20 Mbit/s uplink, before any block, aggregate or blob data.
+   it is 240 - 96 + 2,264 = 2,408 bytes in SSZ, ten times as much. If all validators vote, the 5.9 MB of unique vote
+   bytes per slot becomes 24,587 × 2,408 B = about 59.2 MB. PQ-Gasper also cuts the subnets from 64 to 16, so each
+   subnet carries about 1,537 votes instead of 384. A node keeps one of them (`SUBNETS_PER_NODE_PQ` = 1). With four
+   copies it receives 1,537 × 2,408 B × 4 ≈ 14.8 MB per slot instead of 0.9 MB. That is about 9.9 Mbit/s on average
+   (14.8 MB × 8 / 12 s), half of the 20 Mbit/s uplink, before any block, aggregate or blob data.
 2. **Size that does not grow.** One aggregate signature stands for any number of votes, so an aggregate is 493 bytes
    and the on-chain attestation for a whole slot is 3,310 bytes. A proof of about 250 kilobytes per committee
    changes both the global topic and the block.
@@ -941,8 +1008,8 @@ being cheap, small or unique:
    deadlines to the network. A proof that needs one to two and a half seconds to compute takes that time away from the
    network.
 4. **Anyone can aggregate, at any time.** BLS aggregation needs no special hardware, so 16 aggregators per committee
-   and 1,024 aggregates per slot are affordable. Proof generation needs strong machines, which is why the `pq` branch
-   cuts to 4 aggregators per committee (64 per slot).
+   and 1,024 aggregates per slot are affordable. Proof generation needs strong machines, which is why PQ-Gasper has
+   only 4 aggregators per committee (64 per slot).
 5. **Merging aggregates.** The proposer merges 64 disjoint aggregates by adding 64 signatures
    (`compute_on_chain_aggregate`). Without BLS this merge becomes a recursive proof.
 6. **Cheap verification of many signers.** One pairing check plus public-key additions verifies 384 or 24,587 votes.
@@ -954,15 +1021,15 @@ being cheap, small or unique:
    because extra aggregates are cheap to send and to check. With expensive proofs, redundancy has to be bought another
    way.
 9. **Sync committees.** 512 signatures per slot become one 160-byte `SyncAggregate` that a light client checks with
-   one pairing operation. Both post-quantum branches remove sync committees.
+   one pairing operation. No post-quantum design keeps them.
 10. **The time budget.** Two network rounds of about 4 seconds each fit into the slot only because computing between
     them costs nothing. Chapter 16 showed that shorter slots are already under pressure. On 12 November 2026 quick slots
     (EIP-8198) were declined for Hegotá at their champion's request, "to prioritize PQ" (published summary of
     ACDC #191).
 
 Outside the attestation pipeline, two more BLS uses depend on uniqueness: the RANDAO reveal of the proposer and the
-selection proofs of the sync committee. The `pq` branch replaces the RANDAO reveal with a hash-based scheme
-(Chapter 28).
+selection proofs of the sync committee. Izar replaces the reveal with a hash-based verifiable random function
+(Chapter 31, section 31.6.5) and has no use for the selection proofs.
 
 ## Summary
 
@@ -979,8 +1046,10 @@ selection proofs of the sync committee. The `pq` branch replaces the RANDAO reve
 - Since Electra the proposer merges the per-committee aggregates into at most 8 on-chain attestations; one slot's
   agreeing votes take 3,310 bytes instead of 17,728.
 - Sync committees repeat the same pattern at a smaller scale: 512 messages, 64 contributions, one 160-byte aggregate.
-- The design works because BLS signatures are small, unique, and add up cheaply without coordination; the
-  post-quantum signatures remove all three properties, and Chapter 28 redoes this ledger with them.
+- The design works because BLS signatures are small, unique, and add up cheaply without coordination. Post-quantum
+  signatures remove all three properties, and Chapter 28 redoes this ledger with them.
+- PQ Orbit, Scheduled for the fork Izar, answers with fewer votes: 256 per slot on one subnet that every node follows,
+  no aggregators, and whole signatures in the block (about 0.58 MB per slot).
 
 ## Check yourself
 
@@ -996,7 +1065,9 @@ selection proofs of the sync committee. The `pq` branch replaces the RANDAO reve
 6. A proposal says "replace the 16 aggregators per committee by one". Give the probability that a committee of 384
    loses its votes, and the expected number of such committees per epoch.
 7. Why did the 2024 proposal to gossip `AttestationData` separately fail, even though it would have halved the bytes?
-8. Name three items in section 21.13 that do not depend on the signature size but on other properties of BLS.
+8. Name three items in section 21.13.2 that do not depend on the signature size but on other properties of BLS.
+9. Naive design 1, one global topic for all votes, fails today. PQ Orbit uses it with votes that are ten times larger.
+   Which number changed, and what does a node receive per slot with four copies?
 
 ### Answers
 
@@ -1006,8 +1077,8 @@ selection proofs of the sync committee. The `pq` branch replaces the RANDAO reve
    subscribed for its slot, its node would receive about 384 votes × 4 copies ≈ 456 kB extra and do 384 extra
    signature checks for each duty, for no benefit to the network.
 3. Everyone could compute the aggregators in advance, so Mallory could attack them before their slot. The rule
-   would still be verifiable and spam-proof, which is why public selection is a real option (the `pq` branch uses
-   it), but it loses the privacy of the lottery.
+   would still be verifiable and spam-proof, which is why public selection is a real option (PQ-Gasper uses it), but
+   it loses the privacy of the lottery.
 4. No: validators 250-300 would be counted twice, and a bitfield cannot express that. Within one committee the
    proposer picks the aggregate with the better coverage; he merges only aggregates of different committees.
 5. Every one of 8,115 nodes receives every aggregate, while a vote reaches only about 254 subnet nodes. 1,024 × 8,115
@@ -1018,6 +1089,8 @@ selection proofs of the sync committee. The `pq` branch replaces the RANDAO reve
 8. The aggregator lottery (uniqueness), the merge by the proposer (aggregation without coordination), and the
    cheap verification of many signers (one pairing check). Sync committees and redundancy of aggregators are also
    acceptable answers.
+9. The number of votes per slot: 256 instead of 24,587. A node receives 256 × 2,408 B × 4 ≈ 2.47 MB per slot, against
+   29.2 MB for naive design 1 with today's small votes.
 
 ## Terms introduced
 
@@ -1046,20 +1119,24 @@ selection proofs of the sync committee. The `pq` branch replaces the RANDAO reve
 
 Primary sources:
 
-- `ethereum/consensus-specs` at commit `2ea9d96` (17 November 2026),
+- `ethereum/consensus-specs` at commit `b0ed6f5` (22 December 2026),
   https://github.com/ethereum/consensus-specs - `specs/phase0/validator.md` (committee assignment, lookahead,
   `is_aggregator`, aggregation and deadlines), `specs/phase0/p2p-interface.md` (topics, validation, subnet backbone,
   the design rationale section), `specs/electra/beacon-chain.md`, `validator.md` and `p2p-interface.md`
   (`SingleAttestation`, `compute_on_chain_aggregate`, Electra validation), `specs/altair/validator.md` and
-  `p2p-interface.md` (sync committees), `configs/mainnet.yaml` and `presets/mainnet/` (all constants).
+  `p2p-interface.md` (sync committees), `specs/gloas/p2p-interface.md` (`data.index`, attester slashings),
+  `specs/izar/` (PQ Orbit), `configs/mainnet.yaml` and `presets/mainnet/` (all constants).
 - EIP-7549, "Move committee index outside Attestation", https://eips.ethereum.org/EIPS/eip-7549 - the motivation
   for on-chain aggregation across committees.
 - EIP-7251, "Increase the MAX_EFFECTIVE_BALANCE", https://eips.ethereum.org/EIPS/eip-7251 - consolidation and its
   network motivation; read its aggregator-selection paragraph against the specification.
 - Consensus-specs PR #3312, "Attnet revamp", https://github.com/ethereum/consensus-specs/pull/3312 - the deterministic
   backbone, with the 2023 crawl data and the listed downsides.
-- EIP-8292, https://eips.ethereum.org/EIPS/eip-8292 - the post-quantum aggregator role; read for the contrast with
-  this chapter's BLS assumptions.
+- EIP-8558 (PQ Orbit), https://eips.ethereum.org/EIPS/eip-8558 - the pipeline without aggregation.
+- EIP-8560, https://ethereum-magicians.org/t/eip-8560-temporarily-disable-attester-slashings/30800 - why attester
+  slashings pause until Izar.
+- EIP-8292, https://eips.ethereum.org/EIPS/eip-8292 - the post-quantum aggregator role (Draft); read for the contrast
+  with this chapter's BLS assumptions.
 - Vyzovitis et al., "GossipSub: Attack-Resilient Message Propagation in the Filecoin and ETH2.0 Networks",
   https://arxiv.org/abs/2007.02754 - the gossipsub v1.1 design under the subnets.
 

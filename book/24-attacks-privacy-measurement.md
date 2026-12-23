@@ -35,7 +35,8 @@ What Mallory can buy is easy to list:
 
 What Mallory cannot buy, as long as elliptic curves hold, is a valid signature from a key she does not own. A forged
 block, a forged vote or a forged node record fails validation. So almost every network attack is about *where*
-messages go and *when* they arrive, not about their content.
+messages go and *when* they arrive, not about their content. In December 2026 the developers stopped relying on this
+condition in one place: section 24.4.6 shows what a single forged signature could do there.
 
 A defence is good when it makes the attack cost at least as much as the damage. A consensus-client developer put the
 principle in one sentence in 2019: "you want the cost for a potential attacker to be at least as high as that on the
@@ -130,10 +131,10 @@ found that "over 80% of public nodes do not leave sufficient idle capacity".
 Geth's answer acts on the slot table, not on discovery. **Induced churn** (PR #31476, 2025) drops a random peer from
 time to time when a pool of slots is full; a 2026 analysis of the sparse blobpool describes it as one random drop
 every 3-7 minutes. So no peer set freezes, and an attacker who once held a slot must win it again. Churn alone would
-also throw out good peers, so **CHAMP** (shipped in geth 1.17.5, described by its author in September 2026) protects the most useful peers. It measures
-usefulness in independent dimensions anchored in the chain, for example which peer first delivered transactions that
-were later included or finalised, and it leaves at least 70 % of each pool to churn. An attacker who wants protected
-slots must deliver useful transactions first, which costs real work.
+also throw out good peers, so **CHAMP** (shipped in geth 1.17.5, described by its author in September 2026) protects
+the most useful peers. It measures usefulness in independent dimensions anchored in the chain, for example which peer
+first delivered transactions that were later included or finalised, and it leaves at least 70 % of each pool to churn.
+An attacker who wants protected slots must deliver useful transactions first, which costs real work.
 
 On the consensus layer, peer management is client policy: each client has its own peer target (from 25 to 200 across
 clients in 2024) and its own rules for pruning. The specification says nothing about slot ratios.
@@ -179,9 +180,10 @@ The 2020 evaluation by Protocol Labs (Vyzovitis et al.) attacked 1,000 honest no
 20:1 ratio of connections. Under a network-wide eclipse attempt on a warm network, gossipsub v1.1 delivered every
 message with a 99th percentile of 141 ms; the Sybils held only "between 2 and 4 connections on average" of the honest
 meshes. Under the hardest case, the **cold boot**, no score history exists: in the test the Sybils even connected
-first and formed their own meshes, and the honest nodes joined two minutes later. v1.1 still delivered 100 % of messages, with some delayed by up to 1.2 s; plain gossipsub v1.0 lost
-4 % and delayed others by up to 17 s. In the **covert flash attack**, Sybils behave well for two minutes to build
-score and then strike together; v1.1 recovered with a 99th percentile of 197 ms.
+first and formed their own meshes, and the honest nodes joined two minutes later. v1.1 still delivered 100 % of
+messages, with some delayed by up to 1.2 s; plain gossipsub v1.0 lost 4 % and delayed others by up to 17 s. In the
+**covert flash attack**, Sybils behave well for two minutes to build score and then strike together; v1.1 recovered
+with a 99th percentile of 197 ms.
 
 These are laboratory numbers. The paper also says that Sybils sharing IP addresses (the IP colocation factor) and
 spam attacks were tested, but it does not present the results; it calls them "less sophisticated attacks that
@@ -268,6 +270,15 @@ node's 20 Mbit/s uplink, or its downlink, does not need a large botnet. The bloc
 empty or reorged. The defence against this attack is not in gossip but in privacy: Mallory must not know the
 address. Sections 24.5 and 24.6 examine how well that holds.
 
+### 24.3.5 When the builder is the censor
+
+All attacks above stop a message on its way. A builder can also leave a transaction out of the block although every
+node has it in its pool. No gossip rule helps, because the network did its work. The proposed answer is **FOCIL**
+(EIP-7805, Chapter 16): a small committee broadcasts lists of transactions that it sees in the pool, and attesters do
+not vote for a block that ignores the lists without a valid reason. FOCIL is specified, but no fork includes it: it was
+the consensus-layer headliner of Hegotá until its champions withdrew it on 3 December 2026, and it is now declined for
+that fork (EIP-8081).
+
 ## 24.4 Goal 3: exhaust a node's resources
 
 ### 24.4.1 Amplification: the enemy of relays
@@ -299,13 +310,14 @@ Table 24.3 - Denial-of-service guards by message type
 | any gossip message | decompression bomb | the Snappy header gives the uncompressed size, checked against `MAX_PAYLOAD_SIZE` (10 MiB) before inflating | p2p-interface rationale |
 | `beacon_attestation_{subnet_id}` | old votes that force loading old states | slot window with `MAXIMUM_GOSSIP_CLOCK_DISPARITY`; old votes are not validated because they need old states, "a higher resource burden and could serve as a DoS vector" | p2p-interface rationale |
 | `beacon_aggregate_and_proof` | anybody floods the global topic with valid-looking aggregates | selection proof; first valid aggregate per aggregator and target epoch only | rationale: otherwise "the global channel can trivially be spammed" |
+| `attester_slashing` | the same evidence sent again and again; from Glamsterdam also forged evidence | at least one listed validator must be new to the topic; from Glamsterdam until Izar every message is IGNOREd, and a block with an attester slashing is REJECTed | phase0 p2p-interface; EIP-8560 (section 24.4.6) |
 | request/response | request floods | at most `MAX_CONCURRENT_REQUESTS` = 2 per protocol ID; the responder withholds chunks until the requester is within quota | phase0 p2p-interface |
-| `BeaconBlocksByRoot` | random lookups that miss every cache and hit the disk | must be served only from the latest finalised block onwards | Discord, 2019 |
+| `BeaconBlocksByRoot` | random lookups that miss every cache and hit the disk | at most `MAX_REQUEST_BLOCKS_DENEB` = 128 roots per request; for blocks older than the serving window the peer may answer `ResourceUnavailable` | phase0 and deneb p2p-interface |
 | discv5 packets | amplification; random node IDs that force hashing | discv5.1 (deployed before beacon chain genesis): the handshake needs the destination node ID; sessions are tied to IP and port | discv5 specification; networking call of 2020-09-09 |
 | `eth` transactions | pool flooding by one sender | geth: `AccountSlots` = 16, `GlobalSlots` = 4,096 + 1,024, `PriceBump` = 10 %, maximum size 128 KB, no relay of nonce-gapped transactions | geth `legacypool` |
 | `eth` announcements | announcement floods | geth fetcher: at most 4,096 announced hashes tracked per peer (`maxTxAnnounces`) | geth `tx_fetcher.go` |
 | blob transactions | cheap replacement of 128 KiB blobs | announce only, never broadcast; geth: 100 % price bump, originally no nonce gaps for blob transactions | EIP-4844; geth `blobpool` |
-| RLPx messages | huge messages, decompression bombs | 16 MiB message limit (2^24 bytes; the `eth` specification writes "16.7 MiB"); uncompressed size checked from the Snappy header; `eth` "practical limits ... typically 10 MiB"; peers that exceed them are disconnected | devp2p `rlpx.md` and `eth` specification |
+| RLPx messages | huge messages, decompression bombs | 16 MiB message limit (2^24 bytes; the `eth` specification writes "16.7 MiB"); uncompressed size checked from the Snappy header; `eth` "practical limits ... typically 10 MiB"; peers that exceed them are disconnected | `ethereum/network-specs` (formerly devp2p), `rlpx.md` and `eth.md` |
 
 Two patterns stand out. On the consensus layer, almost every guard ties a message to a validator and a slot, so the
 number of valid messages is bounded by the validator set and the clock. On the execution layer, transactions have no
@@ -358,8 +370,8 @@ traffic. Three examples:
   author replied: "If people have implemented discv5 right, there shouldn't be a way you can draw so much traffic
   because your node identities from the past would just be kicked out of other nodes' tables soon after they
   disappear." He also noted that the logged packets did not look like discv5 at all, so the cause stayed unclear.
-  Separately, the consensus-layer networking call of 2020-09-09 confirmed the move to discv5.1 before mainnet, because v5.0 allowed
-  amplification.
+  Separately, the consensus-layer networking call of 2020-09-09 confirmed the move to discv5.1 before mainnet, because
+  v5.0 allowed amplification.
 - **Non-finality in May 2023.** This account rests only on two chat remarks; the sources collected for this book
   contain no post-mortem, no duration and no root cause. On 12 May 2023 a participant in the developer chat asked
   about "the two finality issues from today and yesterday", which places two periods without finality on 11 and 12
@@ -399,6 +411,39 @@ does: create work that every node must finish before a deadline.
 >   stake.
 > - **Status.** Mainnet design since 2015 (execution layer) and 2020 (consensus layer). The only stake-derived gate on
 >   the network is in message validation, for example the aggregator selection proof.
+
+### 24.4.6 Evidence that becomes a weapon: forged slashings
+
+One message on the network can destroy stake. An `AttesterSlashing` proves that validators signed two conflicting
+votes. It holds two lists of validators, each with one aggregate BLS signature, and every validator that appears in
+both lists is slashed. Anybody can send it on the `attester_slashing` topic, and a block can contain one.
+
+Look at how a node checks the signature. It adds the public keys of all listed validators and verifies against the
+sum. The sum is itself a public key, and somewhere a private key belongs to it, although nobody has ever computed it.
+Now give Mallory a quantum computer that is slow and expensive and recovers *one* private key. She does not attack the
+key of one validator. She writes a list, adds up the public keys, and recovers the private key of the sum. Then she
+signs two conflicting votes in the name of the whole list. EIP-8560 states the point: "The effort needed to forge such
+a proof does not grow with the number of validators it slashes."
+
+> **Example.** One key, one third of the stake. A list can hold up to 64 committees × 2,048 validators = 131,072
+> validators. At mainnet epoch 496,200 the 7,464 largest validators held one third of the stake (EIP-8560). A list of
+> these validators is far below the limit, so a single recovered key is enough to slash them all (our conclusion from
+> the two numbers). Slashed validators stop counting for justification at once, but their stake still counts in the
+> total. If more than one third is slashed, the chain stops finalising.
+
+EIP-8560 removes the weapon by refusing the evidence. From the Glamsterdam fork until the Izar fork a node `REJECT`s a
+block that contains an attester slashing, and it `IGNORE`s the `attester_slashing` topic. IGNORE is right here because
+an honest slashing detector that does not know the rule may still send evidence.
+
+Section 15.3.3 has the decision box, with the options that were rejected and the price: until Izar the protocol does
+not punish conflicting votes by itself. For the network one more condition matters. A node with the rule rejects a
+block that a node without the rule accepts. So the rule is safe only if nodes with a majority of the stake enforce it,
+and the client releases for Glamsterdam switch it on by default.
+
+EIP-8560 lists what it does not solve. If keys become *cheap* to recover, proposer slashings are enough: slashings for
+those 7,464 validators fit into 467 blocks, at 16 per block, which is a little more than an hour and a half. And other
+places where one aggregate key stands for many validators remain, "such as sync committee signatures" (Chapter 22,
+section 22.11).
 
 ## 24.5 Goal 4a: learn who a validator is
 
@@ -506,8 +551,8 @@ The paper and the developer discussions list defences that need no protocol chan
 
 - **Subscribe to all 64 subnets.** The method "fails at deanonymizing nodes subscribed to 64 subnets". The cost is
   the naive design 1 of Chapter 21: about 29.2 MB of votes per slot and about 19.5 Mbit/s inbound, counting 4 copies
-per vote (the low end of Table 19.3; the range goes up to 7-8 copies), and
-  about 24,600 signature checks per slot. That is affordable in a data centre and too much for the home node.
+  per vote (the low end of Table 19.3; the range goes up to 7-8 copies), and about 24,600 signature checks per slot.
+  That is affordable in a data centre and too much for the home node.
 - **Fewer validators after consolidation.** Since Pectra a validator may hold up to 2,048 ETH, so a large operator
   needs fewer keys, sends fewer votes and leaks less per ETH staked; it can also afford more subscriptions.
 - **Several nodes per validator client**, or separate nodes for votes and for blocks. Tools such as Vouch spread one
@@ -568,17 +613,17 @@ meeting voted Whisk down; it was removed because nobody pushed it into a fork.
 >   explorers that can no longer attribute missed slots. It rejected (c) because it "complicates the fork-choice and
 >   opens it up to potential MEV time-buying attacks". It rejected (e) because Dandelion-style protocols increase
 >   privacy "but not sufficiently for Ethereum's use case", and (d) because SASSAFRAS relies on a network anonymity
->   layer and its trade-offs "do not fit Ethereum's overall threat model better than Whisk". Meanwhile other forks took priority, and Fulu's EIP-7917
->   moved in the opposite direction, because protocols that need to contact the next proposer benefit from knowing it
->   early (Chapter 14).
+>   layer and its trade-offs "do not fit Ethereum's overall threat model better than Whisk". Meanwhile other forks took
+>   priority, and Fulu's EIP-7917 moved in the opposite direction, because protocols that need to contact the next
+>   proposer benefit from knowing it early (Chapter 14).
 > - **If we had chosen differently.** With (b), Mallory's chain of section 24.1 would lose its first link for
 >   proposals: she could still locate validators by their votes, but not know which one proposes at slot N. Every
 >   block would carry shuffle proofs and an opening proof, and the state would carry a tracker and a commitment per
 >   validator. Whisk is also built on elliptic curves, so it would have to be replaced again for the post-quantum era
 >   (section 24.9). With (a), a validator that is located is exposed for every proposal it will make.
 > - **Status.** Whisk: **Abandoned** - EIP-7441 Stagnant; feature specification removed from consensus-specs on
->   2026-03-06 (PR #4977) because no upgrade was likely to include it; the last research work in the sources is the benchmark of July 2024.
->   Public proposer lookahead: mainnet since Fulu (3 December 2025).
+>   2026-03-06 (PR #4977) because no upgrade was likely to include it; the last research work in the sources is the
+>   benchmark of July 2024. Public proposer lookahead: mainnet since Fulu (3 December 2025).
 
 ## 24.6 Goal 4b: learn who sent a transaction
 
@@ -625,9 +670,9 @@ The research answer to the first-spy estimator, first developed for Bitcoin, is 
 (Dandelion and Dandelion++): a message starts with a random-walk phase, in which each node passes it to one random
 peer, and switches to normal gossip only at a random point. The first spy then sees the node where the walk ended,
 not the sender. On 25 June 2025 a security researcher proposed in the developers' networking channel to ship
-Dandelion++ for Ethereum, and libp2p and client developers answered the next day. A libp2p developer said "Latency is the biggest concern" and
-suggested to "make this a sidecar"; another noted that Dandelion++ re-randomises its stem routes in epochs "in the
-order of 10 minutes", which does not fit Ethereum's rhythm. Nothing was specified.
+Dandelion++ for Ethereum, and libp2p and client developers answered the next day. A libp2p developer said "Latency is
+the biggest concern" and suggested to "make this a sidecar"; another noted that Dandelion++ re-randomises its stem
+routes in epochs "in the order of 10 minutes", which does not fit Ethereum's rhythm. Nothing was specified.
 
 ## 24.7 Why little anonymity shipped
 
@@ -777,8 +822,8 @@ What sentries see: when each message reached them, from which peer, how many cop
 (IHAVE, IWANT, GRAFT, PRUNE) were exchanged. From Hermes traces on Holesky in 2024, ProbeLab found that sent IHAVE
 messages used 23.4 % of the node's total bandwidth, received IHAVE messages 42 % of its inbound bandwidth, and
 duplicate messages about 31 % of its inbound bandwidth (7.3 % of the total). The post's other 42 % figure, for
-duplicates received and generated together as a share of total bandwidth, is an estimate (Chapter 20). The authors note that their Hermes configuration does not represent a
-standard node.
+duplicates received and generated together as a share of total bandwidth, is an estimate (Chapter 20). The authors note
+that their Hermes configuration does not represent a standard node.
 
 What sentries cannot see:
 
@@ -833,7 +878,7 @@ Table 24.5 - Measured properties of Ethereum's networks
 | Most common client / country | Lighthouse (consensus), Geth (execution); United States for both | ProbeLab | November 2026 |
 | Located validator nodes by region | Europe 46.79 %, North America 38.05 %, Asia 9.95 %; United States 33.03 %; about half in clouds | Heimbach et al. | May 2024 |
 | Located validators in clouds | about 90 % | Heimbach et al. | May 2024 |
-| Active validators | 786,795 | beacon API | 2026-11-18 |
+| Active validators | 786,795; 679,424 five weeks later | beacon API | 2026-11-18; 2026-12-23 |
 | Available bandwidth, slot seconds 1-4 | mean 18-23 Mbit/s; 60 % of EU/US nodes above 20 Mbit/s, 20 % in Australia | ProbeLab | December 2024 |
 | Gossip overhead | sent IHAVE 23.4 % of total bandwidth; received IHAVE 42 % and duplicates about 31 % of inbound | Hermes, Holesky | 2024 |
 | Duplicates per block | mean 3 before IDONTWANT, 2 after; tail from 34-40 to 6-8 | Hermes, Sydney | May 2025 |
@@ -842,13 +887,17 @@ Table 24.5 - Measured properties of Ethereum's networks
 | Block arrival | p50 1.9 s, p99.9 3.8 s, 99.94 % within 4 s | ethPandaOps | 2026-02-05 |
 | Block dispersion after first sighting | median 104-348 ms, p99 427-1,248 ms (9-238 KB) | ethPandaOps, 50,318 blocks | 2026-04-25 to 05-02 |
 | Execution vs consensus bandwidth | execution about 4-5× consensus, driven by the blob pool | devnet measurement cited in EIP-8070 | Fusaka devnet 5 |
+| Reorgs in the first slot of an epoch, Hoodi test network | about 3.6 % after the Glamsterdam fork, 1.1 % before | first look, reported in the chat of ACDT #108 | December 2026 |
 
-Three remarks on reading this table. First, the node counts are counts of reachable machines; the number of
+Four remarks on reading this table. First, the node counts are counts of reachable machines; the number of
 machines that run Ethereum is larger, perhaps about twice as large if the 2024 ratio of seen to reachable still
 holds, but no source measures that today. Second, client and country shares are published on dashboards as charts;
 the sources of this book contain only the leading entries, so we do not quote percentages. Third, the geography of
 validators (Europe, clouds) and of nodes (more North America, half residential) differ, because a few cloud machines
-run many validators each (one located peer hosted over 19,000).
+run many validators each (one located peer hosted over 19,000). Fourth, the Hoodi numbers were given in a call six days
+after that fork (15 December 2026), before a written report. Most of the change seemed to come from one client, the
+cause was still open, and the rate of missed blocks had not changed. Hoodi is a test network, so its rate is a reason
+to look closer and not a forecast for mainnet.
 
 ## 24.9 What changes in the post-quantum era
 
@@ -863,19 +912,40 @@ each handshake. For the four goals of this chapter, the result is uneven:
   On 3 December 2026 Justin Drake of the Ethereum Foundation wrote that secp256k1 "can no longer be considered
   unconditionally safe"; no attack is published (Section 25.9.3). With a quantum computer, Mallory could sign a false
   list herself.
-- **Silence and exhaust.** Post-quantum messages are larger, and the proofs among them are slower to check. A leanXMSS
-  signature is 2,264 bytes since 15 December 2026 (the scheme is under audit, so the size is not final), against 96
-  bytes for BLS: about 24 times as much (2,264 / 96 ≈ 23.6). Checking one such signature is cheap, 126 calls of the
-  Keccak permutation. Aggregate proofs are a few hundred kilobytes, and checking one takes about 8 ms on a fast laptop
-  (leanVM, 22 December 2026), against about 1 ms for one BLS check (Chapters 26 and 27). Each guard of Table 24.3 that
-  checks a proof becomes more expensive for the victim, and the cost ratio of section 24.4.1 moves towards Mallory
-  unless penalties act faster.
-- **Learn who a validator is.** This goal barely changes. The 2024 deanonymisation used timing and subscriptions, not
-  cryptography. A decrypted recording adds metadata that a peer already sees in plaintext.
+- **Silence and exhaust.** Post-quantum messages are larger. A leanXMSS signature has 2,264 bytes (the scheme is under
+  audit, so the size is not final), against 96 bytes for BLS: about 24 times as much (2,264 / 96 ≈ 23.6). The
+  paragraphs below follow what the first post-quantum fork, Izar, makes of this.
+- **Learn who a validator is.** The attacker gains nothing here from the quantum computer. The 2024 deanonymisation
+  used timing and subscriptions, not cryptography, and a decrypted recording adds metadata that a peer already sees in
+  plaintext. But Izar changes the subnets, and with them the leak; see below.
 - **Hide the proposer.** Whisk is built on BLS12-381 points and an elliptic-curve shuffle argument, so it would not
   survive a quantum computer. Any future secret leader election must be designed again on post-quantum primitives.
   The same holds for mixnets: Sphinx-style packets use Diffie-Hellman for per-hop keys and would need KEM-based
   variants.
+
+Izar carries **PQ Orbit** (EIP-8558), Scheduled on 22 December 2026 without a date: 256 validators vote per slot, all
+votes travel on one subnet that every node follows, and the block contains the signatures one by one (Chapter 31,
+section 31.6). The next three paragraphs are our reading of what this means for Mallory, not text from the
+specification.
+
+**Checking stays cheap, and the counts are bounded.** Checking a leanXMSS signature takes 126 calls of the Keccak
+permutation (Chapter 26). A node checks 256 votes per slot and at most 1,024 vote signatures in a block. No SSZ type
+limits the number of signatures, so the gossip rules of `beacon_block` count them before any signature is checked and
+`REJECT` a block with too many. There are no aggregate proofs to check. The designs that aggregate, which no fork
+includes, have them: a few hundred kilobytes each and about 8 ms per check on a fast laptop (leanVM, 22 December 2026;
+Chapter 27). There the cost ratio of section 24.4.1 would move towards Mallory.
+
+**The block becomes the weak point.** A normal block carries 256 × 2,264 B ≈ 0.58 MB of signatures. A home proposer
+that sends it to 8 mesh peers over 20 Mbit/s needs 8 copies × 0.58 MB × 8 bit / 20 Mbit/s ≈ 1.9 s for these bytes
+alone. After missed slots the votes wait, and a block can carry four slots' worth, 2.32 MB, which takes about 7.4 s.
+So an attacker who silences three proposers in a row makes the fourth block harder to deliver as well.
+
+**The backbone fingerprint disappears, the timing leak stays.** With one subnet that every node serves, no vote is ever
+outside a node's backbone, so the method of section 24.5.3 has no signal; it is the case that condition C2 excludes
+today. The timing leak of section 24.5.4 remains. It is strongest for the core, the 7,168 validators that vote in every
+epoch: their 225 votes per day give a listener as many samples as today. A validator outside the core votes only when
+it is drawn into the orbit of 1,024. If 200,000 validators wait outside the core, that happens about once in 195 epochs
+(200,000 / 1,024), a little more than one vote per day.
 
 ## 24.10 Back to the opening problem
 
@@ -886,8 +956,8 @@ price but tie it to IPv4 scarcity, not to stake or identity. To silence or exhau
 defences: validation before forwarding, guards bound to validators and slots, flood publishing, and peer scores,
 though the scores are tuned by each client and specified by none. To learn who a validator is, four rented machines
 and three days were enough in 2024, and no protocol fix has shipped since; the secret leader election that would have
-made the knowledge less useful was never scheduled and its specification was removed in 2026. Network anonymity keeps failing on the same triangle of
-anonymity, latency and spam resistance.
+made the knowledge less useful was never scheduled and its specification was removed in 2026. Network anonymity keeps
+failing on the same triangle of anonymity, latency and spam resistance.
 
 The measurer's view showed the limits of all such statements: each number comes from an instrument with a blind
 spot, and the instrument that measures is often the instrument that attacks.
@@ -909,6 +979,9 @@ asks what happens when those keys break, starting with Chapter 25.
   are economic and local, because anybody can create accounts.
 - An IGNORE costs the attacker as much bandwidth as it costs the victim, while an expensive invalid message is
   acceptable only because REJECT lowers the sender's score quickly.
+- Attester slashings are checked against one aggregate key, so one recovered key could slash a third of the stake;
+  EIP-8560 makes nodes refuse them from Glamsterdam (26 January 2027) until Izar, and in that time conflicting votes
+  carry no automatic penalty.
 - The per-node backbone rule lets a listener recognise a node's own votes on subnets outside its backbone; four
   nodes over three days located more than 15 % of validators in May 2024.
 - Whisk, the single secret leader election, was specified and benchmarked, then left Stagnant and removed from the
@@ -919,6 +992,8 @@ asks what happens when those keys break, starting with Chapter 25.
   anonymity for no extra latency and is an experimental libp2p extension only.
 - Crawlers count reachable machines, sentries see arrival times at their own position, and neither sees validators,
   NATed nodes or publication times directly.
+- PQ Orbit, Scheduled for Izar, puts all votes on one subnet that every node serves. That removes the backbone
+  fingerprint but not the timing leak, and it makes the block the largest thing a home proposer must send in time.
 
 ## Check yourself
 
@@ -937,6 +1012,8 @@ asks what happens when those keys break, starting with Chapter 25.
    this number not tell you?
 9. Why does an anonymity layer that encrypts gossip content end to end conflict with Ethereum's spam defences?
 10. Which of the four attacker goals gains most from a quantum computer, and why?
+11. Mallory can recover exactly one BLS private key. Why does she choose the sum of many public keys and not the key of
+    the largest validator, and why does EIP-8560 leave proposer slashings active?
 
 ### Answers
 
@@ -959,6 +1036,9 @@ asks what happens when those keys break, starting with Chapter 25.
    validate, so invalid messages would be amplified unless a replacement such as RLN is added.
 10. Isolation: forged identities let Mallory impersonate bootnodes, DNS list signers and trusted peers. Learning who
     a validator is barely changes, because it rests on timing.
+11. An attester slashing is verified against the sum of the listed keys, so the private key of one sum slashes up to
+    131,072 validators, while a validator's own key slashes only that validator. A proposer slashing always uses the
+    key of one validator, so it has no such leverage, and it is still needed against proposers that publish two blocks.
 
 ## Terms introduced
 
@@ -1018,6 +1098,11 @@ Primary sources and papers:
   mechanism, anonymity set, rejected alternatives. Removal of the feature specification: consensus-specs PR #4977,
   https://github.com/ethereum/consensus-specs/pull/4977 (merged 2026-03-06).
 - EIP-8070, sparse blobpool, https://eips.ethereum.org/EIPS/eip-8070 - withholding attacks and sampling noise.
+- EIP-8560, "Temporarily Disable Attester Slashings", https://eips.ethereum.org/EIPS/eip-8560; discussion at
+  https://ethereum-magicians.org/t/eip-8560-temporarily-disable-attester-slashings/30800 - the forged slashing, the
+  options and the numbers of section 24.4.6.
+- EIP-8558, PQ Orbit, https://eips.ethereum.org/EIPS/eip-8558, and consensus-specs `specs/izar/p2p-interface.md` - one
+  vote subnet and the signature counts of section 24.9.
 - SPREAD specification (libp2p, r0 2026-02-13), `sources/raw/cl-networking/libp2p-gossipsub-spread.md` - design and
   evaluation of Table 24.4.
 - consensus-specs `specs/phase0/p2p-interface.md`, https://github.com/ethereum/consensus-specs - validation rules and

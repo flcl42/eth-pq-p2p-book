@@ -117,11 +117,12 @@ WWW 2026). The attacker did not break the signature. It made the honest crawler 
 >   and again when DNS lists were added in 2018-2019.
 > - **The options.** (a) Hard-coded bootnodes only. (b) A central server or tracker that hands out samples. (c) Signed
 >   lists of nodes in DNS (EIP-1459), next to the bootnodes. (d) No built-in source: the user must give addresses.
-> - **The choice and the reason.** Clients ship (a), and geth and Besu also use (c). EIP-1459 gives its reasons: DNS
->   is "a low-latency protocol that is pretty much guaranteed to be available", one signature authenticates the
->   whole tree, and resolvers can block but not corrupt it. Bootnodes are needed only once; after that, discovery
->   takes over. In July and August 2026 client developers discussed dropping DNS discovery and agreed to keep it as a
->   fallback for resilience, although the EIP's status is Stagnant (`sources/notes/el-networking.md`, section 3.6).
+> - **The choice and the reason.** Clients ship (a), and most execution clients also use (c). EIP-1459 gives its
+>   reasons: DNS is "a low-latency protocol that is pretty much guaranteed to be available", one signature
+>   authenticates the whole tree, and resolvers can block but not corrupt it. Bootnodes are needed only once; after
+>   that, discovery takes over. In July and August 2026 client developers discussed dropping DNS discovery and agreed
+>   to keep it as a fallback for resilience, although the EIP's status is Stagnant (`sources/notes/el-networking.md`,
+>   section 3.6).
 > - **If we had chosen differently.** With (b), the server would choose every node's peers forever, not only the
 >   first few, so one compromise would eclipse every new node; it would also be one machine to block. With (a)
 >   alone, a node whose bootnodes are offline or blocked cannot join: the DNS list is a second path that uses
@@ -129,8 +130,8 @@ WWW 2026). The attacker did not break the signature. It made the honest crawler 
 >   users. The price of (c) is real: Shi et al. (2026) poisoned the list through its crawler with 28 IP addresses.
 >   The lean consensus devnets show the other end: their specification uses static bootnode lists only (Chapter
 >   30), which is acceptable for a test network with known operators.
-> - **Status.** Mainnet: bootnodes since Frontier (July 2015); DNS lists deployed in geth since 2019-2020 and used by
->   Besu; Nimbus does not use them (as of November 2026).
+> - **Status.** Mainnet: bootnodes since Frontier (July 2015); DNS lists deployed in geth since 2019-2020. On
+>   23 December 2026 Besu, Erigon, Nethermind and Reth also ship the address of a list; Nimbus does not use them.
 
 ## 4.3 Two families of overlays
 
@@ -207,7 +208,8 @@ point: each node knows about log₂ n "groups" of the network, and a few nodes i
 Every node has a **node ID**, a number in a large key space. The original paper uses 160-bit IDs. Ethereum uses
 256-bit IDs derived from the node's secp256k1 public key with Keccak-256. In discv5 the node ID is
 `keccak256(uncompressed public key)`. In discv4 the public key itself is the node identifier, and the distance is
-computed over its Keccak-256 hash: `distance(n₁, n₂) = keccak256(n₁) XOR keccak256(n₂)` (devp2p `discv4.md`).
+computed over its Keccak-256 hash: `distance(n₁, n₂) = keccak256(n₁) XOR keccak256(n₂)`
+(`discovery/discv4/discv4.md` in `ethereum/network-specs`, the new name of the `ethereum/devp2p` repository).
 Either way, the position of a node in the key space is the hash of its public key.
 
 Why a hash, and not the key itself? Because the position must be uniformly random. The author of the discv5
@@ -747,8 +749,8 @@ argument the discv5 rationale makes against it (see the decision box).
 > - **The question.** What is a node's identity in discovery, and should creating one cost anything? Fixed in devp2p
 >   (2014-2015) and kept in discv5.
 > - **The options.** (a) The hash of a static secp256k1 public key, free to create. (b) A proof-of-work identity in the
->   style of S/Kademlia (devp2p issue #122, open since 2019, lists Ethash, Equihash and Cuckoo Cycle). (c) An identity
->   bound to the IP address. (d) Identities signed by an authority, or tied to stake.
+>   style of S/Kademlia (network-specs issue #122, open since 2019, lists Ethash, Equihash and Cuckoo Cycle). (c) An
+>   identity bound to the IP address. (d) Identities signed by an authority, or tied to stake.
 > - **The choice and the reason.** (a). One key serves discovery, the encrypted transport and the signed node record,
 >   on the same curve as Ethereum accounts, with no authority (Chapter 2). Against (b) the discv5 rationale says:
 >   "Nodes on resource-constrained devices such as mobile phones may not be able to solve the computational puzzle in
@@ -982,7 +984,7 @@ trusted peers for high-value nodes.
 
 What would protect lookups themselves? Two ideas exist. **Disjoint-path lookups**, from S/Kademlia, run d parallel
 lookups that share no intermediate nodes, so that a lookup succeeds if at least one path avoids the attacker; the
-cost grows linearly with d. In a 2020 specification discussion (devp2p issue #141), the discv5 author agreed that
+cost grows linearly with d. In a 2020 specification discussion (network-specs issue #141), the discv5 author agreed that
 implementations "should" do lookups over disjoint paths. The current discv5 theory document is weaker: it says only
 that the lookup "may be adapted" to use disjoint paths. The research notes do not record which clients do this. The second idea is discv5's FINDNODE by distance (Section 4.5.4),
 which stops a liar from returning arbitrary "close" IDs, because the asker can check each returned ID against the
@@ -1119,7 +1121,7 @@ Table 4.8 - Where the ideas of this chapter appear in Ethereum
 |---|---|---|---|
 | Kademlia table and lookup, target in FINDNODE | discv4 (UDP, signed packets, endpoint proof) | Mainnet since 2015; being phased out on the execution layer | Chapter 8 |
 | Signed node record with address and properties | Ethereum Node Record (ENR), at most 300 bytes | Mainnet | Chapter 8 |
-| Signed list for bootstrapping | DNS discovery (EIP-1459) | Mainnet in geth and Besu | Chapter 8 |
+| Signed list for bootstrapping | DNS discovery (EIP-1459) | Mainnet in most execution clients | Chapter 8 |
 | FINDNODE by distance, encrypted sessions, no clock | discv5 v5.1 | Mainnet on both layers | Chapters 8 and 18 |
 | Finding peers with a property | ENR fields (`attnets`, `syncnets`, `cgc`, fork ID); TopDisc | Fields: Mainnet; TopDisc: Specified (June 2026) | Chapters 8 and 18 |
 | Peer selection and slot limits | client dialers, induced churn, CHAMP | Mainnet in geth | Chapters 11 and 24 |
@@ -1150,10 +1152,11 @@ traffic could also be decrypted later.
 **Why the repair is hard.** The ENR is limited to 300 bytes. Post-quantum signatures are much larger. An XMSS signature is
 2,536 bytes in the lean consensus specification and about 1.2 KB in the variant that runs on the lean devnets. In the
 `pq` branch of the consensus specifications it is 2,264 bytes since 15 December 2026 (leanXMSS, under audit). A
-record signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would not fit in one
-discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets. The ENR
-identity-scheme field is the designed upgrade path, but no post-quantum scheme has been proposed for it in the devp2p
-repository (as of November 2026).
+record signed with Falcon-512 would be about 1.4 KB, according to a 2025 analysis on the PSE blog. Such records would
+not fit in one discovery packet of at most 1,280 bytes, and a NODES answer with 16 records would need many packets.
+The ENR identity-scheme field is the designed upgrade path. On 20 November 2026 Felix Lange proposed a way to use it
+(network-specs issue #294): drop the signature from the record, keep only a 32-byte hash of a post-quantum public key,
+and replace discv5's transport with QUIC and TLS. It is an open proposal; Section 8.12 gives it.
 
 **A proposal that connects to this chapter.** The Tectonic proposal for a post-quantum RLPx handshake (ethresear.ch,
 March 2026) removes signatures from execution-layer discovery altogether. Identity is bound to a key-encapsulation
@@ -1273,8 +1276,9 @@ Primary sources:
   <https://www.scs.stanford.edu/~dm/home/papers/kpos.pdf> - the XOR metric, k-buckets, keep-old and the lookup.
 - Baumgart and Mies, "S/Kademlia: A Practicable Approach Towards Secure Key-Based Routing", 2007,
   <https://telematics.tm.kit.edu/publications/Files/267/SKademlia_2007.pdf> - crypto puzzles and disjoint lookups.
-- devp2p specifications, <https://github.com/ethereum/devp2p> - `discv4.md` (table, lookup), `discv5/discv5-theory.md`
-  and `discv5/discv5-rationale.md` (why Kademlia, why UDP, Sybil and eclipse guidance), `dnsdisc.md`.
+- Network specifications (formerly devp2p), <https://github.com/ethereum/network-specs> - in `discovery/`:
+  `discv4/discv4.md` (table, lookup), `discv5/discv5-theory.md` and `discv5/discv5-rationale.md` (why Kademlia, why
+  UDP, Sybil and eclipse guidance), `dnsdisc.md`.
 - EIP-1459, Node Discovery via DNS, <https://eips.ethereum.org/EIPS/eip-1459> - the signed DNS lists.
 - EIP-778, Ethereum Node Records, <https://eips.ethereum.org/EIPS/eip-778> - the record and its 300-byte limit.
 - consensus-specs, `specs/phase0/p2p-interface.md`, <https://github.com/ethereum/consensus-specs> - why discv5 and

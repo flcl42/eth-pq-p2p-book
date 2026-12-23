@@ -168,7 +168,7 @@ record, so that it can rebuild its mesh. The specification recommends offering m
 designed so that a network can bootstrap from a few known nodes without a discovery service. It is also an attack
 vector: an attacker that prunes an honest node and offers it a list of Sybils steers it into an eclipse. Two rules
 limit this. PX is sent only to, and accepted only from, peers with a non-negative score, and a node accepts PX only
-from peers whose score is above `AcceptPXThreshold`. The specification suggests setting that threshold so high that
+from peers whose score is at least `AcceptPXThreshold`. The specification suggests setting that threshold so high that
 only "bootstrappers and other trusted well-connected peers" can reach it.
 
 Ethereum discovers peers with discv5 (Chapter 18), not with PX, so a client loses little by ignoring PX lists from
@@ -193,9 +193,9 @@ Grace, at 12 mesh peers, pruned Bob's GRAFT because Bob's connection was inbound
 ### 20.3.4 Flood publishing and adaptive gossip
 
 Two defences from Chapter 19 belong to this list. **Flood publishing** sends a node's *own* messages to all peers with
-a score above `PublishThreshold`, not only to the mesh. The specification says it is "prescribed to counter eclipse
-attacks": even if Mallory controls every mesh peer of Alice, Alice's block also goes to her honest non-mesh peers.
-Section 19.8 showed the price on a home uplink and how clients limited flood publishing for blocks after 2024.
+a score at or above `PublishThreshold`, not only to the mesh. The specification says it is "prescribed to counter
+eclipse attacks": even if Mallory controls every mesh peer of Alice, Alice's block also goes to her honest non-mesh
+peers. Section 19.8 showed the price on a home uplink and how clients limited flood publishing for blocks after 2024.
 
 **Adaptive gossip** sends IHAVE to a fraction `GossipFactor` (0.25) of the peers above `GossipThreshold`, with a
 minimum of `D_lazy`, instead of to a fixed `D_lazy` peers. The specification says it is "prescribed to counter sybil
@@ -217,7 +217,9 @@ Gossipsub v1.1 adds limits against the spam rows of Table 20.1:
   advertised set". If that message does not arrive "(from any peer) within a period of time", the announcer receives
   a behavioural penalty. Such an unkept announcement is called a **broken promise**.
 
-The specification leaves all limits and the promise timeout to implementations. Promise tracking shows the v1.1
+Since December 2026 the specification names the limits, with reasonable defaults: `GossipRetransmission` = 3 answers to
+a peer for one message, `MaxIHaveMessages` = 10 IHAVE messages and `MaxIHaveLength` = 5,000 message IDs per peer and
+heartbeat. The promise timeout is left to implementations. Promise tracking shows the v1.1
 style well. A node cannot prove that a peer lied: the message may have left the peer's cache, or the network may be
 slow. But a peer that announces bogus IDs again and again collects penalties quickly, while an honest peer collects
 one now and then, and that penalty decays.
@@ -250,8 +252,8 @@ The 2020 evaluation measured its effect. Under a cold boot attack, the mesh reco
 ### 20.4.1 The shape of the function
 
 Each node computes a score for each connected peer. The score is local: it "is locally computed by each individual
-peer based on observed behaviour and is not shared". It is "a weighted mix of parameters, 4 of them per topic and 3 of
-them globally applicable" (the specification counts P₃ and P₃b as one):
+peer based on observed behaviour and is not shared". It is "a weighted mix of parameters, 5 of them per topic and 3 of
+them globally applicable":
 
 ```text
 Score(p) = TopicCap( Σᵢ tᵢ × (w₁P₁ + w₂P₂ + w₃P₃ + w₃bP₃b + w₄P₄)[topic i] )
@@ -273,9 +275,9 @@ parameter `RetainScore`), "so that malicious peers cannot easily reset their sco
 ### 20.4.2 The seven parameters
 
 **P₁, time in mesh** (per topic, positive weight). The time since the peer was grafted, divided by
-`TimeInMeshQuantum` and capped at `TimeInMeshCap`. Its weight "should be a small positive value". P₁ gives an
-existing mesh peer a small advantage over a newcomer, so that the mesh does not reshuffle at every heartbeat. The cap
-keeps an attacker from banking trust by staying long.
+`TimeInMeshQuantum` (which "Must be positive") and capped at `TimeInMeshCap`. Its weight "should be a small positive
+value". P₁ gives an existing mesh peer a small advantage over a newcomer, so that the mesh does not reshuffle at every
+heartbeat. The cap keeps an attacker from banking trust by staying long.
 
 **P₂, first message deliveries** (per topic, positive). A counter that grows each time the peer delivers a valid
 message first, capped at `FirstMessageDeliveriesCap` "at the time of increment". This is the main reward: the peer
@@ -283,7 +285,7 @@ that brings new valid messages before anyone else is the peer worth keeping.
 
 **P₃, mesh message delivery rate** (per topic, negative). A counter of first *or near-first* deliveries by a mesh
 peer. A near-first delivery arrives while the first copy is still being validated, or within
-`MeshMessageDeliveryWindow` after that; the window "should be small, e.g. 1-5 ms", so that a peer cannot earn credit
+`MeshMessageDeliveriesWindow` after that; the window "should be small, e.g. 1-5 ms", so that a peer cannot earn credit
 "by simply replaying back the messages received by the current router". If the counter is below
 `MeshMessageDeliveriesThreshold`, P₃ is the square of the deficit:
 
@@ -316,10 +318,11 @@ or "gate peers before an application-specific handshake is completed".
 address, P₆ is the square of the surplus. This uses the scarce resource of Section 20.2.3: Sybil identities are free,
 addresses are not.
 
-**P₇, behavioural penalty** (global, negative). The square of a counter that the router increases on specific
-misbehaviour: a GRAFT during backoff, a broken IHAVE promise and, since v1.3, a violation of a MUST or MUST NOT rule
-of the v1.3 document or of an extension the peer advertises, as far as the receiver can check it from the messages it
-receives (v1.3 says "SHOULD"). The counter decays at `BehaviourPenaltyDecay`.
+**P₇, behavioural penalty** (global, negative). The router increases a counter on specific misbehaviour. P₇ is zero
+while the counter is at most `BehaviourPenaltyThreshold`; above it, P₇ is the square of the excess. The events are: a
+GRAFT during backoff, a broken IHAVE promise and, since v1.3, a violation of a MUST or MUST NOT rule of the v1.3
+document or of an extension the peer advertises, as far as the receiver can check it from the messages it receives
+(v1.3 says "SHOULD"). The counter decays at `BehaviourPenaltyDecay`.
 
 Five counters (those of P₂, P₃, P₃b, P₄ and P₇) **decay**: every `DecayInterval` each is multiplied by its own decay
 factor between 0 and 1, and a value below `DecayToZero` becomes 0. Decay makes the score a memory of *recent*
@@ -447,7 +450,7 @@ ultimately each client will tweak and modify their parameters". Issue #2009 was 
 in the specification. When a new client team asked in June 2026, the answer from a Teku developer was that "the peer
 scoring is mostly up to implementation ... kind of self-regulating".
 
-So the honest description of Ethereum's peer scoring in November 2026 is: **every client has its own weights,
+So the honest description of Ethereum's peer scoring on 23 December 2026 is: **every client has its own weights,
 thresholds and decay factors, and the only cross-client scoring contract is the validation result.** A REJECT feeds
 P₄ in every client; an IGNORE feeds nothing. Everything else, from the P₃ threshold of an attestation subnet to the
 graylist threshold, differs from client to client.
@@ -477,8 +480,8 @@ are worth knowing, because each is a lesson in how a reputation function can pun
   (per IGNORE)". An ignored message is not forwarded, so it is not multiplied.
 - **Honest clients break protocol rules.** In August 2025 a Lighthouse developer counted GRAFTs sent inside the prune
   backoff in one experiment: 58 from Prysm peers, 44 from Teku and 30 from Lodestar. Each such GRAFT may be
-  penalised through P₇, and P₇ is squared. A client that scores strictly would push out honest peers of other clients;
-  a client that scores leniently gives Mallory the same freedom.
+  penalised through P₇, and P₇ grows with the square of the excess. A client that scores strictly would push out
+  honest peers of other clients; a client that scores leniently gives Mallory the same freedom.
 - **Fork boundaries.** Around a fork, honest nodes publish on old and new topics. The Altair specification allows
   peers who publish on post-fork topics before the fork to be "scored negatively", but says that peers who publish on
   pre-fork topics after the fork "MUST NOT be scored negatively". Scoring rules leak into fork procedures.
@@ -486,11 +489,12 @@ are worth knowing, because each is a lesson in how a reputation function can pun
   block whose execution payload later turns out invalid. To avoid splitting optimistic from non-optimistic nodes,
   the Bellatrix specification says that nodes "should never downscore/disconnect nodes due to such invalid
   payloads", accepting "some DoS attacks from invalid execution payloads" limited to "validators who" produce them.
-- **New message shapes need new rules.** With partial messages for data columns (Chapter 23), a peer that sent one
-  cell received the same first-delivery reward as a peer that sent a whole column. A developer described this for
+- **New message shapes need new rules.** With partial messages for data columns (Chapter 23), a peer that sent one cell
+  received the same first-delivery reward as a peer that sent a whole column. A developer described this for
   go-libp2p-pubsub with Prysm in April 2026: a peer that sends one cell at a time "can eventually score much higher"
-  than a full-message peer, and "it's easy for the mesh to be overtaken by partial message peers only". The partial-columns specification now says clients "SHOULD
-  limit the rate at which a peer gets the first message delivery reward".
+  than a full-message peer, and "it's easy for the mesh to be overtaken by partial message peers only". The
+  partial-columns specification now says clients "SHOULD limit the rate at which a peer gets the first message delivery
+  reward".
 - **Values that must agree.** Gossipsub v1.2 limits IDONTWANT messages per heartbeat with `max_idontwant_messages`.
   Its "Reasonable Default" in the specification is literally `???`, and a receiver should downscore a peer that sends
   more "only when `max_idontwant_messages` is agreed across the network. An implementation that disagrees with its
@@ -499,8 +503,8 @@ are worth knowing, because each is a lesson in how a reputation function can pun
 Two additions point the other way, towards more specification. Fulu says that, "due to the deterministic custody
 functions, a node knows exactly what a peer should be able to respond to", so a node "may downscore or disconnect" a
 peer that does not serve its custody columns. And gossipsub v1.3 asks receivers to penalise, through P₇, a checkable
-violation of a MUST rule of the v1.3 document or of an advertised extension. Both are rules whose violation can be checked, which is
-the kind of scoring that does not need tuning.
+violation of a MUST rule of the v1.3 document or of an advertised extension. Both are rules whose violation can be
+checked, which is the kind of scoring that does not need tuning.
 
 > **Common mistake.** "Peer scoring makes a node ban peers that send bad messages." Scoring mostly decides *mesh
 > membership and gossip*, not connections. A peer below zero loses its mesh place but stays connected and still
@@ -532,16 +536,16 @@ the kind of scoring that does not need tuning.
 
 ### 20.6.1 The problem: duplicates on slow uplinks
 
-The second problem left by Chapter 19 is cost. Table 19.3 collects between 2 and about 7 duplicates of every message
-per node (3 to 8 copies in total) from measurements and models. In 2024 ProbeLab estimated that received and sent
-duplicates together took about 42 % of a measuring node's bandwidth. Only the received part was measured (7.3 % of
-the total, 31 % of inbound; the post's other 42 % is received IHAVE as a share of inbound traffic); the sent part assumes the same ratio of two duplicate bytes per original byte, and the node kept about 250
-peers. For a 240-byte attestation this hardly matters. For a block, a blob sidecar or a data column it does, and the
-reason is the home uplink. This chapter uses about 150 KiB for a block, as Chapter 19 does: an unmeasured remark in
-consensus-specs PR #5181 for full blocks after Deneb. The measured mean of the snappy-compressed execution payload
-alone was about 80 KiB in October 2026 (Chapter 14). At 20 Mbit/s a 150 KiB copy takes 61 ms (an 80 KiB copy about
-33 ms) and a 2 MB copy 0.8 s, and a relay with 10 mesh peers queues them one after another (Section 19.11). Most of
-that queue is copies that the receivers already have.
+The second problem left by Chapter 19 is cost. Table 19.3 collects between 2 and about 7 duplicates of every message per
+node (3 to 8 copies in total) from measurements and models. In 2024 ProbeLab estimated that received and sent duplicates
+together took about 42 % of a measuring node's bandwidth. Only the received part was measured (7.3 % of the total, 31 %
+of inbound; the post's other 42 % is received IHAVE as a share of inbound traffic); the sent part assumes the same ratio
+of two duplicate bytes per original byte, and the node kept about 250 peers. For a 240-byte attestation this hardly
+matters. For a block, a blob sidecar or a data column it does, and the reason is the home uplink. This chapter uses
+about 150 KiB for a block, as Chapter 19 does: an unmeasured remark in consensus-specs PR #5181 for full blocks after
+Deneb. The measured mean of the snappy-compressed execution payload alone was about 80 KiB in October 2026 (Chapter 14).
+At 20 Mbit/s a 150 KiB copy takes 61 ms (an 80 KiB copy about 33 ms) and a 2 MB copy 0.8 s, and a relay with 10 mesh
+peers queues them one after another (Section 19.11). Most of that queue is copies that the receivers already have.
 
 **The obvious repair: ask before you send.** Announce the message ID to mesh peers and send the body only to peers
 that ask for it. This removes duplicates almost completely, but Section 19.5 showed its price: three link delays per
@@ -705,7 +709,7 @@ record that Lighthouse and jvm-libp2p already do this.
 >   small (mean duplicates 3 to 2, some teams saw none).
 > - **Status.** Specified in libp2p (v1.2, working draft r2 of 2026-08-30); implemented in all five consensus-layer
 >   libp2p stacks and in use on mainnet since late 2024, negotiated as `/meshsub/1.2.0`; not mandated by any
->   consensus-layer fork as of November 2026.
+>   consensus-layer fork as of 23 December 2026.
 
 ## 20.7 After IDONTWANT: extensions and proposals
 
@@ -723,7 +727,7 @@ needed a new protocol version, and a version bundled all its features. With v1.3
 be dropped on its own. Partial messages (field 10), an experimental test extension and SPREAD were the first ones
 registered.
 
-Table 20.3 - Gossipsub extensions and proposals after v1.2, as of November 2026
+Table 20.3 - Gossipsub extensions and proposals after v1.2, as of 23 December 2026
 
 | Proposal | What it does | Corner it moves toward | What it costs | Status |
 |---|---|---|---|---|
@@ -782,8 +786,8 @@ latency corner, at no cost on the wire, because it changes nothing on the wire. 
 client has it ("we don't have batch publishing", a Teku developer, 2025). On the peer-to-peer call of 2026-10-07 a
 co-author of EIP-8411 argued for "at least the minimum, the segmentation and the batch publishing" for the execution
 payload (transcript; Chapter 16). The call's recorded decision was only that Lighthouse would implement EIP-8411
-whether or not Hegotá includes it; the wording "consensus to proceed with minimal segmentation and batch publishing"
-comes from a machine-made summary.
+whether or not Hegotá includes it (Hegotá declined it on 10 December 2026); the wording "consensus to proceed with
+minimal segmentation and batch publishing" comes from a machine-made summary.
 
 ### 20.7.4 Choke and the lazy mesh: trading latency for duplicates
 
@@ -860,10 +864,12 @@ ground for cancellation, the missing feature that ethp2p puts at the centre (Sec
 >   Ethereum mandates is still `/meshsub/1.1.0`.
 > - **Status.** v1.3 and partial messages specified in libp2p (merged 2025-08-15 and 2026-02-26) and in the consensus
 >   specification for columns (PR #4558, merged 2026-03-25); partial messages on by default on mainnet in Lighthouse
->   since about October 2026 (reported on the peer-to-peer call of 2026-10-21), not yet in all clients; the other proposals
->   are open drafts, and Generalised Gossipsub was closed on 2025-11-26. Option (e) did not go away: by 27 November 2026
->   the Waggle draft had four implementations, and open drafts of EIP-8411 and EIP-8334 bind payload chunks and votes
->   onto it (Chapter 34). EIP-8334 had itself moved from partial messages to Waggle on 29 October 2026.
+>   since about October 2026 (reported on the peer-to-peer call of 2026-10-21), not yet in all clients; the other
+>   proposals are open drafts, and Generalised Gossipsub was closed on 2025-11-26. Option (e) did not go away: by 27
+>   November 2026 the Waggle draft had four implementations, and open drafts of EIP-8411 and EIP-8334 bind payload
+>   chunks and votes onto it (Chapter 34). EIP-8334 had itself moved from partial messages to Waggle on 29 October 2026.
+>   A rewritten Waggle specification was merged into `ethereum/network-specs` on 11 December 2026, with the status
+>   experimental.
 
 ## 20.8 What measurements say
 
@@ -919,40 +925,49 @@ farthest node has it, and each relay pays several copies, most of them duplicate
 with 50 % home nodes the 2 MB mesh needs 5.45 s to reach every node; with only home nodes, 17.0 s, and 12.4 s even
 with IDONTWANT (Section 20.6.4 and Chapter 5). Chapter 16 expects average payloads of about 2 MB at a gas limit of
 200 million, and Gloas gives the payload the second half of the slot. This is why EIP-8411 (Considered for Inclusion
-in Hegotá, 29 October 2026) cuts the payload into 64 Merkle-committed chunks. Note how it does so: each chunk is an
-ordinary gossipsub message on the topic `execution_payload_chunks`. EIP-8411 extends gossipsub from the application
-side, with smaller messages and a cheap per-chunk check, and needs no change to the router.
+in Hegotá on 29 October 2026, declined on 10 December) cuts the payload into 64 Merkle-committed chunks. Note how it
+does so: each chunk is an ordinary gossipsub message on the topic `execution_payload_chunks`. EIP-8411 extends
+gossipsub from the application side, with smaller messages and a cheap per-chunk check, and needs no change to the
+router.
 
-### 20.9.2 A million small messages
+### 20.9.2 Many large votes
 
-The post-quantum drafts of Chapter 31 create the opposite regime. On the `pq` branch a leanXMSS signature is 2,264
-bytes since 15 December 2026 (the scheme is under audit, so the size is not final), and a vote is
-240 - 96 + 2,264 = 2,408 bytes. PQ-Gasper puts about 1,540 of them on each of 16 subnets per slot:
-1,540 × 2,408 B = 3.7 MB per subnet before a 3-second deadline, and 24,600 × 2,408 B = 59.2 MB in the whole network.
-PQ-DC (EIP-8453, Chapter 31) expects about 512 head votes per slot on one global topic. Each carries, besides the
-signature, a 1,320-byte proof that its sender was drawn for the slot, so it is 8 + 41 + 2,264 + 1,320 = 3,633 bytes,
-and the topic carries 512 × 3,633 B = 1.86 MB.
+Post-quantum signatures create the opposite regime. A leanXMSS signature is 2,264 bytes (the scheme is under audit, so
+the size is not final), and a vote is 240 - 96 + 2,264 = 2,408 bytes. How many such votes gossipsub must carry depends
+on the design (Chapter 31).
 
-With four uploaded copies, Bob needs about 3.7 MB × 4 × 8 / 2 s = 59 Mbit/s of upload to forward one subnet's share in
-the two seconds when it arrives, and about 119 Mbit/s for the two subnets a beacon node relays (our estimate). His
-home line has 20 Mbit/s. Four copies is the low end of Table 19.3; with 7-8 copies these figures almost double. Now
-add what gossipsub spends per message, beside the payload, for a node with about 100 peers:
+- **PQ Orbit, the scheduled design** of Izar (Section 31.6), limits the votes instead of aggregating them. A slot has
+  256 votes on one topic that every node joins: 256 × 2,408 B = 616,448 B.
+- **PQ-Gasper**, the reference for a later aggregation step that no fork has scheduled, puts about 1,540 votes on each
+  of 16 subnets per slot: 1,540 × 2,408 B = 3.7 MB per subnet before a 3-second deadline, and 24,600 × 2,408 B =
+  59.2 MB in the whole network.
+- **PQ-DC** (EIP-8453), the long-term research line, expects about 512 head votes per slot on one global topic. Each
+  carries, besides the signature, a 1,320-byte proof that its sender was drawn for the slot, so it is
+  8 + 41 + 2,264 + 1,320 = 3,633 bytes, and the topic carries 512 × 3,633 B = 1.86 MB.
+
+Take four uploaded copies per message, the low end of Table 19.3; with 7-8 copies the figures almost double. Let the
+votes arrive within two seconds (our assumption). Under PQ Orbit Bob then needs about 616,448 B × 4 × 8 / 2 s =
+9.9 Mbit/s of upload, half of his 20 Mbit/s line. For one PQ-Gasper subnet, the one a beacon node relays, he needs about
+3.7 MB × 4 × 8 / 2 s = 59 Mbit/s (our estimates). Now add what gossipsub spends per message, beside the payload, for a
+node with about 100 peers:
 
 ```text
 IHAVE:  ~22 targets × 3 heartbeats = 66 announcements × 20 B = 1,320 B
         per message
         (the same count as for the block in Section 19.11.2)
+        PQ Orbit:          256 × 1,320 B ≈ 0.34 MB of IDs sent per slot
         PQ-Gasper subnet: 1,540 × 1,320 B ≈ 2.0 MB of IDs sent per slot
-        PQ-DC head votes: 512 × 1,320 B ≈ 0.68 MB of IDs sent per slot
+        PQ-DC head votes:   512 × 1,320 B ≈ 0.68 MB of IDs sent per slot
 topic:  a topic string of about 47 B in every copy (today's attestation topic)
 ```
 
-So the lazy path alone would add about half of the payload again, as IDs that are almost never claimed: 1,320 B
+So the lazy path alone would add about half of the vote payload again, as IDs that are almost never claimed: 1,320 B
 against a 2,408-byte vote is 55 %. The ethp2p authors report the same for today's attestations: "In some measurements
 the receive bandwidth for IHAVE and IWANT is almost as much as the bandwidth used to transmit the actual messages
 themselves." And IDONTWANT barely helps: a 2.4 kB vote crosses go-libp2p's 1 KB threshold, but its transfer takes about
 1 ms (2,408 × 8 / 20,000,000), so the window 2d + T of Section 20.6.3 is almost all delay. Only copies that wait in a
-queue can be saved.
+queue can be saved. Izar does not require a change here; a simulation of 22 December 2026 found that plain gossipsub
+fell behind on 50/25 Mbit/s links in the PQ Orbit slot (Csaba Kiraly, https://ethresear.ch/t/26514; preliminary).
 
 The drafts already adapt gossipsub at the application level. For about a day (17-18 November 2026) PQ-Gasper had a
 rule for aggregates: during the slot of the attestation, a node forwarded an aggregate only if it contained more
@@ -987,9 +1002,9 @@ object, and redundancy comes from coding instead of from duplicate copies. "Redu
 tracking, control messages, and cancellation semantics. Redundancy via coding needs none of them." Our simulator
 supports the direction for large messages on slow links: with only home nodes, a 2 MB message reaches every node in
 3.1 s with Reed-Solomon chunks and 2.3 s with RLNC, against 17.0 s for the mesh. It also shows the limit: for 1 kB
-and 100 kB messages with 50 % home nodes, both coded strategies are slower than the mesh. ethp2p's own simulations
-find gossipsub about 4.2 times slower than Reed-Solomon for 2 MiB at the median, on a ring topology of degree 4,
-which makes absolute times meaningless; only the ratio carries over (Chapter 33).
+and 100 kB messages with 50 % home nodes, both coded strategies are slower than the mesh. ethp2p's own simulation
+of December 2026 finds gossipsub 5.2 times slower than Reed-Solomon for 2 MiB at the median, in a network of 500 nodes
+with slow links (Chapter 33, Section 33.8).
 
 ## 20.10 The decision: extend gossipsub or replace it
 
@@ -997,16 +1012,16 @@ This is the open networking decision of 2026. Both sides have strong arguments.
 
 **For extending gossipsub.** It runs in every consensus client, with independent implementations in at least eight
 languages (Go, Rust, Nim, JavaScript, Java, Zig, C# and Python). Its defences were evaluated under attack, and five
-years of mainnet show no mesh failure. The v1.3 extension mechanism lets each improvement ship alone and without a
-fork: partial messages went from a merged specification (February 2026) to default-on in Lighthouse on mainnet
-(about October 2026), and EIP-8411 chunks the payload
-on an ordinary gossipsub topic (in its merged text; an open pull request moves the chunks to Waggle, Chapter 34). Rules such as only-the-best forwarding, tried and dropped in the PQ-Gasper draft,
-live in the validation function. Small steps
-are also what client teams can agree on, in the words of a Lighthouse developer: "it seems its difficult for us to
-agree to large changes to specifications". And the replacement is young. In November 2026 ethp2p has no peer scoring,
-no discovery and no privacy layer; its Reed-Solomon broadcast exists in one implementation, whose README says
-"interoperability is untested"; its RLNC strategy "is patent-encumbered and not a candidate for deployment"; its
-evidence is simulation; and everything that gossipsub v1.1 learned about Sybils would have to be learned again.
+years of mainnet show no mesh failure. The v1.3 extension mechanism lets each improvement ship alone and without a fork:
+partial messages went from a merged specification (February 2026) to default-on in Lighthouse on mainnet (about October
+2026), and EIP-8411 chunks the payload on an ordinary gossipsub topic (in its merged text; an open pull request moves
+the chunks to Waggle, Chapter 34). Rules such as only-the-best forwarding, tried and dropped in the PQ-Gasper draft,
+live in the validation function. Small steps are also what client teams can agree on, in the words of a Lighthouse
+developer: "it seems its difficult for us to agree to large changes to specifications". And the replacement is young. In
+December 2026 ethp2p has no peer scoring, no discovery and no privacy layer; its wire format was replaced as a whole on
+7 December; its Reed-Solomon broadcast exists in one implementation, and the notes do not yet let a second team build a
+compatible one; its evidence is simulation; and everything that gossipsub v1.1 learned about Sybils would have to be
+learned again.
 
 **For replacing it.** The two regimes of Section 20.9 are not tuning problems. Store-and-forward makes latency grow
 with size times hops, and an extension cannot change that without per-part verification and forwarding, which is
@@ -1019,18 +1034,19 @@ stack would need to mature.
 
 > **Design decision: extend gossipsub or replace it**
 >
-> - **The question.** For the loads of 2027 and later (megabyte payloads, a few megabytes of post-quantum votes per
->   slot, proofs of hundreds of kilobytes), should Ethereum keep gossipsub and extend it, or move to a purpose-built
->   broadcast layer such as ethp2p? Debated in libp2p PRs and the peer-to-peer calls since 2025.
+> - **The question.** For the loads of 2027 and later (megabyte payloads, hundreds of kilobytes of post-quantum votes
+>   per slot under PQ Orbit, and with later aggregation megabytes of votes and large proofs), should Ethereum keep
+>   gossipsub and extend it, or move to a purpose-built broadcast layer such as ethp2p? Debated in libp2p PRs and the
+>   peer-to-peer calls since 2025.
 > - **The options.** (a) Keep gossipsub and extend it (v1.3 extensions, partial messages, chunked messages,
 >   application rules). (b) Run a coded broadcast beside gossipsub for the large objects only (payloads, proofs),
 >   keeping gossipsub for votes and control. (c) Replace libp2p and gossipsub with a new stack (ethp2p, "ethp2p
 >   unification").
 > - **The choice and the reason.** Not decided. In practice the network moves along (a): v1.3, partial messages and
->   EIP-8411 are the steps that are specified or scheduled for consideration. Option (b) is what the ethp2p work
->   prepares: its shared QUIC connection lets ethp2p streams run beside libp2p on one connection (Chapter 32), and its
->   first stated target is execution-payload propagation after Glamsterdam through a canary in one client. Option (c)
->   appears only on the long-term roadmap.
+>   EIP-8411 are the steps that are specified or drafted (Hegotá declined EIP-8411 on 10 December 2026). Option (b) is
+>   what the ethp2p work prepares: its shared QUIC connection lets ethp2p streams run beside libp2p on one connection
+>   (Chapter 32), and its first stated target is execution-payload propagation after Glamsterdam through a canary in
+>   one client. Option (c) appears only on the long-term roadmap.
 > - **If we had chosen differently.** If Ethereum commits to (c) early, client teams carry two stacks for years and lose
 >   the security record of v1.1 for a design measured only in simulation. If it stays with (a) too long, the
 >   post-quantum votes and proofs meet a protocol that pays duplicates, announcements and full store-and-forward per
@@ -1038,15 +1054,17 @@ stack would need to mature.
 >   IHAVE arithmetic above adds about half of the vote payload again. Option (b) splits the difference but
 >   doubles the attack surface and needs a deduplication rule between the two paths; the lean clients that run both
 >   today deduplicate at the consensus layer.
-> - **Status.** Under debate as of November 2026. Consensus specifications mandate `/meshsub/1.1.0`; leanSpec (last
->   changed 2026-09-02; archived on 29 November 2026 in favour of EthLib, so it stays a record of the lean devnets)
->   uses libp2p QUIC and gossipsub; two lean clients carry experimental, off-by-default ethp2p
->   paths beside gossipsub; ethp2p has no EIP and no fork assignment; the strawmap of 2026-11-02 places "ethp2p
->   unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub draft that runs
->   beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination schedule with bindings
->   onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was faster and lighter
->   than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section 35.10). For votes, a
->   simulation of November 2026 found that gossipsub cannot carry one post-quantum subnet to home nodes (Chapter 36).
+> - **Status.** Under debate as of 23 December 2026. Izar, the post-quantum fork after Hegotá, needs no new protocol:
+>   gossipsub as today is its base case (All Core Devs consensus call #194, 22 December). Consensus specifications
+>   mandate `/meshsub/1.1.0`; leanSpec (last changed 2026-09-02; archived on 29 November 2026 in favour of EthLib, so
+>   it stays a record of the lean devnets) uses libp2p QUIC and gossipsub; two lean clients carry experimental,
+>   off-by-default ethp2p paths beside gossipsub; ethp2p has no EIP and no fork assignment; the strawmap of 2026-12-14
+>   places "p2p unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub
+>   draft that runs beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination
+>   schedule with bindings onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was
+>   faster and lighter than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section
+>   35.10). For votes, a simulation of November 2026 found that gossipsub cannot carry one PQ-Gasper subnet to home
+>   nodes (Chapter 36).
 
 ## 20.11 Back to the opening problem
 
@@ -1061,10 +1079,10 @@ are syncing, listening or simply running another client.
 We also asked what the duplicates cost and how to reduce them. IDONTWANT halves them in a model and removed about a
 third of them on mainnet, because it races transfers that cannot be cancelled. Partial messages, batch publishing and
 chunked payloads went further for data columns and payloads, each by changing the application's messages rather than the
-mesh. The new problem is the post-quantum workload: 3.7 MB of 2.4 kB votes per subnet before a 3-second deadline, and
-proofs of hundreds of kilobytes. Chapter 21 first gives the full
-arithmetic of today's attestations, Chapter 28 redoes it for post-quantum objects, and Chapters 32 and 33 examine the
-stack that proposes to replace the mesh.
+mesh. The new problem is the post-quantum workload. Under PQ Orbit a slot has 616,448 bytes of 2.4 kB votes on one
+topic; the later aggregation designs would bring megabytes of votes and proofs of hundreds of kilobytes. Chapter 21
+first gives the full arithmetic of today's attestations, Chapter 28 redoes it for post-quantum objects, and Chapters
+32 and 33 examine the stack that proposes to replace the mesh.
 
 ## 20.12 What changes in the post-quantum era
 
@@ -1084,7 +1102,9 @@ cheap and addresses are not; that stays true, but post-quantum identities would 
 38), not identities more expensive. And the content of the IDONTWANT, IHAVE and partial-message bitmaps is hashes and
 indices, which survive unchanged. Chapter 38 covers the post-quantum replacement of the node identity and the secure
 channel; Chapters 28, 30 and 31 the topic layouts and loads of the proposed designs; Chapters 32 to 35 the
-alternatives to the mesh; Chapter 36 what a simulation found when post-quantum votes met gossipsub's scoring and queues.
+alternatives to the mesh; Chapter 36 what a simulation found when post-quantum votes met gossipsub's scoring and
+queues. Izar's own change for this chapter is in the topics (Chapter 19): one attestation topic that every node joins,
+so one set of topic score parameters covers all votes.
 
 ## Summary
 
@@ -1104,17 +1124,18 @@ alternatives to the mesh; Chapter 36 what a simulation found when post-quantum v
   scoring in practice.
 - IDONTWANT (v1.2) asks mesh peers not to send a message the node already has; it can only stop copies that have not
   started, so it halves duplicates of large messages in the model but cut duplicate blocks on mainnet only from 3 to 2.
-- After v1.2, the extension mechanism of v1.3 and partial messages shipped; choke, the lazy mesh of v2.0, preamble,
-  topic streams and Waggle are open drafts, each moving gossipsub toward fewer duplicates at some cost in latency.
-- Gossipsub works for today's load, but store-and-forward and per-message overhead make large payloads and the
-  post-quantum flood of 2.4 kB votes expensive; whether to extend gossipsub or replace
-  it with coded broadcast (ethp2p) is undecided as of November 2026.
+- After v1.2, the extension mechanism of v1.3 and partial messages shipped; choke, the lazy mesh of v2.0, preamble and
+  topic streams are open drafts, each moving gossipsub toward fewer duplicates at some cost in latency. Waggle, a
+  protocol beside gossipsub, is an experimental Ethereum specification since 11 December 2026.
+- Gossipsub works for today's load, but store-and-forward and per-message overhead make large payloads and 2.4 kB
+  post-quantum votes expensive; Izar's PQ Orbit keeps gossipsub and limits the votes to 256 a slot, and whether to
+  extend gossipsub or later replace it with coded broadcast (ethp2p) is undecided.
 
 ## Check yourself
 
 1. Why does Ethereum not admit only validators to the gossip mesh, as some other chains do?
 2. A peer in your mesh forwards every message, but always 20 ms after your first copy has been validated. With a
-   `MeshMessageDeliveryWindow` of 5 ms, what happens to its P₃, and why is the window so small?
+   `MeshMessageDeliveriesWindow` of 5 ms, what happens to its P₃, and why is the window so small?
 3. With the example weights of Section 20.4.4, how many invalid messages can a peer send before it loses gossip? What
    if w₄ were -5?
 4. A counter decays with factor 0.9 per 1 s interval. After how many seconds has a penalty halved?

@@ -5,12 +5,12 @@
 > follow justification and finalization on concrete epochs, state the two slashing conditions with an example of
 > each, and show why two conflicting final blocks would cost at least one third of all stake. Then we tell the
 > history of the seam between the two halves: a series of attacks and repairs, each with the timing it demands from
-> the network. At the end you can explain why finality takes about 13 minutes and why Chapter 31 wants to replace the
-> whole construction.
+> the network. At the end you can explain why finality takes about 13 minutes, who will vote for it after the Izar
+> fork, and why some designs of Chapter 31 want to replace the whole construction.
 
 **You need:** Chapter 7 (Consensus basics), Chapter 14 (Gasper I: slots, committees, votes, LMD-GHOST).
 **You will meet again:** Chapter 16 (the slot deadlines and the late-block re-org rule), Chapter 21 (how
-attestations travel), Chapter 29 (3SF-mini), Chapter 31 (the designs that replace Gasper).
+attestations travel), Chapter 29 (3SF-mini), Chapter 31 (PQ Orbit, and the designs that would replace Gasper).
 
 ## 15.1 The problem: when may Bob stop worrying?
 
@@ -39,11 +39,11 @@ So the problem has three parts:
    promise without a price is worth nothing in a permissionless system where anyone can buy stake (the fourth
    constraint of Chapter 1: adversaries with money).
 
-Casper FFG (the "Friendly Finality Gadget", published in 2017, arXiv 1710.09437) is Ethereum's answer. It is a **finality
-gadget**: a protocol that runs on top of a chain that already produces blocks, and marks a growing prefix of that
-chain as **final**, meaning that no honest node will ever revert it. Gasper is the combination of LMD-GHOST (the
-part that produces the chain) and Casper FFG (the part that finalizes it). The Gasper paper (Buterin et al., March
-2020) gives the combined protocol and its proofs; the beacon chain has run it since genesis on 1 December 2020.
+Casper FFG (the "Friendly Finality Gadget", published in 2017, arXiv 1710.09437) is Ethereum's answer. It is a
+**finality gadget**: a protocol that runs on top of a chain that already produces blocks, and marks a growing prefix
+of that chain as **final**, meaning that no honest node will ever revert it. Gasper is the combination of LMD-GHOST
+(the part that produces the chain) and Casper FFG (the part that finalizes it). The Gasper paper (Buterin et al.,
+March 2020) gives the combined protocol and its proofs; the beacon chain has run it since genesis on 1 December 2020.
 
 ## 15.2 Casper FFG on concrete epochs
 
@@ -130,12 +130,12 @@ four-bit history, `justification_bits` (`JUSTIFICATION_BITS_LENGTH = 4`): bit 0 
 justified, bit 1 the previous epoch, and so on. The finalization rules read this history.
 
 > **Example.** Justifying epoch 490,000. Take a total active balance of 25,000,000 ETH (a round number for the
-> example). Two thirds is 16,666,667 ETH. During epoch 490,000 the committees of all 32 slots attest, and the proposers include
-> their aggregates in blocks. Validators with 24,000,000 ETH named the target (490,000, root of slot 15,680,000) and
-> the source (489,999, its root), which was justified already. At the end of the epoch the state computes
-> 24,000,000 × 3 = 72,000,000 ≥ 25,000,000 × 2 = 50,000,000. The checkpoint of epoch 490,000 becomes
-> `current_justified_checkpoint`, and bit 0 is set. Had only 16,000,000 ETH voted, 48,000,000 < 50,000,000, and
-> the epoch would stay unjustified for now.
+> example). Two thirds is 16,666,667 ETH. During epoch 490,000 the committees of all 32 slots attest, and the
+> proposers include their aggregates in blocks. Validators with 24,000,000 ETH named the target (490,000, root of slot
+> 15,680,000) and the source (489,999, its root), which was justified already. At the end of the epoch the state
+> computes 24,000,000 × 3 = 72,000,000 ≥ 25,000,000 × 2 = 50,000,000. The checkpoint of epoch 490,000 becomes
+> `current_justified_checkpoint`, and bit 0 is set. Had only 16,000,000 ETH voted, 48,000,000 < 50,000,000, and the
+> epoch would stay unjustified for now.
 
 The "for now" is real. Attestations for epoch 490,000 may still be included during epoch 490,001; the
 `previous_epoch` branch of the code catches them. An epoch that misses two thirds at its own end can be justified
@@ -218,8 +218,8 @@ to the next. A box says at the end of which epoch its checkpoint becomes justifi
 >   Option (a) would have been better in one way: finality
 >   in one or two rounds, seconds instead of minutes. With option (b) exchanges and bridges would choose their own
 >   confirmation depths, as they did under proof-of-work, and no violation could ever be punished.
-> - **Status.** Mainnet since 1 December 2020. Chapter 31 keeps the two-layer structure but separates the votes of
->   the two layers.
+> - **Status.** Mainnet since 1 December 2020. PQ Orbit, the design Scheduled for the Izar fork, keeps both layers and
+>   their shared vote. Decoupled consensus, not scheduled, would separate the votes of the two layers (Chapter 31).
 
 ## 15.3 The two slashing conditions and accountable safety
 
@@ -338,6 +338,54 @@ without a large, identifiable, punished group behind the reversal.
 > everything that is not yet final: the head of the chain, and whether finality makes progress at all. The rest of
 > this chapter is about that weaker part.
 
+### 15.3.3 From Glamsterdam to Izar: evidence without a penalty
+
+One mechanism collects the price of the last section: the attester slashing. From the Glamsterdam fork (mainnet on
+26 January 2027) until the Izar fork this mechanism is switched off (EIP-8560).
+
+**Why.** An attester slashing holds two votes, each with a list of validators and *one* aggregate signature. The
+signature is checked against the sum of the public keys on the list. Suppose Mallory recovers a single secret key, the
+one that belongs to such a sum, with a quantum computer or through a weakness of BLS. She can then sign two
+conflicting votes for the whole list, up to 131,072 validators, and none of them did anything wrong. EIP-8560 states
+the problem in one sentence: "The effort needed to forge such a proof does not grow with the number of validators it
+slashes." Slashed validators no longer count towards justification, while their balance still counts in the total.
+So a forged proof against more than one third of the stake would stop finality as well.
+
+**The rule.** A block that contains an attester slashing is invalid. The `beacon_block` topic rejects it, the
+`attester_slashing` topic ignores every message, and nodes no longer run `on_attester_slashing`. Proposer slashings
+stay, because each of them is checked against the key of one validator.
+
+**What it means for accountable safety.** The counting argument does not change. Two conflicting finalized checkpoints
+still prove that one third of the stake broke a rule, and the votes in the blocks still name the validators. What is
+missing is the automatic cost. Punishing them would take an irregular state change, a fork in which the community
+changes the balances by hand. Izar accepts attester slashings again, but not for votes that were signed before it. So
+in this window Bob's promise is weaker. The guilty can be named, and people must decide that they pay. The weak
+subjectivity period (Section 15.4.3) "rests on that cost as well", as the EIP says.
+
+> **Common mistake.** "Between Glamsterdam and Izar I can run the same key on two machines." The slashing conditions
+> are unchanged, "and validators are expected to keep their slashing protection enabled" (EIP-8560). Two blocks for
+> one slot are still slashed, and conflicting votes stay visible on the chain.
+
+> **Design decision: no attester slashings between Glamsterdam and Izar**
+>
+> - **The question.** How should the protocol treat evidence against voters while BLS signatures may become
+>   forgeable? Agreed in principle at ACDC #193 (10 December 2026) and scheduled at ACDC #194 (22 December 2026).
+> - **The options.** (a) Change nothing. (b) Accept evidence against only one validator at a time, so that each proof is
+>   checked against one key. (c) Reject all attester slashings until the post-quantum signatures arrive, and keep
+>   proposer slashings. (d) Reject both.
+> - **The choice and the reason.** Option (c). It is one check on the length of a list, and no recovered BLS key can
+>   slash a set of voters. Option (b) would keep the penalty after an operator mistake, but a deliberate attacker
+>   avoids it, because an aggregate of several votes does not prove the vote of one validator alone. Option (d) is not
+>   needed: a proposer slashing uses the key of a single validator, so it gives a forger no such leverage.
+> - **If we had chosen differently.** With (a) an attack on finality would keep its automatic price, which is better as
+>   long as nobody can recover a BLS key. With (b) most mistakes would still be punished: for 98 of 110 validators
+>   slashed in this way on mainnet (slots 12,523,627 to 15,038,051), both conflicting votes had been seen one by one.
+>   With (d) a proposer could publish a second block for its slot at no risk, for example after a builder has revealed
+>   its payload.
+>   The cost of (c) is a period in which conflicting votes are free unless the community acts.
+> - **Status.** Scheduled: in the Gloas specification since 22 December 2026, on mainnet from 26 January 2027. It ends
+>   at the Izar fork, which has no date.
+
 ## 15.4 When finality stops: the inactivity leak and weak subjectivity
 
 ### 15.4.1 The problem: a third of the stake disappears
@@ -415,11 +463,12 @@ joins, or returns after longer than the **weak subjectivity period**, must obtai
 a source it trusts (a friend, a block explorer, several checkpoint-sync servers) and not from the peer-to-peer
 network alone.
 
-`specs/phase0/weak-subjectivity.md` computes the period from the validator count, the average balance, the exit
-churn and a tolerated loss of safety margin (`SAFETY_DECAY = 10` per cent). Its table gives 3,532 epochs, about
-15.7 days (3,532 × 6.4 min = 22,605 min), for large sets of 32 ETH validators. Electra and Gloas carry their own
-versions of the computation, because the churn rules changed. Chapter 7 explains the concept and Chapter 22 the
-checkpoint sync that uses it on the wire.
+The specification computes the period from the total active balance, from the churn limits (Chapter 14) and from a
+tolerated loss of safety margin (`SAFETY_DECAY = 10` per cent). Today's rule (`specs/electra/weak-subjectivity.md`)
+gives about 3,532 epochs, 15.7 days (3,532 × 6.4 min = 22,605 min), for every total above 8.4 million ETH. Glamsterdam
+raises the churn limits, so less time is needed to change the same share of the stake. For 33,554,432 ETH the Gloas
+table gives 1,566 epochs, about 7 days (1,566 × 6.4 min = 10,022 min). Chapter 7 explains the concept and Chapter 22
+the checkpoint sync that uses it on the wire.
 
 ## 15.5 Why finality takes about 13 minutes
 
@@ -459,11 +508,11 @@ the two epochs in which the votes are made and included.
 
 So the best case is two epochs: 2 × 32 × 12 s = 768 s = 12.8 minutes. This is the "about 13 minutes" in the title of
 this section. Ben Edgington (EF blog, May 2026) computes the same 768 s and adds: "the average (expected) TTF for a
-transaction is another half an epoch, giving 960 seconds". A transaction does not land in the checkpoint block. If
-it lands in the middle of epoch 490,000, it becomes final only when checkpoint C₁ is final, at the end of epoch
-490,002: 2.5 epochs = 80 slots = 960 s = 16 minutes after it was included. The papers on Gasper give the range as
-"64 to 95 slots" (the 3SF post on ethresear.ch, 2024), about 12.8 to 19 minutes, and the Fast Confirmation Rule paper says "13 to 19
-minutes" for a transaction in the best case.
+transaction is another half an epoch, giving 960 seconds". A transaction does not land in the checkpoint block. If it
+lands in the middle of epoch 490,000, it becomes final only when checkpoint C₁ is final, at the end of epoch 490,002:
+2.5 epochs = 80 slots = 960 s = 16 minutes after it was included. The papers on Gasper give the range as "64 to 95
+slots" (the 3SF post on ethresear.ch, 2024), about 12.8 to 19 minutes, and the Fast Confirmation Rule paper says "13
+to 19 minutes" for a transaction in the best case.
 
 ### 15.5.2 Why not faster?
 
@@ -502,8 +551,9 @@ or with a different protocol. Chapter 31 follows the research that tried all thr
 >   was not dimensioned for. The cost of (b) is that 64 or more blocks are always unfinalized, and every one of them
 >   can be re-organized by the attacks of Section 15.7.
 > - **Status.** Mainnet since 1 December 2020. EIP-7251 (Electra, May 2025) lets operators consolidate up to 2,048
->   ETH per validator, which would allow faster finality if many did; Edgington (May 2026): "consolidation progress is
->   slow".
+>   ETH per validator, which would allow faster finality if many did. Edgington (May 2026): "consolidation progress is
+>   slow". Glamsterdam doubles the rate limit (Chapter 14). The Izar fork (Scheduled, no date) lets only 8,192
+>   validators vote per epoch (Section 15.9), but it keeps the epoch of 32 slots, so the time to finality stays.
 
 ## 15.6 The seam between the two halves
 
@@ -591,16 +641,17 @@ attack". A hundred epochs is about 11 hours.
 **Repair: proposer boost.** Vitalik Buterin proposed giving extra fork-choice weight to the proposer's block, and the
 specification adopted it on 23 November 2021 (PR #2730, "Proposer LMD Score Boosting"). A block that a node
 receives in its own slot and before the attestation deadline is **timely** (`record_block_timeliness`). The first
-timely block of a slot becomes `store.proposer_boost_root`. Until the slot ends, every branch that contains that block
-gets extra weight:
+timely block of a slot becomes `store.proposer_boost_root`, if its branch gives the same committees and proposers as
+the node's head (the same "dependent root"). Until the slot ends, every branch that contains that block gets extra
+weight:
 
 ```python
 def compute_proposer_score(state: BeaconState) -> Gwei:
     return calculate_committee_fraction(state, PROPOSER_SCORE_BOOST)
 ```
 
-`calculate_committee_fraction` takes the total active balance, divides it by 32 to get the weight of one slot's
-committees, and takes `PROPOSER_SCORE_BOOST` per cent of it. The value was 70 at first.
+`calculate_committee_fraction` takes the total balance of the active validators that are not slashed, divides it by 32
+to get the weight of one slot's committees, and takes `PROPOSER_SCORE_BOOST` per cent of it. The value was 70 at first.
 
 > **Example.** The size of the boost. With the example total of 25,000,000 ETH, one slot's committees weigh
 > 25,000,000 / 32 = 781,250 ETH. Today's `PROPOSER_SCORE_BOOST = 40` gives 312,500 ETH of extra weight to the timely
@@ -651,8 +702,8 @@ the balancing attack works even with a 70 % boost (their example uses a proposal
 boost large enough to overpower such an attacker would "eliminate the purpose of committees".
 
 **Repair.** The specification lowered the boost in May 2022 in two steps: first to 33 % (PR #2888, merged 16 May),
-then to 40 % (PR #2895, merged 20 May 2022, "Update PROPOSER_SCORE_BOOST to 40 percent"). The pull requests point to an analysis by
-Caspar Schwarz-Schilling for the motivation and the choice of the number; we do not reproduce it here.
+then to 40 % (PR #2895, merged 20 May 2022, "Update PROPOSER_SCORE_BOOST to 40 percent"). The pull requests point to
+an analysis by Caspar Schwarz-Schilling for the motivation and the choice of the number; we do not reproduce it here.
 
 > **Design decision: proposer boost, and how heavy it is**
 >
@@ -670,9 +721,10 @@ Caspar Schwarz-Schilling for the motivation and the choice of the number; we do 
 >   votes worth more than 40 % of a committee, about 312,500 ETH in the example above. With (d), proposer boost would
 >   not be needed at all, but view-merge needs a view freeze before the attestation deadline and a block that lists
 >   the votes its proposer saw; it was never specified for Gasper. Option (e) became the research line of Chapter 31.
-> - **Status.** Mainnet; `PROPOSER_SCORE_BOOST = 40` in `specs/phase0/fork-choice.md` since May 2022. Gloas
->   (on Sepolia since 6 October 2026; mainnet date not yet set) measures timeliness against its earlier 3-second attestation
->   deadline.
+> - **Status.** Mainnet; `PROPOSER_SCORE_BOOST = 40` in `specs/phase0/fork-choice.md` since May 2022. Gloas (mainnet
+>   on 26 January 2027) measures timeliness against its earlier 3-second attestation deadline. It also withholds the
+>   boost in one case: the block builds on a weak block of the previous slot whose proposer published a second block
+>   early (`should_apply_proposer_boost`).
 
 ### 15.7.5 Equivocating votes and the avalanche (2022): ignore the liars
 
@@ -700,6 +752,9 @@ already slashed in the state of the justified checkpoint.
 **What it demands from the network.** The evidence must spread. An equivocation counts as discounted only at the
 nodes that have seen both votes as a slashing. Until that happens, the split views exist. The specification therefore
 asks clients to keep the set of equivocators from at least the latest finalized checkpoint, also while syncing.
+
+**A pause.** From Glamsterdam to Izar nodes do not process this evidence (Section 15.3.3). EIP-8560 names the
+consequence: a validator that sends different votes to different nodes "keeps its weight in the fork choice of each".
 
 ### 15.7.6 When the fork choice and the state disagree (2023): unrealized justification
 
@@ -753,17 +808,17 @@ guarantees".
 ### 15.7.7 Late blocks, and the repairs that never shipped
 
 **Late blocks (2023).** The fork choice also gained a rule for honest proposers. If the block of slot N arrived late
-(after the attestation deadline) and received less than 20 % of a committee's weight
-(`REORG_HEAD_WEIGHT_THRESHOLD = 20`), while its parent holds more than 160 % (`REORG_PARENT_WEIGHT_THRESHOLD = 160`),
-the proposer of slot N + 1 may build on the parent and orphan the late block (`get_proposer_head`, PR #3034, merged 2
-November 2023). Further conditions keep it safe: only one-slot re-orgs, not at an epoch boundary, only while the chain
-finalizes normally (`REORG_MAX_EPOCHS_SINCE_FINALIZATION = 2`), and only if the re-orging proposer acts within the
-first 2 s of its slot (`PROPOSER_REORG_CUTOFF_BPS = 1667`, about 17 % of 12 s). The pull request explains the
+(after the attestation deadline) and received less than 20 % of a committee's weight (`REORG_HEAD_WEIGHT_THRESHOLD =
+20`), while its parent holds more than 160 % (`REORG_PARENT_WEIGHT_THRESHOLD = 160`), the proposer of slot N + 1 may
+build on the parent and orphan the late block (`get_proposer_head`, PR #3034, merged 2 November 2023). Further
+conditions keep it safe: only one-slot re-orgs, not at an epoch boundary (Gloas drops this condition), only while the
+chain finalizes normally (`REORG_MAX_EPOCHS_SINCE_FINALIZATION = 2`), and only if the re-orging proposer acts within
+the first 2 s of its slot (`PROPOSER_REORG_CUTOFF_BPS = 1667`, about 17 % of 12 s). The pull request explains the
 numbers: 20 % is half of the boost, so an attacker who tries to defeat the re-org by releasing hidden votes for the
 late block needs "up to `PROPOSER_BOOST_SCORE - REORG_WEIGHT_THRESHOLD` = 20% of attester weight", and 160 % protects
-against an attacker who hoards votes for the parent. The current text also re-orgs more readily when the late
-block's proposer equivocated (`is_proposer_equivocation`). The specification marks the helpers "optional". Chapter 16
-explains what this rule does to proposers who play timing games.
+against an attacker who hoards votes for the parent. The current text also re-orgs more readily when the late block's
+proposer equivocated (`is_proposer_equivocation`). The specification marks the helpers "optional". Chapter 16 explains
+what this rule does to proposers who play timing games.
 
 **The root cause.** All the attacks above use the same lever: votes that the attacker can hold back and release at a
 chosen moment, and that keep their weight because LMD-GHOST never forgets a latest vote. Two cleaner repairs were
@@ -789,7 +844,7 @@ honest validators in any slot are received by the end of that slot" and that at 
 `CONFIRMATION_BYZANTINE_THRESHOLD = 25` per cent of the stake is adversarial. Edgington: it confirms in "about 13
 seconds", but it "is not tolerant of network delays, and is not backed by economic security"; when the network is in
 trouble, "it will fall back to finality, putting safety over 13 minutes away again". It is a rule each node may run;
-no message changes. The strawmap of 2 November 2026 lists fast confirmation under Glamsterdam.
+no message changes. The strawmap of 14 December 2026 lists fast confirmation under Glamsterdam.
 
 Table 15.1 - Attacks on Gasper and the repairs that shipped (dates of the published attack and of the merged
 specification change)
@@ -800,7 +855,7 @@ specification change)
 | Balancing attack (Sep-Oct 2020) | equivocating proposal plus targeted release of withheld votes keeps honest validators split | proposer boost, 70 % (Nov 2021) | honest block reaches almost all nodes before the 4 s deadline |
 | Ex-ante re-org (Feb and Oct 2021) | withholds own block and votes, releases them to orphan the next honest block | proposer boost | same as above |
 | Boost misuse, ex-post re-org (2022) | uses its own boosted block to orphan a weak previous block | boost lowered to 40 % (May 2022) | same as above |
-| LMD balancing; avalanche (Jan 2022) | equivocating votes delivered in a different order to each half | equivocation discounting (Mar 2022; widened Mar 2023) | slashing evidence spreads to all nodes quickly |
+| LMD balancing; avalanche (Jan 2022) | equivocating votes delivered in a different order to each half | equivocation discounting (Mar 2022; widened Mar 2023; paused from Glamsterdam to Izar) | slashing evidence spreads to all nodes quickly |
 | FFG and fork choice out of step (2019-2022) | exploits justification that is on chain but not yet processed | unrealized justification, pull-up tips (Mar 2023) | votes reach blocks within the epoch |
 | Late blocks (2023) | none; honest proposers clean up blocks that missed the deadline | `get_proposer_head` (Nov 2023, optional) | the re-orging proposer acts in the first 2 s |
 | Withheld votes as a lever (root cause) | stores votes, releases them later | view-merge, vote expiry: never shipped in Gasper | (Chapter 31) |
@@ -827,11 +882,11 @@ Table 15.2 - Timeliness assumptions of Gasper (mainnet, Fulu; Gloas values where
 | Proposer boost | the block, at almost every node | 4 s (Gloas: 3 s), judged on each node's clock | nodes disagree about the boost; balancing and ex-ante re-orgs reopen |
 | Aggregation (Chapter 21) | single attestations at aggregators, aggregates at the next proposer | 8 s (Gloas: 6 s), then the next block | votes reach blocks later; head weight lags |
 | Late-block re-org | the re-orging proposer's block | 2 s into its slot | the re-org may fail and leave a fork |
-| Equivocation discounting | `AttesterSlashing` evidence, at all nodes | as fast as possible | split views from equivocating votes persist |
+| Equivocation discounting (paused from Glamsterdam to Izar) | `AttesterSlashing` evidence, at all nodes | as fast as possible | split views from equivocating votes persist |
 | Unrealized justification | votes inside blocks | within the epoch | the fork choice acts on old justification |
 | FFG justification | votes inside blocks | end of the following epoch | finality is delayed; after 4 epochs the leak starts |
 | Fast Confirmation Rule | honest attestations of slot N, at the confirming node | end of slot N | the rule declines to confirm and Bob waits for finality |
-| Weak subjectivity | a recent finalized checkpoint, out of band | before the node falls behind by the period (phase0 table: about 15.7 days) | the node cannot tell the real chain from a long-range fork |
+| Weak subjectivity | a recent finalized checkpoint, out of band | before the node falls behind by the period (about 15.7 days; Gloas: about 7 days) | the node cannot tell the real chain from a long-range fork |
 
 ### 15.8.2 The attacker's window, in milliseconds
 
@@ -865,8 +920,9 @@ blocks arrive at 3.9 s leaves a wide one.
 >   committee "would enable faster slots, but it would slow down finality", and a larger one does the reverse. With
 >   (c) finality would come in a few slots, but each slot would carry 786,795 votes. The cost of (a) is the seam of
 >   Section 15.6: every attack on the fork choice is also an attack on finality, because the same vote feeds both.
-> - **Status.** Mainnet since 1 December 2020. Decoupled consensus (EIP-8453, draft) adopts option (b); Chapter 31.
->   Chapter 14 describes the attestation and its two votes.
+> - **Status.** Mainnet since 1 December 2020, and PQ Orbit keeps option (a) in the Izar fork. Decoupled consensus
+>   (EIP-8453, draft, not scheduled) adopts option (b); Chapter 31. Chapter 14 describes the attestation and its two
+>   votes.
 
 ## 15.9 What changes in the post-quantum era
 
@@ -874,47 +930,61 @@ Casper FFG itself contains no cryptography beyond signatures. Checkpoints are ha
 compare epochs; the inactivity leak is arithmetic. What a quantum computer breaks is the signature under every
 attestation. Validators sign with BLS over the BLS12-381 curve, which Shor's algorithm breaks (Chapter 25). An
 attacker who can forge BLS signatures can produce supermajority links that nobody signed, and the slashing evidence
-would then prove nothing about anyone. Accountable safety depends on unforgeable signatures.
+would then prove nothing about anyone. Accountable safety depends on unforgeable signatures. This is why slashing for
+votes pauses before the signatures change (Section 15.3.3).
 
 Everything in this chapter also rests on aggregation. A BLS signature is 96 bytes, and any number of signatures over
 the same data add up to 96 bytes (Chapter 21). That is what makes about 24,600 attestations per slot and one
-finality vote per validator per epoch affordable. Hash-based signatures cannot be added together. In the `pq` branch of
-the consensus specifications a leanXMSS signature is 2,264 bytes (`XMSS_SIGNATURE_SIZE`, 15 December 2026; the scheme
-is under audit; Chapter 26, Section 26.8.4). At
-today's count that is 24,600 × 2,264 bytes = 55,694,400 bytes ≈ 55.7 MB of signatures per slot before aggregation,
-against 2.4 MB with BLS. They must then be compressed by proofs. One proof covers one committee and takes about a second
-on a good machine (Chapters 26 and 27).
+finality vote per validator per epoch affordable. Hash-based signatures cannot be added together. In the specification
+of the Izar fork a leanXMSS signature is 2,264 bytes (`XMSS_SIGNATURE_SIZE`, 23 December 2026; the scheme is under
+audit; Chapter 26, Section 26.8.4). At today's count that is 24,600 × 2,264 bytes = 55,694,400 bytes ≈ 55.7 MB of
+signatures per slot before aggregation, against 2.4 MB with BLS. Proofs can compress them, but one proof covers one
+committee and takes about a second on a good machine (Chapters 26 and 27).
 
-Two details of this chapter reappear in the drafts. First, a hash-based XMSS key may sign only once per leaf. Until
-4 December 2026 the PQ-Gasper draft gave each target epoch its own leaf, `compute_xmss_attestation_leaf_index(epoch)`.
-A second attestation for the same target epoch would be a slashable double vote anyway, so Rule 1 became a property
-of the key. Since then the draft accepts a signature at any leaf, and the validator client chooses the leaf, for
-example with a counter (`get_next_xmss_leaf_index`, 5 December 2026). So the one-time rule of the key and the
-slashing rule are separate rules again. A client may sign the same vote again at a new leaf, and only Rule 1 forbids
-a different vote for the same target. Chapter 26, Section 26.6, explains which leaf signs.
-Second, the slashing evidence must carry two complete attestations with their proofs, which become far larger than
-the 96-byte aggregates of today. Chapter 31 derives the full load.
+**Finality under PQ Orbit.** The scheduled answer asks fewer validators to vote (EIP-8558, Izar, no date; Section 31.6).
+The rules of this chapter stay: checkpoints, links, the four finalization rules, the leak, and the epoch of 32 slots.
+What changes is who is counted. `process_justification_and_finalization` compares the target votes of the **core**, up
+to 7,168 validators with the largest balances, with the total balance of the core. The votes of the **orbit**, 1,024
+others drawn for each epoch, are included and paid, but they justify nothing. So accountable safety becomes a
+statement about the core: two conflicting finalized checkpoints prove that one third of the core's stake broke a rule.
+In the middle scenario of the authors that third is 9 million ETH instead of 14 million (ACDC #194, 00:31:41). The weak
+subjectivity period also starts from the stake of the core, and the exchange of core members counts as one more churn.
+The churn limits shrink too, because Izar computes them from the attesting set and not from all stake. For 27 million
+ETH in the core, three times that third, the formula of `specs/izar/weak-subjectivity.md` gives about 1,275 epochs,
+about 5.7 days (our arithmetic).
+
+**Slashing returns with smaller steps.** In Izar each validator in an attester slashing carries its own two signatures,
+2 × 2,264 = 4,528 bytes, and nothing is aggregated. A block takes at most 128 signatures of such evidence
+(`MAX_ATTESTER_SLASHING_SIGNATURES_PER_BLOCK`), so it can slash at most 64 validators for conflicting votes; today one
+proof can cover 131,072. To slash one third of a full core, 2,390 validators, takes at least 38 blocks, about 7.6
+minutes (our arithmetic).
+
+**Two rules about signing.** A leanXMSS key may sign only once per leaf. The specification accepts a signature at any
+leaf, and the validator client takes the next unused one from a counter (`get_next_xmss_leaf_index`). This one-time rule
+and the slashing rules are independent. A client may sign the same vote again at a new leaf, and only Rule 1 forbids a
+different vote for the same target. Chapter 26, Section 26.6, explains which leaf signs.
 
 ## 15.10 Back to Bob
 
 Bob asked when he may stop worrying about Alice's deposit. He now has an exact answer. When the checkpoint that
 follows the deposit block is finalized, about 13 to 16 minutes later, reverting the deposit would require validators
-with at least one third of the stake to sign slashable votes and lose that stake. That promise holds even if the
-network splits. If Bob wants an answer in seconds, he can run the Fast Confirmation Rule and accept that it relies on
-a timely network and on an attacker with at most a quarter of the stake.
+with at least one third of the stake to sign slashable votes and lose that stake (from Glamsterdam to Izar the loss is
+not automatic, Section 15.3.3). That promise holds even if the network splits. If Bob wants an answer in seconds, he
+can run the Fast Confirmation Rule and accept that it relies on a timely network and on an attacker with at most a
+quarter of the stake.
 
 Three problems remain, and they are the subject of the rest of the book's consensus thread. First, 13 minutes is
 long, and it is long *because* every validator votes once per epoch over a network that can carry only so many votes
 per slot. Second, the seam between LMD-GHOST and Casper FFG has needed a patch every year or two, and the root cause,
-votes that never expire, is still there. Third, the whole construction depends on adding signatures together, which
-post-quantum signatures cannot do.
+votes that never expire, is still there. Third, a vote from everybody in every epoch depends on adding signatures
+together, which post-quantum signatures cannot do.
 
 Chapter 29 shows a clean-slate answer on a small validator set: 3SF-mini in lean consensus. Chapter 31 takes up all
 three problems for the beacon chain. It follows the research line from single-slot finality to decoupled consensus,
 in which a small committee votes on the head in every slot while a finality gadget collects everyone's votes more
-slowly, off the critical path. It then compares the two post-quantum drafts of November 2026: PQ-Gasper, which keeps
-everything in this chapter and changes the signatures, and PQ-DC, which separates the two votes that this chapter
-showed riding in one message.
+slowly, off the critical path. It then compares three post-quantum designs. PQ Orbit, the scheduled one, keeps the
+rules of this chapter and lets fewer validators vote. PQ-Gasper keeps every voter and compresses the signatures.
+PQ-DC separates the two votes that this chapter showed riding in one message. The last two are not scheduled.
 
 ## Summary
 
@@ -940,6 +1010,10 @@ showed riding in one message.
   each add a timeliness assumption, mostly "the block reaches nearly everyone before the attestation deadline".
 - Finality needs only that votes reach blocks within an epoch or two; the head of the chain needs sub-second spread,
   and that is where network quality becomes a security property.
+- From Glamsterdam to Izar conflicting votes are provable but not slashed (EIP-8560), because one recovered BLS key
+  could forge evidence against up to 131,072 validators.
+- PQ Orbit, scheduled for Izar, keeps these rules but counts the stake of a core of up to 7,168 validators, so
+  one third of a smaller stake stands behind finality.
 
 ## Check yourself
 
@@ -1049,10 +1123,15 @@ Specifications
   inactivity quotient.
 - `specs/altair/beacon-chain.md` and `specs/bellatrix/beacon-chain.md` - inactivity scores and today's penalty
   quotients; `specs/electra/beacon-chain.md` for today's slashing quotients; `specs/deneb/beacon-chain.md` for the
-  EIP-7045 inclusion window.
+  EIP-7045 inclusion window. All read at commit `b0ed6f5` (22 December 2026).
 - `specs/phase0/fork-choice.md` - `get_head`, `filter_node_tree`, proposer boost, `equivocating_indices`,
   `compute_pulled_up_tip`, `get_proposer_head`.
-- `specs/phase0/weak-subjectivity.md` - the weak subjectivity period and its table.
+- `weak-subjectivity.md` in `specs/electra`, `specs/gloas` and `specs/izar` - the weak subjectivity period and its
+  tables.
+- `specs/gloas/fork-choice.md` - `should_apply_proposer_boost`, the check of `on_block` for attester slashings;
+  `specs/izar/beacon-chain.md` - justification from the core, the limits on slashing evidence.
+- EIP-8560, "Temporarily Disable Attester Slashings", https://eips.ethereum.org/EIPS/eip-8560 - reasons,
+  alternatives and price of the pause; EIP-8558 (PQ Orbit), https://eips.ethereum.org/EIPS/eip-8558.
 - `specs/phase0/fast-confirmation.md` - the Fast Confirmation Rule, merged in
   https://github.com/ethereum/consensus-specs/pull/4747.
 

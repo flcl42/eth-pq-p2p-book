@@ -55,10 +55,11 @@ missed. But they only cover the message cache, a few seconds. They cannot help B
 gossip caches of five months.
 
 **Naive answer 3: a distributed hash table.** Store every block under its root in a Kademlia DHT, as IPFS stores
-files. Then any node can find any block with a lookup of a few hops. But a DHT solves a problem the beacon chain does not have: *where* is the data? Every honest full node holds all recent
-blocks. Any connected peer is a good place to ask, so the lookup hops are pure cost, and every hop is a node that can
-lie or stall. The phase0 specification makes the same argument against the libp2p DHT for discovery: its "content
-routing and storage capabilities" are "irrelevant" to Ethereum (Chapter 18).
+files. Then any node can find any block with a lookup of a few hops. But a DHT solves a problem the beacon chain does
+not have: *where* is the data? Every honest full node holds all recent blocks. Any connected peer is a good place to
+ask, so the lookup hops are pure cost, and every hop is a node that can lie or stall. The phase0 specification makes
+the same argument against the libp2p DHT for discovery: its "content routing and storage capabilities" are
+"irrelevant" to Ethereum (Chapter 18).
 
 What the beacon chain needs is simpler: **ask one connected peer for one thing, get the answer, check it, and move on
 to another peer if the answer is bad.** This is the request/response domain, usually written **req/resp**: the set of
@@ -383,9 +384,8 @@ he closes the stream; if something fails half-way, his last chunk may carry an e
 
 ## 22.4 The messages, fork by fork
 
-Table 22.2 lists every req/resp protocol in the specification as of November 2026 (consensus-specs commit
-`2ea9d96`, 17 November 2026). The light-client protocols are in Section 22.10, the blob and column protocols in
-Chapter 23.
+Table 22.2 lists every req/resp protocol in the specification as of 23 December 2026 (consensus-specs commit
+`b0ed6f5`). The light-client protocols are in Section 22.10, the blob and column protocols in Chapter 23.
 
 Table 22.2 - Req/resp protocols per fork (prefix `/eth2/beacon_chain/req/`, encoding `ssz_snappy`)
 
@@ -396,25 +396,20 @@ Table 22.2 - Req/resp protocols per fork (prefix `/eth2/beacon_chain/req/`, enco
 | `goodbye/1` | phase0 | `Uint64` reason | same | polite disconnect |
 | `ping/1` | phase0 | `Uint64` metadata sequence number | same | liveness, metadata freshness |
 | `metadata/1`, `/2`, `/3` | phase0, Altair, Fulu | none | `MetaData` (seq, `attnets`, + `syncnets`, + `custody_group_count`) | subnets and custody of the peer |
+| `metadata/4` | Izar (Scheduled, no date) | none | `MetaData` without `syncnets` | the same, after the end of the sync committees |
 | `beacon_blocks_by_range/1` → `/2` | phase0, Altair | `(start_slot, count, step)`, 24 B | `SignedBeaconBlock` chunks | sync; v1 deprecated |
 | `beacon_blocks_by_root/1` → `/2` | phase0, Altair | `List[Root, MAX_REQUEST_BLOCKS_DENEB]` | `SignedBeaconBlock` chunks | unknown parents; v1 deprecated |
-| `light_client_*` (4 protocols) | Altair (2021-10) | see Section 22.10 | | light clients |
+| `light_client_*` (4 protocols) | Altair (2021-10), until Izar | see Section 22.10 | | light clients |
 | `blob_sidecars_by_range/1`, `_by_root/1` | Deneb (2024-03) | range or `BlobIdentifier` list | `BlobSidecar` chunks | blobs; deprecated after Fulu + 4,096 epochs |
 | `data_column_sidecars_by_range/1`, `_by_root/1` | Fulu (2025-12) | range + column list, or roots + columns | `DataColumnSidecar` chunks | PeerDAS columns |
 | `beacon_blocks_by_head/1` | added to the Fulu file 2026-05-11 | `(beacon_root, count)` | ancestors of `beacon_root`, newest first | backfill (Section 22.8) |
-| `execution_payload_envelopes_by_range/1`, `_by_root/1` | Gloas (specified) | range, or `List[Root, MAX_REQUEST_PAYLOADS = 128]` | `SignedExecutionPayloadEnvelope` chunks | payloads separate from blocks under ePBS |
-| `inclusion_lists_by_indices/1` | Heze (specified); since 5 Dec 2026 in the feature EIP-7805 | indices, `MAX_REQUEST_INCLUSION_LIST` = 16 | inclusion lists | FOCIL |
+| `execution_payload_envelopes_by_range/1`, `_by_root/1` | Gloas (mainnet 2027-01-26) | range, or a list of at most `MAX_REQUEST_PAYLOADS` = 128 roots | `SignedExecutionPayloadEnvelope` chunks | payloads separate from blocks under ePBS |
+| `inclusion_lists_by_indices/1` | no fork; only in the feature EIP-7805 | indices, `MAX_REQUEST_INCLUSION_LIST` = 16 | inclusion lists | FOCIL (Declined for Hegotá) |
 
-Gloas runs on Sepolia since 6 October 2026. Its mainnet epoch is not set in `configs/mainnet.yaml` (November 2026);
-developers expect it about January 2027 (the Hoodi test fork is set for 15 December 2026; the mainnet date was pencilled
-for 26 January 2027 on 3 December and is not locked). Heze is the fork after it. Both are Specified, not Mainnet.
-
-Heze changed after the table was written. Since 5 December 2026 the request protocol of the last row, and the optimistic
-sync rules for inclusion lists, belong to the feature `specs/_features/eip7805/` (FOCIL, EIP-7805), which builds on
-Heze; `specs/heze/p2p-interface.md` no longer defines `inclusion_lists_by_indices/1`. FOCIL was scheduled for the
-Hegotá fork. Its champions withdrew it as headliner on 3 December 2026; the decision of the consensus-layer calls is
-pending (due on 10 December), and the final scope on 17 December.
-
+Gloas, the consensus part of Glamsterdam, runs on Sepolia since 6 October and on Hoodi since 15 December 2026. It is
+Scheduled for mainnet on 26 January 2027 (epoch 505,600 in `configs/mainnet.yaml`). The next two forks have no date.
+Heze, the consensus part of Hegotá, adds no req/resp protocol; it changes only the types inside the messages. Izar
+adds `metadata/4` and stops using the light-client protocols.
 Two patterns stand out. First, every fork that adds a data type adds a pair of protocols, "by range" for sync and
 "by root" for repair. Second, existing protocols change versions only when their types change: Altair's context bytes
 forced version 2 of the block requests, and Fulu's new field forced version 2 of `status`.
@@ -449,8 +444,8 @@ small protocols do this. `Ping` carries the sender's `MetaData.seq_number`, a co
 its metadata changes. If the number in a peer's `Ping` is new, the node requests the full `MetaData` with
 `GetMetaData` (protocol `metadata`). Since Fulu, `MetaData` v3 is `(seq_number, attnets, syncnets,
 custody_group_count)`: the attestation subnets, the sync committee subnets and the custody group count of PeerDAS.
-Since 3 December 2026 the `pq` draft defines `GetMetaData` v4 (`/eth2/beacon_chain/req/metadata/4/`), whose `MetaData`
-has no `syncnets`, because that draft removes sync committees (Section 22.11). On mainnet, version 3 stays current.
+Izar defines `GetMetaData` v4 (`/eth2/beacon_chain/req/metadata/4/`), whose `MetaData` has no `syncnets`, because that
+fork removes sync committees (Section 22.11). Until then version 3 stays current.
 
 `Goodbye` carries a reason: 1 client shut down, 2 irrelevant network, 3 fault or error; codes of 128 and above are
 for clients. Clients use them: Teku sends 128 ("failed to verify network") and 129 ("too many peers"), Lighthouse 250
@@ -477,7 +472,7 @@ number the peer sends, the logic on the other side will be similar: reconnect la
 >   would take a discovery round trip to become visible. With (d), a crawler could list vulnerable clients with one
 >   message per peer; it can still do that with identify, which shows that the privacy argument was only partly won.
 > - **Status.** Mainnet since genesis; `MetaData` is at version 3 since Fulu. Version 4 without `syncnets` is
->   Specified only in the `pq` draft branch (since 3 December 2026).
+>   Scheduled with the fork Izar, which has no date.
 
 ## 22.5 Limits, rate limiting and what peers must serve
 
@@ -487,7 +482,7 @@ how much one request may ask for, how many requests may run at once, and how a s
 
 ### 22.5.1 Size limits
 
-Table 22.3 - Req/resp limits (mainnet configuration, November 2026)
+Table 22.3 - Req/resp limits (mainnet configuration, December 2026)
 
 | Constant | Value | Applies to |
 |---|---|---|
@@ -495,7 +490,7 @@ Table 22.3 - Req/resp limits (mainnet configuration, November 2026)
 | `MAX_REQUEST_BLOCKS` | 1,024 | blocks per request, phase0 to Capella |
 | `MAX_REQUEST_BLOCKS_DENEB` | 128 | blocks per request since Deneb; also the entries of a data-column by-root request; blob sidecars allow 128 × blobs per block |
 | `MAX_REQUEST_LIGHT_CLIENT_UPDATES` | 128 | light-client updates per request |
-| `MAX_REQUEST_PAYLOADS` | 128 | Gloas payload envelopes per request (specified) |
+| `MAX_REQUEST_PAYLOADS` | 128 | payload envelopes per request, from Gloas |
 | `MAX_CONCURRENT_REQUESTS` | 2 | concurrent requests per protocol ID, per peer |
 
 `MAX_PAYLOAD_SIZE` unified the old gossip and req/resp limits in January 2025 (consensus-specs PR #4045). It was 1 MiB
@@ -506,6 +501,13 @@ cost of 16 gas per byte can create a valid `ExecutionPayload` of ~2 MiB".
 response of 1,024 blocks of up to 10 MiB each is up to 10 GiB, an absurd amount for one request; with 128 blocks it is
 1.25 GiB. At the average block size of 80 KiB, 128 blocks are about 10 MiB, which fits the idea of one request as one
 modest unit of work.
+
+Section 22.2.3 said that a reader checks the length header against the bounds of the SSZ type. Up to Fulu every list
+type has its maximum length in the type itself. Gloas moves many containers to *progressive* lists (Chapter 3), whose
+Merkle tree has no maximum. The specification therefore gives each progressive list type a `LIMIT`, and the decoder
+refuses a longer list. The list of envelopes, for example, declares `LIMIT = MAX_REQUEST_PAYLOADS`. The bound of a
+message still follows from its type, so Gloas needs no table of maximum sizes. The one exception is the data column
+sidecar, whole or partial, whose size limit comes from the blob schedule (Chapter 23).
 
 ### 22.5.2 Rate limiting by withholding
 
@@ -566,7 +568,7 @@ Table 22.4 - Serving windows (mainnet)
 | Data | Window | In days | Defined by |
 |---|---|---|---|
 | blocks | `compute_min_epochs_for_block_requests()` = 33,024 epochs | about 146.8 | weak subjectivity, worst case (Section 22.8) |
-| blocks after Gloas | 14,299 epochs (derived, Section 22.8) | about 63.6 | Gloas formula (specified) |
+| blocks and payload envelopes from Gloas | 14,299 epochs (derived, Section 22.8) | about 63.6 | Gloas formula (mainnet 2027-01-26) |
 | blob sidecars | `MIN_EPOCHS_FOR_BLOB_SIDECARS_REQUESTS` = 4,096 epochs | about 18.2 | EIP-4844 (Chapter 23) |
 | data column sidecars | `MIN_EPOCHS_FOR_DATA_COLUMN_SIDECARS_REQUESTS` = 4,096 epochs | about 18.2 | EIP-7594 (Chapter 23) |
 | light-client data | not fixed; serving is optional | - | Section 22.10 |
@@ -758,8 +760,15 @@ about 140 weak subjectivity periods.
 
 Gloas changes the formula again. EIP-8061 separates activation, exit and consolidation churn, and the Gloas guide
 weights them (exit 2/3, activation 1/3, consolidation 1). Its table gives 1,484 epochs for 16,777,216 ETH and 1,566
-epochs for 33,554,432 ETH, so for today's stake the period would be about 1,500 epochs, roughly 6.5-7 days. Gloas is
-Specified (on Sepolia since 6 October 2026), not on mainnet.
+epochs for 33,554,432 ETH, so for today's stake the period will be about 1,500 epochs, roughly 6.5-7 days, from the
+Gloas fork on 26 January 2027. Izar changes the formula once more. There only the votes of a core of up to 7,168
+validators justify a checkpoint, so `t` becomes the stake of the core, and the speed at which validators enter the core
+joins the churn terms (`specs/izar/weak-subjectivity.md`; Chapter 31, section 31.6). That guide is still marked
+work-in-progress and has no table of values.
+
+Between Gloas and Izar one assumption behind the period is weaker. The period counts on slashing: whoever finalises a
+conflicting checkpoint loses stake. EIP-8560 switches attester slashings off for this time (Chapter 24, section
+24.4.6), so the protocol does not impose that loss by itself. The EIP says so openly; the formula does not change.
 
 ### 22.7.3 Checkpoint sync
 
@@ -799,7 +808,7 @@ to standardise the client options shows the intended separation of roles: `--che
 that provide the state, which need not be trusted, and `--checkpoint-sync-trust-urls` for several independent servers
 whose finalised block roots must agree with it. Clients implement this "slightly differently", as the author of that
 proposal noted. The weak subjectivity guide's section "Distributing Weak Subjectivity Checkpoints" still reads, in
-November 2026, "This section will be updated soon."
+December 2026, "This section will be updated soon."
 
 > **Common mistake.** Believing that sync from genesis is the trustless path and checkpoint sync the trusted one.
 > Both need a trusted input. Sync from genesis without a recent checkpoint accepts whichever valid history it is shown
@@ -860,9 +869,9 @@ then nobody needs blocks from before it to sync. The specification computes the 
 > 33,024 epochs × 384 s ≈ 146.8 days, about five months.
 
 The real period on mainnet is 3,532 epochs; the serving window is about 9.3 times longer. An execution-client
-developer summed it up in April 2026: the formula "arrives at 33024 epochs ... by picking the maximal safety decay constant (i.e 100%) ...
-For mainnet we are on safety decay of 10%, hence WSP is 3533", and "it is a conservative value picked because the
-difference in storage size doesn't make a big difference".
+developer summed it up in April 2026: the formula "arrives at 33024 epochs ... by picking the maximal safety decay
+constant (i.e 100%) ... For mainnet we are on safety decay of 10%, hence WSP is 3533", and "it is a conservative value
+picked because the difference in storage size doesn't make a big difference".
 
 Gloas modifies the helper to follow its own churn rules (`specs/gloas/p2p-interface.md`):
 
@@ -906,6 +915,22 @@ not, "so a fresh node may not hold the full 4-5 months". Such a node violates th
 specification anticipates the consequence: peers that cannot serve the window "MAY get descored or disconnected at
 any time".
 
+**After Gloas the payloads need a backfill of their own.** From Gloas a beacon block contains no execution payload. It
+contains the builder's **bid**, which commits to the payload's `block_hash`; the payload follows in an envelope
+(Chapter 16). So the `parent_root` chain ties down the blocks, but not yet the payloads. The node fetches the envelopes
+with `ExecutionPayloadEnvelopesByRange` and MUST verify each one with a function that the specification gives,
+`verify_backfilled_execution_payload_envelope`. It makes three checks:
+
+1. The bid of the *next* block builds on this payload: its `parent_block_hash` equals the payload's `block_hash`. So
+   the payload is part of the chain. A block whose payload did not become part of the chain has no envelope to serve.
+2. The envelope matches the bid in its own block.
+3. The execution client confirms that the payload really hashes to `block_hash`.
+
+After these checks each payload hangs on the trusted checkpoint through hashes, as the blocks do. The signature is a
+different matter: "When backfilling, the envelope signature adds no security for the node itself." The node often
+cannot check it. A builder's index can pass to another builder, and the node has no old states to look up the old key.
+Envelopes whose signer it does not know "are stored and served as received".
+
 ### 22.8.3 `earliest_available_slot` and `BeaconBlocksByHead`
 
 Two 2025-2026 additions make backfill visible and cheaper.
@@ -923,8 +948,8 @@ request is `(beacon_root, count)`; the response walks "the ancestry of `beacon_r
 backfill a contiguous range of blocks relative to a known head". Compare it with `BeaconBlocksByRange` for backfill:
 by range, the server answers from *its* fork choice, so the backfilling node must check that the answer joins its own
 chain; by head, the node names the exact block it already trusts, and every block in the answer is an ancestor of
-it. An open PR (#5265) would add `offset` and `min_slot` fields. As of November 2026 the protocol is Specified; we
-could not verify which clients serve it.
+it. An open PR (#5265) would add `offset` and `min_slot` fields. As of 23 December 2026 the protocol is Specified, and
+the Gloas and Izar files name their block types for it; we could not verify which clients serve it.
 
 > **Design decision: fixed retention windows for blocks, blobs and columns**
 >
@@ -947,8 +972,9 @@ could not verify which clients serve it.
 >   instead of 154.6 GB (Chapter 23's number). In 2026 the 33,024-epoch block window became the reference for the
 >   execution layer's rolling history expiry as well (Chapter 12), although two client developers questioned its
 >   100 % safety-decay basis.
-> - **Status.** Blocks: Mainnet since genesis (Gloas changes the formula to about 14,299 epochs; Specified). Blobs:
->   Mainnet since Deneb (13 March 2024). Columns: Mainnet since Fulu (3 December 2025).
+> - **Status.** Blocks: Mainnet since genesis; the Gloas formula gives 14,299 epochs from 26 January 2027 (Scheduled).
+>   EIP-8383, "Reduce CL Block Retention Window", was declined for Hegotá. Blobs: Mainnet since Deneb (13 March 2024).
+>   Columns: Mainnet since Fulu (3 December 2025).
 
 ## 22.9 Optimistic sync: when the execution layer is behind
 
@@ -975,6 +1001,10 @@ being scored down, because optimistic nodes must relay blocks and serve parents 
 prevent "fork choice poisoning" by a block whose payload referenced a fake parent. For a checkpoint-synced node, the
 specification allows the consensus client to assume that the anchor block's payload is `VALID`.
 
+Gloas separates the payload from the block, so the optimistic unit changes too (`specs/gloas/optimistic-sync.md`). The
+consensus client imports the beacon block without asking the execution client at all. It imports the *envelope*
+optimistically and keeps the status per payload. If a payload turns out to be invalid, its block stays valid as a block
+without a payload, and only the branch that builds on the payload leaves the fork choice.
 > **Design decision: optimistic block import while the execution client syncs**
 >
 > - **The question.** How should a consensus client sync when its execution client cannot yet validate payloads?
@@ -992,8 +1022,7 @@ specification allows the consensus client to assume that the anchor block's payl
 >   Section 22.10 shows, is optional and patchy. The cost of (c) is a new class of node that looks synced on the
 >   network but cannot vote, and a fork choice that must be able to remove blocks after the fact.
 > - **Status.** Mainnet since the Merge (15 September 2022; the rules shipped with the Bellatrix fork of 6 September
->   2022); the document was re-issued in 2026 for inclusion lists (FOCIL): first as `specs/heze/optimistic-sync.md`,
->   since 5 December 2026 as `specs/_features/eip7805/optimistic-sync.md`. Chapter 12 (Section 12.6) gives the
+>   2022). The version per payload is Scheduled with Gloas (26 January 2027). Chapter 12 (Section 12.6) gives the
 >   execution client's side of the same deadlock, and Chapter 13 the Engine API calls involved.
 
 ## 22.10 Light clients
@@ -1097,8 +1126,8 @@ Serving is optional. The networking specification says full nodes "SHOULD subscr
 two gossip topics, but nothing obliges them to answer the four req/resp protocols. A light client that collects
 data "MAY also" serve it and advertise the protocols. There is no discovery mechanism for servers: no ENR field says
 "I serve light clients", so a light client must connect and try. One client team let its server implementation lapse:
-"had an external contrib working on it and not enough momentum" (October 2023). As of November 2026 the research
-notes record light-client server availability as an open problem.
+"had an external contrib working on it and not enough momentum" (October 2023). In November 2026 light-client server
+availability was still an open problem.
 
 The early networking discussions had a related goal. A researcher said in March 2020: "a good outcome here is that
 you can't (readily) distinguish a light peer from a full peer -- this would help us avoid the situation on eth1 where
@@ -1121,46 +1150,76 @@ there are basically no light client servers". Full nodes accordingly tolerate pe
 >   (c) needed a separate network that had to be kept alive: the Portal beacon network channel was archived in July
 >   2026. With (b), light clients get data from the same peers as everyone else, but serving is unpaid and optional,
 >   and without discovery of servers a light client may connect to many peers before it finds one.
-> - **Status.** Gossip topics and req/resp protocols: Mainnet since Altair (27 October 2021), optional to serve.
->   Portal beacon network: Abandoned. Both post-quantum drafts remove sync committees and with them this protocol
->   (Section 22.11).
+> - **Status.** Gossip topics and req/resp protocols: Mainnet since Altair (27 October 2021), optional to serve. They
+>   end with the sync committees at the fork Izar (Scheduled, no date; Section 22.11). Portal beacon network: Abandoned.
 
 ## 22.11 What changes in the post-quantum era
 
 Req/resp itself contains no elliptic-curve cryptography: protocol IDs, SSZ, Snappy and response codes do not care
-which signatures the payload carries. What changes is what the messages carry and what sync can trust.
+which signatures the payload carries. What changes is what the messages carry and what sync can trust. The first
+post-quantum fork is Izar with PQ Orbit (EIP-8558), Scheduled on 22 December 2026 and without a date; Section 31.6 of
+Chapter 31 describes it.
 
-**The light-client protocol disappears.** Both post-quantum drafts of `ethereum/consensus-specs`, PQ-Gasper (`pq`) and
-PQ-DC (the branch `pq-dc` of 17 November 2026; since 29 November the `pq` branch also holds it as EIP-8453), remove
-sync committees, whose "hundreds of signatures per slot serve only light clients" (Chapter 31, Section 31.4).
-Without sync committees there is no `SyncAggregate`, no bootstrap and no update, so the four `light_client_*`
-protocols and the two gossip topics go too, and `syncnets` leaves the ENR and `MetaData` (Section 22.4.2). With
-hash-based signatures the 512 signatures would cost about 512 × 2,264 B ≈ 1.2 MB per slot (leanXMSS, the size since
-15 December 2026, under audit) plus one more proof (Chapter 31). As of December 2026 no
-replacement is specified; until one exists, Dave has no trust-minimised consensus-layer light client.
+**The light-client protocol disappears, and nothing replaces it yet.** The networking file of Izar says: "Sync
+committees are removed in Izar, and with them the light client protocol, so the light client topics and request/response
+methods are no longer used." There is no `SyncAggregate`, no bootstrap and no update any more, and `syncnets` leaves
+the ENR and `MetaData` (Section 22.4.2). The reason is size: 512 hash-based signatures of 2,264 bytes would cost about
+1.2 MB per slot, and only light clients would use them. From Izar on, Dave has no light client on the consensus layer
+unless a replacement is ready.
 
-**`Status` changes.** The PQ-DC draft (`Status` v3 in EIP-8453) reports the finalised *slot* instead of the finalised
-epoch in `Status`, because its finality gadget finalises per round of 8 slots, not per epoch (Chapter 31, Section
-31.5). The lean chain's
-`Status` is already `(finalized: Checkpoint, head: Checkpoint)`, 80 bytes of SSZ (Chapter 30). The handshake rules
-stay the same: compare digests, compare finalised checkpoints, disconnect if they cannot be reconciled.
+One replacement is proposed: EIP-8576, "PQ Light Client Verification", by Simon Jentzsch and Steffen Kux of corpus.core
+(first numbered EIP-8566). It uses a property of PQ Orbit: every vote travels with its own signature, so a light client
+can check the votes themselves.
 
-**Blocks grow, and so does sync.** In PQ-Gasper each block carries one aggregate proof; a Prysm developer estimates
-that "the CL block will take at least 300KB just for the attestation STARK" (Chapter 31). Range sync scales with it.
-One request of 128 blocks grows from 128 × 80 KiB ≈ 10.5 MB to 128 × (80 KiB + 300 kB) ≈ 48.9 MB. A full backfill of
-today's block window would add 1,056,768 × 300 kB ≈ 317 GB, about four times the 80.6 GiB of Section 22.8.2. If the
-fork comes after Gloas, its shorter block window of about 14,299 epochs (457,568 slots) would reduce this to about
-137 GB of proofs. Backfill also verifies every proposer signature, which then is a hash-based signature of 2,264
-bytes (leanXMSS) instead of 96 bytes of BLS.
+- Dave holds the current **core**, the up to 7,168 validators whose votes count for finality, with their keys and
+  balances.
+- He accepts a head when members with at least two thirds of the core weight on duty in one slot have signed it.
+- He moves to the core of the next epoch with one Merkle branch and the list of members who left and joined.
 
-**Weak subjectivity matters more, and hash chains save the history.** This paragraph is our reasoning, not text from
-the drafts. A long-range attacker today must obtain old validator keys. An attacker with a quantum computer could
+The price is data. By our estimate, the core with 40-byte keys and 8-byte balances takes 7,168 × 48 B ≈ 344 kB. With
+equal balances, one confirmation needs 150 of about 224 signatures, 150 × 2,264 B ≈ 340 kB, against 280 bytes for an
+optimistic update today. The authors state the limit of the check themselves: "A head confirmation is not finality."
+The proposal needs one new field in the beacon state. On 23 December 2026 it is Proposed: the EIP (pull request #13007)
+and its two changes to the specification (consensus-specs #6054 and #6055) are open, and no fork includes them.
+
+**Until Izar, light clients are the weaker target.** This follows from EIP-8560 (Chapter 24, section 24.4.6). The sync
+committee's signatures are checked against one sum of public keys. An attacker with a quantum computer who recovers the
+private key of that one sum can sign any header for Dave until the committee period ends. EIP-8560 pauses attester
+slashings for the same weakness, and it says that it does not cover sync committee signatures.
+
+**`Status` stays.** Izar keeps `Status` v2. Only PQ-DC (EIP-8453), a design that no fork has scheduled, changes it: its
+`Status` v3 reports the finalised *slot* instead of the epoch, because its finality gadget works in rounds of 8 slots
+(Chapter 31, Section 31.5). The lean chain's `Status` is `(finalized: Checkpoint, head: Checkpoint)`, 80 bytes of SSZ
+(Chapter 30). The handshake rules are the same everywhere: compare digests, compare finalised checkpoints, disconnect
+if they cannot be reconciled.
+
+**Blocks grow, and so does sync.** Under PQ Orbit a block carries the signatures of the votes it includes, normally 256
+of them: 256 × 2,264 B = 579,584 B. After missed slots it can carry 1,024, about 2.32 MB. Our arithmetic for sync, with
+80 KiB per slot for everything else as before:
+
+```text
+one request, 128 slots, today      128 × 80 KiB              ≈ 10.5 MB
+one request, 128 slots, PQ Orbit   128 × (80 KiB + 579,584 B) ≈ 84.7 MB
+backfill of the Gloas window       14,299 × 32 = 457,568 slots
+  signatures only                  457,568 × 579,584 B        ≈ 265 GB
+  at 100 Mbit/s                    ≈ 21,200 s                 ≈ 5.9 hours
+```
+
+So a node stores and serves about 265 GB of vote signatures for a window of 63.6 days, more than three times the
+80.6 GiB that today's longer window needs. PQ-Gasper, the unscheduled design with aggregation, would put one proof of
+about 329 kB into each block instead, about 151 GB for the same window.
+
+**Weak subjectivity matters more, and hash chains save the history.** This paragraph is our reasoning, except where it
+quotes. A long-range attacker today must obtain old validator keys. An attacker with a quantum computer could
 *compute* the BLS secret keys of historical validators from their public keys (Chapter 25) and sign an alternative
 history from genesis that every BLS check accepts. A node that syncs from genesis by checking BLS signatures would
 then have no defence at all. Checkpoint sync and backfill do have one: the node trusts a recent root, and every older
-block is tied to it by `parent_root` hashes, which a quantum computer does not break in practice. Backfill's
-signature check stops protecting anything for pre-fork blocks, but the hash chain from a trusted checkpoint still
-does. Social trust in a recent checkpoint, chosen for convenience in 2022, becomes the only sound way to start.
+block is tied to it by `parent_root` hashes, which a quantum computer does not break in practice.
+
+The Izar specification draws this conclusion for payload envelopes. The envelopes from before the fork "are signed with
+BLS keys, which the state no longer holds, so their signatures are not verified"; the hash checks of Section 22.8.2
+remain. For the proposer signatures of old blocks the text does not say this yet, although the same keys are gone.
+Social trust in a recent checkpoint, chosen for convenience in 2022, becomes the only sound way to start.
 
 **The channel and the checkpoint download.** Req/resp runs inside libp2p connections, whose Noise handshake over TCP
 is still classical. QUIC connections negotiate the hybrid X25519MLKEM768 key exchange when both sides support it
@@ -1198,9 +1257,12 @@ the `step` field, a block window `MIN_SLOTS_FOR_BLOCK_REQUESTS` = 3,600 slots, a
   worst-case period) and blobs and columns for 4,096 epochs.
 - Optimistic sync lets the consensus client import blocks before the execution client can verify payloads, and the
   light-client protocol lets a client follow the chain with about 2 MB a day by trusting a 512-member sync committee.
-- Both post-quantum drafts remove sync committees and thus the light-client protocol, and bigger blocks make range
-  sync and backfill heavier; a quantum attacker would make sync from genesis meaningless, leaving checkpoint sync and
-  hash chains as the safe path.
+- From Gloas a node also backfills payload envelopes. It verifies them through the hash in the next block's bid, not
+  through their signatures.
+- Izar removes sync committees and thus the light-client protocol; one replacement (EIP-8576) is Proposed. PQ Orbit's
+  blocks carry about 0.58 MB of signatures, which makes range sync and backfill heavier.
+- A quantum attacker would make sync from genesis meaningless, leaving checkpoint sync and hash chains as the safe
+  path.
 
 ## Check yourself
 
@@ -1218,6 +1280,8 @@ the `step` field, a block window `MIN_SLOTS_FOR_BLOCK_REQUESTS` = 3,600 slots, a
 9. A light client receives a finality update signed by 300 of 512 sync committee members. Does it apply it?
 10. Why would a quantum computer make "sync from genesis, check every signature" worthless, but not checkpoint sync
     with backfill?
+11. After Gloas, Carol backfills a payload envelope and cannot verify its signature. How does she know that the payload
+    belongs to the chain?
 
 ### Answers
 
@@ -1244,6 +1308,9 @@ the `step` field, a block window `MIN_SLOTS_FOR_BLOCK_REQUESTS` = 3,600 slots, a
 10. A quantum attacker could derive old validators' BLS keys and sign a fake history that passes all signature
     checks. Checkpoint sync starts from a trusted recent root, and older blocks are bound to it by hashes, which stay
     secure.
+11. The next block in her verified chain contains a bid whose `parent_block_hash` equals the payload's `block_hash`,
+    the envelope matches the bid of its own block, and her execution client confirms the hash. The signature adds no
+    security for her.
 
 ## Terms introduced
 
@@ -1284,24 +1351,23 @@ the `step` field, a block window `MIN_SLOTS_FOR_BLOCK_REQUESTS` = 3,600 slots, a
 
 ## Sources and further reading
 
-Primary sources (consensus-specs at commit `2ea9d96`, 17 November 2026, cloned in `sources/_clones/consensus-specs/`):
+Primary sources (consensus-specs at commit `b0ed6f5`, 22 December 2026, cloned in `sources/_clones/consensus-specs/`):
 
 - `specs/phase0/p2p-interface.md`, "The Req/Resp domain" and "Design decision rationale / Req/Resp": the grammar,
   codes, `Status`, block requests, serving window and all quoted reasons.
   <https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/p2p-interface.md>
 - `specs/altair/p2p-interface.md`: context bytes and the version 2 block requests.
-- `specs/fulu/p2p-interface.md`: `Status` v2, `MetaData` v3, `BeaconBlocksByHead`, blob deprecation; `specs/gloas/`
-  and `specs/heze/p2p-interface.md`: payload envelopes, inclusion lists, the Gloas block window. Since 5 December 2026
-  the inclusion-list parts are in `specs/_features/eip7805/`.
-- `specs/_features/pq/p2p-interface.md` on the branch `pq` (commit `4aa9b2e`, 15 December 2026): `MetaData` without
-  `syncnets` and `GetMetaData` v4. <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq>
-- `specs/phase0/weak-subjectivity.md`, `specs/electra/weak-subjectivity.md`, `specs/gloas/weak-subjectivity.md`: the
+- `specs/fulu/p2p-interface.md`: `Status` v2, `MetaData` v3, `BeaconBlocksByHead`, blob deprecation;
+  `specs/gloas/p2p-interface.md`: payload envelopes, their backfill, the Gloas block window.
+- `specs/izar/p2p-interface.md`: the end of the light-client protocol, `GetMetaData` v4, backfill of old envelopes.
+  <https://github.com/ethereum/consensus-specs/tree/master/specs/izar>
+- `specs/phase0/weak-subjectivity.md` and its versions in `specs/electra/`, `specs/gloas/` and `specs/izar/`: the
   period formulas and tables. Analyses cited there:
   <https://github.com/runtimeverification/beacon-chain-verification/blob/master/weak-subjectivity/weak-subjectivity-analysis.pdf>
   and <https://notes.ethereum.org/@CarlBeek/electra_weak_subjectivity>.
 - `specs/altair/light-client/` (`sync-protocol.md`, `p2p-interface.md`, `full-node.md`): light-client containers,
   protocols and serving rules.
-- `specs/bellatrix/optimistic-sync.md`: optimistic import and its rationale.
+- `specs/bellatrix/optimistic-sync.md` and `specs/gloas/optimistic-sync.md`: optimistic import and its rationale.
 - `configs/mainnet.yaml`: all limits and windows.
 
 Experiment:
@@ -1311,6 +1377,11 @@ Experiment:
 
 Discussions and history:
 
+- Simon Jentzsch and Steffen Kux, "Light clients after the sync committee: verifying PQ Orbit core votes directly"
+  (22 December 2026): <https://ethresear.ch/t/26515>; discussion of EIP-8576:
+  <https://ethereum-magicians.org/t/30895>.
+- Csaba Kiraly, "What a node must receive in a post-quantum slot" (block and proof sizes):
+  <https://notes.ethereum.org/@cskiraly/pq-slot-bytes>.
 - `sources/notes/discord-cl-networking.md` (DR-6, DR-7, DR-20 to DR-23, DR-30) and the Discord archive
   `sources/discord/archive/networking.md`, `libp2p.md`: the 2019-2021 decisions on stream shape, framing, Ping and
   MetaData, rate limiting.

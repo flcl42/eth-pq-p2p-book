@@ -1,4 +1,4 @@
-"""Attestation pipeline bandwidth calculator (Chapters 21, 28 and 31).
+"""Attestation pipeline bandwidth calculator (Chapters 21, 28, 31 and 44).
 
 Model
 -----
@@ -47,6 +47,15 @@ upload rate. Everything is plain multiplication. Simplifications:
     older branch `pq-dc` (2026-11-17) had a committee of 1,024 head votes
     without the proof and 2,404-byte signatures.
 
+  * PQ Orbit (EIP-8558, `--design pq-orbit`, scheduled for Izar; specs/izar of
+    consensus-specs, 2026-12-22): a core of 7,168 and an orbit of 1,024
+    validators, 256 votes a slot, one subnet, no aggregates, and the block
+    holds every signature of the slot's votes (one `Attestation` of 181 bytes
+    plus 256 signatures). The payload timeliness votes are not counted.
+  * Subnets per node (`--node-subnets`). The `pq` branch sets
+    `SUBNETS_PER_NODE_PQ` = 1 (commit 780d3d1, 2026-12-07); today's beacon
+    chain has 2. `--node-subnets 2` gives the earlier PQ-Gasper figures.
+
 Run `python attestation_bandwidth.py` for all presets, `--design NAME` for one,
 and `--selftest` to check the numbers against Chapters 21 and 31.
 """
@@ -84,6 +93,7 @@ class Design:
     forwarded: float = 0.0   # aggregates forwarded per committee (0 = auto)
     note: str = ""
     vote_sig: int = 0        # signature bytes inside one vote (for --sig-size)
+    block_sigs: int = 0      # whole vote signatures also carried in the block
 
     @property
     def voters(self) -> int:
@@ -138,11 +148,12 @@ def stage_rows(d: Design) -> list[dict]:
             avg=mbit_s(node_a, d.slot), burst=mbit_s(node_a, d.agg_window),
             moved=seen * d.agg_bytes * d.nodes * d.copies))
     # Stage 3: the block (carried once per node inside the block)
+    block = d.block_bytes + d.block_sigs * d.vote_sig
     rows.append(dict(
-        stage="3 block", msgs=1, msgs_subnet=0, size=d.block_bytes,
-        net=d.block_bytes, subnet=0, node=d.block_bytes * d.copies,
-        avg=mbit_s(d.block_bytes * d.copies, d.slot), burst=float("nan"),
-        moved=d.block_bytes * d.nodes * d.copies))
+        stage="3 block", msgs=1, msgs_subnet=0, size=block,
+        net=block, subnet=0, node=block * d.copies,
+        avg=mbit_s(block * d.copies, d.slot), burst=float("nan"),
+        moved=block * d.nodes * d.copies))
     return rows
 
 
@@ -168,6 +179,10 @@ def print_design(d: Design) -> None:
     print(f"one subnet x {d.copies:g} copies: {one / 1e6:.2f} MB/slot, "
           f"{mbit_s(one, d.slot):.1f} Mbit/s avg, "
           f"{mbit_s(one, d.vote_window):.1f} Mbit/s in {d.vote_window:g} s")
+    rows = stage_rows(d)
+    total = sum(r["node"] for r in rows)
+    print(f"node total: {total / 1e6:.2f} MB/slot, "
+          f"{mbit_s(total, d.slot):.2f} Mbit/s avg")
     if d.aggregators:
         print(f"aggregates forwarded per subnet: {d.aggs_forwarded:.2f}; "
               f"proof bytes produced per slot: "
@@ -180,6 +195,10 @@ CL_NODES = 8_115              # ProbeLab, 2026-11-17
 XMSS = 2_264                  # XMSS_SIGNATURE_SIZE = 4 + 20 + 80 x 20 + 32 x 20, branch `pq` since 4aa9b2e
 XMSS_DEC7_2026 = 1_556        # the 7 December draft, replaced on 14 December (`--sig-size 1556`)
 XMSS_NOV_2026 = 2_404         # the size in the November drafts (`--sig-size 2404`)
+CORE_SIZE, ORBIT_SIZE = 7_168, 1_024   # configs/mainnet.yaml, Izar
+# one `Attestation` of a slot without its signatures: 4 (list offset) + 4 + 128
+# (data) + 4 + 8 (committee bits) + 33 (bitfield of 256 attesters)
+ORBIT_ATTESTATION = 4 + 4 + 128 + 4 + 8 + 33
 VRF_PROOF = 33 * 40           # VRFProof at 160 bits: 33 nodes of 40 B (was 32 x 32 = 1,024 B)
 VRF_PROOF_OLD = 32 * 32       # the 7 December size
 LEAF_PROOF = 252 * KIB        # reference aggregate proof (note Section 9): 258,048 B (was 209 KiB)
@@ -204,12 +223,22 @@ PRESETS = {
         subnets=16, aggregators=4, agg_fixed=PQ_GASPER_AGG_FIXED,
         proof=LEAF_PROOF, agg_overhead=0, best_only=False,
         block_bytes=16 * (4 + 128 + 2 + 193) + BLOCK_PROOF, slot=12,
-        vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=2,
+        vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=1,
         note="superset rule, all 4 aggregates per committee forwarded "
              "(upper bound); signature 2,264 B (pq 4aa9b2e, 2026-12-15); "
              "leaf proof 252 KiB, block proof 358 KiB "
              "(reference values of the 22 December 2026 note, from the "
              "leanVM benchmarks)", vote_sig=XMSS),
+    "pq-orbit": Design(
+        name="PQ Orbit (EIP-8558, scheduled for Izar)",
+        validators=CORE_SIZE + ORBIT_SIZE, voters_div=32,
+        vote_ssz=240 - 96 + XMSS, vote_overhead=0, subnets=1, aggregators=0,
+        agg_fixed=0, proof=0, agg_overhead=0, best_only=False,
+        block_bytes=ORBIT_ATTESTATION, block_sigs=256, slot=12,
+        vote_window=2, agg_window=3, nodes=CL_NODES, node_subnets=1,
+        note="core 7,168 + orbit 1,024; every node reads the one subnet; "
+             "no aggregates; the block holds the 256 signatures of one slot",
+        vote_sig=XMSS),
     "lean-devnet4": Design(
         name="lean pq-devnet-4 (8 subnets, 64 validators)", validators=64,
         voters_div=1, vote_ssz=2_672, vote_overhead=0, subnets=8,
@@ -241,7 +270,7 @@ PRESETS = {
         subnets=16, aggregators=1, agg_fixed=PQ_GASPER_AGG_FIXED,
         proof=LEAF_PROOF, agg_overhead=0, best_only=False,
         block_bytes=BLOCK_PROOF, slot=12, vote_window=12, agg_window=12,
-        nodes=CL_NODES, node_subnets=2,
+        nodes=CL_NODES, node_subnets=1,
         note="no deadline (window = slot); aggregation is a TODO in "
              "EIP-8453: 1 aggregate per subnet per slot is OUR placeholder",
         vote_sig=XMSS),
@@ -269,7 +298,14 @@ def selftest() -> None:
     one = g.per_subnet * g.vote_ssz * g.copies                 # Chapter 31
     assert close(one, 14.80e6) and close(mbit_s(one, 12), 9.87)
     assert close(mbit_s(one, 2), 59.2)
-    assert close(r["node"], 29.6e6) and close(r["avg"], 19.74)  # two backbone subnets: 99 % of a 20 Mbit/s uplink
+    assert close(r["node"], 14.8e6) and close(r["avg"], 9.87)  # one subnet per node
+    two = stage_rows(replace(g, node_subnets=2))[0]
+    assert close(two["node"], 29.6e6) and close(two["avg"], 19.74)  # 99 % of 20 Mbit/s
+    o = PRESETS["pq-orbit"]
+    ov, ob = stage_rows(o)
+    assert o.voters == 256 and o.vote_ssz == 2_408
+    assert ov["net"] == 616_448 and ov["node"] == 4 * 616_448
+    assert ob["size"] == 181 + 579_584 and close(ov["avg"], 1.644)
     assert g.agg_bytes == 2_264 + 158 + 193 + 258_048                  # 2,264 + 158 + 193 + 252 KiB
     # the 7 December draft (1,556-byte signatures; the aggregator's signature changes too): Chapter 28's old values
     dec7 = replace(g, vote_ssz=g.vote_ssz - g.vote_sig + XMSS_DEC7_2026, agg_fixed=XMSS_DEC7_2026 + 158,
@@ -316,6 +352,8 @@ def main() -> None:
                         "(2264 in the PQ presets; 1556 for the 7 December "
                         "draft; 2404 for the November drafts)")
     p.add_argument("--subnets", type=int)
+    p.add_argument("--node-subnets", type=int,
+                   help="vote subnets that one node carries")
     p.add_argument("--aggregators", type=int)
     p.add_argument("--proof-kib", type=float)
     p.add_argument("--copies", type=float)
@@ -332,14 +370,15 @@ def main() -> None:
     for key in a.design or list(PRESETS):
         d = PRESETS[key]
         changes = {}
-        if a.validators:
+        if a.validators and key != "pq-orbit":  # Orbit's set is fixed
             changes["validators"] = a.validators
         if a.sig_size:
             changes["vote_ssz"] = d.vote_ssz - d.vote_sig + a.sig_size
             changes["vote_sig"] = a.sig_size
         if a.best_only:
             changes["best_only"] = True
-        for name in ("subnets", "aggregators", "copies", "slot", "forwarded"):
+        for name in ("subnets", "node_subnets", "aggregators", "copies",
+                     "slot", "forwarded"):
             if getattr(a, name) is not None:
                 changes[name] = getattr(a, name)
         if a.proof_kib is not None:

@@ -197,9 +197,9 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 **15. How a new node finds its first peers** ([Chapter 4](04-finding-peers.md))
 
 - *Question.* What does a node that knows nobody contact first? This had to be decided for Frontier in 2015, and again when DNS lists were added in 2018-2019.
-- *Choice.* Clients ship (a), and geth and Besu also use (c). EIP-1459 gives its reasons: DNS is "a low-latency protocol that is pretty much guaranteed to be available", one signature authenticates the whole tree, and resolvers can block but not corrupt it.
+- *Choice.* Clients ship (a), and most execution clients also use (c). EIP-1459 gives its reasons: DNS is "a low-latency protocol that is pretty much guaranteed to be available", one signature authenticates the whole tree, and resolvers can block but not corrupt it.
 - *Otherwise.* With (b), the server would choose every node's peers forever, not only the first few, so one compromise would eclipse every new node; it would also be one machine to block. With (a) alone, a node whose bootnodes are offline or blocked cannot join: the DNS list is a second path that uses different infrastructure.
-- *Status.* Mainnet: bootnodes since Frontier (July 2015); DNS lists deployed in geth since 2019-2020 and used by Besu; Nimbus does not use them (as of November 2026).
+- *Status.* Mainnet: bootnodes since Frontier (July 2015); DNS lists deployed in geth since 2019-2020. On 23 December 2026 Besu, Erigon, Nethermind and Reth also ship the address of a list; Nimbus does not use them.
 
 **16. Keep old live entries instead of replacing them with new ones** ([Chapter 4](04-finding-peers.md))
 
@@ -334,7 +334,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should validators know when to stop waiting and act? Decided for the beacon chain in the Gasper design (2017-2020), with the slot length revisited in 2025-2026.
 - *Choice.* Option (a), with 12-second slots. A fixed clock lets the chain keep growing when many validators are silent (Section 7.5), because nobody waits for a quorum before the next block, and it makes every validator's work predictable.
 - *Otherwise.* With (b) the chain would advance at network speed when everyone is online, but stop whenever a quorum is missing (Section 7.5). With a 6-second slot (EIP-7782) the 4-second vote window would shrink to about 2 seconds, and the slow path of Section 7.3.2 (2.4 s) would miss it.
-- *Status.* Mainnet since 1 December 2020 with 12-second slots (today written `SLOT_DURATION_MS = 12000`). The Gloas fork, the consensus half of Glamsterdam, moves the vote deadline to 25 % of the slot (`ATTESTATION_DUE_BPS_GLOAS = 2500`, 3 s); it runs on the Sepolia test network since 6 October 2026 and is not yet scheduled on mainnet (expected about January 2027; since the first days of December 2026 the Hoodi test fork is set for 15 December 2026 and mainnet is pencilled in for 26 January 2027). Quick slots (EIP-8198, 10 s) moved from "considered" to "declined" for Hegotá at the consensus-layer call of 12 November 2026, at the request of their champion, who chose to put its resources into the post-quantum work (according to the published call summary). Chapter 16 treats all of this.
+- *Status.* Mainnet since 1 December 2020 with 12-second slots (today written `SLOT_DURATION_MS = 12000`). The Gloas fork, the consensus half of Glamsterdam, moves the vote deadline to 25 % of the slot (`ATTESTATION_DUE_BPS_GLOAS = 2500`, 3 s). It is Scheduled: it runs on the test networks Sepolia (since 6 October 2026) and Hoodi (since 15 December 2026), and it starts on mainnet on 26 January 2027. Quick slots (EIP-8198, 10 s) are declined for Hegotá, the fork after Glamsterdam. Their champion asked for this on 12 November 2026, to put the resources into the post-quantum work (according to the published call summary). Chapter 16 treats all of this.
 
 **34. A two-thirds quorum for finality** ([Chapter 7](07-consensus-basics.md))
 
@@ -348,21 +348,21 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* When many validators are silent, should the chain stop to protect safety, or continue and protect liveness? Decided in the Casper and Gasper research of 2017-2020; restated as a strict requirement for all successor designs in 2026.
 - *Choice.* Option (c). The dilemma (Neu, Tas and Tse, 2020) shows that a chain that must never stop *and* must offer irreversible finality needs two layers, and a chain run by hundreds of thousands of validators, many at home, will regularly see large parts of the set offline.
 - *Otherwise.* With (a), Ethereum would have stopped in the May 2023 incident, when over 90 % of slots still had a block, and at the 33 % participation that real outages have reached. It would have gained finality in seconds instead of about 13 minutes, and a simpler protocol.
-- *Status.* Mainnet since 1 December 2020 (Gasper: LMD-GHOST plus Casper FFG, Chapters 14-15). Neu, Tas and Tse also found an attack on Gasper, so LMD-GHOST "cannot be *proven* dynamically available" (Zanolini). The decoupled-consensus drafts of 2026 keep the two layers and replace the available chain (Chapter 31). The BLS version (draft EIP-8453) was "declared dead" at the consensus-layer call of 12 November 2026, according to the machine-made call summary; the post-quantum version, PQ-DC, is Specified in an unmerged draft branch (since 29 November 2026 inside the `pq` branch of the consensus specifications as `specs/_features/eip8453/`), not scheduled. Chapter 15 treats the finality gadget in full.
+- *Status.* Mainnet since 1 December 2020 (Gasper: LMD-GHOST plus Casper FFG, Chapters 14-15). Neu, Tas and Tse also found an attack on Gasper, so LMD-GHOST "cannot be *proven* dynamically available" (Zanolini). The post-quantum design that is Scheduled, PQ Orbit in the Izar fork, keeps both layers of Gasper and changes who votes (Section 31.6). Decoupled consensus would keep two layers and replace the available chain. It is a research line, Specified in draft branches (its post-quantum version is PQ-DC) and not scheduled (Section 31.5). Chapter 15 treats the finality gadget in full.
 
 **36. Finality signed by the whole validator set, so that safety is accountable** ([Chapter 7](07-consensus-basics.md))
 
 - *Question.* Which validators must sign for finality? Decided with Casper FFG (2017) and Gasper (2020); debated again in 2023-2026 because of the signature load.
 - *Choice.* Option (b). Vitalik Buterin explained why (a) is not enough in "Sticking to 8192 signatures per slot post-SSF" (ethresear.ch, end of 2023): a committee "does not provide accountability".
 - *Otherwise.* With (a) and a committee of about 1,000, a finality reversion would expose only the committee members' stake. With (c) the cost of an attack would fall but stay large: Buterin put the cost under (b) at "around 9 million ETH" at the time and argued that "1-2 million ETH should be totally sufficient".
-- *Status.* Mainnet since 1 December 2020. The decoupled-consensus drafts of 2026 keep finality votes from the whole set, but move them off the critical path (Chapter 31).
+- *Status.* Mainnet since 1 December 2020. For the Izar fork the choice changes to option (c): PQ Orbit (EIP-8558, Scheduled on 22 December 2026, no date) lets a core of at most 7,168 validators with the largest balances decide finality, because the whole post-quantum signatures of everybody do not fit into the blocks. One third of the voting stake then falls from about 14 to about 9 million ETH in the middle scenario of its authors (ACDC #194, 00:31:41). Section 31.6 describes the design.
 
 **37. Proof-of-stake with a very large validator set and a low minimum stake** ([Chapter 7](07-consensus-basics.md))
 
 - *Question.* How many validators should vote, and how much stake should one validator need? Decided for the beacon chain launch (2020); reopened in 2023-2026.
 - *Choice.* Option (b), for decentralisation and accountability: individuals can stake directly, and an attack exposes the stake of everyone who signs (Section 7.7). BLS aggregation made the message load affordable.
 - *Otherwise.* With (a) every validator could send its vote directly to every other, finality in seconds would be easy, and post-quantum signatures would be a small problem; but staking would be closed to most individuals. With (c) a slot would carry at most 4,096 votes instead of about 24,600, and Buterin argued it would make even "boring long-existing signature schemes like Winternitz viable"; the price is a divide between large ...
-- *Status.* Mainnet since 1 December 2020. Since the Electra fork (7 May 2025) a validator may hold up to 2,048 ETH (`MAX_EFFECTIVE_BALANCE_ELECTRA`, EIP-7251), but consolidation is slow (Chapter 14). Rotation and caps remain proposals.
+- *Status.* Mainnet since 1 December 2020. Since the Electra fork (7 May 2025) a validator may hold up to 2,048 ETH (`MAX_EFFECTIVE_BALANCE_ELECTRA`, EIP-7251), and operators merge validators step by step (Chapter 14). The Izar fork (Scheduled, no date) raises the maximum to 8,192 ETH (EIP-8561) and adds a cap and a rotation: at most 8,192 validators vote per epoch, 7,168 fixed large ones and 1,024 drawn from the others (PQ Orbit).
 
 
 ## Part II - The execution-layer network
@@ -389,7 +389,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should nodes describe themselves to each other? Decided in EIP-778 (2017) by Felix Lange.
 - *Choice.* (c). The signature means that "any node's information is either available in the exact form it was published or not at all" (discv5 rationale).
 - *Otherwise.* With (a), every relayed address could be falsified, and chain filtering would need a TCP connection per candidate (Section 8.4.4). With (b), each new field (the fork ID in 2019, subnet bitfields in 2020, custody counts in 2025) would have needed a new record version.
-- *Status.* Mainnet since 2019 (discv4 EIP-868, October 2019) and in discv5 from its start; only the "v4" scheme exists in November 2026.
+- *Status.* Mainnet since 2019 (discv4 EIP-868, October 2019) and in discv5 from its start; only the "v4" scheme exists in December 2026; issue #294 proposes another (Section 8.12).
 
 **41. The fork ID in the node record** ([Chapter 8](08-el-discovery.md))
 
@@ -403,7 +403,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How does a new node get a large, fresh set of first contacts, even when UDP discovery is blocked? Decided in EIP-1459 (2018), deployed in geth in 2019-2020.
 - *Choice.* (c). DNS "is a low-latency protocol that is pretty much guaranteed to be available"; it works where UDP to arbitrary ports does not; resolvers cache it; one signature over a Merkle root covers any number of records; links allow several operators.
 - *Otherwise.* With (a) alone, a dozen bootnodes are the only entry point and a target for denial of service. With (b) alone, a node behind a UDP-blocking firewall cannot join.
-- *Status.* Mainnet: geth reads the lists published at ethdisco.net, Besu uses DNS discovery, Nimbus does not. EIP status Stagnant; kept as a fallback (July-August 2026).
+- *Status.* Mainnet: on 23 December 2026 Geth, Besu, Erigon, Nethermind and Reth ship addresses of the lists published at ethdisco.net; Nimbus does not use them. EIP status Stagnant; kept as a fallback (July-August 2026).
 
 **43. A masked header with an explicit protocol identifier (v5.1)** ([Chapter 8](08-el-discovery.md))
 
@@ -421,7 +421,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 **45. FINDNODE by distance instead of by target** ([Chapter 8](08-el-discovery.md))
 
-- *Question.* What should a lookup request contain? Debated in devp2p issue #141 in March 2020, after a simulation found discv5's FINDNODE slower than discv4's.
+- *Question.* What should a lookup request contain? Debated in network-specs issue #141 in March 2020, after a simulation found discv5's FINDNODE slower than discv4's.
 - *Choice.* (c). Felix Lange: "If the FINDNODE message contains the lookup target directly (like in discv4), an attacker node can return nodes which are very close to the target and make the lookup terminate early with a chosen result.
 - *Otherwise.* With (a), a responder's answer cannot be checked, and the eclipse attacks of Chapter 4 can end lookups with chosen IDs. (a) is a little more precise without churn and less precise with stale entries; hops, rounds and messages are almost the same (Chapter 4, Section 4.5.4, from the `kademlia-sim` experiment).
 - *Status.* Mainnet since v5.1 (2020).
@@ -431,14 +431,14 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should discv5 let nodes find peers by service, and how? Open since 2017; current answer merged on 2026-06-15.
 - *Choice.* For six years, in practice, (b): no topic design was good enough, and the consensus layer could live with ENR bitfields. In 2026, (e) was specified, because it keeps the security of a large shared network, spreads advertisements over registrars at all distances instead of at the few nodes nearest the topic, and bounds registrar storage.
 - *Otherwise.* With (a), a 100-node light-client network could be eclipsed by an attacker with modest resources. With (c), an attacker who mines 16 IDs next to a topic ID owns that topic; by the arithmetic of Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop.
-- *Status.* The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified (June 2026), not deployed in any client as of November 2026; on 14 December 2026 still in no released client, and draft PR #338 proposes a revision (Chapter 46). Nethermind offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in the theory document but `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with the hole-punching messages of the unmerged discv5.2 draft.
+- *Status.* The 2019 design: abandoned (never deployed; removed in the v5.2 branch in 2023). TopDisc: specified (June 2026), in no released client on 23 December 2026; open PR #338 proposes a revision (Chapter 46). Nethermind offered to test it with `topic = keccak(rlp([fork_hash, fork_next]))`. Open issues: `δ`, an ENR key named `ng` in the theory document but `topic-discovery` in the registered entry, and message types 0x07/0x08 that collide with the hole-punching messages of the unmerged discv5.2 draft.
 
 **47. A new protocol beside discv4, and a long overlap** ([Chapter 8](08-el-discovery.md))
 
 - *Question.* How do you move a running network to a new discovery protocol? Open from 2019 to today.
 - *Choice.* (b). Points 1, 2, 3, 5, 6 and 7 of Section 8.3.6 cannot be fixed in place.
 - *Otherwise.* (a) would have left the clock problem, the fragile bonding and plaintext in place forever. (c) would have coupled a networking change to the fork schedule and to the slowest client; one missing implementation could have delayed a fork, or a fork could have split discovery.
-- *Status.* Mainnet: both protocols run; discv5 on by default in all major clients by October 2026 (Besu from its next release); turning discv4 off by default is under debate, possibly around Glamsterdam.
+- *Status.* Mainnet: both protocols run; discv5 is on by default in all major clients (Besu since v26.10.0). Turning discv4 off by default is under debate; the specification index already calls discv4 "the legacy discovery protocol of the execution layer".
 
 
 ### Chapter 9. RLPx: the devp2p transport
@@ -469,14 +469,14 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How can several application protocols share one RLPx connection (2014-2015)?
 - *Choice.* Option (b). It needs no extra bytes and no extra messages: both sides already know both capability lists after `Hello`, so they "are able to form consensus over the composition of message ID space" without talking.
 - *Otherwise.* With (a), a message's protocol would be explicit in every frame, and the offset table, with its mistakes above, would not exist; the cost would be one more RLP integer per frame header, which still fits in the 16-byte block. With (c), every capability would need its own TCP connection and its own handshake: with 100 peers and two capabilities, 200 connections instead of 100, each with its own 701 to 899 bytes of ...
-- *Status.* Mainnet since 2015. The `capability-id` and `context-id` fields remain zero and are listed under "Known Issues". The QUIC draft (9.13) would give capabilities their own streams.
+- *Status.* Mainnet since 2015. The `capability-id` and `context-id` fields remain zero and are listed under "Known Issues". The QUIC transports of 9.13 give capabilities their own streams.
 
 **52. One ordered stream with whole messages, no stream multiplexer** ([Chapter 9](09-rlpx.md))
 
 - *Question.* Should messages of different capabilities, or different requests, be interleaved on one connection, with flow control per stream?
-- *Choice.* Option (a), by default rather than by an explicit decision: the chunked design stalled (EIP-8: discussions "have faltered"), and the later proposals (c) and (d) never got past discussion or draft. Option (a) is the simplest to specify and to implement in many clients.
+- *Choice.* Option (a), by default rather than by an explicit decision: the chunked design stalled (EIP-8: discussions "have faltered"), and, between nodes, the later proposals (c) and (d) never got past discussion or draft. Option (a) is the simplest to specify and to implement in many clients.
 - *Otherwise.* With (b) or (c), the 10 MiB response above would share the line with small messages, and an announcement would not wait 4.2 s. A multiplexer also brings costs: per-stream windows, more state and more code.
-- *Status.* Mainnet since 2015; a QUIC transport with one stream per capability is a draft (devp2p PR #276).
+- *Status.* Mainnet since 2015; a QUIC transport between nodes with named streams is an open draft (network-specs PR #340).
 
 **53. Compress at the devp2p layer, with Snappy** ([Chapter 9](09-rlpx.md))
 
@@ -487,10 +487,10 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 **54. Patch RLPx, replace it, or leave it alone** ([Chapter 9](09-rlpx.md))
 
-- *Question.* What to do with a transport whose encryption is documented as "broken" (repeatedly asked since about 2019, still open in November 2026)?
+- *Question.* What to do with a transport whose encryption is documented as "broken" (repeatedly asked since about 2019, still open in December 2026)?
 - *Choice.* So far (c). The sources give no explicit decision; the arguments above (public content, the cost of coordinating all clients, other priorities) are the inferred reasons.
 - *Otherwise.* A patch (a) in, say, 2019 would have removed the keystream flaw with a small change negotiated in `Hello`, but it would have left multiplexing, browser access and the post-quantum problem untouched. A replacement (b) by TLS 1.3 or QUIC would today give execution clients the hybrid X25519MLKEM768 key exchange that consensus-layer QUIC connections already negotiate when both sides support it (Chapter 38), at the cost ...
-- *Status.* Under debate. RLPx v5 is Mainnet; QUIC transport is a draft (devp2p PR #276, updated 2026-11-17); no EIP.
+- *Status.* Under debate. RLPx v5 is Mainnet. WebTransport for browsers is Specified (PR #276, merged 8 December 2026). QUIC between nodes is Proposed (PR #340, open on 23 December 2026). No EIP.
 
 
 ### Chapter 10. The `eth` protocol, version by version
@@ -556,7 +556,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should peers exchange BALs? Discussed from November 2025 to March 2026 (eth/71).
 - *Choice.* (c). Against (a), another developer answered that "if it's not served over devp2p, then BALs cannot be used for the removal of snap sync healing phase" (snap/2, Chapter 12).
 - *Otherwise.* With (b), a node backfilling 100,000 bodies would also download about 100,000 × 70 KiB ≈ 6.7 GiB of BALs it may not need, and a node keeping full history of bodies would also have to keep BALs forever. With (a), snap/2 could not exist and sync would keep its slow healing phase.
-- *Status.* Specified: EIP-8159 Last Call; devp2p text merged 2026-06-04; implemented by several clients; listed among the Glamsterdam networking EIPs. Its messages carry data only after Amsterdam, which is on the Sepolia testnet (since 2026-10-06; the Hoodi fork was postponed on 22 October and is set for 15 December 2026) and not yet scheduled on mainnet (November 2026; pencilled for 26 January 2027, ACDE #250, 3 December 2026).
+- *Status.* Specified: EIP-8159 Last Call; devp2p text merged 2026-06-04; implemented by several clients; listed among the Glamsterdam networking EIPs. Its messages carry data only after Amsterdam, which runs on the Sepolia testnet (since 6 October 2026) and on Hoodi (since 15 December 2026) and is scheduled on mainnet for 26 January 2027, 14:40:23 UTC.
 
 **64. One growing `eth` versus many small capabilities** ([Chapter 10](10-eth-protocol.md))
 
@@ -596,7 +596,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 **69. Soft limits or hard limits on response size** ([Chapter 10](10-eth-protocol.md))
 
 - *Question.* How large may one response be? Each client decides when it serves; the specification recommends a soft 2 MiB.
-- *Choice.* (a) is the specification's recommendation and the majority practice. `caps/eth.md` gives the reason: limiting requests and responses "ensures that concurrent activity, e.g. block synchronization and transaction exchange work smoothly over the same peer connection".
+- *Choice.* (a) is the specification's recommendation and the majority practice. `execution/eth.md` gives the reason: limiting requests and responses "ensures that concurrent activity, e.g. block synchronization and transaction exchange work smoothly over the same peer connection".
 - *Otherwise.* With (b), one response occupies the Lisbon uplink for about 4.2 s, and every transaction announcement on the same connection waits behind it; the requester must also buffer up to 10 MiB per response before it can check anything. The honest advantage of (b) is fewer round trips: 100 MiB of bodies take 10 responses instead of about 50.
 - *Status.* Mainnet: (a) in four clients, (b) in Besu, at the commits of Table 10.4.
 
@@ -616,8 +616,8 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 **72. Disconnect, ban or tolerate a peer that sends an invalid transaction** ([Chapter 10](10-eth-protocol.md))
 
-- *Question.* A peer relays a transaction that fails local validation. Is the peer hostile, or does it run a client with slightly different rules? The specification answered "tolerate"; three of five clients punish anyway, and the conflict with EIP-2976 is open as devp2p issue #311 (November 2026).
-- *Choice.* `caps/eth.md` gives the argument for (a): "the peer might be operating under slightly different validation rules". The argument for (b) and (c) is the cost of validation.
+- *Question.* A peer relays a transaction that fails local validation. Is the peer hostile, or does it run a client with slightly different rules? The specification answered "tolerate"; three of five clients punish anyway, and the conflict with EIP-2976 is open as devp2p issue #311 (23 December 2026).
+- *Choice.* `execution/eth.md` gives the argument for (a): "the peer might be operating under slightly different validation rules". The argument for (b) and (c) is the cost of validation.
 - *Otherwise.* The 2026 incident shows what (b) and (c) cost when rules differ. Besu had no 128 KiB size cap.
 - *Status.* Mainnet: client behaviour at the commits of Table 10.4. Specification conflict open (devp2p #311).
 
@@ -636,21 +636,21 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How does a transaction reach the party that includes it? Decided implicitly in 2014-2015 with the first `eth` protocol, and kept at the Merge (2022) and in every version since.
 - *Choice.* (a). Direct forwarding needs the producer's network address to be known in advance, which turns each producer into a denial-of-service target; the 2024 study by Heimbach et al. located more than 15 % of validators with four listening nodes in three days even without such a path (Chapter 24).
 - *Otherwise.* With (b), inclusion would be faster (no multi-hop relay), and every node would save the pool's gossip bandwidth, but the leader schedule would be an attack schedule, and Solana had to add QUIC and stake-weighted quality of service after its 2022 outages to protect the leader path. Option (c) is what part of the market did anyway: private order flow to builders "has partly recreated a leader-known path off-protocol" ...
-- *Status.* Mainnet since 2015. FOCIL (scheduled for Hegotá; withdrawn by its champions on 3 December 2026, decision pending) would make the public pool load-bearing for censorship resistance.
+- *Status.* Mainnet since 2015. FOCIL (declined for Hegotá on 10 December 2026) would, in a later fork, make the public pool load-bearing for censorship resistance.
 
 **75. Keep gapped transactions locally, but do not relay them** ([Chapter 11](11-transactions-and-blobs-in-the-pool.md))
 
 - *Question.* What should a node do with a transaction that cannot execute yet because an earlier nonce is missing? Each client decides; there is no specification rule.
 - *Choice.* Geth chose (c) for normal transactions and, at first, (a) for blob transactions (Section 11.5). Relaying gapped transactions would let one funded account load every node with transactions that can never pay; rejecting them would break honest senders whose transactions arrive out of order.
 - *Otherwise.* With (b), Mallory's thousand gapped transactions would cost about a thousand times the relay work of one transaction, network-wide, for the price of one funded account. With (a) for normal transactions, every reordering on the way - common, because each transaction takes its own path (Section 11.4.2) - would drop a transaction and force the wallet to resend.
-- *Status.* Mainnet, client policy (Geth, Besu differ). EIP-8077 (sender and nonce in announcements) is Considered for Inclusion in Hegotá.
+- *Status.* Mainnet, client policy (Geth, Besu differ). EIP-8077 (sender and nonce in announcements) was declined for Hegotá on 17 December 2026 (ACDE #251).
 
 **76. A percentage price bump for replacements** ([Chapter 11](11-transactions-and-blobs-in-the-pool.md))
 
 - *Question.* When may a pending transaction be replaced by another with the same sender and nonce? Each client decides; Geth's 10 % dates from the proof-of-work era, its 100 % blob rule from Dencun (March 2024).
 - *Choice.* (c). Each replacement costs the network a full propagation; a percentage bump makes n replacements cost the sender a factor of 1.1ⁿ (or 2ⁿ for blobs) on the final fee, while one or two honest bumps stay cheap.
 - *Otherwise.* With (a), a transaction sent with a low fee during a fee spike could stay stuck for hours, and its sender could do nothing but wait; wallets would have no cancel button. With (b), one account could generate about 51 MB of network-wide upload per replacement (our estimate above) at no extra cost.
-- *Status.* Mainnet, client policy. Geth: 10 % (legacy pool), 100 % (blob pool), November 2026.
+- *Status.* Mainnet, client policy. Geth: 10 % (legacy pool), 100 % (blob pool), 23 December 2026.
 
 **77. Choose push peers per sender, not per transaction** ([Chapter 11](11-transactions-and-blobs-in-the-pool.md))
 
@@ -685,7 +685,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How can the execution-layer pool keep up with blob-count increases, now that it uses 4-5 times the bandwidth of the consensus layer on devnets? Proposed October 2025 (EIP-8070), Last Call until 2026-11-01.
 - *Choice.* (d). It "preserves the unstructured, stochastic nature of the current blobpool rather than introducing complex sharding architectures", and "preserves the CL's ability to satisfy its own sampling needs with the pre-propagated data in the EL blobpool" (EIP-8070).
 - *Otherwise.* With (a), the home node would need about 1.8 Mbit/s of blob download at 21 blobs per block and about 6.3 Mbit/s at 72 (our arithmetic above), before duplicates, competing with block and attestation traffic. With (b), each node would hold a deterministic share; sharding can save more than 4 times, but an attacker who knows the assignment can target the few holders of a shard, and the shards would not match the ...
-- *Status.* Devnet (Glamsterdam devnets; optional on devnet 7). devp2p text merged 2026-07-02, Geth implementation merged 2026-07-15, other clients in progress; EIP-8070 was in Last Call (deadline 2026-11-01) and listed among Glamsterdam's networking EIPs, not scheduled as a fork requirement. Open in November 2026: whether `custodyColumns` belongs in `forkchoiceUpdated`, the effect of replace-by-fee, few consensus clients with `getBlobsV4`, and a split between implementations on the request-ID layout of `GetCells` (Chapter 10).
+- *Status.* Devnet (Glamsterdam devnets; optional on devnet 7). devp2p text merged 2026-07-02, Geth implementation merged 2026-07-15. On 23 December 2026 Nethermind offers eth/72 on its main branch when its blob pool is enabled, reth only behind the flag `--eth.v72`, Besu serves and fetches cells without advertising eth/72, and Erigon has no eth/72. EIP-8070 is in Last Call (its deadline, 2026-11-01, has passed) and listed among Glamsterdam's networking EIPs, not scheduled as a fork requirement. Glamsterdam is scheduled on mainnet for 26 January 2027. On the consensus side, a search of the main branches on 23 December finds `getBlobsV4` in Lighthouse, Nimbus and Lodestar, and not in Prysm; for Teku and Grandine the search gave no clear answer. Open: the effect of replace-by-fee and the split on the request-ID layout of `GetCells` (Chapter 10).
 
 
 ### Chapter 12. Synchronisation and history: full, fast, snap, expiry, Portal
@@ -709,14 +709,14 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How should a syncing node repair the patchwork state, once BALs exist? Debated from February to March 2026 in the `#el-networking` channel and on ethresear.ch; EIP-8189 created 2026-03-06.
 - *Choice.* (c) with (c3), and a restart when orphaned BALs are missing. EIP-8189: "The set of blocks to catch up is known upfront, eliminating iterative discovery." Against (b), Gary Rong (Geth): it is "really really painful to deal with the trie data update along with a moving sync target".
 - *Otherwise.* With (a), healing time keeps growing with every gas limit increase, and slow machines may never finish (Section 12.4.5). With (c1), every snap/2 client would keep the most complex code path of snap/1 alive for a case that has never happened on mainnet.
-- *Status.* Specified: devp2p text merged 2026-07-01; EIP-8189 in Last Call (deadline 2026-11-01, still marked Last Call in the EIPs repository on 2026-11-17); implemented in Geth (PR #34626, merged 2026-06-11), Besu reported its snap/2 "functionally complete" in August 2026. Amsterdam runs on Sepolia since 2026-10-06 and is not on mainnet (November 2026), so no mainnet node uses snap/2 yet.
+- *Status.* Specified: text merged 2026-07-01; EIP-8189 still marked Last Call (deadline 2026-11-01) on 23 December 2026. Implemented in Geth (PR #34626, merged 2026-06-11), Besu, Nethermind and Reth. Amsterdam runs on Sepolia since 2026-10-06 and on Hoodi since 2026-12-15, and is scheduled on mainnet for 26 January 2027. snap/2 needs BALs, so no mainnet node can use it before that.
 
 **85. The consensus client drives execution-layer sync, with optimistic import** ([Chapter 12](12-sync-and-history.md))
 
 - *Question.* After the Merge, how does an execution client learn which head to sync to, and what does the consensus client do meanwhile? Decided in 2021-2022 with EIP-3675, the Engine API and the Bellatrix optimistic sync specification.
 - *Choice.* (c). (a) is impossible: only the beacon chain can tell a valid head from an invalid one.
 - *Otherwise.* With (b), the consensus client would stop at its checkpoint for the whole duration of a snap sync (about 11 hours in the 2022 measurement), while the execution client chases a target that never moves forward; the pivot would fall out of the 128-state window of the servers, and state sync could not finish. The honest cost of (c): for hours, the node follows a chain it has not verified, and an attacker who controls ...
-- *Status.* Mainnet since the Merge (2022-09-15; the rules shipped with the Bellatrix fork of 2022-09-06). The specification was re-issued for the `heze` fork on the consensus-specs master branch in 2026 (`specs/heze/optimistic-sync.md`). Since 5 December 2026 the file lives in `specs/_features/eip7805/` (the FOCIL feature, "built upon Heze"), after FOCIL left the Heze specification.
+- *Status.* Mainnet since the Merge (2022-09-15; the rules shipped with the Bellatrix fork of 2022-09-06). The rules are in `specs/bellatrix/optimistic-sync.md` of the consensus specifications; `specs/gloas/optimistic-sync.md` adds what Glamsterdam changes, where the payload arrives apart from the block and optimistic status is kept per payload.
 
 **86. Drop pre-Merge history from the peer-to-peer network** ([Chapter 12](12-sync-and-history.md))
 
@@ -730,7 +730,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* For how long must execution clients keep and serve bodies and receipts? Debated 2021-2026; converging in 2026.
 - *Choice.* (c). It is the shortest window that does not break consensus clients that rely on the execution client for payloads, and a rolling window needs no further decisions: "rolling window makes the most sense.
 - *Otherwise.* With (a), a consensus client without its own payload store could not serve beacon blocks older than about 15.7 days, although the consensus specifications require 33,024 epochs today; checkpoint syncing peers would find holes. With (d), every node stores 365 / 146.8 ≈ 2.5 times more history than with 33,024 epochs, for a use that most nodes never have.
-- *Status.* Shipped in some clients, being implemented in others (November 2026). EIP-4444 is still a Draft and says 14,299 epochs; Gloas is not on mainnet, so the consensus-layer window on mainnet is 33,024 epochs.
+- *Status.* Shipped in some clients, being implemented in others (December 2026). EIP-4444 is still a Draft and says 14,299 epochs; until Gloas activates on mainnet (scheduled for 26 January 2027) the consensus-layer window there is 33,024 epochs.
 
 **88. Content stored at its location, not advertised** ([Chapter 12](12-sync-and-history.md))
 
@@ -744,7 +744,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Once nodes may drop history, what serves it? Debated 2020-2025; the agreed fallback changed in June 2025.
 - *Choice.* (b) as the agreed fallback, with (a) in its reduced form and (c) as optional additions. Era files are simple, need no new network code in execution clients, and a sync from genesis wants bulk download from one fast source, where HTTP wins (Section 12.8.2).
 - *Otherwise.* With (a) as the mandated path, every client would embed a uTP-over-discv5 stack and a DHT, and bulk sync would be, by the one reported experiment, about ten times slower than devp2p. But the network would answer single-block lookups for old data without trusting anyone, which (b) cannot do.
-- *Status.* Era files: shipped and hosted. The Execution History Network: specified (portal-network-specs PR #407); one developer reported in October 2025 that "some EL clients" were integrating it. Which clients ship it, Geth included, is not confirmed in our sources (November 2026). The Portal R&D channels were archived for inactivity on 2026-07-20; every other Portal sub-network is marked "legacy" in the wire specification.
+- *Status.* Era files: shipped and hosted. The Execution History Network: specified (portal-network-specs PR #407); one developer reported in October 2025 that "some EL clients" were integrating it. Which clients ship it, Geth included, is not confirmed in our sources (December 2026). The Portal R&D channels were archived for inactivity on 2026-07-20; every other Portal sub-network is marked "legacy" in the wire specification.
 
 
 ### Chapter 13. The Merge and the Engine API
@@ -782,7 +782,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should the Engine API keep JSON-RPC with hexadecimal text, chosen in 2021, now that payloads and blob bundles reach megabytes?
 - *Choice.* Open. JSON-RPC was the natural choice in 2021: every execution client served it, every consensus client spoke it, and payloads were small.
 - *Otherwise.* With SSZ from the start, the 72-blob payload of the benchmark would have been 10 MB smaller per slot on the link, and the proposer's encoding time an order of magnitude shorter. The honest case for (a): small calls such as `forkchoiceUpdated` gain almost nothing (100-200 bytes in SSZ, 300-600 bytes in JSON, below 1 µs to encode either way), and a text protocol is easy to debug with `curl`.
-- *Status.* JSON-RPC: Mainnet since the Merge. Binary transport: **Specified**, not scheduled. EIP-8178 is a Draft, created 2026-03-01. `refactor.md` is merged in execution-apis as a "Draft / discussion document" whose text targets Amsterdam, and `refactor-ssz.md` calls itself a "Sketch" with placeholder constants. The SSZ breakout calls (machine-made summaries) discussed opt-in, experimental use in Glamsterdam and possibly a mandatory switch in Hegotá. The Amsterdam specification in the same repository still defines the JSON-RPC methods. Implementation pull requests exist for seven clients (Geth, Erigon, Nethermind, Prysm, Lighthouse, Teku, Lodestar). Re-check this status.
+- *Status.* JSON-RPC: Mainnet since the Merge. Binary transport: **Specified**, not scheduled. EIP-8178 is a Draft, created 2026-03-01. `refactor.md` is merged in execution-apis as a "Draft / discussion document" whose text targets Amsterdam, and `refactor-ssz.md` calls itself a "Sketch" with placeholder constants. The SSZ breakout calls (machine-made summaries) discussed opt-in, experimental use in Glamsterdam and possibly a mandatory switch in Hegotá; on 23 December 2026 the list of Hegotá's EIPs (EIP-8081) does not contain EIP-8178. The Amsterdam specification in the same repository still defines the JSON-RPC methods. Implementation pull requests exist for seven clients (Geth, Erigon, Nethermind, Prysm, Lighthouse, Teku, Lodestar). Re-check this status.
 
 
 ## Part III - Consensus: what the network carries
@@ -795,7 +795,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How long should a slot be? Fixed before genesis (2020); earlier designs used other values.
 - *Choice.* 12 seconds. Ben Edgington's annotated specification gives the reason: "Network delays are the main limiting factor in shortening the slot length." Three network steps must fit into one slot, and the design supposes that about four seconds is enough for most nodes to complete each: the block spreads, the committee's attestations spread and are collected by aggregators, and the aggregates reach the next proposer. 3 × ...
 - *Otherwise.* With 6-second slots each step would have 2 seconds. Measurements from June 2024 found that 98 % of blocks arrive before the 4-second mark (ethresear.ch topic 19982, Chapter 16); a 2-second mark would leave a large share of committee members voting before they see the block, and their head votes would support the parent instead (section 14.9.2 shows what that does).
-- *Status.* Mainnet since genesis (2020-12-01). EIP-8198 (10-second slots) was Considered for Inclusion in the Hegotá fork. In November 2026 its main sponsor, Ethlabs, announced that it would withdraw quick slots from Hegotá and put its resources into post-quantum consensus, because post-quantum signatures compete for the same time budget (Chapter 31). The published summary of the consensus-layer developers' call of 12 November 2026 records that the proposal was moved from "considered" to "declined" for Hegotá at its champion's request (Chapter 16).
+- *Status.* Mainnet since genesis (2020-12-01). EIP-8198 (10-second slots) is declined for the Hegotá fork since the consensus-layer call of 12 November 2026, at the request of its champion. Its main sponsor, Ethlabs, puts its resources into post-quantum consensus instead, because post-quantum signatures compete for the same time budget (Chapter 16).
 
 **96. Epochs of 32 slots** ([Chapter 14](14-gasper-1-lmd-ghost.md))
 
@@ -816,28 +816,28 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should the whole validator set vote, and how often? Fixed before genesis.
 - *Choice.* (c). Casper FFG needs two thirds of all stake to justify a checkpoint (Chapter 15), so every validator must be heard once per round of finality.
 - *Otherwise.* (a) means 786,795 votes per slot, about 189 MB of single votes per slot network-wide, 32 times today; this is the single-slot-finality research line, which stalled on exactly this number (Chapter 31). (b) with a committee of 512 makes head votes cheap: 512 votes per slot instead of 24,587.
-- *Status.* Mainnet since genesis (2020-12-01). Decoupled consensus, which would replace it, is a draft EIP (proposed; Chapter 31).
+- *Status.* Mainnet since genesis (2020-12-01). The Izar fork (Scheduled, no date) replaces it with PQ Orbit: the large validators vote once per epoch, and the others only when they are drawn (Section 14.12). Decoupled consensus is a draft EIP and not scheduled (Chapter 31).
 
 **99. One attestation carries both the head vote and the finality vote** ([Chapter 14](14-gasper-1-lmd-ghost.md))
 
 - *Question.* Should the fork choice and the finality gadget have their own votes? Fixed in the Gasper design (2018-2020).
 - *Choice.* (b). With one BLS signature per validator per epoch, the protocol gets a fork choice from 1/32 of the stake in every slot and a finality vote from all of the stake in every epoch, at the price of one message.
 - *Otherwise.* (a) with today's set would mean two signed messages per validator per epoch, 2 × 24,587 = 49,174 messages per slot instead of 24,587, and twice the signatures to check and aggregate. The costs of (b) appeared later.
-- *Status.* Mainnet since genesis (2020-12-01). Decoupled consensus (EIP-8453, draft) proposes separate head votes and finality votes (Chapter 31).
+- *Status.* Mainnet since genesis (2020-12-01), and PQ Orbit keeps it in the Izar fork. Decoupled consensus (EIP-8453, draft, not scheduled) would separate head votes and finality votes (Chapter 31).
 
 **100. GHOST instead of the longest chain** ([Chapter 14](14-gasper-1-lmd-ghost.md))
 
 - *Question.* Which rule should pick the head from a tree of blocks? Decided in the beacon chain design, 2018; the "mini-spec" of November 2018 already has the rule used today.
 - *Choice.* (b). It uses all the information that the votes carry: "Votes for two different children of the same parent block should be taken as confirmation that all those validators favour the parent block's branch, even if there is disagreement about the child blocks" (annotated specification).
 - *Otherwise.* (a) can let a branch win with a minority of the stake: 3 of 8 votes in the first tree above. It also wastes the votes that Gasper collects anyway.
-- *Status.* Mainnet since genesis (2020-12-01), with repairs (Chapter 15). Decoupled consensus keeps a GHOST-style walk but changes which votes count (Chapter 31).
+- *Status.* Mainnet since genesis (2020-12-01), with repairs (Chapter 15). PQ Orbit keeps the walk and counts only the votes of the large validators (Section 14.12). Decoupled consensus, not scheduled, would keep a GHOST-style walk but let votes expire (Chapter 31).
 
 **101. Count only each validator's latest message** ([Chapter 14](14-gasper-1-lmd-ghost.md))
 
 - *Question.* Which of a validator's votes should the fork choice count? Decided in November 2018.
 - *Choice.* (b). Each validator weighs exactly its effective balance, a change of view takes full effect at once, and the store needs one 40-byte entry per validator.
 - *Otherwise.* (a) double-counts validators that change their view (9 votes from 7 validators in Table 14.2) and lets weight grow with time instead of stake. (c) with one-slot expiry rests the head on 1/32 of the stake per slot and is, in Francesco D'Amato's words about Goldfish, "vulnerable to temporary asynchrony: if the network experiences delays and honest votes arrive late, the fork-choice becomes devoid of honest ...
-- *Status.* Mainnet since genesis (2020-12-01). Vote expiry with view-merge is part of decoupled consensus (EIP-8453, draft; Chapter 31).
+- *Status.* Mainnet since genesis (2020-12-01), and kept by PQ Orbit. Vote expiry with view-merge is part of decoupled consensus (EIP-8453, draft, not scheduled; Chapter 31).
 
 
 ### Chapter 15. Gasper II: Casper FFG, finality, attacks and repairs
@@ -847,115 +847,122 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* Should the beacon chain be a classical Byzantine fault tolerant (BFT) protocol, in which every block is final when it is produced, or a chain that always grows plus a separate gadget that finalizes it? Decided in the Casper and Gasper research of 2017-2020.
 - *Choice.* Option (c). A BFT chain stops when more than one third of the stake is offline or cut off; a chain of hundreds of thousands of home validators must expect that.
 - *Otherwise.* With option (a) the chain would have stopped in every incident in which more than one third of validators went offline. Zanolini (ethresear.ch, March 2026), citing a measurement study (IACR ePrint 2023/1211), notes that real-world outages "have pushed participation down to around 33%".
-- *Status.* Mainnet since 1 December 2020. Chapter 31 keeps the two-layer structure but separates the votes of the two layers.
+- *Status.* Mainnet since 1 December 2020. PQ Orbit, the design Scheduled for the Izar fork, keeps both layers and their shared vote. Decoupled consensus, not scheduled, would separate the votes of the two layers (Chapter 31).
 
-**103. A quadratic inactivity leak instead of waiting for a quorum** ([Chapter 15](15-gasper-2-casper-ffg.md))
+**103. No attester slashings between Glamsterdam and Izar** ([Chapter 15](15-gasper-2-casper-ffg.md))
+
+- *Question.* How should the protocol treat evidence against voters while BLS signatures may become forgeable? Agreed in principle at ACDC #193 (10 December 2026) and scheduled at ACDC #194 (22 December 2026).
+- *Choice.* Option (c). It is one check on the length of a list, and no recovered BLS key can slash a set of voters.
+- *Otherwise.* With (a) an attack on finality would keep its automatic price, which is better as long as nobody can recover a BLS key. With (b) most mistakes would still be punished: for 98 of 110 validators slashed in this way on mainnet (slots 12,523,627 to 15,038,051), both conflicting votes had been seen one by one.
+- *Status.* Scheduled: in the Gloas specification since 22 December 2026, on mainnet from 26 January 2027. It ends at the Izar fork, which has no date.
+
+**104. A quadratic inactivity leak instead of waiting for a quorum** ([Chapter 15](15-gasper-2-casper-ffg.md))
 
 - *Question.* What should the protocol do when more than one third of the stake stops voting for a long time? Decided for phase 0 (2020), changed in Altair and Bellatrix.
 - *Choice.* Option (c). The phase0 quotient (2^26) was set so that offline validators keep about 1/√e ≈ 60.6 % after 2^13 epochs, with the note that it "will be upgraded to `2**24` after Phase 0 mainnet stabilizes to provide a faster recovery in the event of an inactivity leak".
 - *Otherwise.* With (a) a single large outage, or a coordinated refusal by one third of the stake, would stop finality indefinitely, and bridges and exchanges that wait for finality would stop with it. With (b) a fixed cut-off would punish a validator offline for 25 hours as hard as one gone for a month.
 - *Status.* Mainnet since 1 December 2020; score-based form since Altair; current quotient since Bellatrix.
 
-**104. About 13 minutes to finality in exchange for a very large validator set** ([Chapter 15](15-gasper-2-casper-ffg.md))
+**105. About 13 minutes to finality in exchange for a very large validator set** ([Chapter 15](15-gasper-2-casper-ffg.md))
 
 - *Question.* How long may finality take? Decided with the choice of 32-slot epochs and a 32 ETH minimum stake for the beacon chain launch of December 2020.
 - *Choice.* Option (b). The low 32 ETH stake lets home validators take part (Chapter 1's home-node constraint), and the price is paid in time, not in exclusion.
 - *Otherwise.* With (a) finality would take seconds, and Bob would not need the Fast Confirmation Rule of Section 15.7.7. But the set would be closed to most home stakers, or the minimum stake would be in the thousands of ETH; Vitalik Buterin later argued for exactly such a cap ("Sticking to 8192 signatures per slot post-SSF", December 2023).
-- *Status.* Mainnet since 1 December 2020. EIP-7251 (Electra, May 2025) lets operators consolidate up to 2,048 ETH per validator, which would allow faster finality if many did; Edgington (May 2026): "consolidation progress is slow".
+- *Status.* Mainnet since 1 December 2020. EIP-7251 (Electra, May 2025) lets operators consolidate up to 2,048 ETH per validator, which would allow faster finality if many did. Edgington (May 2026): "consolidation progress is slow". Glamsterdam doubles the rate limit (Chapter 14). The Izar fork (Scheduled, no date) lets only 8,192 validators vote per epoch (Section 15.9), but it keeps the epoch of 32 slots, so the time to finality stays.
 
-**105. Proposer boost, and how heavy it is** ([Chapter 15](15-gasper-2-casper-ffg.md))
+**106. Proposer boost, and how heavy it is** ([Chapter 15](15-gasper-2-casper-ffg.md))
 
 - *Question.* How can honest validators of a slot converge on one block when an attacker times votes to split them, and how much weight should that convergence tool have? Decided in November 2021 and revised in May 2022.
 - *Choice.* A boost, first 70 %, then 40 %. It was a small change to the fork choice that clients could ship without a hard fork, and it stopped the published balancing attack and cheap ex-ante re-orgs.
 - *Otherwise.* With (a) an attacker with about 1 % of stake could have stalled finality after waiting about 100 epochs, according to the balancing-attack authors. With a larger boost, ex-post re-orgs by any proposer become cheaper; with a smaller one, ex-ante re-orgs do.
-- *Status.* Mainnet; `PROPOSER_SCORE_BOOST = 40` in `specs/phase0/fork-choice.md` since May 2022. Gloas (on Sepolia since 6 October 2026; mainnet date not yet set) measures timeliness against its earlier 3-second attestation deadline.
+- *Status.* Mainnet; `PROPOSER_SCORE_BOOST = 40` in `specs/phase0/fork-choice.md` since May 2022. Gloas (mainnet on 26 January 2027) measures timeliness against its earlier 3-second attestation deadline. It also withholds the boost in one case: the block builds on a weak block of the previous slot whose proposer published a second block early (`should_apply_proposer_boost`).
 
-**106. Unrealized justification instead of the bouncing fix** ([Chapter 15](15-gasper-2-casper-ffg.md))
+**107. Unrealized justification instead of the bouncing fix** ([Chapter 15](15-gasper-2-casper-ffg.md))
 
 - *Question.* How should the fork choice react to justification that is visible in blocks but not yet processed by the state? Decided in the fork-choice upgrade of March 2023.
 - *Choice.* Option (b). The pull request says that the old mitigation "still allow[s] for an attacker to split views around the `SAFE_SLOTS_TO_UPDATE_JUSTIFIED` mark", and that removing it leads "to a massive simplification of the fork choice spec".
 - *Otherwise.* With (a) the cut-off slot remained a timing target where an attacker with good network position could split honest nodes. With (c) the fork choice and the state would agree by construction, but every client would pay for epoch-style justification work in every block, and the change would have needed to wait for a hard fork.
 - *Status.* Mainnet; in `specs/phase0/fork-choice.md` since March 2023.
 
-**107. One attestation carries both votes** ([Chapter 15](15-gasper-2-casper-ffg.md))
+**108. One attestation carries both votes** ([Chapter 15](15-gasper-2-casper-ffg.md))
 
 - *Question.* Should the head vote for LMD-GHOST and the finality vote for Casper FFG be separate messages, or one message? Decided in the Gasper design (2018-2020).
 - *Choice.* Option (a). With BLS aggregation and about 30,000 votes per slot at one million validators (the design assumption; about 24,600 today), one signed message per validator per epoch was the cheapest way to get both a fork choice and finality from the whole validator set.
 - *Otherwise.* With (b) at today's count, a separate finality message would double the signed messages per validator per epoch, to about 49,200 per slot, unless the head committee were small. The gain would have been independence: Francesco D'Amato (ethresear.ch, March 2026) explains that under coupling a smaller committee "would enable faster slots, but it would slow down finality", and a larger one does the reverse.
-- *Status.* Mainnet since 1 December 2020. Decoupled consensus (EIP-8453, draft) adopts option (b); Chapter 31. Chapter 14 describes the attestation and its two votes.
+- *Status.* Mainnet since 1 December 2020, and PQ Orbit keeps option (a) in the Izar fork. Decoupled consensus (EIP-8453, draft, not scheduled) adopts option (b); Chapter 31. Chapter 14 describes the attestation and its two votes.
 
 
 ### Chapter 16. The slot as a schedule: deadlines, timing games, ePBS, FOCIL, shorter slots
 
-**108. A 12-second slot cut into thirds** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**109. A 12-second slot cut into thirds** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* How long should a slot be, and how should it be divided? Decided for the beacon chain launch in December 2020.
 - *Choice.* 12 seconds with deadlines at 1/3 and 2/3: equal phases for block propagation and validation, for attestation collection and aggregation, and for aggregate propagation. Attesters vote on receipt or at 4 s, so that a fast network gives early votes and a slow network still gives votes.
 - *Otherwise.* Equal thirds assume that the three jobs cost the same, which is not true: a researcher later summarised the problem on the client developers' Discord as "the times don't really scale proportionally". After the Merge the first third also had to hold execution of the payload, and after Deneb the blobs, so the first third is the tight one while the last third is mostly waiting.
 - *Status.* Mainnet since 1 December 2020. Gloas replaces the thirds with 25 %, 50 % and 75 % (Section 16.6).
 
-**109. Bound bytes per block before raising the gas limit** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**110. Bound bytes per block before raising the gas limit** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* From 2024 the community wanted higher gas limits. Should the byte size of blocks be bounded first, and how?
 - *Choice.* All three bounding steps, in sequence: the calldata floor in Pectra, the 8 MiB RLP cap in Fulu, the higher floor in Glamsterdam. The worst case, not the average, decides whether a block fits the first phase of the slot, and an attacker chooses the worst case.
 - *Otherwise.* Without the calldata floor, a 60M block could have carried about 14 MB of zero bytes (7.15 MB at 30M, doubled): more than the 10 MiB gossip cap, so such a block would never propagate, and the chain could split between nodes that received it by other paths and nodes that did not. Without the RLP cap, a block between 8 and 10 MiB would be accepted by execution but might not fit the gossip message with its wrapper.
-- *Status.* EIP-7623 mainnet since Pectra (7 May 2025); EIP-7934 mainnet since Fulu (3 December 2025); EIP-7976 and the 200M schedule in Glamsterdam (Sepolia, not on mainnet).
+- *Status.* EIP-7623 mainnet since Pectra (7 May 2025); EIP-7934 mainnet since Fulu (3 December 2025); EIP-7976 and the 200M schedule: Scheduled with Glamsterdam, on mainnet from 26 January 2027.
 
-**110. Timing games - tolerate, mitigate or redesign** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**111. Timing games - tolerate, mitigate or redesign** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* Proposers delay blocks to earn more. Should the protocol stop them? Debated since 2022.
 - *Choice.* No single choice. Schwarz-Schilling and Neuder (ethresear.ch 17612, December 2023) argued that timing games are "individually rational to play and cause negative externalities": they take value from the next proposer and cause missed slots and wrong head votes, while "the equilibrium where everyone maximally plays timing games is not more favorable to any one validator than if everyone follows the protocol ...
 - *Otherwise.* A strict timeliness deadline at, say, 1 s would cut the slack, but every honest block delayed by the network (98 % arrive by 4 s, far fewer by 1 s) would lose its boost, and reorgs would rise for home stakers far from the relays. Tolerating the games also has a measurement cost: they "obfuscated block arrival timing data", so when the blob count was raised the decision had to rely on data from home stakers only ...
 - *Status.* Under debate. Common mainnet behaviour; under ePBS it becomes a builder reveal timing game.
 
-**111. Enshrine proposer-builder separation** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**112. Enshrine proposer-builder separation** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* By 2024 most blocks were built outside the protocol and published by trusted relays. Should the protocol take over the role of the relay? EIP-7732 was created in June 2024.
 - *Choice.* Block auctions with staked builders, bids on public gossip, and a PTC. The EIP-7732 Motivation argues for the trust-free exchange, for "faster network propagation on the critical path", for moving execution and data availability off the critical path, and for removing "the increased reorg likeliness of including blob transactions": the builder can broadcast column sidecars "even before attestations for the beacon ...
 - *Otherwise.* With (a), the 4 s critical path would keep both the payload transfer and its execution; at a 200M gas limit, with payloads of 0.5-2 MB, that path would be much tighter (Section 16.8), and relays would remain unpaid trusted parties. With (c), the builder could change the payload after the block, which gives more freedom to the builder and less information to the proposer.
-- *Status.* Specified (EIP-7732 in Last Call; the deadline was 1 November 2026). On Sepolia since 6 October 2026. The Hoodi fork was postponed on 22 October 2026 for reasons unrelated to ePBS (gas-repricing EIPs broke contract assumptions). It is now set for 15 December 2026, epoch 143,616 (Ethereum Foundation blog, 1 December 2026). Mainnet was pencilled in for 26 January 2027, epoch 505,600, at ACDE #250 (3 December 2026). The date is confirmed only after a clean Hoodi fork.
+- *Status.* Scheduled for mainnet on 26 January 2027, epoch 505,600 (EIP-7732, Last Call). On Sepolia since 6 October 2026 and on Hoodi since 15 December 2026, epoch 143,616. The Hoodi fork came later than planned for reasons unrelated to ePBS (gas-repricing EIPs broke contract assumptions).
 
-**112. Gloas deadlines at 25 %, 50 %, 50 % and 75 %** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**113. Gloas deadlines at 25 %, 50 %, 50 % and 75 %** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* With the payload out of the block, how should the slot be divided?
 - *Choice.* `ATTESTATION_DUE_BPS_GLOAS` 2500 (3 s), `AGGREGATE_DUE_BPS_GLOAS` 5000 (6 s), `PAYLOAD_DUE_BPS` 5000 (6 s), `PAYLOAD_ATTESTATION_DUE_BPS` 7500 (9 s). The block now needs only a consensus state transition before the vote, so 3 s is enough; the time saved goes to the payload reveal and the PTC vote, and gives execution half or three quarters of a slot.
 - *Otherwise.* With the old 4 s and 8 s deadlines, the payload would be due at 8 s and the PTC at about 10 s, leaving the next proposer about 2 s to execute the parent before building on it. With 3 s, the block itself has 1 s less: 98 % of blocks arrived within 4 s in 2024, and the share within 3 s is lower.
-- *Status.* Specified; on Sepolia since 6 October 2026.
+- *Status.* Scheduled with Gloas for mainnet on 26 January 2027; on Sepolia and Hoodi since their forks.
 
-**113. Forward only the highest bid** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**114. Forward only the highest bid** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* Builders may send many bids per slot, and bids are public gossip. How does the network avoid being flooded?
-- *Choice.* The specification forwards a bid only if it is the highest seen per `(slot, parent_block_hash, parent_block_root)`, caps bids per builder at its balance in whole ETH, and says that implementations "SHOULD include DoS prevention measures". A proposer, however, "SHOULD accept higher-value bids from a builder regardless of how many bids it has already seen"; otherwise a builder could show low bids to the proposer and a ...
+- *Choice.* The specification forwards a bid only if it is the highest seen per `(slot, parent_block_hash, parent_block_root)`, caps bids per builder at its balance in whole ETH, and says that implementations "SHOULD include DoS prevention measures". A proposer, however, "SHOULD consider higher-value bids from a builder for its block regardless of how many bids it has already seen from that builder for the same slot and ...
 - *Otherwise.* Forwarding every bid would multiply bid traffic by the number of bids per slot; one relay alone received more than 800 bids per slot in 2023, and 800 × about 330 bytes is about 264 KB per node per slot, more than the average payload today. A minimum increment of 3 % limits spam, but a bid that is better by less than 3 % is not forwarded, so the proposer may never see the best offer.
-- *Status.* Specified rule; the anti-spam details were open at ACDC #190 (29 October 2026).
+- *Status.* Scheduled with Gloas. The specification names possible measures against spam and leaves the choice to the clients.
 
-**114. FOCIL timing on top of ePBS** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**115. FOCIL timing on top of ePBS** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* EIP-7805 was written in November 2024 for the slot without ePBS. Where do inclusion lists go in the Gloas slot, and how large may they be?
 - *Choice.* The specification's schedule. On 28 November 2026 the EIP itself was rebased onto ePBS with the same shape (commit `fbc43ec`).
 - *Otherwise.* A larger committee or larger lists would raise censorship resistance and the load: 64 members with 32 KiB each would be 2 MiB per slot on a global topic that every node receives, about 16 times the 128 KiB of today's design. A deadline later than 9 s would leave builders less than 3 s to update the payload for slot N+1.
-- *Status.* Specified (EIP-7805, Draft, on ePBS since 28 November 2026; consensus feature `eip7805`, built upon Heze, since 5 December 2026). It was Scheduled for Inclusion in Hegotá as the consensus-layer headliner, and "contested" at ACDC #191 (12 November 2026) because its interaction with post-quantum signatures and with decoupled consensus was unclear. Its champions withdrew it as headliner on 3 December 2026; the decision is pending (ACDC #193 on 10 December, final Hegotá scope on 17 December; see Chapter 25).
+- *Status.* Specified, but in no scheduled fork (EIP-7805, Draft; consensus feature `eip7805`). It was Scheduled for Hegotá as the consensus-layer headliner, and "contested" at ACDC #191 (12 November 2026) because its interaction with post-quantum signatures and with decoupled consensus was unclear. Declined for Hegotá on 10 December 2026 (ACDC #193).
 
-**115. Chunk the payload now, or wait for data** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**116. Chunk the payload now, or wait for data** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* Should Hegotá change how the payload crosses the network, before payload propagation has been shown to be a bottleneck? Debated from September 2026.
 - *Choice.* The EIP authors and their supporters argue from simulation: about 800-900 ms for about 200 KB blocks today, about 4 s to reach 95 % of nodes for 300-500 KB payloads with EIP-7870-class bandwidth, and a "3-4x latency decrease if we send individual chunks" (Discord, 1 October 2026; the simulation itself was not located). The ACDC #190 summary records "3× propagation improvement".
 - *Otherwise.* With (a), the envelope keeps paying a full transfer per hop, which is harmless at 171 KiB and painful at 2 MB (Section 16.8). The opposing side's case for waiting is serious: "we have 0 data so far that shows that payload propagation will be the bottleneck"; "the bottleneck has by far been execution time"; the change "feels like a premature optimization", after the large effort of moving from blobs to columns; and ...
-- *Status.* Specified as a draft EIP; Considered for Inclusion in Hegotá (29 October 2026); the meta EIP of Hegotá (EIP-8081) does not list it yet. On 3 December 2026 the consensus-layer scope of Hegotá was reopened, with a push for a minimal post-quantum fork (ACDE #250). Decisions are due on 10 and 17 December, so this status may change.
+- *Status.* Specified as a draft EIP; declined for Hegotá on 10 December 2026, so (a) is what ships with Glamsterdam. Better broadcast is now discussed for the large blocks of Izar too (Section 31.6.4).
 
-**116. Deadlines in basis points, pinned to the fork** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**117. Deadlines in basis points, pinned to the fork** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* Should deadlines be written in seconds, in fractions of the slot, or per fork?
 - *Choice.* Deadlines moved from presets to `config.yaml` because, as a testing engineer put it, "otherwise testing is gonna be very difficult", and then to basis points. EIP-8198 adds the pinning: the fractions belong to a fork, because "propagation, aggregation, and block building carry fixed overheads, so each deadline may need individual tuning when the duration changes".
 - *Otherwise.* With seconds, every slot-length experiment would need new client builds. With fractions that scale automatically, a 6 s slot would cut the aggregation window of Gloas from 3 s to 1.5 s, while the hop latency of 0.5 s per broadcast and the aggregation work stay the same; the fixed costs would take a larger share of each window.
 - *Status.* Basis points in the specifications (mainnet configuration); pinning only in the EIP-8198 feature specification, merged on 25 September 2026.
 
-**117. How far the slot can shrink, and when** ([Chapter 16](16-the-slot-as-a-schedule.md))
+**118. How far the slot can shrink, and when** ([Chapter 16](16-the-slot-as-a-schedule.md))
 
 - *Question.* Should Hegotá shorten the slot, and to what?
 - *Choice.* (e). On 26 October 2026 the core developers found "no consensus to merge shorter-slots machinery into Heze main spec"; on 12 November 2026 EIP-8198 was declined for Hegotá.
 - *Otherwise.* With (b), every window in Table 16.4 would be 1/6 shorter: the payload window would end at 5 s, the PTC at 7.5 s, and aggregation would have 2.5 s instead of 3 s. That is probably fine for BLS and probably not for post-quantum aggregation.
-- *Status.* EIP-8198: Declined for Hegotá (12 November 2026); its feature specification remains. EIP-7782: not in any fork list. The strawmap of 2 November 2026 places quick slots in the fork J* (2028-29) and further "slot duration decreases" in K* and L*, towards a north star of "fast L1: finality in seconds". The meta EIP of Hegotá (EIP-8081) still lists EIP-8198 as Considered; it lags the calls.
+- *Status.* EIP-8198: Declined for Hegotá (12 November 2026); its feature specification remains. EIP-7782: not in any fork list. The strawmap of 14 December 2026 places quick slots in the fork K* (late 2028) and further "slot duration decreases" from L* on, towards a north star of "fast L1: finality in seconds". Six weeks earlier it had quick slots one fork sooner, in J*.
 
 
 ## Part IV - The consensus-layer network
@@ -963,49 +970,49 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 17. libp2p as Ethereum uses it
 
-**118. Libp2p instead of extending devp2p or writing a new stack** ([Chapter 17](17-libp2p.md))
+**119. Libp2p instead of extending devp2p or writing a new stack** ([Chapter 17](17-libp2p.md))
 
 - *Question.* In 2018-2019 the beacon-chain designers needed a network stack. Should the new chain re-use the execution layer's devp2p (RLPx plus the `eth` wire protocol), adopt libp2p, or build something new?
 - *Choice.* libp2p, with Ethereum's own discv5 for discovery (Chapter 18). The choice is older than the public Discord record: the first libp2p standardisation document for the beacon chain was merged in May 2019 (consensus-specs PR #935), and the unified networking specification in August 2019 (PR #1328).
 - *Otherwise.* (a) With devp2p, the consensus layer would have one transport (TCP), an ECIES handshake whose cryptography has not changed since Frontier in 2015 (Chapter 9), RLP framing, and no gossip router: the teams would have had to design and specify gossipsub's mesh, scoring and IHAVE/IWANT themselves. On the other hand, one stack for both layers would have meant one identity system, one handshake to make post-quantum, and ...
 - *Status.* Mainnet since beacon-chain genesis, 1 December 2020.
 
-**119. The discv5 secp256k1 key is also the libp2p identity** ([Chapter 17](17-libp2p.md))
+**120. The discv5 secp256k1 key is also the libp2p identity** ([Chapter 17](17-libp2p.md))
 
 - *Question.* libp2p's default identity is Ed25519. Ethereum's discovery (discv5, Chapter 8) uses secp256k1. Should a consensus node have one key or two?
 - *Choice.* One key. The phase0 specification requires the 33-byte `secp256k1` ENR entry and Noise "with `secp256k1` identities".
 - *Otherwise.* With two keys, the ENR would need an extra field for the libp2p key (32 bytes of Ed25519 plus a key-type marker) inside the 300-byte ENR limit, and every client would have to keep two private keys and check that they belong together. Ed25519 would have been the libp2p default, supported by every implementation; secp256k1 is only a MAY in libp2p, and each of the five libraries had to support it.
 - *Status.* Mainnet since genesis (December 2020).
 
-**120. Multistream-select 1.0, waiting for a successor that never came** ([Chapter 17](17-libp2p.md))
+**121. Multistream-select 1.0, waiting for a successor that never came** ([Chapter 17](17-libp2p.md))
 
 - *Question.* How should peers agree on protocols, at connection level and per stream, given that multistream-select 1.0 costs a round trip each time? Decided in 2019 (consensus-specs PR #1281 and #1328).
 - *Choice.* (a) now, with (b) allowed later: "Clients MUST support multistream-select 1.0 and MAY support multiselect 2.0 when the specification solidifies." A libp2p developer warned in July 2019 that multistream-select 1.0 is "chatty and stateless" and that multiselect 2.0 "will introduce 0-RTT negotiation"; the specification authors "opted for a forward-looking design, where we assume that multistream-select2 is adopted". ...
 - *Otherwise.* multiselect 2.0 never shipped. At networking call #6 (9 September 2020) the participants judged that it "has limited benefits for Eth2, since we can optimistically open streams with the assumed protocol", and agreed to remove it from the specification; the text was never removed.
 - *Status.* multistream-select 1.0: Mainnet since genesis. multiselect 2.0: Abandoned in practice (still named as MAY in the specification, never specified). Successors: Proposed (libp2p PRs #701, #721, open as of November 2026).
 
-**121. Noise XX on TCP, instead of SecIO or TLS** ([Chapter 17](17-libp2p.md))
+**122. Noise XX on TCP, instead of SecIO or TLS** ([Chapter 17](17-libp2p.md))
 
 - *Question.* Which handshake secures TCP connections? Decided in 2019-2020, before the beacon chain launched.
 - *Choice.* (c), Noise XX. The phase0 rationale rejects SecIO because "it requires several round trips to be sound, and doesn't support early data (0-RTT data)", and states that "SecIO is not considered secure for the purposes of this specification".
 - *Otherwise.* (a) SecIO would have needed a replacement later anyway: libp2p removed it, and a libp2p developer reported in September 2020 that Filecoin "is now running on Noise as the primary handshake ... and SecIO has been removed entirely". (b) TLS 1.3 on TCP would have given Ethereum *one* handshake for both transports once QUIC arrived, with cipher-suite negotiation built in.
-- *Status.* Mainnet since genesis (December 2020). Since 6 July 2026 it is the security layer of the TCP *fallback* only.
+- *Status.* Mainnet since genesis (December 2020). Since 6 July 2026 it is the security layer of the TCP *fallback* only. The retirement of that fallback is planned for the fork after Glamsterdam (Section 17.2.1).
 
-**122. Mplex as the required muxer, yamux as an option, and the long exit** ([Chapter 17](17-libp2p.md))
+**123. Mplex as the required muxer, yamux as an option, and the long exit** ([Chapter 17](17-libp2p.md))
 
 - *Question.* Which multiplexer must every client support on TCP? Decided in 2019 for genesis; reopened from 2023 to 2026.
 - *Choice.* (a) as MUST and (b) as MAY, with yamux preferred when both peers have it. The 2019 reason is in the rationale: yamux is "not a trivial piece to develop", mplex is "simple, minimal".
 - *Otherwise.* With (b) as MUST in 2019, the TCP path would have had per-stream flow control from genesis, and the mplex deprecation would never have collided with a specification MUST. But it would have forced every team to write or fix a yamux implementation before launch, and some teams still argue in 2026 that yamux is "a way more complex than mplex, provides not that many benefits (if any at all in our use case)" and that "if ...
-- *Status.* Mainnet: mplex MUST and yamux MAY on the TCP fallback (phase0 text at 2026-11-17). Removal of mplex: Proposed (consensus-specs PR #3866, open), with an agreement to merge it after Glamsterdam reaches mainnet (as of November 2026 targeted for January 2027 and not scheduled; on 1 December 2026 the Hoodi testnet fork was set for 15 December 2026, and on 3 December the mainnet date was pencilled for 26 January 2027, not locked).
+- *Status.* Mainnet: mplex MUST and yamux MAY on the TCP fallback (phase0 text at 2026-11-17). Removal of mplex: Proposed (consensus-specs PR #3866, still open on 23 December 2026), with an agreement to merge it after Glamsterdam reaches mainnet. That activation is set for 26 January 2027 (the Hoodi testnet forked on 15 December 2026). On 16 December the plan was reported as wider: retire mplex together with TCP and Noise in the fork after Glamsterdam.
 
-**123. TCP first, QUIC primary later** ([Chapter 17](17-libp2p.md))
+**124. TCP first, QUIC primary later** ([Chapter 17](17-libp2p.md))
 
 - *Question.* Which transport is the baseline that every client must support? Decided in 2019 for genesis; changed on 6 July 2026.
 - *Choice.* In 2019, (b): the genesis rationale says "The QUIC standard is still not finalized (at working draft 22 at the time of writing), and not all mainstream runtimes/languages have mature ... QUIC support.
 - *Otherwise.* QUIC as primary from genesis was not possible in practice: the RFC appeared in 2021 and one client's runtime (Node.js) had no usable QUIC. TCP only would have left Ethereum with the mplex problem and no exit.
-- *Status.* Specification text: Mainnet rule since 2026-07-06 (both transports MUST, QUIC preferred). Client adoption differs: Nimbus did not yet enable QUIC by default in June 2026, and Teku added QUIC in September 2026 (Discord record). Note that the description of PR #5330 says TCP becomes SHOULD and mplex MAY, but the merged text says both transports MUST and mplex MUST for TCP; the merged text is what counts.
+- *Status.* Specification text: Mainnet rule since 2026-07-06 (both transports MUST, QUIC preferred). Client adoption differs: Nimbus did not yet enable QUIC by default in June 2026, and Teku added QUIC in September 2026 (Discord record). Note that the description of PR #5330 says TCP becomes SHOULD and mplex MAY, but the merged text says both transports MUST and mplex MUST for TCP; the merged text is what counts. Since 16 December 2026 the plan is option (d): TCP with Noise is to be retired in the fork after Glamsterdam (planned, not yet specified).
 
-**124. No libp2p signatures on gossip messages (`StrictNoSign`)** ([Chapter 17](17-libp2p.md))
+**125. No libp2p signatures on gossip messages (`StrictNoSign`)** ([Chapter 17](17-libp2p.md))
 
 - *Question.* libp2p pubsub, by default, lets the author of every message sign it: the message carries `from` (the author's peer ID), `seqno` (a sequence number), `signature` and optionally `key`. Should Ethereum keep this? Decided in 2020, before genesis (issue #1981, PR #2060).
 - *Choice.* (c). The rationale says the fields would "Expose origin of sender (`from`), type of sender (based on `seqno`)", "Add extra unused data to the gossip, since message IDs are based on `data`", and "Introduce more message validation than necessary".
@@ -1015,49 +1022,49 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 18. Discovery and peer management on the consensus layer
 
-**125. Discv5 instead of the libp2p Kademlia DHT** ([Chapter 18](18-cl-discovery-and-peers.md))
+**126. Discv5 instead of the libp2p Kademlia DHT** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* Which protocol should beacon nodes use to find each other? Decided in 2019, before the unified networking specification was merged (consensus-specs PR #1328, 5 August 2019).
 - *Choice.* (c). The phase0 rationale says that discv5 is "meant for peer and service discovery only" and supports "self-certified, flexible peer records (ENRs) and topic-based advertisement", while the libp2p DHT is "a fully-fledged DHT protocol/implementations with content routing and storage capabilities, both of which are irrelevant in this context".
 - *Otherwise.* With (a), every beacon node would also store and serve provider records and values for others (Chapter 4, section 4.7), and capability data such as subnets would need a separate mechanism, because a multiaddress has no place for it. In its favour, (a) would have saved each client team a second protocol implementation, and libp2p's content routing (announcing that a peer provides a key) is in principle a way to look ...
 - *Status.* Mainnet since genesis (1 December 2020), upgraded from discv5.0 to v5.1 before genesis (October 2020). The execution layer was still migrating from discv4 to discv5 in 2026 (Chapter 8).
 
-**126. `Ping` and `MetaData` for live peer information, instead of the ENR or `Status`** ([Chapter 18](18-cl-discovery-and-peers.md))
+**127. `Ping` and `MetaData` for live peer information, instead of the ENR or `Status`** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* How does a connected peer learn that the other side changed its subnets? Decided in March 2020 (issue #1637, PR #1673).
 - *Choice.* (d). A specification author argued that "there might be other items in the future that we want to exchange on a regular interval.
 - *Otherwise.* With (a) or (b), `Status`, a sync message (Chapter 22), would have carried unrelated data and grown with every new subnet type: `syncnets` in 2021 and the custody count in 2025 would each have changed the handshake. With (c), a connected node would depend on a separate UDP protocol, with records that can lag by minutes, to learn facts that the peer could tell it directly.
-- *Status.* Mainnet since genesis (`MetaData` v1), v2 in Altair (adds `syncnets`), v3 in Fulu (adds `custody_group_count`). Since 3 December 2026 the `pq` draft branch defines `MetaData` v4 without `syncnets` (Section 18.5.4); mainnet still uses v3.
+- *Status.* Mainnet since genesis (`MetaData` v1), v2 in Altair (adds `syncnets`), v3 in Fulu (adds `custody_group_count`). The specification of Izar, the post-quantum fork, defines `MetaData` v4 without `syncnets` (Section 18.5.4); mainnet still uses v3.
 
-**127. The fork digest in the record and in every topic (and the next digest since Fulu)** ([Chapter 18](18-cl-discovery-and-peers.md))
+**128. The fork digest in the record and in every topic (and the next digest since Fulu)** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* How do nodes avoid peers of other chains and other forks, and how do they keep gossip of two forks apart? Decided in 2019-2020 (ENR `eth2` entry proposed on 2019-12-17; fork digest in topics through PR #1652, March 2020); extended for BPO forks in 2025 (PR #4354).
 - *Choice.* (d), with the blob-parameter tweak and `nfd` for BPO forks. A client developer argued in February 2020 that broadcast messages become incompatible at forks and "it would be nice to be able to subscribe to a specific eth2 network without having to listen to all of them".
 - *Otherwise.* With (a), every network that reuses version `00000000` (every testnet does) would share topics with mainnet; filtering would need a second field. With (b), the record would identify the history but the topic names would need a separate identifier.
 - *Status.* Mainnet since genesis (`eth2`, topic digests). Blob-parameter mask and `nfd`: mainnet since Fulu (3 December 2025), used at BPO 1 and BPO 2.
 
-**128. Advertise subnets in the ENR instead of using topic discovery** ([Chapter 18](18-cl-discovery-and-peers.md))
+**129. Advertise subnets in the ENR instead of using topic discovery** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* How does a node find peers that serve a particular subnet? Decided in December 2019 (PR #1534, `attnets` bitfield, merged 2019-12-18) for phase0; extended by `syncnets` (Altair, 2021) and `cgc` (Fulu, 2025).
 - *Choice.* (b), as a stopgap that became permanent. Topic advertisement did not work: its author wrote in August 2020, "The algo in the spec doesn't really work, which is why we're not using it (in eth2)"; it was removed from the draft in 2023 as "not ready yet", and a Lighthouse developer called it "harder than you might think".
 - *Otherwise.* With working topics (a), a node could ask directly for subnet 17 instead of filtering random records, and records would not need to change when subscriptions rotate. But topic registries are themselves a target: the discv5 author's view is that "there is no general solution to the sybil problem", and an attacker who fills the registrations for one topic controls whom searchers meet.
 - *Status.* ENR bitfields: mainnet since genesis (`attnets`), Altair (`syncnets`), Fulu (`cgc`). Topic discovery: a new design (TopDisc, with `REGTOPIC`, `TOPICQUERY` and related messages) was merged into the discv5 specification on 15 June 2026; it is **specified**, not deployed by any consensus client as of November 2026.
 
-**129. Custody advertisement as a count in the record, never lowered** ([Chapter 18](18-cl-discovery-and-peers.md))
+**130. Custody advertisement as a count in the record, never lowered** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* For Fulu (specified 2024-2025): given that custody is a public function of the node ID (Chapter 23 explains that choice), what exactly does a node advertise, and may the value go down?
 - *Choice.* (b), and the count never falls. The count costs 1 byte of value for every count up to 127 (5 bytes in the record with its key) and 2 bytes for 128; a list would cost 16 bytes of value (21 in the record), a large share of the 66 bytes left in a full record.
 - *Otherwise.* With (a), validators' extra custody would be invisible, and a node would need extra round trips to find holders. With (c), nothing would check that a node's columns are not chosen strategically, and an attacker could claim exactly the columns it wants to withhold from a victim; the record would also be 16 bytes larger.
 - *Status.* Mainnet since Fulu (3 December 2025).
 
-**130. Leave peer limits, scoring and pruning to the clients** ([Chapter 18](18-cl-discovery-and-peers.md))
+**131. Leave peer limits, scoring and pruning to the clients** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* Should the specification define peer targets, scoring weights and pruning order, as it defines messages? Open since 2020: the phase0 text says scoring parameters are "currently under investigation and will be specified and released to mainnet when they are ready".
 - *Choice.* (b), by default rather than by a single decision: the promised scoring specification never came. A developer answered a new client team in June 2026 that "the peer scoring is mostly up to implementation ... kind of self-regulating".
 - *Otherwise.* With (a), behaviour would be uniform and testable: a node could predict how a peer will treat it, and a cross-client test suite could check it (developers asked for networking conformance tests in 2026). But one wrong parameter would hit every client at once, and an attacker would know the exact thresholds to stay under.
 - *Status.* Unchanged since genesis (December 2020): peer management is client-specific; Fulu adds only the permission to downscore peers that fail custody requests.
 
-**131. Publicly dialable endpoints required, not enforced, and no relays** ([Chapter 18](18-cl-discovery-and-peers.md))
+**132. Publicly dialable endpoints required, not enforced, and no relays** ([Chapter 18](18-cl-discovery-and-peers.md))
 
 - *Question.* What should the protocol do about nodes that cannot accept connections? Set in the genesis specification (2020); revisited in 2021 and 2023.
 - *Choice.* (c). On enforcement, a client developer explained in 2021 that because of ISPs and VPNs "we can't make this a hard requirement without cutting off a non trivial amount of node operators", and another was "a bit wary of making it a hard requirement".
@@ -1067,160 +1074,160 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 19. Gossipsub I: the mesh
 
-**132. One topic per message type and subnet** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**133. One topic per message type and subnet** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* How should the network separate message types, encodings and forks (2019-2020)?
 - *Choice.* Option (b). With one topic per type, a node subscribes only to what it needs, and the router can apply per-topic rules (validation, scoring weights, mesh).
 - *Otherwise.* With (a), every node would receive all 64 subnets of attestations, about 24,600 votes per slot instead of a few hundred; Chapter 21 computes that this alone needs about 19.5 Mbit/s. With (d), one client with a different encoding would split the network into groups that cannot read each other.
 - *Status.* Mainnet since genesis (2020-12-01). Plain SSZ without Snappy was removed before genesis (issue #1931, July 2020) after a client's security audit called two encodings "a security risk that can result in a network partition".
 
-**133. A mesh of degree D = 8 (bounds 6 and 12)** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**134. A mesh of degree D = 8 (bounds 6 and 12)** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* How many peers should receive the full message from each node, and how far may this number drift before the node repairs it (2019-2020)?
 - *Choice.* A random mesh with `D` = 8, `D_low` = 6, `D_high` = 12. The rationale in the phase0 specification says only that these are "recommended defaults", although the libp2p defaults are 6 and 4; the specification does not record where 8 and 6 came from.
 - *Otherwise.* Flooding (a) costs about 100 copies per node (section 19.1). The √(peers) rule (b) does not survive attacks: in the same evaluation it needed more than 11 s, with a p99 of 8 s, under a network-wide eclipse attack, while gossipsub v1.1 kept a p99 of 141 ms.
 - *Status.* Mainnet since genesis (2020-12-01); unchanged since. One `D` serves every topic, from 144-byte sync committee messages to blocks; this single compromise is a theme of Chapter 20.
 
-**134. Heartbeat 0.7 s and a 3-of-6 message cache** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**135. Heartbeat 0.7 s and a 3-of-6 message cache** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* How often should a node repair its mesh and announce what it has, and how long should it keep full messages for requests (2020)?
 - *Choice.* Option (b): `heartbeat_interval` 0.7 s, "recommended for the beacon chain in the GossipSub evaluation report by Protocol Labs", and `mcache_len` raised from 5 to 6 "to ensure that mcache is around for long enough for `IWANT`s to respond to `IHAVE`s in the context of the shorter `heartbeat_interval`" (phase0 rationale). The idea: a 12-second slot with a 4-second deadline needs repair within a fraction of a second, ...
 - *Otherwise.* A faster heartbeat has a price that was measured later. ProbeLab found on Holesky that sent IHAVE messages used 23.4 % of a node's total bandwidth, and that for `beacon_block` only about one IHAVE in 100 led to an IWANT (ethresear.ch 19952 and 19686, 2024; a node with about 250 peers).
 - *Status.* Mainnet since genesis (2020-12-01); unchanged as of November 2026, despite the 2024 recommendation.
 
-**135. Full messages in the mesh, not announcements** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**136. Full messages in the mesh, not announcements** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* Should mesh peers push full messages, or announce IDs and let each receiver pull (2019)?
 - *Choice.* Option (a). The phase0 rationale: "Entire objects should be sent to get the greatest propagation speeds.
 - *Otherwise.* Pulling costs three link delays per hop (announce, request, body) instead of one. In the simulator of section 19.12, announce-and-pull sends exactly one copy per node but needs 0.84 s to reach all nodes with a 1 kB message, against 0.31 s for the mesh: 2.7 times slower.
 - *Status.* Mainnet since genesis (2020-12-01). A lazy-push mode for gossipsub (v2.0 draft, `IANNOUNCE`/`INEED`) is a draft that was not merged (Chapter 20).
 
-**136. Content-based 20-byte message IDs and no origin fields** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**137. Content-based 20-byte message IDs and no origin fields** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* How should gossipsub decide that two messages are the same (2020)?
 - *Choice.* Option (c), 20 bytes. Content addressing lets the network "filter unnecessary duplicates before hitting the application layer" (phase0 rationale).
 - *Otherwise.* With (a), a staking operator who runs two beacon nodes for one validator would double that validator's traffic everywhere, and the origin peer of every message would be visible. With (b), one block could travel under several IDs.
 - *Status.* Mainnet since genesis (2020-12-01); the topic is included since Altair (2021-10-27). In Electra "the derivation of the `message-id` remains stable". The ID is also the unit of IDONTWANT (Chapter 20). Chapter 17 has the full decision box on `StrictNoSign`, the policy that removes the origin fields.
 
-**137. Validate before forwarding, with three results** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**138. Validate before forwarding, with three results** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* Should a node forward a message before, during or after it checks it, and what should happen to the sender of a bad or unverifiable message (2019-2020)?
 - *Choice.* Option (c). Without validation, an invalid message is amplified by every relay.
 - *Otherwise.* With (a), one invalid 150 KiB block would cost every one of about 8,000 nodes a download and about 8 uploads before the first REJECT, and a peer could not be blamed for it. With (b), each hop would add the full processing time of the block, including the execution of its payload, and five to seven hops would pay it five to seven times in a row.
 - *Status.* Mainnet since genesis (2020-12-01); extended validators came with gossipsub v1.1 (spec PR #1796, May 2020). The executable form of the conditions is a change of format, not of behaviour.
 
-**138. Flood publishing for one's own messages** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**139. Flood publishing for one's own messages** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* Should a node publish its own messages only to its mesh, or to all its peers (2020, revisited 2024)?
 - *Choice.* In 2020 clients chose (b). A client developer found flood publish "handy to push own validator attestations and blocks for better propagation time", and a specification author wrote: "I think in general that we should use it across the board on our topics".
 - *Otherwise.* Flood publish everywhere costs Alice 6.1 s of upload per 150 KiB block on a 20 Mbit/s line, against 8 × 0.061 = 0.49 s for 8 mesh peers. The extra 5.6 s delay everything else she sends, including her blob data.
 - *Status.* A client choice, not specified by Ethereum (November 2026). Large-message publishing is now handled by other means: blobs come from the local mempool through `engine_getBlobs` and data columns are published by many nodes (Chapter 23).
 
-**139. The maximum message size** ([Chapter 19](19-gossipsub-1-the-mesh.md))
+**140. The maximum message size** ([Chapter 19](19-gossipsub-1-the-mesh.md))
 
 - *Question.* How large may one gossip message be (2019, revised 2022 and 2025)?
 - *Choice.* 1 MiB at genesis, 10 MiB since Bellatrix (2022-09-06), unified as `MAX_PAYLOAD_SIZE` in 2025. Bellatrix raised it because execution payloads "can validly exceed the `GOSSIP_MAX_SIZE` limit (1 MiB)": a block of about 30 million gas "filled entirely with data at a cost of 16 gas per byte can create a valid `ExecutionPayload` of ~2 MiB".
 - *Otherwise.* With 1 MiB, valid blocks would have been unpublishable after the Merge. Without a global limit (d), one signed block of hundreds of megabytes, valid in signature and invalid in content, would be forwarded by every node before anyone executed it.
-- *Status.* Mainnet: 10 MiB since Bellatrix (2022-09-06), current form since January 2025. Gloas (specified, not scheduled as of November 2026) adds explicit per-type maxima because its new SSZ types have no static bound.
+- *Status.* Mainnet: 10 MiB since Bellatrix (2022-09-06), current form since January 2025. Gloas (mainnet 26 January 2027) keeps it and gives each new SSZ list type a `LIMIT`.
 
 
 ### Chapter 20. Gossipsub II: scoring, attacks and evolution
 
-**140. Behavioural scoring instead of identity-based admission** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
+**141. Behavioural scoring instead of identity-based admission** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
 - *Question.* How should a gossip mesh keep attackers from taking it over, in a network where anyone may join (2019-2020, when gossipsub v1.1 was adopted)?
 - *Choice.* Option (d), gossipsub v1.1, made mandatory in May 2020 (consensus-specs PR #1796). Ethereum's nodes are mostly not validators, validators do not want their IP address linked to their key, and about a million keys cannot form a mesh; "scoring needs no identity" (research notes on the alternatives).
 - *Otherwise.* With (a), the 2020 testbed shows message loss and delays of 10-17 s under cold boot and covert flash attacks: missed attestations for the whole network. With (b), silent or slow peers, which break no rule, would stay in the mesh forever.
 - *Status.* Mainnet since beacon chain genesis (2020-12-01), protocol ID `/meshsub/1.1.0`. The score parameters themselves were never specified (Section 20.5).
 
-**141. Leave the scoring parameters to each client** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
+**142. Leave the scoring parameters to each client** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
 - *Question.* Should the consensus specification fix the v1.1 score weights, thresholds and decay factors, or leave them to client teams (2020, revisited in 2021 and 2025)?
 - *Choice.* Option (c), by default rather than by a recorded decision. In 2019 a Nimbus developer argued that scoring "is a client implementation detail that has no network-level implications".
 - *Otherwise.* With (a), all clients would punish the same behaviour in the same way, and an honest client's bug, such as GRAFTs inside the backoff, would be detected the same way everywhere; but one wrong constant would then be wrong in every node at once, and a change of message rates (Electra's `SingleAttestation`, Fulu's 128 column topics) would need a coordinated update. With (c), what we have, a node's protection depends on ...
 - *Status.* Mainnet since genesis (2020-12-01); scoring parameters are client-specific as of November 2026. Issue #2009 was closed in 2025 without values.
 
-**142. IDONTWANT instead of announce-first** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
+**143. IDONTWANT instead of announce-first** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
 - *Question.* How should gossipsub reduce duplicates of large messages, without a new fork and without slowing small messages (2023-2024)?
 - *Choice.* Option (d), libp2p PR #548, merged 2024-05-15. It is optional on both sides, so it needed no coordination; it costs nothing for small messages because it is not used for them; and it never delays a first copy.
 - *Otherwise.* Option (b) removes almost all duplicates but adds a round trip per hop: 2.7 times slower for 1 kB in our simulator; in a 2025 study of the v2.0 draft, pure push needed "roughly a fourth of the time to reach the whole network" with 1 kB messages, compared with the fully lazy setting. Option (c) needs a policy for which peers to choke, and its 2022 draft never left draft status.
-- *Status.* Specified in libp2p (v1.2, working draft r2 of 2026-08-30); implemented in all five consensus-layer libp2p stacks and in use on mainnet since late 2024, negotiated as `/meshsub/1.2.0`; not mandated by any consensus-layer fork as of November 2026.
+- *Status.* Specified in libp2p (v1.2, working draft r2 of 2026-08-30); implemented in all five consensus-layer libp2p stacks and in use on mainnet since late 2024, negotiated as `/meshsub/1.2.0`; not mandated by any consensus-layer fork as of 23 December 2026.
 
-**143. Extensions to gossipsub instead of a gossipsub v2** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
+**144. Extensions to gossipsub instead of a gossipsub v2** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
 - *Question.* How should gossipsub evolve for Ethereum's large and numerous messages: by a new major version that changes how the mesh pushes, or by small optional extensions (2024-2026)?
 - *Choice.* Option (f). Lazy push "adds an RTT" per hop and is "strictly worse" when the network is not congested (a Lighthouse developer on PR #653, March 2025).
 - *Otherwise.* With (a), the 2025 simulation suggests twice the blob throughput in a congested network, but blocks and votes would pay a round trip per lazy hop, and a small-message test took about four times as long with all links lazy. With (d) or (e), every client stack would need a large new implementation before any gain.
-- *Status.* v1.3 and partial messages specified in libp2p (merged 2025-08-15 and 2026-02-26) and in the consensus specification for columns (PR #4558, merged 2026-03-25); partial messages on by default on mainnet in Lighthouse since about October 2026 (reported on the peer-to-peer call of 2026-10-21), not yet in all clients; the other proposals are open drafts, and Generalised Gossipsub was closed on 2025-11-26. Option (e) did not go away: by 27 November 2026 the Waggle draft had four implementations, and open drafts of EIP-8411 and EIP-8334 bind payload chunks and votes onto it (Chapter 34). EIP-8334 had itself moved from partial messages to Waggle on 29 October 2026.
+- *Status.* v1.3 and partial messages specified in libp2p (merged 2025-08-15 and 2026-02-26) and in the consensus specification for columns (PR #4558, merged 2026-03-25); partial messages on by default on mainnet in Lighthouse since about October 2026 (reported on the peer-to-peer call of 2026-10-21), not yet in all clients; the other proposals are open drafts, and Generalised Gossipsub was closed on 2025-11-26. Option (e) did not go away: by 27 November 2026 the Waggle draft had four implementations, and open drafts of EIP-8411 and EIP-8334 bind payload chunks and votes onto it (Chapter 34). EIP-8334 had itself moved from partial messages to Waggle on 29 October 2026. A rewritten Waggle specification was merged into `ethereum/network-specs` on 11 December 2026, with the status experimental.
 
-**144. Extend gossipsub or replace it** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
+**145. Extend gossipsub or replace it** ([Chapter 20](20-gossipsub-2-scoring-and-evolution.md))
 
-- *Question.* For the loads of 2027 and later (megabyte payloads, a few megabytes of post-quantum votes per slot, proofs of hundreds of kilobytes), should Ethereum keep gossipsub and extend it, or move to a purpose-built broadcast layer such as ethp2p? Debated in libp2p PRs and the peer-to-peer calls since 2025.
-- *Choice.* Not decided. In practice the network moves along (a): v1.3, partial messages and EIP-8411 are the steps that are specified or scheduled for consideration.
+- *Question.* For the loads of 2027 and later (megabyte payloads, hundreds of kilobytes of post-quantum votes per slot under PQ Orbit, and with later aggregation megabytes of votes and large proofs), should Ethereum keep gossipsub and extend it, or move to a purpose-built broadcast layer such as ethp2p? Debated in libp2p PRs and the peer-to-peer calls since 2025.
+- *Choice.* Not decided. In practice the network moves along (a): v1.3, partial messages and EIP-8411 are the steps that are specified or drafted (Hegotá declined EIP-8411 on 10 December 2026).
 - *Otherwise.* If Ethereum commits to (c) early, client teams carry two stacks for years and lose the security record of v1.1 for a design measured only in simulation. If it stays with (a) too long, the post-quantum votes and proofs meet a protocol that pays duplicates, announcements and full store-and-forward per hop: in our simulator the all-home 2 MB case takes 17.0 s with the mesh and 2.3-3.1 s with coded broadcast, and the ...
-- *Status.* Under debate as of November 2026. Consensus specifications mandate `/meshsub/1.1.0`; leanSpec (last changed 2026-09-02; archived on 29 November 2026 in favour of EthLib, so it stays a record of the lean devnets) uses libp2p QUIC and gossipsub; two lean clients carry experimental, off-by-default ethp2p paths beside gossipsub; ethp2p has no EIP and no fork assignment; the strawmap of 2026-11-02 places "ethp2p unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub draft that runs beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination schedule with bindings onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was faster and lighter than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section 35.10). For votes, a simulation of November 2026 found that gossipsub cannot carry one post-quantum subnet to home nodes (Chapter 36).
+- *Status.* Under debate as of 23 December 2026. Izar, the post-quantum fork after Hegotá, needs no new protocol: gossipsub as today is its base case (All Core Devs consensus call #194, 22 December). Consensus specifications mandate `/meshsub/1.1.0`; leanSpec (last changed 2026-09-02; archived on 29 November 2026 in favour of EthLib, so it stays a record of the lean devnets) uses libp2p QUIC and gossipsub; two lean clients carry experimental, off-by-default ethp2p paths beside gossipsub; ethp2p has no EIP and no fork assignment; the strawmap of 2026-12-14 places "p2p unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub draft that runs beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination schedule with bindings onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was faster and lighter than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section 35.10). For votes, a simulation of November 2026 found that gossipsub cannot carry one PQ-Gasper subnet to home nodes (Chapter 36).
 
 
 ### Chapter 21. Attestations on the wire: subnets and BLS aggregation
 
-**145. BLS aggregation as the foundation of attestation traffic** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**146. BLS aggregation as the foundation of attestation traffic** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* Which signature scheme should validators use, given that every validator votes every epoch? Decided during the beacon chain design, 2018-2019; shipped at genesis on 1 December 2020.
 - *Choice.* BLS (c). With aggregation, one message per validator per epoch gives both a fork choice and finality from the whole validator set, and the cost on chain stays one signature per group of equal votes.
-- *Otherwise.* With (a), a block would carry 24,587 separate signatures for one slot, about 24,587 × 64 = 1.57 MB with Ed25519, and every node would check 24,587 signatures per slot to follow the chain. With (b), the chain would have had to cap or rotate validators from the start; this is the road that the post-quantum designs of Chapter 31 now take.
-- *Status.* Mainnet since genesis (2020-12-01). Its replacement is under debate (Chapters 27, 28, 31).
+- *Otherwise.* With (a), a block would carry 24,587 separate signatures for one slot, about 24,587 × 64 = 1.57 MB with Ed25519, and every node would check 24,587 signatures per slot to follow the chain. With (b), the chain would have had to cap or rotate validators from the start.
+- *Status.* Mainnet since genesis (2020-12-01). Its replacement, PQ Orbit (EIP-8558), is Scheduled for the fork Izar since 22 December 2026; Izar has no date (Chapter 31, section 31.6).
 
-**146. Subnets plus aggregators, instead of one global topic or direct delivery** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**147. Subnets plus aggregators, instead of one global topic or direct delivery** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* How should about 24,600 votes per slot (30,000 at the design assumption of one million validators) reach the next proposer and every node's fork choice? Decided in 2019 with the phase 0 networking specification.
 - *Choice.* (c), a two-stage pipeline. Each node pays full price only for the votes of the subnets it serves, and everybody pays a small price for about 1,024 aggregates.
 - *Otherwise.* (a) costs every node about 19.5 Mbit/s and 2,050 signature checks per second at today's validator count (section 21.3), more than the home node's upload. (b) needs a public map from validators to nodes and gives other nodes no fork-choice input.
 - *Status.* Mainnet since genesis (2020-12-01); unchanged apart from the message types (Electra, 2025).
 
-**147. 64 attestation subnets** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**148. 64 attestation subnets** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* Into how many topics should the unaggregated votes be split? Fixed in the phase 0 specification (2019) and unchanged since.
 - *Choice.* 64, equal to `MAX_COMMITTEES_PER_SLOT`. The specification's own rationale is modest: grouping "might provide better stability", and the value is "currently set to be equal to `MAX_COMMITTEES_PER_SLOT` if/until network tests indicate otherwise".
 - *Otherwise.* The load on a node that serves two subnets is 2 × 24,587 / S votes per slot for S subnets. With S = 16: 3,073 votes per slot per node, four times today's 768, and four committees would share each subnet.
 - *Status.* Mainnet since genesis (2020-12-01).
 
-**148. A separate network type for one vote (`SingleAttestation`)** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**149. A separate network type for one vote (`SingleAttestation`)** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* EIP-7549 (Electra) moved the committee index out of the signed `AttestationData`, so that votes of different committees with equal data can be aggregated on chain (section 21.9). How should a single vote travel after that change? Decided in October 2024 (consensus-specs PR #3900), shipped in Electra.
 - *Choice.* (b). The pull request argued that "placing the validator index directly in the attestation allows verifying the signature without computing a shuffling - this closes a loophole where clients either must drop attestations or risk being overwhelmed by shuffling computations".
 - *Otherwise.* With (a) the message would be 4 + 128 + 96 + 8 + 49 = 285 bytes instead of 240, about 1.1 MB more unique bytes per slot network-wide (24,587 × 45 bytes), and every node would need the committee shuffling before it could find the signer's public key. An attacker could send votes for a rarely used state and force that work.
 - *Status.* Mainnet since Electra (2025-05-07). A specification fix in October 2026 (PR #5768) made the text compute the subnet from `committee_index`.
 
-**149. A deterministic per-node backbone instead of random per-validator subscriptions** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**150. A deterministic per-node backbone instead of random per-validator subscriptions** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* Who keeps every subnet populated, and how is that checked? Changed in 2023 (PR #3312), after two and a half years of the genesis rule.
 - *Choice.* (b). The pull request argued that "there currently is no way to enforce validators to subscribe to long-lived subnets"; a node-ID rule can be checked by anybody, is tunable through one constant, removes the extra load on nodes with many validators, and could one day let the `attnets` field go.
 - *Otherwise.* Under (a) the backbone depended on honest reporting: nearly half of the nodes served nothing, and a node with 1,000 validators served all 64 subnets and carried 32 times the load of a node with 2. Under (c), reviewers worried that pure prefixes make it easier to grind node IDs that capture one subnet.
 - *Status.* Mainnet since 2023 (client releases after the spec merge of 2023-05-10). Down-scoring of nodes that do not follow the rule was deferred to "a subsequent hard fork" and is not specified.
 
-**150. Secret self-selection of aggregators** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**151. Secret self-selection of aggregators** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* How are the aggregators of a committee chosen, so that the global topic is not flooded and the aggregators cannot be attacked in advance? Decided in the phase 0 design (2019).
 - *Choice.* (c). The specification gives two reasons.
 - *Otherwise.* (a) puts up to 24,587 aggregates of about 555 bytes on the global topic per slot, about 54.6 MB per node with four copies, and gives Mallory unlimited valid-looking traffic. (b) is cheap to verify and needs no signature in the message, but Mallory learns the aggregators of every committee an epoch in advance and can flood their nodes during their slot.
 - *Status.* Mainnet since genesis (2020-12-01). Note: the text of EIP-7251 (Electra) says that it "changes the VRF lottery to consider weight", but the Electra specification does not modify `is_aggregator`; the lottery still counts validators, not balance.
 
-**151. About 16 aggregators per committee** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**152. About 16 aggregators per committee** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* How many aggregators should each committee expect? Set in phase 0 as `TARGET_AGGREGATORS_PER_COMMITTEE` = 16.
 - *Choice.* 16, for redundancy against offline and malicious aggregators. The specification gives no derivation.
 - *Otherwise.* Table 21.1 - Aggregator target versus risk and load (384-member committees, all members online) | Target | Modulo | P(no aggregator) | Committees lost per epoch | Aggregates per slot | |---|---|---|---|---| | 1 | 384 | 0.37 | 752 | 64 | | 4 | 96 | 0.018 | 37 | 256 | | 16 | 24 | 8.0 × 10⁻⁸ | 0.00016 | 1,024 | | 64 | 6 | 3.9 × 10⁻³¹ | ≈ 0 | 4,096 | With a target of 4, about 37 of 2,048 committees per epoch would lose ...
-- *Status.* Mainnet since genesis (2020-12-01). The post-quantum `pq` branch uses 4 sampled aggregators per committee (Chapter 28).
+- *Status.* Mainnet since genesis (2020-12-01); the role ends at Izar. PQ-Gasper, which is not scheduled, uses 4 sampled aggregators per committee (Chapter 28).
 
-**152. Gossip complete signed votes, not the data and the signatures separately** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**153. Gossip complete signed votes, not the data and the signatures separately** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* All honest votes of a committee carry the same 128-byte `AttestationData`. Should the network send it once and then only signatures? Proposed on ethresear.ch (post 19157) and discussed in March-April 2024.
 - *Choice.* (a), no change. Client developers objected that a signature without its data cannot be checked, so the node must wait for the second message: "Need a DA layer for the signed messages ...
 - *Otherwise.* With (b), each subnet would carry one 128-byte data message plus about 384 messages of a 96-byte signature, an 8-byte validator index and a short reference to the data, so roughly half the payload bytes per vote, as the proposal said. But every vote whose data message arrived late would wait, or be dropped, and an attacker could send signatures that refer to data nobody has.
-- *Status.* Rejected for the BLS design (2024). Bundling of attestations came back on the P2P call agenda in July 2026 (a "Bundling attestations EIP" item), with no decision found in the sources. With post-quantum signatures of 2,264 bytes the question returns in a different form (Chapter 28).
+- *Status.* Rejected for the BLS design (2024). Two related ideas came back in 2026. "Bundled Attestation Propagation" removes duplicate bytes on the subnets (EIPs pull request #11905, open on 23 December 2026). In EIP-8243, one operator sends one batch for several of its validators (Draft, declined for Hegotá). PQ Orbit with its 256 votes per slot makes both less urgent.
 
-**153. Aggregate across committees only in the block (EIP-7549)** ([Chapter 21](21-attestations-and-bls-aggregation.md))
+**154. Aggregate across committees only in the block (EIP-7549)** ([Chapter 21](21-attestations-and-bls-aggregation.md))
 
 - *Question.* Votes of 64 committees in one slot are mostly identical except for the committee index. Where should they be combined? Decided for Electra; mainnet since 7 May 2025.
 - *Choice.* (b). EIP-7549's goal was fewer signature verifications for consensus rules and proofs, and moving the index out of the signed data was enough for that.
@@ -1230,167 +1237,167 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 22. Request/response, sync and light clients
 
-**154. Request/response over libp2p streams instead of gossip or a DHT** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**155. Request/response over libp2p streams instead of gossip or a DHT** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* How should a beacon node obtain data that gossip no longer carries: missed blocks, the peer's view of the chain, peer metadata? Settled in 2019 for the phase0 networking specification (consensus-specs PRs #935, #1281 and #1328, merged 2019-08-05).
 - *Choice.* (c). Every honest peer already has the recent chain, so there is nothing to look up; the libp2p connection is already authenticated and encrypted (Chapter 17); a stream per request gives natural back-pressure and a clear end.
 - *Otherwise.* (a) costs about 10,000 times more traffic per repair, as computed above. (b) adds several lookup hops to every block request and gives each hop a chance to censor; it would help only for data that few nodes hold, which is exactly why Portal-style designs were discussed for *expired* history (Chapter 12) and not for recent blocks.
 - *Status.* Mainnet since genesis (1 December 2020).
 
-**155. One protocol ID per message type, versioned with ordinals** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**156. One protocol ID per message type, versioned with ordinals** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* Should all requests share one long-lived protocol with method IDs and request IDs in the payload, as devp2p does (Chapter 9), or should each message type be its own libp2p protocol? Decided in consensus-specs PR #1281 (July 2019).
 - *Choice.* (b). The phase0 rationale gives seven reasons: libp2p routes each stream to a self-contained handler, "like HTTP handlers"; each request is versioned on its own; clients may support a subset of requests; clients signal exactly which requests and versions they support; backward compatibility is chosen per request; specification changes can be deployed independently, without "the cartesian product of RFCs in-flight, ...
 - *Otherwise.* With (a), every request would save one multistream-select round trip and about 128 bytes of negotiation (Chapter 17), which matters on high-latency links. But every fork that changed one message would have forced a new version of the whole protocol.
 - *Status.* Mainnet since genesis.
 
-**156. The header is the uncompressed SSZ length, and Snappy uses frames** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**157. The header is the uncompressed SSZ length, and Snappy uses frames** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* What should the length prefix measure, and which Snappy format should req/resp use? Debated in February 2020, settled by consensus-specs PR #1606 (merged 2020-03-09).
 - *Choice.* (B) with frames. With (A) a writer must compress the whole object before it can write the first byte, which the same developer described as "3 copies ... of the chunk in memory.
 - *Otherwise.* With (A), a 10 MiB block would be held in memory in compressed and uncompressed form on both sides, and a reader could not check the announced size against the SSZ type before decompressing. Without any prefix, a reader would learn the size only by decompressing, which is exactly the "decompression bomb" the size rules exist to stop.
 - *Status.* Mainnet since genesis; the same framing carries blob sidecars and data columns (Chapter 23).
 
-**157. `Ping` and `MetaData` beside `Status`, and no `hello` message** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**158. `Ping` and `MetaData` beside `Status`, and no `hello` message** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* How should connected peers exchange information that changes during a connection (subnet subscriptions) and check liveness? And should there be a greeting message with the client name and version? Debated December 2019 to March 2020 (issues #1531 and #1637, PR #1673).
 - *Choice.* (c). A specification author argued on 2020-03-20 that "there might be other items in the future that we want to exchange on a regular interval.
 - *Otherwise.* With (a), every ping would carry 92 bytes of chain view that rarely changes, and every new field (custody count in Fulu) would have forced a new `Status` version. With (b), a subnet change would take a discovery round trip to become visible.
-- *Status.* Mainnet since genesis; `MetaData` is at version 3 since Fulu. Version 4 without `syncnets` is Specified only in the `pq` draft branch (since 3 December 2026).
+- *Status.* Mainnet since genesis; `MetaData` is at version 3 since Fulu. Version 4 without `syncnets` is Scheduled with the fork Izar, which has no date.
 
-**158. Rate limiting by withholding chunks, without an error code and without timeouts** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**159. Rate limiting by withholding chunks, without an error code and without timeouts** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* What should a server do when a client asks too much, and what should a client do when a server is slow? Debated from 2020 (PR #1577) and 2021 (PR #2690); settled by PR #3767 (merged 2024-10-31), which also deprecated the timeouts; PR #4532 (2025-08-27) removed them from the configuration.
 - *Choice.* (d). A Nimbus developer argued in 2020: "if a rate limiting error is added to the spec, then it's expected that clients will implement back-offs - that in consequence means that hammering small requests until rate limited is an expected behaviour".
 - *Otherwise.* The best argument for (a) came from a Lighthouse developer: a slow response looks like a timeout, and the slow server gets penalised; "Having an RPC rate limit message distinguishes the two". With (d) a client cannot tell a rate-limiting server from a congested one, which the specification accepts because the client must handle slow peers anyway.
 - *Status.* Mainnet (specification text since PR #3767, October 2024). Clients still use internal timeouts; a Lighthouse developer said in August 2025 that Lighthouse uses 10 s.
 
-**159. The server picks the branch, and an empty response is just the end of the stream** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**160. The server picks the branch, and an empty response is just the end of the stream** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* What should a block response contain when slots are empty, when the server lacks blocks, or when the chain has forks? Debated in December 2019; written into the phase0 specification.
 - *Choice.* Option 0 and option (ii). A missing block is not an error, so option 2 is "unnatural".
 - *Otherwise.* With `null` markers (option 1) a client might *trust* a claim that a slot is empty and import a chain with a hole that is really a withheld block; the protocol would carry a signal that cannot be believed. With requester-chosen branches (i), a request for a pruned branch would fail, and the client would need another round trip to learn the new head.
 - *Status.* Mainnet since genesis.
 
-**160. Checkpoint sync as the normal path (social trust in a recent checkpoint)** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**161. Checkpoint sync as the normal path (social trust in a recent checkpoint)** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* How should a new beacon node start? Proof-of-stake security already required some recent trusted input; the question was what form it takes and whether a full sync from genesis remains the norm. Discussed in the phase0 specification (2019-2020) and in the beacon API channel in 2022.
 - *Choice.* (c). The specification expected the full state to be "the dominant UX strategy".
 - *Otherwise.* With (a), a fresh node can be captured by a long-range attack, and the attack gets easier every year as more old keys belong to exited validators. With (b), the safety is the same as (c) but a node must download about 15.7 million slots, around 122,500 requests of 128 blocks, from the few peers that still keep all blocks (Section 22.8), which takes hours to days.
 - *Status.* Mainnet practice: client teams compared their checkpoint-sync implementations in 2022, and the beacon API download of the finalised state is the common path (first release dates per client not verified here). The procedure for distributing and checking checkpoints is not specified.
 
-**161. Fixed retention windows for blocks, blobs and columns** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**162. Fixed retention windows for blocks, blobs and columns** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* How much history must every node serve to peers, and on what basis? Blocks: settled for phase0 (issue #2116, "BlocksByRange under WS sync"); blobs: EIP-4844 (Deneb, 2024); columns: EIP-7594 (Fulu, 2025).
 - *Choice.* (c) for blocks and (d) for blobs and columns. For blocks, the window follows from the security argument: a checkpoint must lie within the period, so nobody needs older blocks to sync, and the worst case covers any validator set size and any `SAFETY_DECAY` a user might choose.
 - *Otherwise.* With (a), every node would store the full history: at 80 KiB per block, five years of blocks are far more than the 80 GiB of the window, and the network would still have no rule for who must keep it. With (b), the window would move whenever the formula changes (as it does in Electra and Gloas), and a node with a slightly old checkpoint could find no peer to backfill from.
-- *Status.* Blocks: Mainnet since genesis (Gloas changes the formula to about 14,299 epochs; Specified). Blobs: Mainnet since Deneb (13 March 2024). Columns: Mainnet since Fulu (3 December 2025).
+- *Status.* Blocks: Mainnet since genesis; the Gloas formula gives 14,299 epochs from 26 January 2027 (Scheduled). EIP-8383, "Reduce CL Block Retention Window", was declined for Hegotá. Blobs: Mainnet since Deneb (13 March 2024). Columns: Mainnet since Fulu (3 December 2025).
 
-**162. Optimistic block import while the execution client syncs** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**163. Optimistic block import while the execution client syncs** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* How should a consensus client sync when its execution client cannot yet validate payloads? Settled for Bellatrix (the Merge, 2022).
 - *Choice.* (c), "opt-in and backwards compatible", and "a stop-gap measure ... until future Ethereum roadmap items are implemented (e.g., statelessness)". The rationale: (a) "would keep user in limbo for several hours and would increase time of the sync process as batch sync has more opportunities for optimisation than the lock step"; (b) brings "their own set of complexities" and "may also restrict nodes from syncing from ...
 - *Otherwise.* With (a), a new node would wait for snap sync with nothing to show and then do a second, slower pass. With (b), every beacon node would depend on the light-client data being served, which, as Section 22.10 shows, is optional and patchy.
-- *Status.* Mainnet since the Merge (15 September 2022; the rules shipped with the Bellatrix fork of 6 September 2022); the document was re-issued in 2026 for inclusion lists (FOCIL): first as `specs/heze/optimistic-sync.md`, since 5 December 2026 as `specs/_features/eip7805/optimistic-sync.md`. Chapter 12 (Section 12.6) gives the execution client's side of the same deadlock, and Chapter 13 the Engine API calls involved.
+- *Status.* Mainnet since the Merge (15 September 2022; the rules shipped with the Bellatrix fork of 6 September 2022). The version per payload is Scheduled with Gloas (26 January 2027). Chapter 12 (Section 12.6) gives the execution client's side of the same deadlock, and Chapter 13 the Engine API calls involved.
 
-**163. Light-client data over libp2p gossip and req/resp** ([Chapter 22](22-reqresp-sync-light-clients.md))
+**164. Light-client data over libp2p gossip and req/resp** ([Chapter 22](22-reqresp-sync-light-clients.md))
 
 - *Question.* How should light clients get sync-committee updates? Debated in December 2021, implemented first by Nimbus (May 2022) and specified in consensus-specs PR #2802 and its successors.
 - *Choice.* (b), in addition to a REST API in the beacon API. A participant noted that "the middle approach has had the most mindshare ...
 - *Otherwise.* (a) is simpler, since "client asks for what they need, all servers respond", and in practice many wallets do rely on HTTP providers; but it puts trust and availability in a few operators. (c) needed a separate network that had to be kept alive: the Portal beacon network channel was archived in July 2026.
-- *Status.* Gossip topics and req/resp protocols: Mainnet since Altair (27 October 2021), optional to serve. Portal beacon network: Abandoned. Both post-quantum drafts remove sync committees and with them this protocol (Section 22.11).
+- *Status.* Gossip topics and req/resp protocols: Mainnet since Altair (27 October 2021), optional to serve. They end with the sync committees at the fork Izar (Scheduled, no date; Section 22.11). Portal beacon network: Abandoned.
 
 
 ### Chapter 23. Blobs and data availability: from sidecars to PeerDAS and beyond
 
-**164. Blobs as sidecars, not inside the block** ([Chapter 23](23-blobs-and-data-availability.md))
+**165. Blobs as sidecars, not inside the block** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* In 2023, for Deneb: should blob data be part of the beacon block, or travel as separate messages that the block only commits to?
 - *Choice.* Sidecars. The Deneb networking FAQ gives the main reason: "forward compatibility for further data increases by black-boxing `is_data_available()`: with full sharding `is_data_available()` can be replaced by data-availability-sampling (DAS) thus avoiding all blobs being downloaded by all beacon nodes".
 - *Otherwise.* With blobs inside the block, a 6-blob block would have been about 0.8 MB larger, and every hop of block gossip would have had to receive the whole message before validating and forwarding it. PeerDAS would have needed a change of the block structure instead of a new implementation of one function.
-- *Status.* Mainnet since Deneb (2024-03-13) as blob sidecars, since Fulu (2025-12-03) as column sidecars. In Gloas (specified, mainnet date not set, section 23.10.4) the header and the inclusion proof are dropped again, because the block then always arrives first.
+- *Status.* Mainnet since Deneb (2024-03-13) as blob sidecars, since Fulu (2025-12-03) as column sidecars. Gloas (Scheduled for mainnet on 2027-01-26, section 23.10.4) drops the header and the inclusion proof again, because a node then checks a column against the bid in the block.
 
-**165. Sender-computed cell proofs and the 6-blob cap per transaction** ([Chapter 23](23-blobs-and-data-availability.md))
+**166. Sender-computed cell proofs and the 6-blob cap per transaction** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* For Osaka (2025): who computes the 128 cell proofs of each blob?
 - *Choice.* The sender. EIP-7594: "computing the cell proofs for a blob is an expensive operation, which a block producer would have to repeat for many blobs.
 - *Otherwise.* With builder-side proofs, a block with 21 blobs would need 21 × 128 = 2,688 proofs computed between the moment the builder picks the transactions and the moment it publishes the block, in the most time-critical seconds of the slot. Sender-side proofs move this work out of the slot, but they broke something: transactions signed in the old EIP-4844 wrapper format stopped propagating after Osaka (a Discord report of ...
 - *Status.* Mainnet since Osaka (2025-12-03).
 
-**166. Custody as a public function of the node ID, scaled by stake** ([Chapter 23](23-blobs-and-data-availability.md))
+**167. Custody as a public function of the node ID, scaled by stake** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* For Fulu: how does each node learn what to store, and how do others learn what it stores?
 - *Choice.* (b), with a count that grows with stake. A public function lets every peer check custody without extra messages, and lets discovery find peers for every column by filtering ENRs.
 - *Otherwise.* With private random custody, a node would need an extra round trip per peer to learn what the peer holds, and scoring a peer for not serving a column would be impossible: the peer could always say "not mine". The price of the public function is privacy: an attacker knows exactly which columns each node samples and can target one node by publishing exactly its columns (section 23.5.3).
 - *Status.* Mainnet since Fulu (2025-12-03).
 
-**167. Subnet sampling only; peer sampling dropped from Fulu** ([Chapter 23](23-blobs-and-data-availability.md))
+**168. Subnet sampling only; peer sampling dropped from Fulu** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* In July 2024, while PeerDAS devnets struggled: should the fork choice depend on random peer sampling by request/response, or only on the columns a node gets from its subnets?
 - *Choice.* (c). D'Amato argued on the research Discord (2024-07-31) that "the current protocol minus peer sampling is precisely SubnetDAS, where custody = subnet sampling", and proposed raising full-node sampling to 8: "with 8 out of 128 we still get an 8x bandwidth reduction".
 - *Otherwise.* With peer sampling, a node could download fewer bytes and its samples could be secret per slot, so an attacker could not target one node by publishing only its columns. But every slot would depend on dozens of request/response round trips to random peers finishing before the attestation deadline, and on those peers holding the right columns.
 - *Status.* Mainnet since Fulu as subnet sampling. Peer sampling remains a possible later optimisation that clients could adopt one by one (Idea).
 
-**168. Rely on the execution-layer pool for blob data** ([Chapter 23](23-blobs-and-data-availability.md))
+**169. Rely on the execution-layer pool for blob data** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* From 2024 (Deneb `getBlobsV1`) to 2025 (Fulu distributed publishing): should the consensus layer get blob data only from its own gossip, or also from the execution-layer pool, which already holds most of it?
 - *Choice.* (c) in Fulu. The measurements above show that the data has usually crossed the network already; sending it again on the critical path wastes the slot's scarcest resource, the proposer's uplink.
 - *Otherwise.* With gossip only, the 2.3 s minimum upload of the example above would sit on every home proposer's critical path at 21 blobs, and more at higher counts. The reliance has costs too.
 - *Status.* `getBlobsV1` mainnet since Deneb; `getBlobsV2` and distributed publishing mainnet since Fulu (2025-12-03). `getBlobsV3` is specified in the Osaka Engine API document and partly implemented; `getBlobsV4` belongs to the sparse blobpool (section 23.10.2).
 
-**169. Subnets of gossip for dispersal, not a distributed hash table** ([Chapter 23](23-blobs-and-data-availability.md))
+**170. Subnets of gossip for dispersal, not a distributed hash table** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* Before PeerDAS (2023-2024): how do samples get from the builder to the nodes that must hold them, and how does a node find a sample?
 - *Choice.* (b). Simulations by the Codex team, calibrated on the IPFS DHT (ethresear.ch topic 18732 and arXiv 2402.09993, February 2024), found that looking up 70-80 samples took "a couple of seconds", but seeding a 256 × 256 block of about 262,000 samples from one builder "was problematic in the timeline of one slot"; "just seeding tens of thousands of samples ... already took several minutes".
 - *Otherwise.* A DHT would have given random, cheap lookups and fine-grained samples, which suits peer sampling. It would also have put a multi-round lookup protocol with known eclipse problems (Chapter 4) on the critical path, and by the Codex numbers the builder could not have seeded a block within a slot.
 - *Status.* Mainnet since Fulu (2025-12-03). The DHT approach is abandoned for Ethereum's DAS.
 
-**170. Blob-parameter-only forks** ([Chapter 23](23-blobs-and-data-availability.md))
+**171. Blob-parameter-only forks** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* For Fulu (2025): how should blob capacity be raised once PeerDAS is live?
 - *Choice.* (c). EIP-7892: "a typical hard fork implementation requires thousands of lines of boilerplate"; BPO parameters can be tested without code changes; on-chain voting is too slow (the "gas limit increase to 36M took nearly a year").
 - *Otherwise.* With regular forks, each capacity step would wait for a fork slot on the roadmap, months apart. With on-chain voting, capacity could drift up faster than client networking can carry, without coordination; it would also give no clean network partition at the change.
-- *Status.* Mainnet since Fulu; used twice (2025-12-09, 2026-01-07). No third BPO as of November 2026.
+- *Status.* Mainnet since Fulu; used twice (2025-12-09, 2026-01-07). On 23 December 2026 the schedule in `configs/mainnet.yaml` has no third entry.
 
-**171. One dimension before two** ([Chapter 23](23-blobs-and-data-availability.md))
+**172. One dimension before two** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* For the first DAS fork (decided 2024): extend blobs in one dimension or two?
 - *Choice.* (c). The staged path reduces "the complexity and risk of each upgrade" (D'Amato, topic 18046).
 - *Otherwise.* 2D would sample better: Wagner and D'Amato (topic 22762) find that "the 2D approach or 1D with small cell sizes offer the best sampling properties", and D'Amato estimated 2D about 3 times more sample-efficient at 32 field elements per cell, but "only ~50% worse" for 1D once custody is counted (Discord, 2025-08-04). It would also distribute repair.
 - *Status.* 1D column sampling on mainnet since Fulu. 2D remains research (Proposed); RowDAS (section 23.10.3) was the first FullDAS-derived step proposed for a fork; it was Declined for Inclusion in Hegotá (EIP-8081).
 
-**172. Cell-level deltas inside gossipsub, not new topics or new requests** ([Chapter 23](23-blobs-and-data-availability.md))
+**173. Cell-level deltas inside gossipsub, not new topics or new requests** ([Chapter 23](23-blobs-and-data-availability.md))
 
 - *Question.* In 2025-2026: how can nodes exchange only the cells their peers miss?
 - *Choice.* (e). The EIP-8136 alternatives section explains the others: per-cell messages need a 20-byte message ID per cell, and IDONTWANT "would always race against the peers pushing the same cells"; a new request method risks "only increasing network and compute load rather than reducing it"; a new protocol is "too big a change...
 - *Otherwise.* Per-cell messages would multiply message counts by up to 21 at today's limit, and FullDASv2 already identified per-message overhead as the main cost. The chosen design has its own costs: an extra request round trip at the first hop when nothing is pushed, and a scoring problem found on devnets.
-- *Status.* Specified for Fulu and Gloas; EIP-8136 in Last Call. Not consensus-critical, so it runs on mainnet in clients that enable it: Lighthouse made it default on Hoodi and Sepolia in June 2026 and turned it on by default on mainnet in October 2026 (reported in a call summary, not confirmed in release notes); Prysm merged default-on for Fulu and Gloas to its development branch on 2026-09-29; Teku was behind in September 2026.
+- *Status.* Mainnet in the clients that enable it; it needs no fork. EIP-8136 is in Last Call and listed among the networking EIPs of Glamsterdam (EIP-7773). Lighthouse made it default on Hoodi and Sepolia in June 2026 and turned it on by default on mainnet in October 2026 (reported in a call summary, not confirmed in release notes). Prysm merged default-on for Fulu and Gloas to its development branch on 2026-09-29. Teku was behind in September 2026. On 22 December 2026 Mikhail Kalinin called partial messages "already battle-tested and used on the mainnet today" (ACDC #194, 01:21:39).
 
 
 ### Chapter 24. Attacks, privacy and measurement
 
-**173. Keep DNS node lists after the 2026 poisoning** ([Chapter 24](24-attacks-privacy-measurement.md))
+**174. Keep DNS node lists after the 2026 poisoning** ([Chapter 24](24-attacks-privacy-measurement.md))
 
 - *Question.* After a published attack used the DNS list as an entry point, should clients keep using it? Discussed by execution-client developers in July and August 2026.
 - *Choice.* (b), with work on (c) left open. Developers argued that the list adds resilience when the DHT is unhealthy; one said, "I would argue the DNS is part of our resilience".
 - *Otherwise.* Under (a), a new node would depend on a handful of bootnodes and on a DHT that Table 24.2 shows is itself attackable; a DHT outage or a bootnode failure would leave new nodes with no fallback. Under (b) without hardening, the list stays a single trusted crawler: whoever fools it reaches every node that starts from it, which is exactly the population (fresh installs, restarted nodes) that eclipse attacks prefer.
 - *Status.* Mainnet (geth, Besu); the 2026 decision keeps it as a fallback. No hardening is specified as of November 2026.
 
-**174. No stake-weighted peering** ([Chapter 24](24-attacks-privacy-measurement.md))
+**175. No stake-weighted peering** ([Chapter 24](24-attacks-privacy-measurement.md))
 
 - *Question.* Should a node give network capacity to peers in proportion to their stake, as a defence against Sybils and spam? Implicit in the design of both networks; argued again whenever another chain adopts it.
 - *Choice.* (a). Most Ethereum nodes are not validators; about 790,000 validator keys cannot form a membership mesh; and, above all, stake-weighted networking needs to know which node holds which stake.
 - *Otherwise.* Under (b) or (d), spam resistance on the leader path would be strong: a Sybil without stake would get nothing. But every node would have to prove its stake on the network layer, so every validating node would announce itself; with Ethereum's public proposer schedule, an attacker would then have a list of addresses to flood, slot by slot.
 - *Status.* Mainnet design since 2015 (execution layer) and 2020 (consensus layer). The only stake-derived gate on the network is in message validation, for example the aggregator selection proof.
 
-**175. A public proposer schedule instead of a secret leader election** ([Chapter 24](24-attacks-privacy-measurement.md))
+**176. A public proposer schedule instead of a secret leader election** ([Chapter 24](24-attacks-privacy-measurement.md))
 
 - *Question.* Should the protocol hide who proposes each slot until the block appears? Open since before genesis; Whisk was the concrete proposal from 2022 until its specification was removed in March 2026.
 - *Choice.* (a), by default rather than by a recorded vote. EIP-7441 itself names the costs of (b): significant though constant data and computation, a dependence on RANDAO that keeps its biasing problems, builders that "will not know the next proposer validator index" for a pre-registered fee recipient, and block explorers that can no longer attribute missed slots.
 - *Otherwise.* With (b), Mallory's chain of section 24.1 would lose its first link for proposals: she could still locate validators by their votes, but not know which one proposes at slot N. Every block would carry shuffle proofs and an opening proof, and the state would carry a tracker and a commitment per validator.
 - *Status.* Whisk: **Abandoned** - EIP-7441 Stagnant; feature specification removed from consensus-specs on 2026-03-06 (PR #4977) because no upgrade was likely to include it; the last research work in the sources is the benchmark of July 2024. Public proposer lookahead: mainnet since Fulu (3 December 2025).
 
-**176. No network-level anonymity in the base protocol** ([Chapter 24](24-attacks-privacy-measurement.md))
+**177. No network-level anonymity in the base protocol** ([Chapter 24](24-attacks-privacy-measurement.md))
 
 - *Question.* Should Ethereum's networks hide who sends a message, as a property of the protocol rather than of the operator's setup? Raised before genesis (2020) and repeatedly since.
 - *Choice.* (a). The consensus layer runs on deadlines of a few seconds, and every studied anonymity layer either adds seconds (b, c, d) or gives weak guarantees (e).
@@ -1403,265 +1410,265 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 25. The quantum threat and Ethereum's exposure
 
-**177. 160 bits as the long-term security level** ([Chapter 25](25-the-quantum-threat.md))
+**178. 160 bits as the long-term security level** ([Chapter 25](25-the-quantum-threat.md))
 
 - *Question.* How much work should an attack on Ethereum's new signatures cost, and so how wide should their hash values be? Decided between 7 and 14 December 2026.
 - *Choice.* 160 bits. Vitalik Buterin's post of 14 December 2026 gives the basic reason to go above 128: "the need to be really sure about security for a long period of time, in the face of great uncertainty about AI cryptanalysis capabilities on hashes".
 - *Otherwise.* At 128 bits a validator signature would be about a third smaller, and no known attack would break it. But a better attack on Keccak would have less distance to cover, and a second migration would be needed.
 - *Status.* Specified in both signature schemes; an audit of each is running. For the rest of Ethereum it is a long-term goal, "not soon, but eventually". On the testing call ACDT #107 of 14 December, Kevaundray Wedderburn of the EF said: "we're moving from 144 to 160 bits of security, and this will sort of be the new standard for the Ethereum protocol".
 
-**178. Hash-based signatures as the long-term base, not lattices** ([Chapter 25](25-the-quantum-threat.md))
+**179. Hash-based signatures as the long-term base, not lattices** ([Chapter 25](25-the-quantum-threat.md))
 
 - *Question.* Which family of post-quantum signatures should Ethereum build on: for validators first (2024-2026) and then for accounts (2026)?
 - *Choice.* Hash-based, for both layers. The EF researchers who designed the validator key registry (ethresear.ch 25040, June 2026) wrote that hash-based signatures "stand out due to their conceptual simplicity, ease of implementation, and reliance on highly conservative ... assumptions", while lattice parameter selection "is highly complex".
 - *Otherwise.* Lattices would give smaller objects. A Falcon-512 signature is 666 bytes against 2,264 for leanXMSS and 6,772 for leanSPHINCS.
-- *Status.* Chosen direction: leanXMSS in the lean devnets, in both consensus-specs PQ drafts (November 2026) and in EIP-8530 (Draft, 3 December 2026). leanSPHINCS by rough consensus of the transaction-signature calls (proposed for fork I* on the strawmap). Both schemes are specified and under audit (Section 26.9). In the discussion of the registry post, a lean specification maintainer wrote that "even the signature scheme itself is not 100% confirmed".
+- *Status.* Chosen direction: leanXMSS in the lean devnets, and Scheduled for Izar (EIP-8530). leanSPHINCS is part of frame transactions (EIP-8141), Scheduled for Hegotá. Both schemes are specified and under audit (Section 26.9). In the discussion of the registry post, a lean specification maintainer wrote that "even the signature scheme itself is not 100% confirmed".
 
-**179. A stateful scheme for validators, a stateless scheme for accounts** ([Chapter 25](25-the-quantum-threat.md))
+**180. A stateful scheme for validators, a stateless scheme for accounts** ([Chapter 25](25-the-quantum-threat.md))
 
 - *Question.* Should consensus and execution use the same hash-based scheme? Decided on the transaction-signature call of 2026-05-13.
 - *Choice.* Split. A validator signs few messages per slot from one client, and signing two conflicting ones would be slashable anyway, so keeping track of used one-time keys is cheap.
 - *Otherwise.* Stateless signatures for validators would cost about 3 times the bytes (6,772 against 2,264) and about 7 times the hashing to verify (920 against 126 Keccak-f permutations). Both costs multiply with every vote in every slot.
-- *Status.* Agreed direction (call decision of 2026-05-13). Both schemes are Specified and under audit; neither runs on mainnet.
+- *Status.* Scheduled: leanSPHINCS for Hegotá, leanXMSS for Izar. Both schemes are under audit; neither runs on mainnet.
 
-**180. Start now rather than wait for a clear quantum signal** ([Chapter 25](25-the-quantum-threat.md))
+**181. Start now rather than wait for a clear quantum signal** ([Chapter 25](25-the-quantum-threat.md))
 
 - *Question.* When should Ethereum begin an expensive, multi-year migration whose deadline is unknown? Debated since 2024; sharpened in November 2026 by the pqai27 proposal and the ACDC call of 12 November, and again in December 2026 by the claims of a classical attack on elliptic curves (Section 25.9.3).
 - *Choice.* (c), with strong pressure towards (d), and (b) as insurance. The EF post-quantum team argues from lead time: "Upgrading decentralized global infrastructure takes many years.
 - *Otherwise.* With (a), the time between the signal and the attack could be shorter than one fork cycle, let alone the several forks that Part V describes. Every account and validator key would be exposed at once.
-- *Status.* Agreed as a direction (ACDC #191, 12 November 2026); accelerated since 3 December 2026 (ACDE #250). The only related change Scheduled for a fork is frame transactions (EIP-8141, Hegotá), the account-abstraction base for post-quantum accounts. The final scope of Hegotá is due at ACDE #251 on 17 December 2026.
+- *Status.* Agreed as a direction (ACDC #191, 12 November 2026); accelerated since 3 December 2026 (ACDE #250). The post-quantum changes are Scheduled for Hegotá and Izar. Neither fork has a date.
 
-**181. Hegotá as a minimal post-quantum fork** ([Chapter 25](25-the-quantum-threat.md))
+**182. Hegotá as a minimal post-quantum fork** ([Chapter 25](25-the-quantum-threat.md))
 
-- *Question.* What should Hegotá, the fork after Glamsterdam, contain once the threat looked nearer? Raised by the pqai27 proposal in November 2026; put to the client teams on ACDE #250, 3 December 2026.
-- *Choice.* (c), as a proposal. FOCIL's champions, Thomas Thiery and Jihoon Song, withdrew it on the call: "Today we have decided to withdraw our support for FOCIL as a headliner for Hegota." The reason given was the threat: "given the recent announcements ... from, you know, the NSA and sort of, like, the joint statement for… from major U.S. companies", and "there are some more concrete threats and classical attacks to ...
+- *Question.* What should Hegotá, the fork after Glamsterdam, contain once the threat looked nearer? Raised by the pqai27 proposal in November 2026; decided on four calls between 3 and 22 December 2026.
+- *Choice.* (c). FOCIL's champions, Thomas Thiery and Jihoon Song, withdrew it on ACDE #250: "Today we have decided to withdraw our support for FOCIL as a headliner for Hegota." The reason given was the threat: "given the recent announcements ... from, you know, the NSA and sort of, like, the joint statement for… from major U.S. companies", and "there are some more concrete threats and classical attacks to cryptography from the ...
 - *Otherwise.* With (a), Ethereum would gain censorship resistance from inclusion lists in 2027, and work that was nearly ready would ship: EIP-7805 had been rebased onto ePBS on 28 November. The price would be a larger cross-layer fork, built by the same engineers as the post-quantum work, at a time when developers spoke of a fork within months.
-- *Status.* Proposed. The execution-layer client teams agreed to remove FOCIL on 3 December 2026, and on 5 December FOCIL was moved out of the Heze specification into a feature folder (commit `3389435`, by Jihoon Song). This does not make the removal final. The consensus-layer decision is due at ACDC #193 on 10 December 2026, and the final Hegotá scope at ACDE #251 on 17 December 2026. On 6 December the Hegotá meta EIP (EIP-8081) still listed EIP-7805 as Scheduled for Inclusion.
+- *Status.* Decided. FOCIL is Declined for Hegotá (EIP-8081) and stays as a feature draft in `specs/_features/eip7805/`. No later fork is named for it. About 20 more proposals were declined to keep the fork small.
 
-**182. A clean-slate lean consensus instead of patching the beacon chain - and the turn back** ([Chapter 25](25-the-quantum-threat.md))
+**183. A clean-slate lean consensus instead of patching the beacon chain - and the turn back** ([Chapter 25](25-the-quantum-threat.md))
 
 - *Question.* Should the post-quantum consensus layer be a new design shipped in one large fork, or a sequence of changes to the beacon chain? Asked in November 2024; answered differently in November 2026.
 - *Choice.* First (b): the lean programme argued that batching avoids "living for many years with an increasingly complex intermediate design", and a new chain has no legacy; one client team said of 4-second slots, "We don't have any baggage". In 2026 the plan moved to (c).
-- *Otherwise.* Pursuing (b) to mainnet would have meant waiting for a chain that, in its September 2026 specification, still had no execution payload, deposits, slashing or rewards; the strawmap's FAQ tied "the bigger lean consensus fork" to L* (2029-30). Pursuing (a) from the start would have saved two years of parallel work.
-- *Status.* Lean consensus: Devnet (pq-devnet-0 to 5, October 2025 to July 2026), specification frozen since 2026-09-02, repository archived on 2026-11-29. Mainnet path: two draft specifications on unmerged consensus-specs branches (`pq`, `pq-dc`), and EIP-8530 (Draft, 2026-12-03) for PQ-Gasper; choice open as of 7 December 2026.
+- *Otherwise.* Pursuing (b) to mainnet would have meant waiting for a chain that, in its September 2026 specification, still had no execution payload, deposits, slashing or rewards; the strawmap's FAQ tied "the bigger lean consensus fork" to L* (mid 2029). Pursuing (a) from the start would have saved two years of parallel work.
+- *Status.* Lean consensus: Devnet (pq-devnet-0 to 5, October 2025 to July 2026), specification frozen since 2026-09-02, repository archived on 2026-11-29. Mainnet path: the beacon chain, changed step by step. Hegotá and Izar are Scheduled; the steps after them are open.
 
 
 ### Chapter 26. Hash-based signatures, from zero to leanSig
 
-**183. Target-sum encoding instead of the Winternitz checksum** ([Chapter 26](26-hash-based-signatures.md))
+**184. Target-sum encoding instead of the Winternitz checksum** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How to stop forward-walking forgeries in the one-time signature; chosen for leanSig in 2025 and kept in leanXMSS and leanSPHINCS in 2026.
 - *Choice.* (c). The encodings come from ePrint 2025/055 (Drake, Khovratovich, Kudinov, Wagner).
 - *Otherwise.* With (a), a base-16 key over a 256-bit digest needs 3 extra chains (96 bytes) and a verifier cost that varies by message (422 to 587 hash calls in the experiment), so a circuit must be sized for the worst case. With (b), signing is cheapest (about 93 tries in the experiment's base-16 set) but the verifier walks the mean: 120 steps instead of 80 in leanXMSS.
 - *Status.* Specified in leanSpec (the KoalaBear/Poseidon parameter set run on the pq-devnets), in leanXMSS (T = 160) and in leanSPHINCS (T = 375), state of 22 December 2026; both are under audit.
 
-**184. LeanXMSS with 80 chains of 4 positions, not 40 chains of 16** ([Chapter 26](26-hash-based-signatures.md))
+**185. LeanXMSS with 80 chains of 4 positions, not 40 chains of 16** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Which base the one-time keys of leanXMSS use. It was set with the 160-bit parameters on 14 December 2026 (lean-xmss commit `5856693`; the 18-byte drafts before it had 72 chains of 4).
 - *Choice.* (a). The repository gives no comparison and no reason.
 - *Otherwise.* (b) saves 40 chain values: 4 + 20 + 40 × 20 + 640 = 1,464 bytes instead of 2,264, 35 % less, or about 19.7 MB less per slot at 24,600 votes (24,600 × 800 bytes). That is the honest case for (b).
 - *Status.* Specified (ethereum/lean-xmss, 22 December 2026), under audit.
 
-**185. The leaf index comes from the protocol clock** ([Chapter 26](26-hash-based-signatures.md))
+**186. The leaf index comes from the protocol clock** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How does a validator choose the leaf for each signature, so that no leaf signs two messages? Discussed on Discord in August 2025 for lean consensus. The beacon-chain draft took the same answer in November 2026 and gave it up in December 2026 (the box at the end of Section 26.6.4).
 - *Choice.* (b), for lean consensus. The argument, from the August 2025 discussion and the registry post: the protocol already forces a validator to sign at most once per slot or epoch, so the clock is a counter that every honest validator keeps anyway, and "this strict timeline allows us to bypass the significant verification overhead of fully stateless schemes" (ethresear.ch 25040).
 - *Otherwise.* With (a), every signer would need a crash-safe counter that never goes back, and a counter stored in the beacon state would need a state write for every signature: about 24,600 extra updates per slot at today's validator count. Nothing would stop a restored backup from reusing a leaf.
-- *Status.* Specified for lean consensus: leanSpec (leaf = slot, pq-devnets). The PQ-Gasper draft followed it from November 2026 until 4 December 2026 and has used option (a) since 5 December 2026.
+- *Status.* Specified for lean consensus: leanSpec (leaf = slot, pq-devnets). The beacon-chain drafts followed it until 4 December 2026. Since 5 December they use option (a), and so does Izar (Scheduled).
 
-**186. Two keys or one key with leaf ranges** ([Chapter 26](26-hash-based-signatures.md))
+**187. Two keys or one key with leaf ranges** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* A validator must sign several message types in one slot. How do they get distinct leaves?
-- *Choice.* Lean consensus chose (a) from pq-devnet-4 onwards; the call notes called it the long-term "dual key system with independent lifetimes". The beacon-chain draft needs only one registered key per validator: the registration draft EIP-8483 and the migration plan register one leanXMSS key in place of each BLS key.
+- *Choice.* Lean consensus chose (a) from pq-devnet-4 onwards; the call notes called it the long-term "dual key system with independent lifetimes". The beacon chain needs only one registered key per validator: EIP-8483, Scheduled for Hegotá, registers one leanXMSS key for each BLS key.
 - *Otherwise.* With (a) on the beacon chain, each validator would register two or more 40-byte keys. That doubles the key part of the state (786,795 × 40 bytes, about 31.5 MB more) and key generation.
-- *Status.* (a) Devnet (pq-devnet-4 and pq-devnet-5). (d) Specified in branch `pq` of consensus-specs since 5 December 2026, under debate together with the whole PQ-Gasper design (Chapter 31). (b) Replaced.
+- *Status.* (a) Devnet (pq-devnet-4 and pq-devnet-5). (d) Scheduled for Izar (`specs/izar/validator.md`). (b) Replaced.
 
-**187. A leaf counter in the validator client instead of slot-derived leaves** ([Chapter 26](26-hash-based-signatures.md))
+**188. A leaf counter in the validator client instead of slot-derived leaves** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Who chooses the leaf of a beacon-chain signature, and does the verifier check the choice? Decided on the PQ consensus-layer breakout call #7 on 4 December 2026.
-- *Choice.* (c), in the `pq` branch since commit `60f3e77` (5 December 2026). The call's transcript gives the argument.
+- *Choice.* (c), first in the `pq` branch (commit `60f3e77`, 5 December 2026) and then in Izar. The call's transcript gives the argument.
 - *Otherwise.* With (a), a broken leaf could sign only for its own slot ("kind of a security countermeasure", in the words of the call), a validator client would need no record beyond its slashing-protection database, and a verifier could reject a misplaced signature early. But every key would hold 21,038,400 leaves per year against about 82,700 that a validator uses, about 250 times more key generation for a distributed validator.
-- *Status.* Specified in branch `pq` of consensus-specs (commits `9e6a7e4` and `60f3e77`; read at `4aa9b2e`, 15 December 2026). The guide's counter is "a minimal example". A format to move the record between clients, EIP-8559, is a draft of 14 December 2026 (Section 26.7.1). EIP-8530 still describes fixed leaves (read on 22 December 2026). Lean consensus keeps leaf = slot.
+- *Status.* Scheduled for Izar (`specs/izar/validator.md`). The guide's counter is "a minimal example". A format to move the record between clients, EIP-8559, is a draft of 14 December 2026 (Section 26.7.1). EIP-8530 still describes fixed leaves (read on 23 December 2026). Lean consensus keeps leaf = slot.
 
-**188. LeanXMSS keys pruned to the first 2^b leaves** ([Chapter 26](26-hash-based-signatures.md))
+**189. LeanXMSS keys pruned to the first 2^b leaves** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How may a signer build a key with fewer than 2^32 leaves, and should the verifier know? Changed on 17 December 2026 (lean-xmss commit `9e648aa`, "Pruned keys: leaf indices [0, 2^b)").
 - *Choice.* (c). The commit gives no reason in words.
 - *Otherwise.* With (a), every validator would pay about 2^40 permutations before its first signature, even one that needs 250,000 leaves. With (b), a signer could start a new key where an old range ended, but the proofs did not cover such keys and a range needs two numbers in P.
 - *Status.* Specified (ethereum/lean-xmss, 22 December 2026), under audit.
 
-**189. Lifetime 2^32 with a top-bottom split** ([Chapter 26](26-hash-based-signatures.md))
+**190. Lifetime 2^32 with a top-bottom split** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How many leaves should a validator key have, and how can a signer handle them? Decided in August 2025 (`LOG_LIFETIME = 32` in leanSpec). leanXMSS kept 2^32 leaves in all its drafts: as two layers of height 16 in November 2026, and as one tree of height 32 since 5 December 2026.
 - *Choice.* 2^32. The path length is fixed whatever window a validator prepares, so "Keys and signatures with different activation times look the same to an outsider" (a leanSig author on Discord); one format fits all validators; and the split keeps memory at O(√lifetime), a few megabytes.
 - *Otherwise.* With 2^20 leaves and one leaf per slot, a key would last 146 days at 12-second slots and 49 days at 4 seconds (experiment table), so every validator would re-register a key several times per year, each time through cold storage and an on-chain operation; but the path would be 12 hashes shorter (384 bytes with 32-byte hashes, 240 bytes with the 20-byte hashes of leanXMSS) and key generation about 4,000 times cheaper. ...
 - *Status.* Specified: leanSpec `LOG_LIFETIME = 32`; leanXMSS one tree of h = 32 (ethereum/lean-xmss, 22 December 2026; under audit, Section 26.1).
 
-**190. The Lean code as the normative specification** ([Chapter 26](26-hash-based-signatures.md))
+**191. The Lean code as the normative specification** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Which text defines leanXMSS (and leanSPHINCS): the one a client implements and an auditor checks. Settled when the schemes moved to their own repositories, 7 and 8 December 2026; a stub text specification was removed on 11 December (lean-xmss commit `64eb0f6`, "formal/Scheme/Spec.lean is normative").
 - *Choice.* (c). The repositories state the choice ("normative", "authoritative") but give no reason in words.
 - *Otherwise.* With (a), a reader without Lean would have an easier text, but every difference between the text and the proved code would be a possible bug; the leanVM drafts had such a split. With (b), many more engineers could run the specification, but a proof would be about another text.
 - *Status.* Specified (both repositories, 22 December 2026); both schemes under audit.
 
-**191. The leaf index inside the signature** ([Chapter 26](26-hash-based-signatures.md))
+**192. The leaf index inside the signature** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Does the leaf index travel in the signature, or does the verifier get it from elsewhere? Taken out on 11 December 2026 (lean-xmss commit `8bb05c9`, "verify: take leaf index explicitly") and put back on 14 December (commit `54eee48`).
 - *Choice.* (a). The commits give no reason in words; the second calls itself a revert of the first "on top of the current parameters".
 - *Otherwise.* With (b), a signature would be 4 bytes shorter, 2,260 bytes, and a protocol with leaf = slot, like lean consensus, would not send the index twice. But every protocol that chooses leaves freely would have to define its own field for the index, and a signature alone would not say where it belongs.
 - *Status.* Specified (ethereum/lean-xmss, 22 December 2026); big-endian since 17 December (commit `f84fd87`).
 
-**192. FIPS 205 addresses and byte order** ([Chapter 26](26-hash-based-signatures.md))
+**193. FIPS 205 addresses and byte order** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How the tweak of each hash call is encoded, and in which byte order numbers are written. Changed on 9 December 2026 (commit `9cf6c9e`, "Move to FIPS 205 addresses, SHAKE256 keys and secrets, a framed digest ..."), completed on 16 and 17 December (key P ‖ root, "FIPS 205 order"; leaf index big-endian, "to align with FIPS 205").
 - *Choice.* (b). The commit titles give the reason: alignment with FIPS 205. leanSPHINCS follows FIPS 205 as well, so both schemes now share one address format, one frame and one byte order, and a reviewer who knows SLH-DSA recognises every field.
 - *Otherwise.* (a) would save 6 bytes in each hash input, which here changes no permutation count (our arithmetic: a chain step stays far below 136 bytes, and a leaf of 1,636 instead of 1,642 bytes still costs 13). The real cost of (a) is a second convention to implement and review, next to leanSPHINCS.
 - *Status.* Specified (both repositories, 22 December 2026).
 
-**193. The hash function inside the signature** ([Chapter 26](26-hash-based-signatures.md))
+**194. The hash function inside the signature** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Which hash should the validator signature use? Revisited three times between 2025 and October 2026.
 - *Choice.* First Poseidon2, for proving speed. Then Poseidon1, after the attacks of ePrint 2026/306.
 - *Otherwise.* Staying on Poseidon2 would have kept the 52-byte keys and the leanSpec devnet code, but rested the safety of every validator key on a hash whose analysis was moving in 2026. Choosing Keccak in 2025, with the prime-field prover of the time, would have made aggregation much slower when devnets already missed their 0.8 s aggregation window (Chapter 30).
-- *Status.* Specified in drafts: leanVM main and the beacon-chain drafts use the Keccak leanXMSS, and the Ethereum Foundation has recommended Keccak-256 since 24 November 2026. leanSpec specified Poseidon1 until its last change (2026-09-02) and was archived in that state on 29 November 2026. No fork has fixed the choice.
+- *Status.* leanVM main and the specification of Izar use the Keccak leanXMSS (Scheduled), and the Ethereum Foundation has recommended Keccak-256 since 24 November 2026. leanSpec specified Poseidon1 until its last change (2026-09-02) and was archived in that state on 29 November 2026. No fork has activated the choice yet.
 
-**194. Signature size against proving and verification cost** ([Chapter 26](26-hash-based-signatures.md))
+**195. Signature size against proving and verification cost** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How many layers and how long the chains, given the width of a value? Settled for a first leanXMSS draft in November 2026, settled differently on 4 December 2026, and carried over to 20-byte values on 14 December 2026.
 - *Choice.* Base 4, one tree, Keccak: 1,556 bytes and 100 permutations at 16-byte values (leanVM commit `2af6d8f4`, 5 December 2026), 2,264 bytes and 126 permutations at 20-byte values (ethereum/lean-xmss). The driver is the aggregation proof, which pays for every hash.
 - *Otherwise.* Two layers, the choice of November: at 16-byte values 2,404 bytes and 186 permutations, 848 bytes and 86 permutations more per signature; at 20-byte values 3,884 bytes and 220 permutations (our arithmetic). In return a key would be ready after seconds, nobody would choose a lifetime in advance, and a distributed validator would build one bottom tree at a time.
-- *Status.* Specified (ethereum/lean-xmss at `d0c79c5`; `pq` branch of consensus-specs since `4aa9b2e`, 15 December 2026). Under audit, not final (Section 26.1).
+- *Status.* Scheduled for Izar (ethereum/lean-xmss at `d0c79c5`; `specs/izar/` of consensus-specs). Under audit, not final (Section 26.1).
 
-**195. A few-time signature under each leaf instead of a taller tree** ([Chapter 26](26-hash-based-signatures.md))
+**196. A few-time signature under each leaf instead of a taller tree** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How can random leaf selection be safe without a tree of height 256? Answered by the SPHINCS design of 2015 and kept in every stateless hash-based scheme since.
 - *Choice.* (c). The SPHINCS paper: "SPHINCS replaces the leaf OTS with a hash-based few-time signature scheme ... this allows a few index collisions, which in turn allows a smaller tree height for the same security level", and "SPHINCS-256 reduces the total tree height from 256 to just 60".
 - *Otherwise.* With (a), a signature above 1 MB (SPHINCS paper). With (b), the paper's own example: height 128 instead of 256 halves the size and the signing time, with "roughly 2^-30" chance of reusing a one-time key within 2^50 signatures (the experiment: 2^-29.0, table 1a), and a reuse "presumably" breaks the system.
 - *Status.* Standard: FIPS 205 (13 August 2024); used by every stateless scheme in this chapter.
 
-**196. FORS instead of HORST** ([Chapter 26](26-hash-based-signatures.md))
+**197. FORS instead of HORST** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Which few-time signature sits under each leaf? Decided for SPHINCS+; FORS was introduced, together with tweakable hashes, in the SPHINCS+ paper at CCS 2019 (ePrint 2019/1086).
 - *Choice.* FORS. It removes weak messages, because every index has its own tree.
 - *Otherwise.* With HORST and the same k and t, FORS would be the larger and slower one: "k trees of height log t have to be computed instead of one". But FORS's stronger security allows other values of k and t, which "in the end leads to smaller signatures than for HORST" (same section).
 - *Status.* Standard (FIPS 205); successors proposed (Section 26.11.2).
 
-**197. A hypertree instead of one tree** ([Chapter 26](26-hash-based-signatures.md))
+**198. A hypertree instead of one tree** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How can 2^63 to 2^68 FORS keys share one public key that a signer can use without building them all? Introduced by SPHINCS (2015), kept in SPHINCS+ and FIPS 205.
 - *Choice.* (c). The SPHINCS paper: "SPHINCS views Goldreich's construction as a hyper-tree construction with h layers of trees of height 1, and generalizes to a hyper-tree with d layers of trees of height h/d.
 - *Otherwise.* (a) gives signatures above 1 MB. (b) for 128s would save six of the seven WOTS+ signatures, 6 × 560 = 3,360 bytes (4,496 instead of 7,856, our arithmetic), but signing would need a tree of 2^63 leaves.
 - *Status.* Standard (FIPS 205); the one-layer sets are a draft (SP 800-230 ipd, April 2026).
 
-**198. A random, verifiable index instead of a counter** ([Chapter 26](26-hash-based-signatures.md))
+**199. A random, verifiable index instead of a counter** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How does a stateless signer choose its FORS key, and how does the verifier learn which one? Changed between SPHINCS (2015) and SPHINCS+.
 - *Choice.* (c), with R from a PRF. With (b), "the index appeared random to a verifier and it was impossible to verify that the index was indeed generated that way.
 - *Otherwise.* (a) brings back the state and the rollback forgery of Section 26.5.5. (b) would let Mallory choose among all FORS keys that have signed: after 2^64 signatures a typical key has signed about twice, and she needs only one whose revealed leaves cover her digest; (b) also costs an index field (the SPHINCS paper: "one h bit index", 60 bits in SPHINCS-256; 8 bytes of its 41,000, by our arithmetic).
 - *Status.* Standard (FIPS 205), with hedged signing as the default. leanSPHINCS signs deterministically only.
 
-**199. The limit of 2^64 signatures per key** ([Chapter 26](26-hash-based-signatures.md))
+**200. The limit of 2^64 signatures per key** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Up to how many signatures per key must a stateless parameter set keep its security? Fixed at 2^64 for SPHINCS+ and in FIPS 205 (2024); lower limits drafted and proposed since.
 - *Choice.* FIPS 205 chose 2^64. Its sets "were designed to meet certain security strength categories defined by NIST in its original Call for Proposals ... when each key pair is used to sign at most 2^64 messages", a number that no real signer reaches (footnote 22, above).
 - *Otherwise.* At 2^24, category 1 needs 3,856 bytes instead of 7,856 (49%), but signing costs 1.45 billion hash calls unless the hypertree is cached (Section 26.11.2). With new few-time and one-time parts, Kudinov and Nick report 3,440 bytes at 2^30 at 128 bits; leanSPHINCS gives 6,772 bytes at 160 bits.
 - *Status.* 2^64: standard (FIPS 205). 2^24: draft (SP 800-230 ipd; still a draft on 2 December 2026). 2^30: the leanSPHINCS draft in the leanVM repository until early December 2026; since then the two profiles of ethereum/lean-sphincs (under audit). 2^40: proposed (Bitcoin).
 
-**200. Why NIST approved both a stateful and a stateless family** ([Chapter 26](26-hash-based-signatures.md))
+**201. Why NIST approved both a stateful and a stateless family** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Should a standard body approve hash-based signatures that need state, ones that do not, or both? NIST answered in two steps: SP 800-208 (October 2020) and FIPS 205 (August 2024).
 - *Choice.* (c). SP 800-208 approves the stateful schemes for a narrow profile, needed soon, long-lived, not replaceable, "the authentication of firmware updates for constrained devices", and says they "are not suitable for general use".
 - *Otherwise.* With (b) alone, a firmware signer that signs a few thousand images in its life would carry 7,856-byte signatures where 1,776 bytes suffice (LMS, h = 20, W8), about 4.4 times more, in boot code that may verify them on every start. With (a) alone, every general signer would carry the state problem of Section 26.5.5.
 - *Status.* Both standard: SP 800-208 (2020), FIPS 205 (2024). Ethereum makes the same split for its own reasons: stateful leanXMSS for validators, stateless leanSPHINCS for accounts (Section 26.12, Chapter 39).
 
-**201. LeanSPHINCS moves from a WOTS forest to the FIPS 205 shape** ([Chapter 26](26-hash-based-signatures.md))
+**202. LeanSPHINCS moves from a WOTS forest to the FIPS 205 shape** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Which structure should Ethereum's stateless account signature have? Changed in leanVM between 29 October and 8 November 2026.
 - *Choice.* (b). The commit titles say "new sphincs parameters" and "leanSphincs closer to FIPS205"; the sources read for this book give no further reason.
 - *Otherwise.* At 16-byte values, (a) was 4,276 bytes and 267 permutations and (b) 7,740 bytes and 515 permutations, 81% larger and about twice the verification work, for a similar lifetime of about a billion signatures. What (b) gains, in our reading, is the structure that FIPS 205's analysis and twelve standard sets already cover; the later 160-bit scheme kept it.
 - *Status.* The FIPS 205 shape is specified in ethereum/lean-sphincs (6,772 bytes, 920 permutations; under audit) and pinned by EIP-8141 as `LEANSPHINCS_VERIFIER` (23,500 gas).
 
-**202. 17 FORS trees and the hypertree 20 + 5 + 5** ([Chapter 26](26-hash-based-signatures.md))
+**203. 17 FORS trees and the hypertree 20 + 5 + 5** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* How many FORS trees, and how the 30 levels of the hypertree are split. Set on 14 December 2026 (commit `b8baf1b`); questioned on 15 and 16 December and open on 22 December.
 - *Choice.* (a). Buterin's post names it as a choice for size: "17 FORS trees, instead of 18 ... the latter decreases lifetime"; and "compute is cheapest, data bandwidth is medium and permanent storage is most expensive, so we make more tradeoffs to save data at the expense of compute than Zcash does".
 - *Otherwise.* A forum reply proposed (b) for "-75% keygen permutations and -75% top tree storage size in exchange for +2.7% signature size". The post r26451 measured (c) on an Apple M2 Pro, with its own implementation checked against the official vectors.
 - *Status.* Specified as (a) in ethereum/lean-sphincs and pinned by EIP-8141; under audit; the alternative is under discussion.
 
-**203. Two pruning profiles** ([Chapter 26](26-hash-based-signatures.md))
+**204. Two pruning profiles** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Should a key build its whole top tree, and how many choices should a signer have? Settled in the repository between 8 and 14 December 2026; the limits entered the audit scope on 14 December (commit `27c690a`).
 - *Choice.* (c). The specification credits the pruning to "an idea from Conduition", with the paper "hypertree pruning".
 - *Otherwise.* With (a) only, a hardware wallet at 5,800 permutations a second would compute for about 31 hours before its first signature, and would need 40 MiB for its cache. With (b) only, a custodian or a bot that signs 70,000 times a day would need a new key every two days.
 - *Status.* Specified (both profiles) and named in EIP-8141: "The profile is fixed at key generation."
 
-**204. Stateful hash-based signatures for validators** ([Chapter 26](26-hash-based-signatures.md))
+**205. Stateful hash-based signatures for validators** ([Chapter 26](26-hash-based-signatures.md))
 
 - *Question.* Which signature family replaces BLS in consensus? The direction was set in 2025 (ePrint 2025/055), reaffirmed in the registry post and EIP-8292 (June 2026), and stated again when EIP-8530 was discussed in December 2026.
 - *Choice.* (a). Hash-based signatures "stand out due to their conceptual simplicity, ease of implementation, and reliance on highly conservative ... assumptions", while for lattices "selecting secure parameters ... is highly complex, and their security proofs often rely on techniques with uncertain implications in a post-quantum setting" (registry post).
 - *Otherwise.* With (b), no validator could ever break its key by equivocating, and key management would be as simple as with BLS; but raw gossip would be about 3 times larger (6,772 / 2,264) and every aggregation proof about 7.3 times more expensive in hashing (920 / 126). Even the draft 2^24 set, 3,856 bytes at 128 bits, is 1.7 times leanXMSS, and its signing costs about 1.45 billion hash calls without a cached tree (Section ...
-- *Status.* Chosen direction: Specified in leanSpec and in the beacon-chain drafts (EIP-8530, created on 3 December 2026); Devnet in lean consensus. The Ethereum Foundation's post "PQAI #0" (23 November 2026) states the direction: "we are advocating for hash-based cryptography to replace elliptic curves". A lead researcher of the project wrote in the registry discussion that "even the signature scheme itself is not 100% confirmed because if someone comes up with a magical PQ signature scheme with much better aggregation properties, this is certainly something we have to consider". Transactions take the stateless road (leanSPHINCS, in the draft text of EIP-8141 since 5 December 2026, with in-mempool aggregation in EIP-8288), because users have no slot clock (Chapter 39).
+- *Status.* Scheduled for the fork Izar (EIP-8530, 22 December 2026); Devnet in lean consensus. The Ethereum Foundation's post "PQAI #0" (23 November 2026) states the direction: "we are advocating for hash-based cryptography to replace elliptic curves". A lead researcher of the project wrote in the registry discussion that "even the signature scheme itself is not 100% confirmed because if someone comes up with a magical PQ signature scheme with much better aggregation properties, this is certainly something we have to consider". Transactions take the stateless road (leanSPHINCS in EIP-8141, Scheduled for Hegotá; in-mempool aggregation is a separate draft, EIP-8288), because users have no slot clock (Chapter 39).
 
 
 ### Chapter 27. Aggregation without BLS: proofs of many signatures
 
-**205. The aggregate statement names no leaf** ([Chapter 27](27-aggregation-without-bls.md))
+**206. The aggregate statement names no leaf** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* Must all signatures in one aggregate statement come from the same one-time leaf, so that the leaf is public input? Decided in the `pq` branch on 4 December 2026 (commit `9e6a7e4`) and discussed on the PQ-CL breakout call of the same day.
 - *Choice.* (b). On the call, a participant said: "for attestation, I believe we shouldn't enforce the index", and the answer was "I think then we should just remove it" (the call's machine-made transcript).
 - *Otherwise.* With (a), a leaf that leaked by a double signature could forge only messages of its own slot or epoch, an argument also made on the call. The one-time rule of the key and the slashing rule of the protocol would forbid the same act.
-- *Status.* Specified in branch `pq` (`specs/_features/pq/` and `specs/_features/eip8453/`) since 4 December 2026; EIP-8530 still describes enforced leaves; not final.
+- *Status.* Specified in branch `pq` (`specs/_features/pq/` and `specs/_features/eip8453/`) since 4 December 2026, in no fork. The rule that a signature carries its own leaf and that any leaf is valid holds for Izar too (Scheduled).
 
-**206. Signers named by a bitfield and the registry, not inside the proof** ([Chapter 27](27-aggregation-without-bls.md))
+**207. Signers named by a bitfield and the registry, not inside the proof** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* How does a verifier learn whose signatures a proof covers? Decided in leanSpec's devnet line (2025-2026) and kept in the PQ-Gasper branch (November 2026).
 - *Choice.* (b). Consensus needs exact participation anyway, for rewards, fork choice and slashing, and the registry is already in every node's state.
 - *Otherwise.* With (a), a proof over 1,300 signers would carry 1,300 × 40 = 52,000 bytes of keys (about 51 KiB, a fifth of the proof) that every node already holds. With (c), 1,300 indices of 8 bytes cost 10,400 bytes against 163 bytes for a 1,300-bit field.
-- *Status.* Devnet (pq-devnet-3 onward, `AggregationBits`); proposed in the PQ-Gasper and PQ-DC branches.
+- *Status.* Devnet (pq-devnet-3 onward, `AggregationBits`); Specified in the PQ-Gasper and PQ-DC drafts. Izar uses a bitfield too, next to the list of signatures (Scheduled).
 
-**207. Aggregate by proof rather than send every signature** ([Chapter 27](27-aggregation-without-bls.md))
+**208. Aggregate by proof rather than send every signature** ([Chapter 27](27-aggregation-without-bls.md))
 
-- *Question.* With signatures that cannot be added, how do tens of thousands of votes per slot reach every node? Settled in direction by the lean research programme in 2025; written down in EIP-8292 (June 2026).
-- *Choice.* (b), with (d) still under debate as a complement. The registry post (ethresear.ch 25040) computes that with about one million validators each sending about 3.1 KiB, aggregators would need "3 GiB per slot".
-- *Otherwise.* With (a), slot N would carry about 56 MB of signatures and cost every node about 10 s of single-core verification (section 27.1); devnet-1 already failed at 256 nodes. With (d) alone, the protocol would give up the large validator set that today's security rests on, a consensus change far bigger than a new signature.
-- *Status.* Devnet (lean devnets pq-devnet-2 to pq-devnet-5, generation-1); Specified as an aggregator role in EIP-8292 (Draft); proposed for the beacon chain in the PQ-Gasper and PQ-DC branches (November 2026).
+- *Question.* With signatures that cannot be added, how do the votes of a slot reach every node? The lean research programme took a direction in 2025, written down in EIP-8292 (June 2026). For the first fork of the beacon chain it was answered differently on 22 December 2026.
+- *Choice.* (d) for the first fork, and (b) for the time after it. (d) needs no new proof system, so Izar does not wait for leanVM (Section 31.6.1).
+- *Otherwise.* With (a), slot N would carry about 56 MB of signatures and cost every node about 10 s of single-core verification (section 27.1); devnet-1 already failed at 256 nodes. With (b) at once, the fork would have to wait until the prover is audited and fast enough.
+- *Status.* Devnet (lean devnets pq-devnet-2 to pq-devnet-5, generation-1); (d): Scheduled for Izar (PQ Orbit, EIP-8558). (b): Specified as an aggregator role in EIP-8292 (Draft) and for the beacon chain in the PQ-Gasper and PQ-DC drafts, in no fork.
 
-**208. A minimal purpose-built zkVM** ([Chapter 27](27-aggregation-without-bls.md))
+**209. A minimal purpose-built zkVM** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* What machine proves the aggregation? Chosen when the leanMultisig repository started (created 16 July 2025; code copied from the Whirlaway zkVM on 29 August 2025, first "XMSS aggregation pass" on 2 September 2025).
 - *Choice.* (c). A fixed circuit for "verify a proof inside a proof" is too complex to build and audit by hand (23639).
 - *Otherwise.* With (a), every change to the signature scheme or the hash (and there were three hash changes in 2026, section 27.3.3) would mean a new hand-built circuit, and recursion would need yet another one. With (b), Ethereum would reuse the tooling of the zkEVM world, but the sources contain no measurement of a general-purpose zkVM on this workload, so its cost cannot be stated; the design study only says the VM overhead ...
 - *Status.* leanVM is used by all lean devnets since pq-devnet-2 (January 2026); its README says "leanVM is not (yet) production ready" (22 December 2026).
 
-**209. The hash and the field inside the prover** ([Chapter 27](27-aggregation-without-bls.md))
+**210. The hash and the field inside the prover** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* Which hash should the signatures and the proof system use, and over which field should the prover compute? Revisited three times in 2026.
 - *Choice.* (a) first, because an algebraic hash is cheap to prove: it uses the field's own operations. Then (b).
 - *Otherwise.* Staying with Poseidon would have kept leanSpec, the devnets and the test keys valid, but would have rested the safety of every vote on a young hash family under active attack. KoalaBear also carried hard caps ("capping leanVM at roughly 16M cycles and 2M Poseidons", registry post) that limit how many signatures one proof may hold.
 - *Status.* Keccak and binary fields in leanVM main (since autumn 2026); leanSpec and the devnets still on generation 1; the final choice is open.
 
-**210. A 192-bit field and 128-bit soundness for aggregate proofs** ([Chapter 27](27-aggregation-without-bls.md))
+**211. A 192-bit field and 128-bit soundness for aggregate proofs** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* How strong should an aggregate proof be when the signatures under it become stronger? Decided in leanVM on 13 December 2026 (commit `c2ca69cb`), during the move of the signatures from 128 to 160 bits.
 - *Choice.* (b). The post on the 160-bit level names leanVM as the first other component that must follow, "because the higher security level requires it to bump up to a larger field size".
 - *Otherwise.* (a) would have kept proofs about 18 % smaller and proving about 5 % faster. (c) would remove the difference to the signatures, but it would make every proof on the network up to 1.56 times larger, and it would need wider Merkle hashes.
 - *Status.* Implemented in leanVM main, not production ready. The same post sees 160 bits as the goal for all of Ethereum "over the next few years", so (c) may come later.
 
-**211. Recursion depth and who merges** ([Chapter 27](27-aggregation-without-bls.md))
+**212. Recursion depth and who merges** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* How many levels of proofs between raw votes and the block, and which role proves each level? Worked out through the lean devnets (December 2025 to June 2026) and written down in EIP-8292 (June 2026).
 - *Choice.* (c). Each level adds one proving step (0.16-1.9 s in December 2026) and one gossip hop to the critical path, so the tree should be as shallow as the work allows.
 - *Otherwise.* (a) For the 20,800 signatures of the December website scenario (16 × 1,300), one AX42 at about 1,291 signatures per second would need about 16 s, longer than a slot. That one node would also have to receive 20,800 × 2,264 bytes ≈ 47.1 MB first.
-- *Status.* Devnet (pq-devnet-5, generation 1); Specified as levels in EIP-8292 (Draft); the PQ-Gasper branch uses per-committee aggregates plus one `MergeProofs` by the proposer (proposed, December 2026).
+- *Status.* Devnet (pq-devnet-5, generation 1); Specified as levels in EIP-8292 (Draft); the PQ-Gasper draft uses per-committee aggregates plus one `MergeProofs` by the proposer (Specified, in no fork). The aggregates of one committee ran in the devnets of 8 to 12 December (Section 27.8).
 
-**212. A dedicated proving role** ([Chapter 27](27-aggregation-without-bls.md))
+**213. A dedicated proving role** ([Chapter 27](27-aggregation-without-bls.md))
 
-- *Question.* Who turns raw signatures into proofs? Debated from the first devnets; drafted in EIP-8292 (7 June 2026); answered differently by the PQ-Gasper branch (17 November 2026).
-- *Choice.* (c) in the lean line, (d) in the beacon-chain branch. Both follow from the asymmetry of section 27.4.4: proving costs about a second of a many-core machine, verifying costs milliseconds.
+- *Question.* Who turns raw signatures into proofs? Debated from the first devnets; drafted in EIP-8292 (7 June 2026); answered differently by the PQ-Gasper draft (17 November 2026); avoided by PQ Orbit (22 December 2026).
+- *Choice.* (f) for Izar, because it can ship without a prover. For a chain in which everybody votes: (c) in the lean line, (d) in PQ-Gasper.
 - *Otherwise.* (a) A home node with 2 cores would need about 9.9 s for 1,000 generation-1 signatures (June 2026), far beyond any aggregation window; random duties would land on such machines and slots would miss. (b) The proposer would receive every raw signature (about 38 MB in slot N) and prove for tens of seconds; the devnet-2 plan called it a "good stepping stone", not a goal.
-- *Status.* Specified as a role in EIP-8292 (Draft); devnet (static flag); proposed in the PQ-Gasper branch; open for head votes in EIP-8453. Incentives, selection details and failure handling are in Chapter 28.
+- *Status.* Specified as a role in EIP-8292 (Draft); devnet (static flag); Specified in the PQ-Gasper draft, in no fork; open for head votes in EIP-8453. (f) is Scheduled for Izar. Incentives, selection details and failure handling are in Chapter 28.
 
-**213. Full-verifier recursion rather than folding** ([Chapter 27](27-aggregation-without-bls.md))
+**214. Full-verifier recursion rather than folding** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* How should a merge combine child proofs? Framed in December 2025 (23639), measured in November 2026 (26227).
 - *Choice.* (a). It is general: the same program verifies leanXMSS, leanSPHINCS, blob encodings and any child proof.
@@ -1671,129 +1678,129 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 28. The attestation pipeline, redesigned
 
-**214. What goes on chain - bitfield plus one proof, or signatures** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**215. What goes on chain - bitfield plus one proof, or signatures** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
-- *Question.* In which form are a slot's votes kept in the block? Decided for the lean devnets in devnet-5 (spring 2026) and for the beacon-chain drafts in November 2026; still open for PQ-DC head votes on 15 December 2026.
+- *Question.* In which form are a slot's votes kept in the block? Decided for the lean devnets in devnet-5 (spring 2026), for PQ-Gasper in November 2026 and for Izar in December 2026; still open for PQ-DC head votes.
 - *Choice.* (c) wherever many signatures are involved. One merged proof keeps the block small and gives every node exactly one proof to verify; the bitfields stay outside the proof because consensus needs exact participation for rewards and fork choice, and the keys are already in the state (Chapter 27).
 - *Otherwise.* With (a), a PQ-Gasper block would carry 24,587 × 2,264 bytes ≈ 56 MB of signatures, which is impossible. With (b), 16 proofs of 252 KiB are 3.9 MiB per block instead of about 358 KiB.
-- *Status.* (c): devnet (pq-devnet-5) and specified in branch `pq`, for PQ-Gasper and for PQ-DC (EIP-8453), as it was in `pq-dc`. Head votes in PQ-DC: open; the TODO above is unchanged at commit `4aa9b2e` (15 December 2026).
+- *Status.* (a): Scheduled for Izar (PQ Orbit). (c): Devnet (pq-devnet-5) and Specified in branch `pq`, for PQ-Gasper and for PQ-DC (EIP-8453). Head votes in PQ-DC: open; the TODO above is unchanged at commit `4aa9b2e`.
 
-**215. Subnet count and committee size** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**216. Subnet count and committee size** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
 - *Question.* Into how many committees and subnets should the voters of a slot be split, when every committee needs its own proof? Changed in the `pq` branch on 17 November 2026 by the commit "Reduce attestation committees per slot from 64 to 16".
 - *Choice.* (b). The subnet count had already been cut from 64 to 16 earlier; this commit made the committees match, one per subnet.
 - *Otherwise.* The numbers below come from the calculator (`--subnets`), with 4 aggregators per committee, 252 KiB proofs and 2,408-byte votes. The proving column uses the 8-core desktop of the December 2026 benchmark (8 threads, about 1,291 signatures per second). | Subnets | Votes per subnet | Bytes per subnet per slot | Proofs per slot | Proof bytes made per slot | Leaf proving | |---:|---:|---:|---:|---:|---:| | 64 | 384 | ...
-- *Status.* 16: specified in branch `pq` for PQ-Gasper and PQ-DC (EIP-8453), as in `pq-dc` (November 2026). Since 1 December 2026 (commit `66f143e`) a devnet that starts with the post-quantum fork may rotate the committee count (`X_COMMITTEE_COUNTS`). A list such as [16, 8, 4, 2, 1] holds each entry for 8 epochs, to measure this trade-off. Lean: 1 in the specification, 8 in pq-devnet-4, which "fail[ed] with >2 subnets".
+- *Status.* 16: Specified in branch `pq` for PQ-Gasper and PQ-DC (EIP-8453). Izar has one subnet for its 256 votes. PQ devnets 2 to 4 rotated the committee count between 1 and 16 to measure this trade-off (`X_COMMITTEE_COUNTS`; Section 36.8.9). Lean: 1 in the specification, 8 in pq-devnet-4, which "fail[ed] with >2 subnets".
 
-**216. When an aggregator starts proving - at a fixed time or at a threshold** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**217. When an aggregator starts proving - at a fixed time or at a threshold** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
-- *Question.* An aggregator that proves too early misses votes; one that proves too late misses its deadline. What triggers the proof? Debated in the lean devnets (January to July 2026), again in the working-group call of 17 November 2026, and settled for the `pq` branch on 19 November 2026.
-- *Choice.* The lean specification uses (a), because it is simple and the same for every client; its clients moved toward (b) and (c) after devnet-3 showed aggregates with a median of 2 signatures. The `pq` branch used (a) until 19 November 2026 and has used (d) since commit `4595f0f`.
+- *Question.* An aggregator that proves too early misses votes; one that proves too late misses its deadline. What triggers the proof? Debated in the lean devnets (January to July 2026) and settled for the `pq` branch on 19 November 2026. The question does not exist in Izar, which has no aggregators.
+- *Choice.* The lean specification uses (a), because it is simple and the same for every client; its clients moved toward (b) and (c) after devnet-3 showed aggregates with a median of 2 signatures. The `pq` branch uses (d) (commit `4595f0f`).
 - *Otherwise.* With (a) alone, an aggregator wastes the time between the last vote's arrival and the deadline, and on a slow network it proves a nearly empty set. All four aggregators also see the same votes at the same moment.
-- *Status.* (d) with fixed times: specified in the `pq` branch since 19 November 2026 (unmerged). PQ devnet-0 did not adopt it: "This doesn't apply to the devnet that we're currently working on" (Justin Traglia, breakout call of 20 November). On 24 November a developer of one client said that it already staggers its releases there ("So we stagger when we release"), but could not yet point to the code. The chair of the call said that staggered aggregation "should be in a follow-up network". (a): leanSpec. (b), (c): client behaviour in the lean devnets.
+- *Status.* (d) with fixed times: Specified in the `pq` branch, and run on PQ devnets 2 to 4 (8 to 12 December 2026, Section 36.8.9); in no fork. (a): leanSpec. (b), (c): client behaviour in the lean devnets.
 
-**217. Four aggregators per committee** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**218. Four aggregators per committee** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
 - *Question.* How much redundancy should each committee have, when every extra aggregator adds a 261 kB message to the global topic? Chapter 21 showed that today's target of 16 was chosen for redundancy against offline and malicious aggregators. The `pq` branch set `AGGREGATORS_PER_COMMITTEE = 4` on 17 November 2026.
 - *Choice.* (b). The summary of the specification changes (pm issue 2310) describes it as "*exactly* four aggregators, rather than a random number that is some[times zero]".
 - *Otherwise.* Suppose each aggregator is offline with probability p, independently. The probability that all four of a committee are offline is p⁴.
-- *Status.* (b) specified in the `pq` branch, not reviewed. The question of (a) was "noted but not resolved" in the call of 17 November 2026. The breakout call of 24 November discussed a separate aggregator role (and adding it to EIP-7870) and postponed it: "We're gonna postpone the separate aggregator role" (Kevaundray Wedderburn).
+- *Status.* (b) Specified in the `pq` branch and run on PQ devnets 2 to 4; in no fork. The breakout call of 24 November 2026 discussed a separate aggregator role (and adding it to EIP-7870) and postponed it: "We're gonna postpone the separate aggregator role" (Kevaundray Wedderburn).
 
-**218. How aggregators are rewarded** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**219. How aggregators are rewarded** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
 - *Question.* Proving costs real hardware and seconds of CPU per slot. Should the protocol pay for it, and whom? Open in EIP-8292 (June 2026), discussed at Cambridge (October 2026) and in the call of 17 November 2026.
 - *Choice.* None yet. PQ-Gasper samples aggregators from the validators, who are already paid for attesting and lose rewards if their committee's votes miss the block; this is an implicit incentive.
 - *Otherwise.* With (a), a validator that is chosen once every 41 hours has little reason to buy a 32-core server; it will prove on whatever it has. Of the four aggregators only the fastest needs to be fast enough, but if all four happen to be small machines, none is.
-- *Status.* Under debate. No draft specifies a reward.
+- *Status.* Under debate. No specification has a reward. Izar needs none, because its proposer does the packing and is paid for including votes.
 
-**219. An attestation aggregation timeliness committee (AATC)** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**220. An attestation aggregation timeliness committee (AATC)** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
-- *Question.* How can the protocol hold a proposer responsible for including the aggregated votes? Raised as an open question in the "PQ Networking" talk at the Cambridge workshop (October 2026).
+- *Question.* How can the protocol hold a proposer responsible for including the aggregated votes? Raised as an open question in the "PQ Networking" talk at the Cambridge workshop (October 2026). It concerns only designs with aggregation.
 - *Choice.* None yet. The talk states the trade: without an AATC "a proposer can withhold the proof and delay finality"; with it, "a proposer that omits the proof is slashed".
 - *Otherwise.* (a) is today's situation, and it is acceptable today because the 1,024 small aggregates of a slot reach almost every node, so many later proposers can include them. With 64 proofs of 261 kB and one merge per block, a single withholding proposer costs a whole slot of votes and its successor must redo the merge.
-- *Status.* Idea (an open question on a workshop slide). No draft contains it.
+- *Status.* Idea (an open question on a workshop slide). No specification contains it. In Izar there is no global proof to withhold; a proposer can leave out signatures, and the next proposer can include them.
 
-**220. Forward only the best aggregate during the slot** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**221. Forward only the best aggregate during the slot** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
 - *Question.* With aggregates of about 261 kB, which of them should a node pass on? Specified in the `pq` branch on 17 November 2026 and removed on 18 November 2026.
 - *Choice.* At the time, (b). The commit of 17 November observed that the aggregators of a committee "overlap heavily but rarely cover one another, and nearly all of them reached every node".
 - *Otherwise.* With (a) alone, four aggregates of one committee with slightly different bitfields all spread: 4 × 260,663 bytes per committee, 66.7 MB per node per slot with 4 copies, against 34.8 MB on average for (b). But (b) bought that saving with lost votes, as above.
 - *Status.* **Abandoned.** In the `pq` branch from commit `2c5edd4` (17 November 2026) to commit `98814e4` (18 November 2026), about 19 hours; never run on any network. Removed after developers objected on the breakout call of 18 November that a dominant aggregate would keep other votes off the chain (the commit itself states no reason). Replaced by (a) at all times, plus the sender-side rule of the next box (commit `4595f0f`, 19 November 2026).
 
-**221. An aggregator skips a redundant aggregate** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**222. An aggregator skips a redundant aggregate** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
 - *Question.* If every aggregate that adds a vote spreads, what stops four nearly identical 261 kB aggregates per committee? Decided in the `pq` branch on 19 November 2026 (commit `4595f0f`).
 - *Choice.* (c). The commit message says: "Aggregates are large and costly to verify, so this avoids sending ones that would not be propagated anyway".
 - *Otherwise.* With (a), a node uploads 66.7 MB of aggregates per slot with 4 copies, every slot. With (c) it uploads 16.7 MB when all votes reach the first aggregator in time, and up to the same 66.7 MB when each later aggregator adds a late vote.
-- *Status.* Specified in the `pq` branch since 19 November 2026 (unmerged), together with the stagger of Section 28.5.3. Not on PQ devnet-0; not measured.
+- *Status.* Specified in the `pq` branch, together with the stagger of Section 28.5.3; in no fork. Measured on PQ devnets 2 to 4: with 16 committees of 128 members, 1.2 aggregates per committee were sent over gossipsub, and about 2 over the slower coded protocols, where the earlier aggregate often arrived too late (Section 36.8.9).
 
-**222. Votes as QUIC datagrams** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**223. Votes as QUIC datagrams** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
 - *Question.* Should individual votes travel as unreliable single-packet datagrams instead of on reliable streams? Raised in the Cambridge "PQ Networking" talk (October 2026); the sub-MTU signature question was raised on ethresear.ch in June 2026 ("whether signatures fit in one MTU").
-- *Choice.* None yet. The simulation favours datagrams under loss; the 2,264-byte signature of the drafts rules them out for now.
+- *Choice.* None yet. The simulation favours datagrams under loss; the 2,264-byte signature rules them out for now.
 - *Otherwise.* With (b) and a 2,408-byte vote, every vote would need application-level fragmentation, and losing either half loses the vote, which doubles the loss rate per message. With a signature of at most about 1,070-1,100 bytes, the vote fits (Kiraly's budget above), and the simulated p95 under 1 % loss improves from 2.9 s to about 1.7 s.
-- *Status.* Idea. Sub-MTU signatures: held back pending a security proof (lean call notes, July 2026) and not chosen by the beacon-chain drafts. No client uses QUIC datagrams (7 December 2026).
+- *Status.* Idea. Sub-MTU signatures: held back pending a security proof (lean call notes, July 2026) and not chosen by the beacon-chain drafts. No client uses QUIC datagrams.
 
-**223. Validator-set size and voting frequency** ([Chapter 28](28-the-pq-attestation-pipeline.md))
+**224. Validator-set size and voting frequency** ([Chapter 28](28-the-pq-attestation-pipeline.md))
 
-- *Question.* How many post-quantum signatures must the network carry before each deadline? This is the parameter behind every other number in this chapter. Debated since the "8,192 signatures" proposal of 2023; central to the PQ-Gasper versus PQ-DC debate of November 2026.
-- *Choice.* The beacon-chain drafts take (a) or (c); the lean specification took (b) for devnets of at most 4,096 validators. The PQ-DC commit gives the reason against (a) at today's scale: "The aggregation load of PQ-Gasper looks infeasible within a slot."
-- *Otherwise.* (b) at today's validator count would put 1.89 GB of votes into each 12-second slot (Table 28.7), about 1.26 Gbit/s for the unique bytes alone; Chapter 29 computed the same wall for 4-second slots. (d) with a cap of 128,000 would make PQ-Gasper's vote stage six times lighter (0.60 MB per subnet).
-- *Status.* Under debate (Chapter 31). Consolidation: mainnet since Electra (May 2025).
+- *Question.* How many post-quantum signatures must the network carry before each deadline? This is the parameter behind every other number in this chapter. Debated since the "8,192 signatures" proposal of 2023; decided for the first post-quantum fork on 22 December 2026.
+- *Choice.* (e) for Izar, because 256 votes per slot need no aggregation, so the fork does not have to wait for a proof system (Section 31.6.1). The number is the one of 2023: 8,192 signatures per epoch.
+- *Otherwise.* With (a), the load of this chapter would arrive with the first fork. The PQ-DC commit judged it so: "The aggregation load of PQ-Gasper looks infeasible within a slot." (b) at today's validator count would put 1.89 GB of votes into each 12-second slot (Table 28.7), about 1.26 Gbit/s for the unique bytes alone; Chapter 29 computed the same wall for 4-second slots.
+- *Status.* (e) Scheduled for Izar. (a) and (c) are Specified, in no fork, and are candidates for the step after it. Consolidation: Mainnet since Electra (May 2025).
 
 
 ### Chapter 29. Lean consensus: 3SF-mini and the lean chain
 
-**224. A new consensus layer, tested in its own devnet series** ([Chapter 29](29-lean-consensus.md))
+**225. A new consensus layer, tested in its own devnet series** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* In 2024-2025: should post-quantum signatures and faster finality reach Ethereum through incremental beacon-chain forks, or through a redesigned consensus layer built and tested separately?
 - *Choice.* Option (b) was the stated goal: batch the changes to avoid "living for many years with an increasingly complex intermediate design" (`lean_consensus.pdf`, ch. 1.3.1). The client teams accepted that (c) might be the outcome.
 - *Otherwise.* With option (a) alone, the teams would have measured post-quantum aggregation only inside the full beacon-chain machinery (32-slot epochs, 64 subnets, execution payloads, about 790,000 validators). Every experiment would have cost far more.
-- *Status.* Devnet only. As of November 2026 the outcome is option (c): lean components are being moved into beacon-chain drafts (section 29.10).
+- *Status.* Devnet only. As of December 2026 the outcome is option (c): lean components are being moved into the beacon-chain specification (section 29.10).
 
-**225. Devnet simplifications** ([Chapter 29](29-lean-consensus.md))
+**226. Devnet simplifications** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* In mid-2025, before pq-devnet-0: how much of a real consensus layer must the first devnets contain?
 - *Choice.* (b). The devnets existed to measure post-quantum signatures and aggregation on a real network.
 - *Otherwise.* With (a), every team would first have had to build an execution-layer connection and a validator lifecycle; ethlambda did demonstrate an Engine API integration, but outside the specification. With (c), the devnets would have shown aggregation numbers without the effect Saltini described.
 - *Status.* Specified in leanSpec; devnet only.
 
-**226. 4-second slots** ([Chapter 29](29-lean-consensus.md))
+**227. 4-second slots** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* How long should a lean slot be? Decided in the first interop calls of July 2025, and reopened in June 2026.
 - *Choice.* 4 s. The specification's companion gives three reasons (`lean_consensus.pdf`, ch. 3.5): faster confirmation for layer-2 settlement; less loss-versus-rebalancing for automated market makers, because prices go stale for a shorter time; and "resource smoothing", since for the same gas per second smaller blocks more often avoid bandwidth peaks.
 - *Otherwise.* With 12-second slots the 800 ms intervals would have been 2.4 s, which is about the measured aggregation time (3-4 s at the 95th percentile) and close to the block proof time (2.5-2.8 s). Interop calls #47 and #49 named delayed aggregates as a root cause of the devnet finality gaps, so a longer slot would probably have given more stable finality; the price would have been slower confirmation, which lean consensus ...
 - *Status.* In the `lstar` specification (4 s). Interop call #45 (24 June 2026) decided to raise the devnet-5 slot time "exact value TBD"; Zeam proposed 8 intervals of 0.8 s = 6.4 s (call #46). By call #48 (22 July 2026) no team had implemented a longer slot, and `config.py` still says 4 s. On the beacon-chain side, quick slots were declined for Hegotá on 12 November 2026 because of post-quantum signatures (Chapter 16).
 
-**227. Fixed intervals instead of acting on arrival** ([Chapter 29](29-lean-consensus.md))
+**228. Fixed intervals instead of acting on arrival** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* Should a node let each vote change its fork choice as soon as the vote arrives, or only at fixed points of the slot?
 - *Choice.* (b). Votes wait in `latest_new_aggregated_payloads` and move to the counted pool at interval 4, or at interval 0 if a block arrived.
 - *Otherwise.* With (a), two honest nodes that received the same votes 100 ms apart could choose different heads at the moment they vote, and their votes could not share one aggregate proof. The cost of (b) is a delay: a vote counts up to one interval (800 ms) later than it could.
 - *Status.* In the `lstar` specification; devnets since pq-devnet-0 (4 intervals) and pq-devnet-3 (5 intervals).
 
-**228. 3SF-mini as the finality gadget** ([Chapter 29](29-lean-consensus.md))
+**229. 3SF-mini as the finality gadget** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* Which finality mechanism should the lean devnets run? Discussed in interop calls #2-#5 (July-August 2025) and again in April-May 2026.
 - *Choice.* (c). Reference code existed and was short, it gave per-slot finality to measure, and two teams had ported it from Python by 8 August 2025.
 - *Otherwise.* With (a), finality would have needed two epochs of votes; with 32-slot epochs of 4 s that is at least 64 × 4 s = 256 s, and the devnets would not have tested fast finality at all. With (b), each team would have implemented fast confirmation and the extended rule, with no reference code.
-- *Status.* In the `lstar` specification; devnets pq-devnet-0 to pq-devnet-5. On the beacon-chain side, the decoupled design that leads the November 2026 debate is closer to option (d) (Chapter 31). The strawmap of 2 November 2026 shows "1-round finality" in L*.
+- *Status.* In the `lstar` specification; devnets pq-devnet-0 to pq-devnet-5. On the beacon-chain side, the scheduled PQ Orbit keeps Gasper's Casper FFG, counted over a core of the validators (Chapter 31, Section 31.6); the decoupled design, PQ-DC, is closer to option (d) and remains a research line. The strawmap of 14 December 2026 shows "1-round finality" in L*.
 
-**229. The justifiability ladder (δ ≤ 5, squares, pronics)** ([Chapter 29](29-lean-consensus.md))
+**230. The justifiability ladder (δ ≤ 5, squares, pronics)** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* Which slots may become justified after the finalized slot?
 - *Choice.* (c), taken from Buterin's 3sf-mini code: a "backoff technique" that "ensures finality keeps progressing even under high latency". The companion adds two reasons: it "limits the number of candidate links that nodes must track" and it "constrains long-range attacks by preventing validators from forming arbitrary justification paths far into the future" (`lean_consensus.pdf`, ch. 6.5.3.2).
 - *Otherwise.* With (a), honest validators whose heads differ by a few slots vote for different targets and split their votes (Example 29.4 shows this with numbers), and a node must keep one tally per recent slot. With (b), the stride is a fixed latency tolerance: a stride of 4 slots tolerates views that differ by up to about 16 s, no more, and it slows finality in the normal case.
 - *Status.* In the `lstar` specification. leanSpec issue #1211 (open since September 2026) asks whether the rule should change.
 
-**230. Vote for a target behind the head** ([Chapter 29](29-lean-consensus.md))
+**231. Vote for a target behind the head** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* Which block should a validator name as its finality target in slot N?
 - *Choice.* (c), from Buterin's 3sf-mini simulation, where the comment reads "If there is no very recent safe target, then vote for the k'th ancestor". The safe target is the block that two thirds have already named as head, so most honest validators will name the same target block.
 - *Otherwise.* With (a), each validator targets the newest block it has seen. A block published late, or seen by only half of the validators, splits the votes between it and its parent, and neither may reach two thirds.
 - *Status.* In the `lstar` specification; devnets.
 
-**231. Two keys per validator** ([Chapter 29](29-lean-consensus.md))
+**232. Two keys per validator** ([Chapter 29](29-lean-consensus.md))
 
 - *Question.* A proposer must sign both its vote and its block in the same slot. With leaf index = slot, one key would sign two messages with one leaf. Discussed from August 2025, agreed in interop call #29 (4 March 2026) and confirmed in call #30 (11 March 2026), specified for pq-devnet-4.
 - *Choice.* (b) as a short-term fix, then (c): "Short-term: use even/odd XMSS indices; long-term: dual key system with independent lifetimes" (call #29). Option (a) was rejected because the proofs are "succinct but not zero-knowledge"; the call notes say "Do not assume zero-knowledge properties for consensus layer design".
@@ -1803,661 +1810,698 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 30. Lean networking: specification and devnets
 
-**232. QUIC as the only transport** ([Chapter 30](30-lean-networking.md))
+**233. QUIC as the only transport** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* At the first interop breakout (18 July 2025), before pq-devnet-0: which transport should lean clients implement?
 - *Choice.* (b). The Ream team argued from the direction of the beacon chain: the decision was "based on assumption Beacon clients moving to QUIC (68-70% support, TCP/Yamux deprecated soon).
 - *Otherwise.* With (a), every new connection would cost about 3 more round trips (300-600 ms in the reference network), and a lost packet of a 250 KB proof would delay every vote on the same connection. The Qlean argument was not wrong, though: measurements over QUIC are optimistic for a mainnet where some nodes cannot use UDP, and the BEAMSIM simulator later modelled TCP for its realistic backend.
 - *Status.* Devnet (leanSpec `lstar`). The beacon chain moved in the same direction later: consensus-specs PR #5330 (merged 6 July 2026) made QUIC the primary transport there, with TCP kept as a fallback.
 
-**233. Static peers, no discovery** ([Chapter 30](30-lean-networking.md))
+**234. Static peers, no discovery** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* At interop breakout #2 (23 July 2025): do lean clients need peer discovery for the first devnets?
 - *Choice.* (c). The breakout recorded "Peer discovery: Static peers, no discv5" and "whitelisted peers, no full Discv5".
 - *Otherwise.* With (a) or (b), each of the ten teams would have needed a discv5 implementation before the first block, and some had to write libp2p itself first (section 30.10). Several teams did write discv5 code anyway (Ream, Grandine's lean client, axiom), so it was possible, but it would have delayed the first interop.
 - *Status.* Devnet. The specification says nothing about discovery for a public network; that question is open.
 
-**234. Gossipsub without peer scoring, first v1.0, then v1.2** ([Chapter 30](30-lean-networking.md))
+**235. Gossipsub without peer scoring, first v1.0, then v1.2** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* In August 2025, for devnet-0, and again during the stabilisation of 2026: which gossipsub version, and with or without the v1.1 peer score?
 - *Choice.* (c) for devnet-0, because v1.0 "doesn't require peer scoring yet" (interop call #6, 20 August 2025). Later (d): the specification moved to `/meshsub/1.2.0` for the bandwidth saving of IDONTWANT, which matters when every message is larger than 1 KB.
 - *Otherwise.* With (a), the beacon-chain weights would have been wrong for the lean topics. They are tuned for 12 s slots, 64 attestation subnets and an expected message rate per topic.
 - *Status.* Devnet (leanSpec `lstar`: gossipsub v1.2, no scoring).
 
-**235. Topic layout for votes and aggregates** ([Chapter 30](30-lean-networking.md))
+**236. Topic layout for votes and aggregates** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* In January and February 2026, for pq-devnet-3: how should individual votes and their proofs travel, now that votes are 2.7 KB and proofs about 200 KB?
 - *Choice.* (b), by PR #282 and the devnet-3 plan, to "decouple aggregation from block production" and to "establish protocol for propagating aggregated signatures". Option (e) failed on cost: EIP-8292 says proving is too heavy for randomly chosen validators.
 - *Otherwise.* With (a) at 4,096 validators, every node receives about 21.9 Mbit/s of votes before duplicates (section 30.6.2), and the proposer must prove all signatures within its interval. With (c), the global topic would carry one proof per slot instead of one per subnet, but every slot would need a second proving step.
 - *Status.* Devnet (pq-devnet-3 to pq-devnet-5, leanSpec `lstar`). Multi-subnet devnets never ran stably (section 30.9).
 
-**236. A minimal request/response set** ([Chapter 30](30-lean-networking.md))
+**237. A minimal request/response set** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* For devnet-0 and later: which beacon-chain req/resp protocols does a lean node need?
 - *Choice.* (b). The sources give no explicit reason; the set matches the needs listed above.
 - *Otherwise.* Option (c) is close to what devnet-1 lived through: without working sync, a client that dropped out needed a full restart, and req/resp bugs made it "impossible for some nodes to fetch blocks from peers". Every crash then cost a network restart.
 - *Status.* Devnet (leanSpec `lstar`).
 
-**237. Reuse the beacon-chain wire formats** ([Chapter 30](30-lean-networking.md))
+**238. Reuse the beacon-chain wire formats** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* From devnet-0 on: should the lean network define its own encodings and framing, or reuse those of the beacon chain?
 - *Choice.* (b). It was the easiest path for teams that forked beacon networking code.
 - *Otherwise.* With (a), no team could have reused its beacon code or libraries, and every framing detail would have been a new chance to disagree. The response-code bug shows that even reuse needs a complete text: the specification copied the idea of a response chunk but not its definition, and two groups of clients were wire-incompatible for weeks.
 - *Status.* Devnet (leanSpec `lstar`).
 
-**238. Signatures as fixed-size opaque bytes** ([Chapter 30](30-lean-networking.md))
+**239. Signatures as fixed-size opaque bytes** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* Between autumn 2025 and March 2026: how should the SSZ containers carry an XMSS signature?
 - *Choice.* (c). The consensus layer should "treat as black-box bytes in spec" (call minutes, November 2025), and a fixed size "is cheaper and matches all client implementations" (call minutes, February 2026).
 - *Otherwise.* With (b), every `SignedAttestation` would carry SSZ offsets and a length that must be checked, and containers holding signatures would be variable-size. Devnet-2 did meet exactly this class of bug: "Missing SSZ offsets in gossip payloads" and "Variable vs fixed signature serialization" appear in its problem list.
 - *Status.* Devnet (leanSpec `lstar`, March 2026 onward).
 
-**239. Stay on libp2p and gossipsub, or move to ethp2p** ([Chapter 30](30-lean-networking.md))
+**240. Stay on libp2p and gossipsub, or move to ethp2p** ([Chapter 30](30-lean-networking.md))
 
 - *Question.* From the first devnets to July 2026: should the lean network keep the beacon-chain stack, or move proofs and blocks to a purpose-built stack with coded broadcast?
 - *Choice.* (a) in the specification, with (c) as an experiment in two clients. The reason for (a) was readiness: teams could "adopt something off the shelf" while the ethp2p and "minp2p" research ran in parallel, and the EF peer-to-peer researcher called those efforts ones that "cross feed into lean network choices".
 - *Otherwise.* With (d) from the start, ten teams would have waited for a specification that did not exist; ethp2p had one Go implementation in 2025. With (b), the topology would have needed complete address knowledge and public aggregators.
-- *Status.* libp2p/gossipsub: Devnet (leanSpec `lstar`). ethp2p in Zeam and ethlambda: experimental, off by default, not in leanSpec. On the strawmap of 2 November 2026, "ethp2p unification" appears in fork L* (Proposed).
+- *Status.* libp2p/gossipsub: Devnet (leanSpec `lstar`). ethp2p in Zeam and ethlambda: experimental, off by default, not in leanSpec. On the strawmap of 14 December 2026, "p2p unification" appears in fork L* (Proposed).
 
 
-### Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and their relatives
+### Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and PQ Orbit
 
-**240. A public head-vote committee or a private ticket lottery** ([Chapter 31](31-roads-to-pq-finality.md))
+**241. A public head-vote committee or a private ticket lottery** ([Chapter 31](31-roads-to-pq-finality.md))
 
 - *Question.* How are the few validators chosen that vote on the head in a slot, and who may know them in advance? Decided for the post-quantum text in the `pq` branch on 29 November 2026 (commit `241e84f`).
 - *Choice.* (b). The commit gives no reason, and the specification explains only its numbers: the fast-lock threshold is "sized against the upper tail of the total ticket count", and the lock thresholds use "a 10× seed-grinding buffer".
 - *Otherwise.* With (a) the voters can be computed from the state before the slot, and an attacker who silences enough of them blocks fast locks. But (a) needs no proof in each vote.
-- *Status.* Specified in the `pq` branch (EIP-8453 in `specs/_features/eip8453/`, commit `67c1688`, 7 December 2026). The BLS branch `decoupled-consensus` keeps (a).
+- *Status.* Specified in the `pq` branch (EIP-8453 in `specs/_features/eip8453/`, commit `4aa9b2e`, 15 December 2026); in no fork. The BLS branch `decoupled-consensus` keeps (a).
 
-**241. One coupled vote or two decoupled votes** ([Chapter 31](31-roads-to-pq-finality.md))
+**242. One coupled vote or two decoupled votes** ([Chapter 31](31-roads-to-pq-finality.md))
 
 - *Question.* Should a validator's vote for the head of the chain and its vote for finality be one message with one schedule, or two messages with two schedules?
 - *Choice.* Gasper chose (a) in 2020. With BLS aggregation, one message per validator per epoch was the cheapest way to obtain a fork choice and finality from the whole validator set.
 - *Otherwise.* Option (b) has the best finality on paper, and all of the research from 2022 to 2024 went there. It needs the whole validator set to be aggregated within each slot.
-- *Status.* (a): mainnet since December 2020. (c): specified as a draft (EIP-8453, 21 October 2026), with specification branches, a prototype in the Prysm client and a formal verification effort in progress. Since 29 November 2026 it is also written in the `pq` branch, as a fork on top of the post-quantum fork (Section 31.5). The strawmap of 2 November 2026 places it in the fork I*, in 2028. In December 2026 developers planned the post-quantum switch of the consensus layer for soon after Hegotá instead, but set no date (Section 31.6). Chapter 14 describes today's coupled attestation.
+- *Status.* (a): mainnet since December 2020. (c): specified as a draft (EIP-8453, 21 October 2026), with specification branches, a prototype in the Prysm client and a formal verification effort in progress. Since 29 November 2026 it is also written in the `pq` branch, as a fork on top of PQ-Gasper (Section 31.5). It is in no fork. The first post-quantum fork, Izar, keeps (a) for the validators that vote (PQ Orbit, Section 31.6), and (c) is a candidate for a later fork. Chapter 14 describes today's coupled attestation.
 
-**242. Sampled aggregation committees instead of self-selected aggregators** ([Chapter 31](31-roads-to-pq-finality.md))
+**243. Sampled aggregation committees instead of self-selected aggregators** ([Chapter 31](31-roads-to-pq-finality.md))
 
 - *Question.* Who turns the signatures of a committee into one proof, and how are those validators chosen?
 - *Choice.* The `pq` branch chose (b) on 17 November 2026. Option (a) is not available: a hash-based signature is not unique, so a validator could search for a signature that makes it an aggregator.
 - *Otherwise.* With (a), had it been possible, aggregators would stay unknown until they publish, which protects them from targeted attacks. In (b) they are public in advance.
-- *Status.* Specified in the `pq` branch (not merged, not reviewed) and in EIP-8530 (Draft, 3 December 2026). The `pq-dc` branch of 17 November left aggregator selection open. EIP-8453 in the `pq` branch keeps aggregation committees of 4 for finality votes, and its text still says "*TODO*: Specify aggregator selection for head votes." EIP-8292 is a draft. The breakout call of 24 November 2026 discussed a separate aggregator role and postponed it.
+- *Status.* Specified in the `pq` branch (a feature branch, in no fork). PQ Orbit in Izar has no aggregators at all, so the question returns only with a later fork. EIP-8453 in the `pq` branch keeps aggregation committees of 4 for finality votes, and its text still says "*TODO*: Specify aggregator selection for head votes." EIP-8292 is a draft. The breakout call of 24 November 2026 discussed a separate aggregator role and postponed it.
 
-**243. Remove sync committees in the post-quantum fork** ([Chapter 31](31-roads-to-pq-finality.md))
+**244. Remove sync committees in the post-quantum fork** ([Chapter 31](31-roads-to-pq-finality.md))
 
 - *Question.* Should the light-client protocol of Altair, in which 512 validators sign every block header, survive the change of signatures?
-- *Choice.* Both drafts remove it. With BLS the 512 signatures cost 160 bytes in each block (a 64-byte bitfield and one 96-byte aggregate signature).
-- *Otherwise.* Keeping it would add 512 × 2,264 = 1,159,168 bytes, about 1.2 MB, of signatures per slot, or one more proof to produce and carry. Removing it has a real price: until a replacement exists, there is no trust-minimised light client for the consensus layer, and bridges and wallets that rely on sync committees stop working.
-- *Status.* Removed in the `pq` branch (EIP-8530) and in the `pq-dc` branch. Since 3 December 2026 the `pq` branch also removes the `syncnets` field from `MetaData` and from the node record, with a new `GetMetaData` version 4. No replacement light client is specified.
+- *Choice.* (b), in every design of this chapter. With BLS the 512 signatures cost 160 bytes in each block (a 64-byte bitfield and one 96-byte aggregate signature).
+- *Otherwise.* Keeping it would add 512 × 2,264 = 1,159,168 bytes, about 1.2 MB, of signatures per slot, or one more proof to produce and carry. In Izar these signatures alone would be twice as large as those of all attestations of a slot (Section 31.6.4).
+- *Status.* Scheduled for Izar (EIP-8390) and specified in `specs/izar/`; also removed in the `pq` branch. The `syncnets` field disappears from `MetaData` and from the node record, with a new `GetMetaData` version 4. No replacement is part of Izar; Section 31.6.6 names the proposal.
 
-**244. Decoupled consensus inside the post-quantum fork, or as a fork after it** ([Chapter 31](31-roads-to-pq-finality.md))
+**245. Decoupled consensus inside the post-quantum fork, or as a fork after it** ([Chapter 31](31-roads-to-pq-finality.md))
 
-- *Question.* When decoupled consensus is written with post-quantum signatures, is it one fork with them, or a step after them? Answered in the repository on 29 November 2026 (commit `241e84f`) and in the fork order of 4 and 5 December (commits `2f2bf71`, `02c6914`).
-- *Choice.* (b), in the repository. The commits give no reason.
+- *Question.* When decoupled consensus is written with post-quantum signatures, is it one fork with them, or a step after them?
+- *Choice.* (b). The repository had this order since 29 November, and the decision of 22 December confirmed it: Izar changes the signatures and limits the voters, but it keeps the coupled vote of Gasper.
 - *Otherwise.* With (a), the first post-quantum fork would wait for the least mature parts of decoupled consensus: the proof of head votes, multi-slot aggregation and the aggregate topics, all still TODO on 15 December. In return clients would build only one new protocol.
-- *Status.* Specified as the structure of the `pq` branch (`specs/_features/pq/` and `specs/_features/eip8453/`, commit `67c1688`). No fork has a date. Whether both forks may activate at the same epoch is not stated.
+- *Status.* The first step is Scheduled (Izar with PQ Orbit). The step to decoupled consensus is specified as a feature of the `pq` branch, with TODOs, and is in no fork.
 
-**245. PQ-Gasper or PQ-DC for the first post-quantum fork** ([Chapter 31](31-roads-to-pq-finality.md))
+**246. PQ Orbit instead of PQ-Gasper for the first post-quantum fork** ([Chapter 31](31-roads-to-pq-finality.md))
+
+- *Question.* Should the first fork with post-quantum signatures wait for aggregation by proofs, or limit the number of voters so that it needs none?
+- *Choice.* (b), at ACDC #194 on 22 December 2026. Nobody on the call objected in principle.
+- *Otherwise.* With (a), the whole stake would stay behind finality. But the fork would wait until a new proof system is fast, audited and built into every client, and until the network can carry the load of Section 31.4.5.
+- *Status.* Scheduled for Izar. The EIP calls itself "an interim design that can ship before proof aggregation is ready and is to be replaced once it is". No later fork is chosen (Section 31.6.6).
+
+**247. An orbit that votes but does not count** ([Chapter 31](31-roads-to-pq-finality.md))
+
+- *Question.* The orbit signs, sends and is paid. Should its votes also count for the fork choice and finality?
+- *Choice.* (b). Counting is complicated, and it would add little.
+- *Otherwise.* With (a), small validators would have a voice in every decision, but a tiny one, and the safety argument of finality would need new rules. With (b), critics see a vote without meaning.
+- *Status.* Scheduled for Izar as (b).
+
+**248. A maximum effective balance of 8,192 ETH** ([Chapter 31](31-roads-to-pq-finality.md))
+
+- *Question.* Larger validators bring more stake into the 7,168 seats of the core. How large may a validator be?
+- *Choice.* (b). With (a) the core can hold at most 7,168 × 2,048 = 14.7 million ETH, a third of the stake.
+- *Otherwise.* With (a), two thirds of the stake would be outside the core, and the cost of reverting finality would fall below 5 million ETH (14.7 / 3). With (c), more stake would fit into fewer seats, but a large staker could "cause a reorg for free" (Potuz, 00:51:59).
+- *Status.* Scheduled for Izar (EIP-8561, Draft). The higher maximum is voluntary: a validator keeps 2,048 ETH until its owner chooses more.
+
+**249. PQ-Gasper or PQ-DC for the first post-quantum fork** ([Chapter 31](31-roads-to-pq-finality.md))
 
 - *Question.* Which consensus protocol should the first post-quantum fork of the beacon chain carry?
-- *Choice.* None yet. Both drafts were still unmerged branches at the developers' call of 26 November 2026 (ACDC #192).
-- *Status.* Under debate. As of 7 December 2026 the switch of the consensus layer is planned for soon after Hegotá, with no date; Hegotá's scope is due on 17 December 2026.
+- *Choice.* (d), on 22 December 2026, because it removes the dependency on the proof system from the first fork. Section 31.6.1 has the reasons in full.
+- *Status.* Decided for the first fork: PQ Orbit, Scheduled for Izar. PQ-Gasper and PQ-DC are Specified and in no fork.
 
-**246. Shorter slots or post-quantum signatures first** ([Chapter 31](31-roads-to-pq-finality.md))
+**250. Shorter slots or post-quantum signatures first** ([Chapter 31](31-roads-to-pq-finality.md))
 
 - *Question.* Hegotá had a candidate proposal to shorten slots from 12 to 10 seconds (EIP-8198, "quick slots"). Can it share a fork with post-quantum consensus?
-- *Choice.* On 12 November 2026 quick slots were moved from "considered" to "declined" for Hegotá, at the request of the proposal's own champion. The transcript records Potuz's argument: "If we had 10-second slots, I'm pretty certain that Gasper and PQ would not work with 10 seconds".
-- *Otherwise.* With (a), users would get faster blocks in 2027 and a post-quantum consensus layer later; the cost is exposure if a quantum computer arrives early. Option (c) is what one reply in the forum thread demands: "Ethereum cannot win with 12-second slots, and it cannot win unless it's post-quantum.
-- *Status.* Quick slots: declined for Hegotá (12 November 2026); the strawmap of 2 November places them in the fork J*. Post-quantum consensus in Hegotá: Proposed in November. As of 7 December 2026 Hegotá is being reshaped into a minimal post-quantum fork. Its consensus-layer part would be the registration of keys (EIP-8483). The signature switch is planned for soon after it, and nothing is decided before 17 December 2026. Chapter 16 has the full decision box on slot length.
+- *Choice.* (b). On 12 November 2026 quick slots were moved from "considered" to "declined" for Hegotá, at the request of the proposal's own champion.
+- *Otherwise.* With (a), users would get faster blocks earlier and a post-quantum consensus layer later; the cost is exposure if a quantum computer arrives early. Option (c) is what one reply in the forum thread demanded: "Ethereum cannot win with 12-second slots, and it cannot win unless it's post-quantum.
+- *Status.* Quick slots: declined for Hegotá (12 November 2026) and in no later fork. The strawmap of 14 December places them in the fork K*. Post-quantum consensus: Scheduled for Izar. Chapter 16 has the full decision box on slot length.
 
 
 ### Chapter 32. ethp2p I: a network stack built for Ethereum
 
-**247. A purpose-built stack instead of evolving libp2p** ([Chapter 32](32-ethp2p-1-architecture.md))
+**251. A purpose-built stack instead of evolving libp2p** ([Chapter 32](32-ethp2p-1-architecture.md))
 
 - *Question.* Ethereum's consensus layer has run on libp2p since its genesis in December 2020. When its limits became visible (duplicates, latency of large objects, control overhead), should Ethereum repair libp2p and gossipsub, or build a stack of its own? The question was posed openly in 2025 and 2026.
-- *Choice.* The ethp2p authors chose (c), and passed through (b) on the way (Section 32.5). Their argument: the workload is known, so the stack can use what it knows.
-- *Otherwise.* With (a), every client keeps its library and its tested scoring, and changes arrive one extension at a time; the November 2026 strawmap still lists gossipsub-based work such as fast payload broadcast (EIP-8411) before any ethp2p step. But some limits stay: no cancellation of a write in progress, one negotiation per stream, no datagrams, no slot awareness.
-- *Status.* Proposed. ethp2p is a published design with a reference implementation; no Ethereum specification, EIP or fork includes it (November 2026). Waggle and SEACAST (Chapters 34 and 35) are Proposed as well; open drafts of EIP-8411 and EIP-8334 bind onto Waggle, and one pull request adapts parts of SEACAST into EIP-8411.
+- *Choice.* The ethp2p authors chose (c). Their argument: the workload is known, so the stack can use what it knows.
+- *Otherwise.* With (a), every client keeps its library and its tested scoring, and changes arrive one extension at a time. But some limits stay: no cancellation of a write in progress, a protocol name on every stream, no datagrams, no slot awareness.
+- *Status.* Proposed. ethp2p is a published design with a reference implementation; no Ethereum specification, EIP or fork includes it (23 December 2026). Waggle and SEACAST (Chapters 34 and 35) are Proposed as well.
 
-**248. QUIC only, with no transport abstraction** ([Chapter 32](32-ethp2p-1-architecture.md))
+**252. QUIC only, with no transport abstraction** ([Chapter 32](32-ethp2p-1-architecture.md))
 
 - *Question.* Should ethp2p, like libp2p, hide its transport behind an interface, so that TCP, QUIC, WebSocket and WebRTC can be exchanged? Or should it build directly on one transport?
-- *Choice.* The design chose (b); the code implements (c) so far. A comment in `001` states the argument: "we do not abstract over transports in the libp2p sense... the transport layer knows about deadlines, priorities, and slot phases because the transport layer is QUIC".
+- *Choice.* The design of March 2026 wanted (b); the code and the notes of December implement (c) and no longer plan a fallback. The first design text stated the argument: "we do not abstract over transports in the libp2p sense".
 - *Otherwise.* With (a), ethp2p would run wherever libp2p runs, including on networks that block UDP. But the broadcast layer could rely only on what every transport offers: no cheap unidirectional streams, no per-stream reset before the data arrives, no datagrams.
-- *Status.* QUIC v1 transport: implemented in the reference code. TCP/QMux fallback, ECH, BBRv3, priorities, multipath, 0-RTT: Proposed (design text only).
+- *Status.* QUIC v1: implemented in the reference code. TCP fallback: dropped from the design.
 
-**249. Share the QUIC connection with libp2p** ([Chapter 32](32-ethp2p-1-architecture.md))
+**253. Share the QUIC connection with libp2p** ([Chapter 32](32-ethp2p-1-architecture.md))
 
 - *Question.* How does an ethp2p node talk to peers during the years in which libp2p is still needed?
-- *Choice.* (c), built in pull requests #21 to #27 and merged on 19 October 2026. The specification gives the reason: "one handshake, one congestion controller, one set of NAT mappings", and "each stack sees only its own streams, so neither can starve or reset the other's".
-- *Otherwise.* With (a), ethp2p would have kept multistream-select and its round trip per stream, which is the cost it was built to remove. With (b), every node pair would hold two connections, each with its own congestion controller; during the burst at the start of a slot, both controllers would probe for the full link and overshoot it together.
-- *Status.* Implemented in the reference code (main branch, 19 October 2026). Not deployed on any network.
+- *Choice.* (c): one handshake, one congestion controller, one set of NAT mappings, and neither stack can reset the other's streams. The step from (a) to (c) came from a co-author's comment on issue #19: if ALPN already separates the stacks, "we can drop multistream select entirely and use a new protocol select method which can just have a simple <uint protocol id> as the first bytes on the stream."
+- *Otherwise.* With (a), ethp2p would have kept multistream-select on every stream. With (b), every node pair would hold two connections, each with its own congestion controller; during the burst at the start of a slot, both would probe for the full link and overshoot it together.
+- *Status.* Implemented in the reference code (23 December 2026). Not deployed on any network.
 
-**250. What to keep from devp2p and from libp2p** ([Chapter 32](32-ethp2p-1-architecture.md))
+**254. What to keep from devp2p and from libp2p** ([Chapter 32](32-ethp2p-1-architecture.md))
 
 - *Question.* A new stack needs an identity scheme, a record format and a handshake. Ethereum already has two of each. Which parts should ethp2p inherit?
-- *Choice.* (d). secp256k1 because both ENR v4 and Ethereum's libp2p use it. The ENR because every node already publishes one with its QUIC address.
-- *Otherwise.* With (a), every node would need a second identity and a second record, and discovery would have to carry both. With (b), the handshake would match the execution layer's draft and one design could serve both layers; a co-author asked on issue #19 "Can we merge both these connection handshakes?", and the question is open.
-- *Status.* Implemented in the reference code. The convergence with the execution layer's QUIC draft is an open question (November 2026).
+- *Choice.* (d). secp256k1 and the ENR because every node already has them. The libp2p certificate because sharing connections (Section 32.5) requires that a stock libp2p peer can authenticate an ethp2p listener. multistream-select was dropped from native streams (Section 32.7).
+- *Otherwise.* With (a), every node would need a second identity and a second record. With (b), one handshake could serve both layers, but connection sharing with libp2p would break.
+- *Status.* Implemented in the reference code. The execution layer's draft for node-to-node QUIC (network-specs pull request #340, open on 23 December 2026) takes a different road: ML-DSA-44 certificates and the name `ethp2p/1`. The two designs do not meet yet.
 
-**251. Numeric protocol identifiers, announced once** ([Chapter 32](32-ethp2p-1-architecture.md))
+**255. Numeric protocol identifiers, announced once** ([Chapter 32](32-ethp2p-1-architecture.md))
 
 - *Question.* How does the receiver of a new stream learn which protocol it carries?
-- *Choice.* (c). The branch specification: "Per-stream negotiation, as in multistream-select, costs a round trip on every stream, and broadcast opens thousands of streams per slot." Option (d) was tried and rejected: "it cost a byte on every stream and gave a second encoding to reject"; a uvarint marks its own end, so a length prefix delimits nothing.
-- *Otherwise.* With (a), Section 32.7.1 shows the cost: at least 8 KiB of names and, in strict mode, a round trip before each chunk of a 2 MiB object. With (b), the round trip disappears but the names stay, and the stack keeps two parsers.
-- *Status.* Implemented in the reference code. The exact header (family and protocol, or protocol only) is not settled; see the next box.
+- *Choice.* (b). A protocol is the only unit that is registered and announced; what a protocol does inside, such as broadcast's kinds of stream, needs no help from the stack.
+- *Otherwise.* With (a), no wait at setup and no registry of numbers, but a variable-length string to buffer on every stream. With (c), the stack could queue each stream type of a protocol separately, but it could not know which type must go first.
+- *Status.* Implemented in the reference code (23 December 2026).
 
-**252. Families or a single protocol** ([Chapter 32](32-ethp2p-1-architecture.md))
+**256. The client owns peer management** ([Chapter 32](32-ethp2p-1-architecture.md))
 
-- *Question.* Should the stack know the internal structure of a protocol such as broadcast (three stream types), or only that the protocol exists?
-- *Choice.* The branch argues for (b): "With one field on the wire, the shared protocols are the intersection of two lists, and everything below the protocol — broadcast's kinds, for example — needs no stack registration". And the stack "cannot impose per-kind queues whose relative priority it cannot know".
-- *Otherwise.* (a) lets the stack bound each stream type separately, so a flood of chunk streams cannot fill the queue of control streams; but the stack cannot know that control must go first, so its three first-in-first-out queues have no order between them. (b) moves that decision into the protocol, which knows.
-- *Status.* (a) is implemented on main. (b) is on an unmerged branch, and the newest specifications describe (b) (November 2026).
+- *Question.* Who scores, evicts and dials peers: the network library or the consensus client?
+- *Choice.* (b). The peer-book note: when both manage peers, "their policies can conflict over which peers stay connected".
+- *Otherwise.* With (a), each client would get one tested behaviour for free. With (b), each client team writes and tunes its own scoring, and ethp2p's broadcast has no score of its own: an attacker is handled only as well as the client's policy handles it.
+- *Status.* Implemented in the reference code; no client uses it.
 
-**253. Back-pressure through QUIC credit only, with no overload signal** ([Chapter 32](32-ethp2p-1-architecture.md))
+**257. Stream credit plus small local queues** ([Chapter 32](32-ethp2p-1-architecture.md))
 
 - *Question.* How does a busy receiver slow down a sender?
-- *Choice.* (b), after (a) had been implemented and removed. The specification gives two reasons.
-- *Otherwise.* With (a), a sender could react fast and move its traffic to another peer, which matters at slot start. With (b), the sender sees only that its writes block; it cannot tell a slow peer from a lost one until a timeout.
-- *Status.* Implemented in the reference code. Per-protocol fairness is an open problem (November 2026).
+- *Choice.* The code of October 2026 chose (a) strictly. The December code moved to (b): one busy protocol on a shared connection must not be able to hold unbounded state.
+- *Otherwise.* With (a), fewer rules, but one protocol that stops reading uses up the stream credit of all the others. With (c), a sender could move its traffic to another peer quickly, but every peer, also an attacker, would learn how loaded the node is.
+- *Status.* Implemented in the reference code (23 December 2026).
 
-**254. Strict versioning, no extension points** ([Chapter 32](32-ethp2p-1-architecture.md))
+**258. Versions in the application protocol name** ([Chapter 32](32-ethp2p-1-architecture.md))
 
-- *Question.* What should a node do with a frame type, a field or a code it does not know?
-- *Choice.* (b). Unknown frame types, unknown protobuf fields in control messages and malformed lengths are errors.
-- *Otherwise.* With (a), an extension could be rolled out by one client at a time, and old nodes would ignore it. That is how devp2p's `eth` messages and libp2p's protobufs evolved for years.
-- *Status.* Implemented in the reference code. The authors acknowledge the departure from RFC 9170.
+- *Question.* How can the stack change later without breaking nodes that have not upgraded?
+- *Choice.* (b). The code of October 2026 rejected every unknown field; the December decoder skips them, "so a later version can add fields without a new ALPN".
+- *Otherwise.* With (a), a mismatch fails at once and visibly, but every small addition needs a period with two names. With (b), an old node ignores a new field and the sender cannot tell.
+- *Status.* Implemented in the reference code.
 
 
 ### Chapter 33. ethp2p II: erasure-coded broadcast
 
-**255. A pluggable strategy behind a fixed wire protocol** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**259. A pluggable scheme behind a fixed wire protocol** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
-- *Question.* Should the broadcast protocol be built around one code, or should the code be a replaceable part? Decided when the framework was written (published March 2026).
-- *Choice.* (b). The specification: "adding a new scheme requires implementing the Strategy interface, with no changes to the wire protocol, session machinery, or stream multiplexing." The authors reject (c) explicitly; the framework "simply exposes calculated flexibility in peering, routing, verification, and gossip".
-- *Otherwise.* With (a), every change of code or chunk size would be a new protocol version, and the RS-versus-RLNC comparison of Section 33.8 could not have run on identical machinery. With (b), peers that disagree on a channel's scheme cannot exchange that channel at all, and versioning a scheme is the scheme's own job: the engine cannot help.
-- *Status.* Implemented in the Go reference implementation; the only production-candidate strategy is Reed-Solomon (November 2026). Not part of any Ethereum specification.
+- *Question.* Should the broadcast protocol be built around one code, or should the code be a replaceable part? Decided in the first framework (March 2026) and kept in the rewrite of December.
+- *Choice.* (b). Small objects and large ones need different treatment, but the same subscriptions, limits and stopping rules.
+- *Otherwise.* With (a), every new code would be a new protocol version. With (b), nothing is negotiated: two nodes with different parameters on one topic refuse each other's pieces.
+- *Status.* Implemented in the Go reference code (23 December 2026). Not part of any Ethereum specification.
 
-**256. One QUIC stream per chunk, header before data** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**260. One QUIC stream per piece, and every piece describes itself** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
-- *Question.* How should chunks travel: as frames on one long-lived stream per peer, or each on its own stream? Decided in the first design (March 2026).
-- *Choice.* (c). Per-chunk streams "mimic HTTP/3", give "better parallelization and flow control", and let the receiver cancel a single chunk after its header.
-- *Otherwise.* With (a), cancellation would need a new control message and would race the bytes already queued, which is exactly the gossipsub problem of Chapter 20: `IDONTWANT` arrives when the copy is already on the wire. The price of (c) is many streams: libp2p's limit of 5 incoming unidirectional streams made eight parallel broadcasts deliver nothing, and ethp2p raised it to 256 (16,384 in simulation; Chapter 32, Section 32.4).
-- *Status.* Implemented (Go reference, November 2026).
+- *Question.* How should pieces travel, and where does a receiver learn what they belong to?
+- *Choice.* (c). A stream per piece lets the receiver cancel one piece after its head without touching the others: "Ephemeral streams are cheap in QUIC" (the first specification).
+- *Otherwise.* With (a), a lost packet delays all pieces behind it, and a piece that nobody needs must still be read. With (b), a piece carries neither root nor proof, so its head is smaller.
+- *Status.* Implemented in the Go reference code (23 December 2026).
 
-**257. Bitmaps only after half of the shards** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**261. The receiver steers, with reservations and two bitmaps** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
-- *Question.* When should a relay start telling peers what it holds? Set with the RS strategy (March 2026).
-- *Choice.* (c) with L = 50 %. Early updates would flood the network "when the node has very little to report, and where the coupon collector problem is not yet visible"; the integration draft calls 0.5 "the point where simulation shows the coupon collector problem starting to dominate".
-- *Otherwise.* Our simulation (Section 33.8) shows the cost of the threshold with a rate-1/2 code: a node reaches 50 % of n = 2k shards exactly when it holds k shards and completes, so in practice it never sends a bitmap before it is done, and relays route on optimistic marks only. With L = 0 (option a), the 2 MB median fell from 1.59 to 1.50 s and waste from 1.89 to 1.63 copies per node, at the price of 160 instead of 10 control ...
-- *Status.* Implemented, default 50; the specification calls the best value "an open empirical question".
+- *Question.* How do independent senders avoid giving one receiver the same shard?
+- *Choice.* (c), since 7 December. "Only the receiver knows what it holds and what is already in flight to it, so the receiver arbitrates, at the cost of per-index state, a lease timer, and one datagram to every topic member per reservation change." In the project's 500-node simulation it lowered the 99th percentile from 2,407 to 2,110 ms and the bytes by 20 %, compared with the same code without steering.
+- *Otherwise.* (b) hardly worked with a rate-1/2 code: half of the 32 shards are 16, and a node with 16 shards is finished. So it sent its first bitmap when it no longer needed one.
+- *Status.* Implemented in the Go reference code (23 December 2026); tested in simulation only.
 
-**258. How to authenticate a chunk** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**262. How to authenticate a chunk** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
-- *Question.* What lets a relay verify a single chunk before forwarding it? Open since the first specification (March 2026); the execution-payload drafts of autumn 2026 keep it open.
-- *Choice.* (a) today, as the simplest synchronous check, explicitly "Provisional". For execution payloads after ePBS the team leans to (b): issue #12 (August 2026) calls builder-signed chunks "the simple and protocol-aligned option for execution payloads post-Glamsterdam".
-- *Otherwise.* (a) cannot stream: the origin must encode everything first, and its preamble (8.7 KB at n = 256) does not fit one packet, while it binds nothing to a publisher. (b) streams and needs no large preamble, but costs a signature per chunk: 96 bytes with today's BLS signatures, 4.7 % of a 2 KiB chunk, and a verification per chunk; Section 33.13 shows what post-quantum signatures do to this.
-- *Status.* (a) implemented in ethp2p; (b) and (c) proposed for ethp2p; (c) specified in EIP-8411 (Draft, considered for inclusion in Hegotá); (d) research (November 2026).
+- *Question.* What lets a relay verify a single chunk before forwarding it?
+- *Choice.* (c), since the rewrite. Every chunk can be checked alone, in any order, with a few hashes, and one signature covers the object.
+- *Otherwise.* (a) binds nothing to a publisher and makes all chunks wait for the list. (b) was the plan for payloads in August 2026: it allows the publisher to send before it has the whole object, but it costs a signature and a verification per chunk, and with post-quantum signatures far more (Section 33.13).
+- *Status.* The proof and the evidence field are implemented in ethp2p; evidence for execution payloads is Proposed. EIP-8411 is Specified (Draft EIP) and was declined for Hegotá on 10 December 2026. (d) is an Idea.
 
-**259. Reed-Solomon versus RLNC** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**263. Reed-Solomon versus RLNC** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
-- *Question.* Which code should ethp2p propose for deployment? Settled when the repository was published (March 2026).
-- *Choice.* (a). RS "offers per-chunk authentication via Merkle proofs ... and sits comfortably in the public domain", and "RS is already deployed in Ethereum for PeerDAS blob erasure coding, so the network-level optimizations described here achieve close-to-optimal performance without adding any novelty to the protocol".
-- *Otherwise.* RLNC would remove the coupon-collector tail inside the network: in our simulation RS needs 15-35 % more time than RLNC to reach 95 % of nodes (Section 33.8), and with silent relays or thin connectivity the gap grows (Section 33.4.7). It would also cost about 5 % more bytes per chunk, a decoding cost of O(k²) per byte within each generation, a homomorphic commitment scheme on the critical path that is not ...
-- *Status.* RS implemented in the Go reference; RLNC specified, implemented privately for benchmarks only; rateless codes an idea (November 2026).
+- *Question.* Which code should ethp2p propose for deployment? Settled when the repository was published (March 2026), and confirmed by the rewrite.
+- *Choice.* (a). RS "sits comfortably in the public domain", Ethereum already uses it for blobs, and a shard can be checked with hashes.
+- *Otherwise.* RLNC would remove the last chunk problem inside the network: in our simulation RS needs 15-35 % more time than RLNC to reach 95 % of nodes (Section 33.8), and with silent relays or thin connectivity the gap grows (Section 33.4.7). It would also cost about 5 % more bytes per chunk, more work for decoding, a homomorphic commitment that is not safe against a quantum computer, and a legal risk that the authors do not ...
+- *Status.* (a) implemented in the Go reference code; (b) Abandoned in ethp2p; (c) Proposed (23 December 2026).
 
-**260. Signal completion with a stream reset, before decoding** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**264. Say "enough" with a datagram, before decoding** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
-- *Question.* How and when should a node tell its peers to stop sending? Decided in the framework (March 2026) and kept through the October 2026 rewrite.
-- *Choice.* (c). A reset "cannot queue behind routing updates", so it overtakes everything the node has already written on that stream.
-- *Otherwise.* With (a), every peer would keep sending during the decode, which for a 2 MiB RS object is the background reconstruction plus a SHA-256 of the result, and the waste after completion (already a third of all waste in our 2 MB runs) would grow. With (b), the signal could wait behind queued updates on a congested stream.
-- *Status.* Implemented (Go reference, November 2026). The code was "application error code `0x01`" in `002`; in the current code it is protocol value 1, wire code 3.
+- *Question.* How and when should a node tell its peers to stop sending?
+- *Choice.* (c), as soon as enough shards are there. Session streams no longer exist, and a datagram does not wait behind data on a stream.
+- *Otherwise.* With (a), every peer opens one more stream before it learns the news. A message after decoding would let the shards of that time arrive for nothing.
+- *Status.* Implemented in the Go reference code (23 December 2026).
 
-**261. Coded broadcast versus gossipsub with `IDONTWANT` and partial messages** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
+**265. Coded broadcast versus gossipsub with `IDONTWANT` and partial messages** ([Chapter 33](33-ethp2p-2-coded-broadcast.md))
 
 - *Question.* Should Ethereum get the gains of chunked and coded propagation by extending gossipsub, or by a new broadcast protocol on a new stack? Debated on the P2P calls of 2026 and in the EIP-8411 discussion.
-- *Choice.* No final choice. The ecosystem took (b) first: partial messages for columns, and EIP-8411 as the candidate for Hegotá, because it reuses every client's library and scoring and needs no new stack.
-- *Otherwise.* With (a) alone, large payloads keep paying a full transfer per hop: in our all-home model a 2 MB object needs 12.4 s to reach everyone with `IDONTWANT`, against 3.1 s with RS chunks. With (c) now, every client would need a second stack, in every language, with no scoring and one implementation of its current wire format, which works against client diversity.
-- *Status.* (a) Mainnet; partial messages for columns Specified, on by default on mainnet in Lighthouse since October 2026 and rolling out in other clients; EIP-8411 Specified (Draft EIP), Considered for Inclusion in Hegotá (29 October 2026), in a fork whose scope is under review (decisions expected on 10 and 17 December 2026); ethp2p broadcast Proposed, its main branch unchanged since `63111f76` (19 October 2026) as of 2 December 2026; Waggle and SEACAST Proposed, with open draft pull requests that bind EIP-8411 onto Waggle and adapt SEACAST's coding (no change after 27 November; the coded one updated on 3 December as Wildcomb). For the post-quantum aggregate proofs, the P2P networking call of 2 December 2026 recorded no objection to a new protocol on Waggle, named WOOF, for the devnet (Chapter 36, Section 36.8.9); ethp2p is not mentioned in that call's transcript or chat. WOOF became EIP-8529 on 3 December and was frozen for two Waggle devnets planned for 8 December (Chapter 34, Section 34.6.8).
+- *Choice.* No final choice. For columns the ecosystem took (b), because it reuses every client's library and scoring.
+- *Otherwise.* With (c) now, every client would need a second stack, in every language, with no scoring and one implementation, which works against client diversity. With segmentation, most of the pipelining gain comes at low cost (EIP-8411's cross-check: 4.1-6.5× in its models), but a receiver still needs every chunk, so the last missing chunk can dominate.
+- *Status.* (a) Mainnet; (b) Mainnet in part for columns, Specified and in no fork for payloads; (c), (d) and (e) Proposed (23 December 2026). For its proof devnets the post-quantum track uses (d) with the protocol WOOF (EIP-8529; Chapter 34, Section 34.6). The strawmap places "p2p unification" in fork L*, around the middle of 2029.
 
 
 ### Chapter 34. Waggle: a pubsub for objects made of pieces
 
-**262. A new protocol instead of more gossipsub extensions** ([Chapter 34](34-waggle.md))
+**266. A new protocol instead of more gossipsub extensions** ([Chapter 34](34-waggle.md))
 
 - *Question.* Should Ethereum get piece-wise dissemination by extending gossipsub further, or by a new pubsub protocol built around objects and pieces? Raised by the Waggle draft (5 August 2026) and debated on the peer-to-peer calls of August to November 2026.
-- *Choice.* Proposed, not decided. The authors argue that retrofitting chunking "proved increasingly complex", that gossipsub's message IDs do not fit Ethereum's objects, and that scoring is coupled to the network layer (draft, Motivations).
+- *Choice.* (b) for new protocols, while everything that runs today stays on gossipsub. The authors argue that partial messages made gossipsub's implementation "very complex", that its message IDs do not fit Ethereum's objects, and that scoring is coupled to the network layer.
 - *Otherwise.* With (a), every client keeps one tested library and one score, and changes ship one extension at a time without a fork, as partial messages did. The cost is that each extension must fit the mesh, the heartbeat and the seen cache.
-- *Status.* Proposed: libp2p/specs PR #732 is open, and its text has not changed since 6 August 2026 (checked on 2 December). On the call of 18 November 2026 Kamil Salakhiev said "we kind of agreed on that. in Mumbai already. But then we had these PQ discussions, and now it seems like we need… you might need to reconsider that" (transcript). No written record of such an agreement was found, so its date and content are unknown. On the call of 2 December he restated it in a narrower form: "I think we also had an agreement, at least in Mumbai, that, yeah, we want to build new protocols on top of Waggle", and asked "Anyone is against that?". The transcript records no objection. That is a reconfirmation on a call, for new protocols and first for the proof protocol of Section 34.6, to be tried on a devnet. It is not a record of the original agreement, and the question did not cover the gossipsub topics that run today. On 4 December the PQ-CL breakout planned two Waggle devnets for 8 December, both for the proof protocol (Section 34.6.8).
+- *Status.* Specified as an experimental text since 11 December 2026, and Devnet (pq-devnet-3 and 4). On the call of 2 December Kamil Salakhiev had said: "I think we also had an agreement, at least in Mumbai, that, yeah, we want to build new protocols on top of Waggle", and asked "Anyone is against that?". The transcript records no objection. No written record of the Mumbai agreement was found. For Izar the calls decided the opposite order: gossipsub as today, and nothing new as a condition of the fork (ACDC #194, 22 December).
 
-**263. No stable mesh** ([Chapter 34](34-waggle.md))
+**267. No stable mesh** ([Chapter 34](34-waggle.md))
 
-- *Question.* Should Waggle keep gossipsub's mesh of D peers per topic, maintained by GRAFT, PRUNE and a heartbeat, or send to a subset of connected peers chosen each time?
-- *Choice.* (c), for "significantly reduced implementation complexity", with "the same robustness and coverage" asserted but not shown. Sukun called it the "More contentious" point on the call of 12 August: "this is what EC-broadcast also does ...
+- *Question.* Should Waggle keep gossipsub's mesh of D peers per topic, maintained by GRAFT, PRUNE and a heartbeat, or let a node send to peers chosen each time?
+- *Choice.* (c), "to reduce implementation complexity". Sukun called it the "More contentious" point on the call of 12 August: "this is what EC-broadcast also does ...
 - *Otherwise.* A mesh gives what Csaba Kiraly listed on the same call: with random forwarding, peer scoring "becomes… Much less tight, because you don't have the symmetric relations", while "The mesh has ... this advantage, that you have these symmetric relations, you are getting… a constant feed of information"; and ordering ("sequentiality") suffers, which matters for transactions with nonces. A Prysm developer added in the chat ...
-- *Status.* Proposed, as part of the Waggle draft. No measurement of a mesh-free binding against a mesh was published by the Waggle authors as of 27 November 2026. Sukun on 12 August: "this is something that will definitely depend on simulations".
+- *Status.* Specified, as part of Waggle (experimental). The first comparison with a mesh on real clients is that of the devnets of December 2026 (Section 34.6.7).
 
-**264. Peer scoring moved to the application** ([Chapter 34](34-waggle.md))
+**268. Peer scoring moved to the application** ([Chapter 34](34-waggle.md))
 
 - *Question.* Who decides that a peer misbehaves: the pubsub protocol, with one score function as in gossipsub v1.1 (Chapter 20), or each application?
 - *Choice.* (b), with (c) as a hope. Sukun on 12 August: "application also wants to do a lot of cross-topic peer scoring"; "if that logic is so important, we should provide it as a library, not as a framework that you opt into".
 - *Otherwise.* With (a), every binding inherits a score tested under attack since 2020 (Chapter 20, Section 20.4). Without it, each binding must write its own.
-- *Status.* Proposed, as part of the Waggle draft; each binding defines its own penalties; no shared score library exists.
+- *Status.* Specified, as part of Waggle (experimental); each binding defines its own penalties; no shared score library exists.
 
-**265. Opaque fields in a fixed minimal message** ([Chapter 34](34-waggle.md))
+**269. Opaque fields in a fixed minimal message** ([Chapter 34](34-waggle.md))
 
 - *Question.* Should Waggle define the format of metadata and pieces, define nothing, or define a minimal envelope with opaque contents?
-- *Choice.* (c). When asked on 25 November 2026 why a message type is defined at all ("I might not want to use protobuf because I do not want the extra decode step"), jxs answered that protobuf was chosen "based on its history with libp2p protocols and availability across multiple different languages", that object IDs are variable-length, and that "disseminating pieces across the network requires a minimal contract".
+- *Choice.* (c). When asked on 25 November 2026 why a message type is defined at all ("I might not want to use protobuf because I do not want the extra decode step"), jxs answered that protobuf was chosen "based on its history with libp2p protocols and availability across multiple different languages", and that "disseminating pieces across the network requires a minimal contract".
 - *Otherwise.* With (a), Waggle could act on metadata itself, but every new object type (bitmaps for chunks, index lists for votes, SEACAST's own messages) would need a protocol change. With (b), every binding would invent its own framing and the implementations could share nothing.
-- *Status.* Proposed, as part of the Waggle draft. The reviewer's follow-up question of 25 November, "is that core protocol defined somewhere else?", was unanswered on 27 November.
+- *Status.* Specified, as part of Waggle (experimental).
 
-**266. One stream per topic** ([Chapter 34](34-waggle.md))
+**270. One stream per topic** ([Chapter 34](34-waggle.md))
 
 - *Question.* Should all topics share one stream to a peer, as in gossipsub v1.x, or should each topic get its own?
 - *Choice.* (b). Sukun on 12 August: "the whole reason why you want different streams is that those messages have different priorities ...
+- *Otherwise.* With (a), a 160 KiB chunk ahead of a 240-byte vote delays the vote by the chunk's whole transfer, as in gossipsub today (Section 20.7.5). With (c), a holdings update need not wait behind a chunk on the same topic; SEACAST's Waggle binding calls this "the urgent lane" and notes that one stream per peer "cannot give this" (Section 34.7).
+- *Status.* Specified, as part of Waggle (experimental). The text says nothing about priorities between topics.
 
-**267. Where the dissemination logic lives** ([Chapter 34](34-waggle.md))
+**271. Where the dissemination logic lives** ([Chapter 34](34-waggle.md))
 
-- *Question.* Does the Waggle library decide which pieces go to which peers (with callbacks into the application), or does it only carry messages while the application decides everything? Open since the first review on 6 August 2026.
-- *Choice.* Not decided in the draft, whose text still describes (a). In practice every Ethereum prototype uses (b) or (c): Lighthouse's EIP-8411 prototype, Prysm's EIP-8334 prototype, the SEACAST harness, the Waggle that Kamil Salakhiev's signature-aggregation simulator `leansim` vendors, and the WOOF prototypes of Section 34.6.
-- *Otherwise.* With (a) as the only Waggle, every binding would inherit the engine's pattern and defaults (50 and 50), close to flooding for Ethereum's peer counts; a binding with tighter rules, such as EIP-8411's push to 2 peers, would have to fight the engine or switch it off. With (b) as the only Waggle, the draft's dissemination prose describes nothing that Waggle does, and a reader of the draft alone cannot know how any ...
-- *Status.* Under debate as of 2 December 2026; the draft is unchanged. Aarsh Shah asked on 19 November that "Waggle should get it's own EIP so that we can discuss it's design space/tradeoff cleanly"; Csaba Kiraly answered that "Waggle should have its scope defined more clearly, and it should have its specification first"; Felix Lange said on 18 November that the Waggle specification "is something that we will integrate into the new, broadcast category" of a shared networking specification repository he was preparing. On the call of 2 December he took the side of (b) and (c) in so many words: "by itself, Waggle is not a full broadcasting protocol, it is more like a piece of infrastructure that we can use to implement our broadcasting scheme" (transcript). Csaba added that "whether some technique can be applied or not depends on what API is exposed by the underlying layer", and that API is not written down either.
+- *Question.* Does the Waggle library decide which pieces go to which peers (with callbacks into the application), or does it only carry messages while the application decides everything? Asked in the first review on 6 August 2026.
+- *Choice.* (b), with (c) on top. Only the application understands its pieces: "waggle will always need some kind of judgement from the application which pieces to push" (Daniel).
+- *Otherwise.* (a) gives a guarantee: "the protocol should guarantee that applications are able to in the limit flood the network so that a full dissemination is achieved" (jxs, 6 August). But every binding would inherit the engine's pattern and defaults, close to flooding for Ethereum's peer counts.
+- *Status.* (b): Specified on 11 December 2026 (experimental). No written record shows the August draft's authors agreeing in libp2p/specs, where the old text stays open unchanged.
 
-**268. Push only to peers that track the payload, and verify only against the block's bid** ([Chapter 34](34-waggle.md))
+**272. Push only to peers that track the payload, and verify only against the block's bid** ([Chapter 34](34-waggle.md))
 
 - *Question.* May a node send chunks to a peer that has not yet validated the block, and may a node check chunks against a bid it saw before the block arrived?
 - *Choice.* (b), in PR #12671. "Nodes validate a beacon block at different times, and a node cannot verify a chunk before it knows the bid of the block.
 - *Otherwise.* The Rationale states the cost of (b) itself: "The cost is the delay until the announcement of a node reaches its peers": one block validation plus one one-way latency before the first push, 75 ms in our example, at every hop. With (a), chunks could flow before the block is validated, but every node needs a bounded buffer of unverified chunks and rules for punishing chunks of blocks that never come; the gossipsub ...
-- *Status.* Proposed in an open draft pull request (27 November 2026). Csaba Kiraly's review found a related gap: a set of proof-valid chunks "can count for `payload_present` if received in time ... and then fails the commitment check at import". He asked that the commitment check move to the checks that replace the signature check.
+- *Status.* Proposed in an open draft pull request. Csaba Kiraly's review found a related gap: a set of proof-valid chunks "can count for `payload_present` if received in time ... and then fails the commitment check at import". He asked that the commitment check move to the checks that replace the signature check.
 
-**269. Push a little, then pull, with these numbers** ([Chapter 34](34-waggle.md))
+**273. Push a little, then pull, with these numbers** ([Chapter 34](34-waggle.md))
 
 - *Question.* Given a carrier that lets a node push chunks, announce bitmaps and request chunks, how many peers should each chunk be pushed to, for how long, and how should missing chunks be requested?
 - *Choice.* (c), in PR #12671. The Rationale argues the parts: a per-peer push limit, because without it "the first `PUSH_PEERS` peers to track it" would get everything; the end of pushing, because "After `PUSH_PHASE`, most peers have already requested the chunks they lack, so pushing them would send them twice"; the builder's exemption, because it "holds every chunk before any of its peers tracks the payload"; the serve limit, ...
 - *Otherwise.* With (a), every relay uploads 8 copies of each chunk, and a home relay cannot carry a 2 MB payload that way inside the Gloas window (Chapter 16: 8 × 0.8 s = 6.4 s of uplink). With (b), every chunk costs a round trip at every hop, which a Lighthouse developer called "strictly worse" when the network is not congested (Section 20.7.4).
-- *Status.* Proposed (27 November 2026). The values are recommendations "not part of consensus"; no simulation by the pull request's author was published.
+- *Status.* Proposed. The values are recommendations "not part of consensus"; no simulation by the pull request's author was published.
 
-**270. What the vote binding pushes and what it announces** ([Chapter 34](34-waggle.md))
+**274. What the vote binding pushes and what it announces** ([Chapter 34](34-waggle.md))
 
 - *Question.* For small pieces created at many places at once, what should be pushed, to whom, and how should nodes repair what was missed? Decided by the EIP's author between July and October 2026.
 - *Choice.* (b), because Waggle "gives you slightly more control to the application" (Sukun, 21 October), and because "Waggle runs next to gossipsub, so this can roll out between forks in a backwards compatible way" (EIP Rationale). The Waggle commit deleted the sentence of the partial-messages version that "Using a custom protocol for attestations can reduce the tail latency further by 10-20%".
 - *Otherwise.* With (a), the mesh, the score and the deployment path stay those of gossipsub, with no bridging and no second protocol, and the advertisement rides on a heartbeat that already exists. With (b), every upgraded node MUST run both protocols and copy votes between them, and the score must be rebuilt ("Peer scoring in waggle should be done as in gossipsub").
-- *Status.* Specified as a draft EIP, still in an open pull request (#11905); Considered for Inclusion in Hegotá at ACDC #190 (29 October 2026, transcript and machine-made summary), while the text was moving to Waggle; not listed in EIP-8081; prototype in a Prysm branch. The claim "up to 30% lower latency and around 50% bandwidth savings" in the EIP cites no published simulation.
+- *Status.* Proposed: a draft EIP in an open pull request (#11905), declined for Hegotá on 10 December 2026; prototype in a Prysm branch. The claim "up to 30% lower latency and around 50% bandwidth savings" in the EIP cites no published simulation.
 
-**271. A new binding for proofs instead of the payload binding** ([Chapter 34](34-waggle.md))
+**275. A new binding for proofs instead of the payload binding** ([Chapter 34](34-waggle.md))
 
 - *Question.* Should aggregate proofs reuse EIP-8411 over Waggle, or get a binding of their own? Raised in the PQ-CL breakout of 18 November 2026, when Kamil Salakhiev asked whether "8411 style propagation for blocks, for proofs" was acceptable, and answered by his draft of 23 November.
 - *Choice.* (b), in the draft. "A proof differs from a payload in what its chunks are verified against. ...
 - *Otherwise.* (a) cannot work as written: its object ID is a block root, its chunks are checked against a bid, and its tracking starts with a validated block; none of these exists for a proof. (c) would give one specification for several objects and erasure coding, at the price of a much larger text; Kamil said in the breakout of 27 November "I opened the seacast spec, it was just too huge".
-- *Status.* Proposed: EIP-8529, an open pull request in the EIPs repository (#12792, opened 2 December 2026); frozen for the devnets on 4 December 2026. Until 2 December it was a draft outside the EIPs repository.
+- *Status.* Devnet (pq-devnet-3 and 4, December 2026), as EIP-8529 in an open pull request (#12792); in no fork.
 
-**272. The signed root travels with the first chunk a peer gets** ([Chapter 34](34-waggle.md))
+**276. The signed root travels with the first chunk a peer gets** ([Chapter 34](34-waggle.md))
 
 - *Question.* A chunk is useless without the header, and the header is 2,639 bytes for the reference committee. How does the header reach every node without riding on every chunk?
 - *Choice.* (c). "A chunk is of no use to a peer that lacks the header, and the header is of no use without a chunk.
 - *Otherwise.* With (a), each copy of a reference proof grows by 169,152 bytes, 66 %; the EIP's own example, with a 2,404-byte signature and 3,125-byte chunks, gives 77 %. With (b), a node that receives a chunk before the header must buffer it unverified or drop it, the problem that EIP-8411 over Waggle avoided by its tracking rule.
 - *Status.* Proposed, in EIP-8529 (open pull request #12792, frozen for the devnets on 4 December 2026); implemented in `leansim`, in a Lighthouse branch and in go-waggle's `woof` branch.
 
-**273. The aggregator signs the root in place of the proof** ([Chapter 34](34-waggle.md))
+**277. The aggregator signs the root in place of the proof** ([Chapter 34](34-waggle.md))
 
 - *Question.* Who authenticates the chunks of a proof, with which signature, and what can a relay check before it forwards a chunk?
 - *Choice.* (c). (a) is impossible: "a leanXMSS key signs one message per leaf, and each signature is 2,404 bytes" (2,264 bytes in the `pq` branch since 15 December).
 - *Otherwise.* With (e), any peer could inject chunks, and a receiver would learn only after the 64th chunk that its bandwidth was wasted; WOOF filters "unsigned chunk spam ... at the first hop". With (b), an aggregator would use two leaves per slot.
-- *Status.* Proposed: EIP-8529 (open pull request, 7 December 2026). The text names no countermeasure for invalid proofs beyond "SHOULD stop pushing and requesting its chunks".
+- *Status.* Devnet, as EIP-8529 (open pull request). The text names no countermeasure for invalid proofs beyond "SHOULD stop pushing and requesting its chunks".
 
-**274. Pieces under a signed root, the whole proof, or announce and pull** ([Chapter 34](34-waggle.md))
+**278. Pieces under a signed root, the whole proof, or announce and pull** ([Chapter 34](34-waggle.md))
 
-- *Question.* How should 16 to 64 proofs of about 200 kB reach every node in a slot? Open in the PQ-CL breakouts from 18 November 2026; the technique set of WOOF version 1 was left to a follow-up call on 3 December.
-- *Choice.* (d), for version 1 and the devnets. Kamil set both constants to 0 in EIP-8529 on 3 December (`1056c93`, `1ba46bf`) and froze the specification on 4 December.
+- *Question.* How should 16 to 64 proofs of about 200 kB reach every node in a slot? Asked in the PQ-CL breakouts from 18 November 2026.
+- *Choice.* (d), for version 1 and the devnets. Kamil set both constants to 0 on 3 December, without a stated reason.
 - *Otherwise.* In Kamil's `leansim` runs, (a) sends 6.3 to 6.8 times one copy, 86 MB per host with four proofs per committee, "about 14 s" of a 50 Mbit/s uplink. (b) sends the fewest bytes but was the slowest with one proof (1,976 ms in Csaba's runs), because each hop waits for a whole proof.
-- *Status.* Proposed: EIP-8529 is an open pull request (#12792), frozen for the devnets on 4 December 2026. Two Waggle devnets with one codebase were planned for 8 December. "It's not for mainnet, definitely" (Kamil, 2 December).
+- *Status.* (d): Devnet (pq-devnet-4). (c): Devnet (pq-devnet-3), given up. (a): Devnet (pq-devnet-2). No fork contains aggregate proofs. "It's not for mainnet, definitely", Kamil had said of version 1 (2 December).
 
 
 ### Chapter 35. Informed diffusion and SEACAST: push a little, ask for the rest
 
-**275. A fixed chunk size, not a fixed chunk count** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**279. A fixed chunk size, not a fixed chunk count** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* How should the builder cut the payload: into a fixed number of chunks, or into chunks of a fixed size? Debated from September 2026, when EIP-8411 fixed the count at 64.
 - *Choice.* SEACAST Lite uses (b) with `UNIT` = 16 KiB as the builder's default. In Kiraly's sweep "the A family reaches its floor at 16 KiB": 16 instead of 32 KiB cut both latency statistics "by about a tenth", 8 KiB "adds no speed and doubles control bytes again", and 64 KiB chunks "cost 15-40 % over 32 KiB".
 - *Otherwise.* With a fixed count of 64, a 128 KiB payload is cut into 2 KiB chunks (each with its proof, ID and announcement) and a 10 MiB payload into 160 KiB chunks. Chunks that large bring back store-and-forward at every hop: one takes 26 ms per hop at 50 Mbit/s and 66 ms at 20 Mbit/s.
 - *Status.* SEACAST Lite default (Proposed); proposed for EIP-8411 in pull request #12674 (`PLAIN_CHUNK_SIZE` = `RS_CHUNK_SIZE` = 16,384 bytes; open draft, November 2026).
 
-**276. Push a little and pull the rest, instead of pushing to everyone** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**280. Push a little and pull the rest, instead of pushing to everyone** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* When a node forwards a chunk, how many of its mesh peers should get it unasked? Studied in PPPT (2025) and in the EIP-8411 measurements of September-October 2026.
 - *Choice.* (e), with R = 2 once the payload is coded (card 11, Section 35.7.2), and 6 for forwarding nodes with an uplink of at least 500 Mbit/s (card 17). Push early, when a push is almost surely useful; announce late, when it is almost surely a duplicate.
 - *Otherwise.* With (a), tier 1's 6.5 copies per node stay. With (b), every hop costs three link delays: our own model gives pure announce-and-pull almost no waste but 9.2 s median for 2 MB on an all-home network (Section 35.3), and in the harness pulls cost latency "above 100 Mbps".
 - *Status.* SEACAST Lite default (Proposed). Not in EIP-8411's base text; the Waggle version of EIP-8411 (pull request #12671, Chapter 34) has a push to 2 peers during a time-based push phase.
 
-**277. One ask at a time, with two timers and a park** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**281. One ask at a time, with two timers and a park** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* A node lacks a chunk that several peers have announced. Whom does it ask, and when does it give up on a peer? Set in September 2026 and amended by the formal model in October.
 - *Choice.* (d) with k = 1, a 200 ms window, a 400 ms promise and a 30 s park per (peer, group), plus the last resort since v0.5. (a) brings back the duplicates that card 3 removed; (b) waits forever on a peer that never answers.
 - *Otherwise.* (c) with k = 2 cuts the exposure to withholders and costs duplicates; the September post names "two requests allowed in parallel, or a lower move-on timeout" as tuning knobs. A fixed 200 ms window is too short on thin links: "on a thin link a slow answer is asked for again and both arrive".
 - *Status.* SEACAST Lite default (Proposed). The Waggle version of EIP-8411 has one outstanding request per peer with a timeout of 500 ms plus 16 µs per byte (Chapter 34).
 
-**278. Code before diffusion: compress, then Reed-Solomon at rate one half, checked by re-encoding** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**282. Code before diffusion: compress, then Reed-Solomon at rate one half, checked by re-encoding** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* Should the builder add redundancy before the chunks leave, and how? Studied in September 2026; proposed for EIP-8411 in November 2026.
 - *Choice.* (c), systematic Reed-Solomon over GF(2⁸), rate one half, with consistency checked by every node at level 2. Compressing first makes data and parity as small as the compressed payload.
 - *Otherwise.* With (a) the last chunk sets everyone's time: tier 2 is 0.87 s against tier 3's 0.71 s in the all-home network, and withholding stretches the tail. With (b), "a coded set carries parity for the envelope's uncompressed size, and a builder on a slow uplink spends the time to send it" (pull request #12674's own rationale).
 - *Status.* SEACAST Lite (Proposed). EIP-8411 base text: no code. Pull request #12674 (open draft, 19 November 2026) proposes a Reed-Solomon scheme over the uncompressed envelope and proposes compressing first as an open option.
 
-**279. Holdings bitmaps instead of blind pushes and cancellation after the fact** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**283. Holdings bitmaps instead of blind pushes and cancellation after the fact** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* How should a node learn which chunks its neighbours already have? Added in tier 4 (October 2026), from FullDAS (2024).
 - *Choice.* (e). It replaces "one message id per chunk" with "a peer's whole holding in a few bytes", and gives cards 8, 9, 10, 12, 14 and 16 their input.
 - *Otherwise.* With (a), each 1 MiB payload costs 7,168 bytes of IDs per full holding instead of about 53, and none of the later cards has a picture to read. With (b), the exchange sits on the critical path, which is why variant B was about a fifth slower than A.
 - *Status.* SEACAST Lite (Proposed). In the main SEACAST draft, holdings and offers are a first-class `Have` message with an `offer` flag. The Waggle version of EIP-8411 carries `have` and `request` bitmaps (Chapter 34).
 
-**280. One window per node, instead of sending on every connection** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**284. One window per node, instead of sending on every connection** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* How much should a node hand to its transport, and how should its uplink be shared among dozens of connections? Added in tier 4 (October 2026).
 - *Choice.* (d). The backlog must stay where the protocol can still act on it (cancel, rarest, projection).
 - *Otherwise.* Without the window (and card 16's guard, which the implementation tied to it), tier 4's tail was 12 % longer at 50 Mbit/s and "nearly half again as long at 10", where most nodes missed 3 s in a few payloads. The author's reading of ECBroadcast's results (Section 35.10) is that sessions on every connection without a sender-side window let duplicates fill the links.
 - *Status.* SEACAST Lite default (Proposed); the main SEACAST draft counts its window in bytes over all object types. Not in EIP-8411 or its Waggle version.
 
-**281. One protocol for broadcast and for sampling** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**285. One protocol for broadcast and for sampling** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* Should the payload's broadcast and the columns' and rows' sampled diffusion share one protocol, and on what wire? Drafted from October 2026; decisions [D1] and [D11] taken on 13 November 2026.
 - *Choice.* (d). "Broadcast is just the special case of sampled diffusion in which each node's sample is the whole object." A subscription per column discloses a node's samples to every peer. [D1]: "The extension alone was not taken: it gives up interest without subscription and the floor and direction of the push relation." [D11] keeps gossipsub topics as the rendezvous: "This keeps the stock path."
 - *Otherwise.* (a) and (b) keep every node's interest equal to its subscriptions, so a sampler joins topics it does not forward on, and duty cannot be separated from interest. (c) can be adopted inside today's topics, which is why it remains one of the bindings.
 - *Status.* Proposed: specified in detail, but only in the author's own repository, with no EIP and no merged Ethereum or libp2p specification (27 November 2026); not implemented in any client; colours between 1 and N left "for later study" (decision [D10]: measured at M = 1 and M = N only).
 
-**282. An executable specification and a formal model as part of the protocol's delivery** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**286. An executable specification and a formal model as part of the protocol's delivery** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* In what form should a networking protocol be specified, and how should it be checked before clients implement it? A choice of the author from the first release (v0.3, 5 October 2026).
 - *Choice.* (d), "in the style of the consensus specs". The toy runs the document, so rules are complete; digests catch unintended change; comparing with the implementation found two implementation bugs; the Quint model found F1-F10, and the work on the proofs found F11 to F14.
 - *Otherwise.* With (a) or (b), F1 (a triangle that never completes) would have been a bug to find in a devnet, and the implementation bugs would have shaped published figures without anyone knowing. (d) has costs that the repository admits: the models are written by hand at older rules (Quint at v0.5, Veil at v0.8 plus four changes), they can drift from the code, and no proof yet reaches the code itself.
 - *Status.* In the specification repository since v0.3 (October 2026); the Quint model frozen at v0.5; Veil proofs at v0.8 plus four later rules; Lean twin since v0.10.7.
 
-**283. Fix the dissemination schedule in the EIP, or leave it to nodes** ([Chapter 35](35-informed-diffusion-and-seacast.md))
+**287. Fix the dissemination schedule in the EIP, or leave it to nodes** ([Chapter 35](35-informed-diffusion-and-seacast.md))
 
 - *Question.* Should EIP-8411 specify exactly whom a node pushes to and when it asks, or only the messages and what they mean? Raised in pull request #12674 (19 November 2026).
 - *Choice.* Not decided. The argument for (c) is the same as SEACAST Lite's split between normative meanings and local scheduling: "A client may schedule differently without breaking interoperability, provided those meanings hold" (`seacast-lite.md` §0). #12674 says the same in its own words: "a node MAY choose differently".
 - *Otherwise.* With (b) as a fixed rule, every improvement needs an EIP change and a coordinated upgrade, and a poor schedule is locked in. Kiraly's preliminary Waggle runs found #12671's rules about 1.7 to 1.9 times slower than SEACAST's tier 4 at the p99 (985 against 556 ms on 100 all-home nodes; Chapter 34 has the numbers and their limits, among them that #12671's rules ran in Kiraly's own re-implementation).
-- *Status.* Open draft pull request; no review by other authors was found by 2 December 2026. Updated again on 3 December, when Kiraly named its schedule Wildcomb and compared it with #12671 (Section 35.13.4; Chapter 34, Section 34.4.7).
+- *Status.* Proposed: an open draft pull request without a review by another author (23 December 2026). The EIP is in no fork, so nothing presses for a decision.
 
 
 ### Chapter 36. Post-quantum votes on the wire: what the simulations found
 
-**284. Keep subnets and shrink them, or change the dissemination protocol** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**288. Keep subnets and shrink them, or change the dissemination protocol** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
-- *Question.* The study shows that gossipsub subnets fail home nodes at about 1,600 votes of 2.4 kB per subnet per slot and pass at about 300. Should the first post-quantum fork keep gossipsub subnets and reduce their load, or change how votes travel? Raised by the study (24 November 2026); open.
-- *Choice.* None yet. The `pq` branch has 16 subnets because proofs scale with committees.
-- *Otherwise.* (b) passes the vote stage in the simulation's terms but multiplies proving by five: 320 aggregates and about 79 MiB of proofs produced per slot (Table 36.11), and a recursion tier that the design does not have. It also leaves a node in two subnets at about 1.5 MB per slot, above the home boundary.
-- *Status.* 16 subnets: Specified (`pq` and `pq-dc` branches, 17 November 2026; unchanged at `pq` `67c1688`, 7 December). About 80 subnets and a cap of about 150,000: Proposed, as arguments in a draft post. Under debate as of 7 December 2026; for PQ-DC the strawman proposes 64 vote subnets (Section 36.9).
+- *Question.* The study shows that gossipsub subnets fail home nodes at about 1,600 votes of 2.4 kB per subnet per slot and pass at about 300. Should a post-quantum fork keep gossipsub subnets and reduce their load, or change how votes travel? Raised by the study (24 November 2026).
+- *Choice.* For Izar, (e): 256 votes a slot, 0.62 MB, below the 300 votes that passed, and no proofs. The reasons lie mostly outside the network: no aggregation has to be ready for the fork (Section 31.6).
+- *Otherwise.* (b) passes the vote stage in the simulation's terms but multiplies proving by five: 320 aggregates and about 79 MiB of proofs produced per slot (Table 36.11), and a recursion tier that the design does not have. (c) keeps the proof stage at 64 proofs and passes the vote stage, but it is a change to staking, not to networking, and the network cannot decide it alone.
+- *Status.* (e): Scheduled for Izar (22 December 2026). 16 subnets: Specified (`pq` branch, in no fork). About 80 subnets and a cap of about 150,000: Proposed, as arguments in a draft post. For PQ-DC the strawman proposes 64 vote subnets (Section 36.9).
 
-**285. Everybody forwards, or home nodes as leaves** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**289. Everybody forwards, or home nodes as leaves** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* Must every node in a subnet relay all of its votes, as gossipsub assumes, or may weak nodes publish and receive without relaying? Proposed for weak nodes in September 2026; sharpened by the study.
 - *Choice.* Today's beacon chain chose (a): every node joins two subnets, so the subnet backbone is wide and hard to capture (Chapter 21). The study shows that (a) fails home nodes at the PQ-Gasper load.
 - *Otherwise.* (b) roughly halves copies in two independent simulators, with no latency cost in an honest network; it is weaker when most peers withhold, and D = 3 already disconnected some peers in one of them. Whether D = 4 alone brings a 50/15 node from 115 % of its uplink to the half-uplink line is untested.
-- *Status.* (a): mainnet since 2020 (with BLS). (b): idea, open pending a security review. (c), (d): ideas, simulated in parts.
+- *Status.* (a): Mainnet since 2020 (with BLS); Scheduled for Izar with one subnet. (b): Idea, open pending a security review. (c), (d): Ideas, simulated in parts.
 
-**286. Broadcast, or direct delivery to aggregators** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**290. Broadcast, or direct delivery to aggregators** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* Should a vote reach its aggregators through a broadcast that every subnet member relays, or directly, point to point? Asked by the WB-PQ design (autumn 2026) and the avenues post (November 2026).
 - *Choice.* Today's beacon chain chose (a) in 2020: votes reach aggregators who are secret until they publish, the voter's network address is hidden in a crowd of relays, and anyone can join. The dc-networking requirements kept (a) for the BLS design.
 - *Otherwise.* (b) and (c) cut the bytes a node receives per needed vote byte from about 4-6 to 1.02 in simulation and remove relaying from home nodes. They reveal which node runs which validator to the chosen recipients.
-- *Status.* (a): Mainnet (BLS, since 2020). (c): Proposed, with a design and a small simulation in the repository. (b): Idea, one item of a draft post.
+- *Status.* (a): Mainnet (BLS, since 2020), Scheduled for Izar. (c): Proposed, with a design and a small simulation in the repository. (b): Idea, one item of a draft post.
 
-**287. Who aggregates** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**291. Who aggregates** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* Which machines must receive all votes of a committee in time and turn them into a proof? With BLS this was cheap and could be done by any validator. With 2.4 kB votes and proofs it decides which machines must carry a whole subnet. Debated on the post-quantum consensus-layer calls of November 2026.
 - *Choice.* The branch chose (a) on 17 November 2026, because secret self-selection with a signature no longer works (Chapter 31) and proofs are expensive. (b) was postponed on 24 November; Potuz argued that such a change already points to decoupled consensus.
 - *Otherwise.* (b) lets only capable machines aggregate, which matches the study's finding that 1 Gbit nodes carry a subnet; the price is a new role with rewards, penalties and Sybil questions, and a smaller set to attack. (c) uses machines that already exist and have reasons to protect their blocks, and it frees home nodes from subnets altogether; the price is that vote inclusion and fork-choice safety depend on a few commercial ...
-- *Status.* (a): Specified (`pq` branch). (b): Idea for PQ-Gasper, postponed on 24 November 2026; EIP-8292, a related role, is a draft EIP. (c): Idea, explored in a draft post. (d): Proposed (WB-PQ).
+- *Status.* Open for the fork that brings aggregation. Izar does not need an answer, because nobody aggregates in it. (a): Specified (`pq` branch). (b): Idea for PQ-Gasper, postponed on 24 November 2026; EIP-8292, a related role, is a draft EIP. (c): Idea, explored in a draft post. (d): Proposed (WB-PQ).
 
-**288. A higher bandwidth floor** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**292. A higher bandwidth floor** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* Should the recommendation for an attester's line (EIP-7870, 50/25 Mbit/s) rise so that home stakers can carry a post-quantum subnet? Discussed in November 2026.
 - *Choice.* EIP-7870 is a recommendation, not a protocol rule, and no change was made. The study's author sorts a higher floor among the changes that would be kept for PQ-DC (in personal, unreviewed slides of 17 November).
 - *Otherwise.* (b) would let a home node relay one subnet in the model, but only on a line that loses almost no packets, and with two seeds passing by a few nodes. It excludes every staker whose line is slower, and the sources give no count of how many that would be.
-- *Status.* Idea. EIP-7870 is a Living informational EIP.
+- *Status.* Idea. EIP-7870 is a Living informational EIP, unchanged on this point on 23 December 2026.
 
-**289. How to carry the aggregate proofs on the next devnet** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**293. How to carry the aggregate proofs** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
-- *Question.* Which broadcast carries the post-quantum aggregate proofs, up to 64 objects of 200 to 300 kB per slot? Asked on the post-quantum breakouts of 27 November and 1 December and on P2P call #12 (2 December 2026).
+- *Question.* Which broadcast carries the post-quantum aggregate proofs, up to 64 objects of 200 to 300 kB per slot? Asked on the post-quantum breakouts of 27 November and 1 December and on P2P call #12 (2 December 2026). It concerns the devnets and a fork with aggregation, not Izar, which has no aggregate proofs.
 - *Choice.* Not final. On P2P #12 nobody objected when Kamil proposed to build the new protocols "on top of Waggle", and the proof protocol was given the name WOOF.
 - *Otherwise.* (a) is the only option already in every client, and a node checks the proof before it forwards it; but it sent 6.3 to 6.8 times the one-copy bytes, 86 MB per host with four proofs per committee, about 34 s of Bob's uplink. (b) gave the only full coverage by 4 s in every run, at 1.8 to 1.9 times one copy (23.7 MB, about 9.5 s of Bob's uplink); an invalid proof reaches most nodes before anyone can check it.
-- *Status.* (e): Proposed, EIP-8529 ("Fast leanVM Proof Broadcast (WOOF)"), an open pull request (#12792) in Draft, head `d8b7046` of 4 December 2026; it is the text frozen for the two Waggle devnets planned for 8 December, which differ only in their parameters (Kamil Salakhiev, 4 December). (f): Proposed by one author, not adopted. (a): Specified; the `pq` branch still specifies gossipsub at `67c1688` (7 December). No devnet results were published by 7 December 2026.
+- *Status.* (e): Devnet (pq-devnet-4, 12 December 2026), as EIP-8529 in an open pull request (#12792, head `2d8a596`). For PQ devnet 5 Kamil Salakhiev said they "might just stick with WOOF" (P2P call #13, 16 December). (b): Devnet (pq-devnet-3), the slowest of the three. (a): Specified in the `pq` branch, Devnet (pq-devnet-2). (f): Proposed by one author, not adopted. No fork contains aggregate proofs yet.
 
-**290. Votes by announce and request** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**294. Votes by announce and request** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* Should single post-quantum votes travel by an announce-and-request protocol instead of gossipsub? Asked by the PQ-DC write-up of 3 December 2026 and the strawman of 4 December.
-- *Choice.* Not made. Yann Vonlanthen's write-up (human) says "Approach: POLLINATE - or tuned gossipsub" for votes.
+- *Choice.* For Izar, (a), because 256 votes a slot are few and the call of 22 December wanted no change of the network layer (Section 36.11). Sukun Tarachandani, Pollinate's own author, wrote in the chat of P2P call #13 (16 December): "I think pq-orbit will be fine without it and that's the point of the system, minimal possible changes.
 - *Otherwise.* (a) is in every client and has been run at full scale; tuned, it carries 400 to 600 votes per subnet on home links, not 1,600, and 3.95 copies per vote in the strawman's runs. (b) and (c) cost a round trip per hop and a new protocol on Waggle; their runs are at 100 to 2,048 nodes, with agent code or agent reports, and under full slot load nothing passes at 50/15 yet.
-- *Status.* (a): Mainnet (with BLS). (b), (c): Proposed for PQ-DC, not in any specification. On the breakout of 4 December an attestation protocol on Waggle was "maybe not for the third DevNet, maybe fourth" (Kamil Salakhiev).
+- *Status.* (a): Mainnet (with BLS), Scheduled for Izar. (b), (c), (d): Proposed, not in any specification. No devnet has carried votes on anything but gossipsub.
 
-**291. Rounds of 32 slots for the PQ-DC networking design** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**295. Rounds of 32 slots for the PQ-DC networking design** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* How many slots should one round of PQ-DC finality votes span, and should votes stay tied to the slot? Asked by Yann Vonlanthen's write-up of 3 December 2026.
 - *Choice.* (c), coupled to the slot, decided by Yann Vonlanthen on 3 December: "we're fine with 32-slot rounds, especially for the regular path", and "let's consider the version coupled to slot for now - add slot decoupling in future version". By the agents' figures the mean vote load per node is then about 7.0 Mbit/s, against 28.2 Mbit/s with 8-slot rounds.
 - *Otherwise.* (a) keeps finality near 4.4 minutes but puts four times the votes into each slot, which the study's numbers rule out for home nodes on gossipsub. (c) makes regular finality near two thirds participation slower than Gasper's today (1,047 against 954 s), so the design leans on a fast path, and reward and leak constants must be reviewed.
-- *Status.* Proposed: decided by Yann Vonlanthen for the networking design, not specified (`SLOTS_PER_ROUND` is 8 in EIP-8453 at `pq` `67c1688`, 7 December 2026).
+- *Status.* Proposed: decided by Yann Vonlanthen for the networking design, not specified (`SLOTS_PER_ROUND` is 8 in EIP-8453 at `pq` `4aa9b2e`, 15 December 2026).
 
-**292. 64 vote subnets and 4 aggregation subnets for PQ-DC** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**296. 64 vote subnets and 4 aggregation subnets for PQ-DC** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* How should PQ-DC finality votes and their proofs be laid out over topics? Asked by the same write-up.
 - *Choice.* (b) with 4 aggregation subnets, decided by Yann Vonlanthen: "We like option 2 - perhaps lets go for that, but with 64 subnets - 256 subnets as future option ... 4 intermediate aggregator subnets". The woven covers with a uniting merge and the global topic are the agents' proposal, for resilience.
 - *Otherwise.* (a) would put 1,953 votes per subnet per slot at 32-slot rounds, more than the 1,600 that failed in the study. (c) shrinks a subnet to about 122 votes per slot; the agents note that 256 subnets do not fit `attnets`, the field in which a node advertises its subnets, and Yann left them for later.
-- *Status.* Proposed: subnets decided by Yann Vonlanthen for the networking design; woven covers, global topic and re-merge proposed by agents. Not in any specification branch as of 7 December 2026.
+- *Status.* Proposed: subnets decided by Yann Vonlanthen for the networking design; woven covers, global topic and re-merge proposed by agents. Not in any specification branch as of 23 December 2026.
 
-**293. PQ-Gasper or PQ-DC, in the light of the study** ([Chapter 36](36-pq-votes-on-the-wire.md))
+**297. PQ-Gasper or PQ-DC after PQ Orbit, in the light of the study** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
-- *Question.* Does the first simulation of PQ-Gasper's vote stage change the choice between the two drafts of Chapter 31? Asked on the working group's calls since 17 November 2026.
-- *Choice.* None yet (ACDC #192, 26 November 2026). The study's author prefers (c): "to me it seems that doing PQ-DC seems preferable".
+- *Question.* Which design should bring back the votes of the whole validator set after Izar, and what does the simulation of PQ-Gasper's vote stage say about it? Asked on the working group's calls since 17 November 2026.
+- *Choice.* None yet. The study's author prefers (c): "to me it seems that doing PQ-DC seems preferable".
 - *Otherwise.* (a) is ruled out by the study for home nodes on EIP-7870 links, unless its assumptions are wrong in the optimistic direction (Section 36.10). (b) can be made to pass in simulation, at the prices of Section 36.8: proving, staking rules, a thinner backbone, privacy or a new stack; several of these are "shortcuts" that would be undone later.
-- *Status.* Under debate, with a proposed deadline of "end of January" (Justin Traglia, 1 December 2026). PQ-Gasper: specified (`pq`, read at `b73c695` of 26 November; head `67c1688`, 7 December 2026). PQ-DC: specified (`pq-dc`, `bde2349`, 17 November 2026; and as EIP-8453 on `pq` since `241e84f19`, 29 November 2026, the current text); its networking design is a strawman (Proposed, 3 and 4 December 2026).
+- *Status.* Under debate on 23 December 2026, with no date and no fork. PQ-Gasper and PQ-DC (EIP-8453): Specified on the `pq` branch (`4aa9b2e`), PQ-DC with open parts; its networking design is a strawman (Proposed).
+
+**298. A new broadcast for the block in Izar, or gossipsub as it is** ([Chapter 36](36-pq-votes-on-the-wire.md))
+
+- *Question.* The block of PQ Orbit is 0.59 MB in a usual slot and up to 2.33 MB after missed slots. Must the network layer change before Izar?
+- *Choice.* (a) is the base case, and (b) to (e) stay possible as options. PQ Orbit was chosen because it needs little new code.
+- *Otherwise.* (c) and (d) carry larger blocks in simulation, but every client must implement them before the fork, and a mistake would delay the switch to post-quantum signatures. (e) saves the most.
+- *Status.* (a): Scheduled for Izar. (b): each client's own choice, with no specification. (c) and (d): Proposed. (e): Idea. (f): the specification says 1,024 signatures; a lower limit is under discussion.
 
 
 ### Chapter 37. Choosing the broadcast layer
 
-**294. Which commitment goes into the bid** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**299. Which commitment goes into the bid** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
 - *Question.* What does the builder sign, so that every chunk of the payload can be checked on its own before the whole payload exists? Whatever goes into the bid is consensus data, so it fixes the chunking for every client until the next fork. Raised by EIP-8411 (September 2026) and by PR #12674 (19 November 2026).
 - *Choice.* Not decided. EIP-8411's authors chose 64 "for forward compatibility in case we decide to extend protocol erasure coding via `c-kzg`, which segments data into 64 chunks and extends them to 128".
 - *Otherwise.* With (a), a 10 MiB payload has chunks of 163,840 bytes, and adding a code later needs a fork. With (b), the bid grows by 49 bytes over #12671 (81 over Gloas), and each proof grows from 6 to 11 hashes, 192 to 352 bytes per chunk: for a 1 MiB payload in 64 plain chunks, 64 × 160 = 10,240 more bytes, about 1 %.
-- *Status.* EIP-8411 (option a) Specified as a Draft EIP, Considered for Inclusion in Hegotá (29 October 2026); PR #12671 and PR #12674 are open drafts (#12674 last updated on 3 December); Hegotá is being cut to a minimal post-quantum fork, with its consensus-layer scope due at ACDC #193 (10 December 2026) and its final scope at ACDE #251 (17 December). WOOF's commitment (proofs) is Proposed, in EIP-8529.
+- *Status.* EIP-8411 (option a): Specified as a Draft EIP, declined for Hegotá (10 December 2026), in no fork. PR #12671 and PR #12674 are open drafts. WOOF's commitment (proofs) is Proposed, in EIP-8529. For the beacon block, EIP-8554 proposes the same kind of descriptor as (b), as a field of the block body.
 
-**295. A framework with bindings, or one protocol with a fixed policy** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**300. A framework with bindings, or one protocol with a fixed policy** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
 - *Question.* Should the specification fix the rules (whom to push to, when to ask), or only the messages and what they mean, leaving the rules to each client? Raised by PR #12674 (19 November 2026) and on the calls of 24 November to 2 December.
 - *Choice.* Open. For (a), PR #12674: "Whom a node pushes a chunk to, when it announces and whom it asks change neither what is valid nor what its peers must accept." For (b), Csaba Kiraly on his specification's size: "Specification is detailed, so that also contributes to its size, but it also contributes to ... being compatible" (PQ-CL #4); Kevaundray on WOOF: "You're just gonna version it".
 - *Otherwise.* With (b) as a fixed rule, a poor schedule is locked in until the next coordinated upgrade: on the same carrier, #12671's fixed rules took 985 ms at the 99th percentile against 556 ms for SEACAST's tier 4 in Kiraly's preliminary runs (Section 37.5.1). With (a), clients may run different schedules, so the network's behaviour is harder to predict and to simulate, and a selfish schedule is allowed as long as it keeps ...
-- *Status.* Open as of 2 December 2026. SEACAST is being cut to "a more minimized spec" (Felix, P2P #12); WOOF is to be versioned; PR #12674 has had no review by other authors.
+- *Status.* Open. The merged Waggle text takes side (a) for the carrier: its usage guideline is "merely suggestive". EIP-8554 separates required rules from a recommended schedule. SEACAST is being cut to "a more minimized spec" (Felix, P2P #12), and WOOF is to be versioned.
 
-**296. The carrier for large objects: a libp2p protocol or a second stack** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**301. The carrier for large objects: a libp2p protocol or a second stack** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
 - *Question.* When large objects leave whole-message gossipsub, should they travel on a new libp2p protocol over today's connections, or on a purpose-built stack beside libp2p? Debated since 2025; sharpened on the P2P call of 18 November and the PQ-CL breakout of 1 December 2026.
 - *Choice.* For proofs on a devnet, (a): nobody objected on 2 December. jxs gave the reason on 18 November: "To build a new version, you have to build a new transport multiplexer stack, which currently doesn't exist. That's why we're built on top of multistream-select." Potuz warned about any new stack: "Teku took several years to change their networking stack ... it would be good to have the actual numbers" (1 December).
 - *Otherwise.* With (b), every client would build a second stack in its own language, where today one implementation exists, and nodes reachable only over TCP could not take part. With (c), each piece pays a full message's overhead: in `leansim`, 64 proof pieces as gossipsub messages left the 95th-percentile host ready after 12.46 / 12.53 s with four proofs per committee, at 8.8 times one copy, before the design was removed from ...
-- *Status.* Waggle Proposed, chosen as the carrier of the proof protocol for a devnet (2 December 2026), with two Waggle devnets planned for 8 December; ethp2p Proposed, placed in a fork after Hegotá on the strawmap; gossipsub extensions Mainnet (IDONTWANT, in clients) and Specified (Partial Messages).
+- *Status.* Waggle: Specified as experimental, Devnet as the carrier of aggregate proofs (pq-devnet-3 and 4, December 2026), in no fork. ethp2p: Proposed, on the strawmap for the middle of 2029. Gossipsub extensions: Mainnet (IDONTWANT, in clients) and Specified (Partial Messages); chunks for the beacon block (EIP-8554) Proposed.
 
-**297. Push first or announce first** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**302. Push first or announce first** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
-- *Question.* When a node gets a new piece, should it push the piece to peers unasked, or announce it and wait for requests? Every candidate answers it differently; for the proof protocol it is the open technique question of the call of 2 December 2026.
-- *Choice.* Open. For pull, Kamil Salakhiev: "from bandwidth consumption perspective, yeah, announce and pull was the best" (1 December); Csaba Kiraly: "Pulling is the most bandwidth efficient, because you just… there will be only one copy" (2 December); Potuz: "if each message just travels for 3 hops max without repetitions then we don't really care about rtt" (chat, 1 December).
+- *Question.* When a node gets a new piece, should it push the piece to peers unasked, or announce it and wait for requests? Every candidate answers it differently.
+- *Choice.* For proofs, (c), and the devnets of December support it: with 16 committees the push window was the slowest of three transports on small nodes, and announce and pull the fastest (Table 36.16). For large blocks EIP-8554 recommends a push to two peers and announcements to the rest.
 - *Otherwise.* In `leansim` with one proof per committee, announce and pull reached 95 % of hosts after 3.05 / 2.83 s against WOOF's 1.44 / 1.43 s, at 1.02 against 1.82 times one copy; with four proofs per committee it was faster (2.03 / 2.07 against 2.87 / 2.88 s) and sent 13.1 MB per host against 23.7 MB. Push only (whole proofs on gossipsub) sent 6.3 to 6.8 times one copy.
-- *Status.* For proofs on the devnets: (c) as WOOF with push window 0, in EIP-8529 since 3 December 2026 and frozen on 4 December "if no other comments changing wire format"; the EIP gives no reason. Two Waggle devnets, which by Kamil's account share one codebase and differ in their parameters, among them the push window, were planned for 8 December. (e): Proposed by one author. For payloads and votes: open.
+- *Status.* For proofs: (c), as EIP-8529, Devnet (pq-devnet-4, December 2026). (b) with proofs: Devnet (pq-devnet-3), given up. (e): Proposed by one author. For payloads and for the votes of all validators: open. For Izar: (a), Scheduled.
 
-**298. Coded or uncoded pieces** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**303. Coded or uncoded pieces** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
 - *Question.* Should a producer add parity, so that any k of n pieces rebuild the object, or send plain chunks that a receiver needs all of? Open for payloads since EIP-8411 (September 2026) and for proofs since WOOF (23 November 2026).
-- *Choice.* Open. For coding, ethp2p: "Redundancy via routing needs duplicate tracking, control messages, and cancellation semantics.
+- *Choice.* Open. For coding, ethp2p's notes: an object becomes n pieces, "any `k` of which reconstruct it", so a node never waits for a particular one; and Kamil Salakhiev's own report: SEACAST "is the one to tune if erasure coding matters, for example against withholding producers, which none of these runs model".
 - *Otherwise.* Coding doubles what the source pushes: at home, 0.85 s for #12671's plain pushes against 1.74 s for #12674's coded ones (Table 37.10). In Kiraly's Waggle runs the code cut the mixed network's 99th percentile from 775 to 540 ms, for 1.65 against 1.85 MiB per node, and changed little at home (985 to 938 ms).
-- *Status.* Open as of 7 December 2026. Proofs: plain chunks in EIP-8529 (WOOF v1), frozen for the devnets on 4 December, coding listed as future work; SW-Pull+2 Proposed by Kiraly. Payload: PR #12674 (open draft) adds a coded scheme. SEACAST: coded. ethp2p: RS implemented; RLNC only in a private repository, for benchmarks.
+- *Status.* Open. Proofs: plain chunks in EIP-8529, Devnet; coding is listed there as an open question, and Kiraly has proposed a change under which any 32 of the 64 chunks rebuild the proof (11 December). SW-Pull+2: Proposed by Kiraly. Beacon block: EIP-8554 has a plain scheme that everyone must support and an optional coded one, which "showed no gain at the simulated sizes". Payload: PR #12674 (open draft) adds a coded scheme. SEACAST and ethp2p: coded.
 
-**299. One transport for everything, or one per object type** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**304. One transport for everything, or one per object type** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
 - *Question.* Should every object use one carrier, with rules written per object, or should each object get the protocol that suits it, on whatever carrier? Raised on the P2P calls of 18 November and 2 December and on the PQ-CL breakout of 27 November 2026.
-- *Choice.* For the next devnet, (d), moving towards (b). Felix Lange described (b): "for each of the domains that we're doing broadcasting on ...
-- *Otherwise.* With (a), the proofs alone would cost a home relay about 86 MB per slot at four proofs per committee, about 34 s of a 20 Mbit/s uplink (Table 37.11). With (b) for votes too, the vote binding's default pushes each new vote to 8 random peers, the same fan-out as a mesh of 8, so a home node uploads no less than today (Section 36.8.7).
-- *Status.* (d) is the devnet direction as of 2 December 2026, confirmed by the plan of 4 December. Proofs go on Waggle as WOOF (EIP-8529) and everything else on gossipsub, with a gossipsub-only devnet beside the two Waggle devnets of 8 December. Votes on Waggle are "maybe not for the third DevNet, maybe fourth". Payload and votes are undecided; EIP-8411 and EIP-8334 were Considered for Inclusion in Hegotá, which is being cut to a minimal post-quantum fork (final scope at ACDE #251, 17 December 2026).
+- *Choice.* For Izar, (a): it has no proofs, and a fast path should not wait for a new stack (ACDC #194). For the devnets with proofs, (d), moving towards (b).
+- *Otherwise.* With (a) and aggregate proofs, the proofs alone would cost a home relay about 86 MB per slot at four proofs per committee, about 34 s of a 20 Mbit/s uplink (Table 37.11). With (b) for votes too, the vote binding's default pushes each new vote to 8 random peers, the same fan-out as a mesh of 8, so a home node uploads no less than today (Section 36.8.7).
+- *Status.* (a): Mainnet, and Scheduled for Izar with optional improvements. (d): Devnet (pq-devnet-3 and 4, and the plan for pq-devnet-5), with the proofs on WOOF and everything else on gossipsub. (b) for payloads and votes: Proposed; EIP-8411 and EIP-8334 were declined for Hegotá on 10 December 2026. (c): Proposed.
 
-**300. Keep gossipsub for small messages, or replace it everywhere** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**305. Keep gossipsub for small messages, or replace it everywhere** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
-- *Question.* If large objects move off gossipsub, do votes, blocks and other small messages stay on it? Implicit in every proposal since 2025; explicit in the scope of the devnet (27 November 2026).
+- *Question.* If large objects move off gossipsub, do votes, blocks and other small messages stay on it? Implicit in every proposal since 2025; explicit in the scope of the devnets since 27 November 2026.
 - *Choice.* (a) in practice. Felix Lange on 18 November: "we will still be using Gossip Sub for, you know, a while". jxs in the same call's chat: past changes to gossipsub in the consensus layer, such as IDONTWANT and Partial Messages, were done "by being retrocompatible".
 - *Otherwise.* With (b), the vote binding with post-quantum signatures saves little per byte over separate votes. With 2,264-byte signatures a bundle of 50 votes is 113,744 bytes against 120,400 for 50 single votes, a saving of 5.5 % (Table 34.8).
-- *Status.* (a) as of 2 December 2026, and still on 7 December: votes stay on gossipsub for the devnets of 8 December. EIP-8334's Waggle variant Considered for Inclusion in Hegotá (its place in the minimal post-quantum fork is not stated in the sources); Pollinate Proposed for PQ-DC votes; "ethp2p unification" on the strawmap after Hegotá.
+- *Status.* (d) for Izar as the base case, Scheduled; (a) on the PQ-Gasper devnets. EIP-8334's Waggle variant: Proposed, declined for Hegotá. Pollinate: Proposed for PQ-DC votes. "p2p unification": on the strawmap for the middle of 2029.
 
-**301. Where the rules live** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**306. Where the rules live** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
 - *Question.* Which document is the specification of a broadcast rule: a libp2p specification, an EIP, the consensus specifications, or the new networking specification repository? Discussed on the P2P call of 18 November and ACDT #105 (30 November 2026).
-- *Choice.* Moving towards (d) for new protocols. Felix on ACDT #105: semantic changes to the networking specification "should go through some kind of proposal process by opening an issue and discussing it there".
-- *Otherwise.* The split already cost readers: until 2 December, to implement WOOF, a client team read the Waggle draft in libp2p/specs, the WOOF page on notes.ethereum.org, EIP-8411 for the constants, and the `pq` branch for the containers, four places with four review processes. EIP-8529 now lists its own constants and inlines the post-quantum definitions it uses, which leaves two places.
-- *Status.* Moving as of 2 December 2026: according to the machine summary of P2P #12, Kamil is "to open PR in networking specs repo with WOOF spec description"; no such pull request existed when the repository was checked after the call. Instead WOOF went to (b): ethereum/EIPs pull request #12792, opened on 2 December and numbered EIP-8529 on 3 December, still open on 7 December 2026, with no discussion link and no reference implementation yet. Kamil called it the spec "for now" (PQ-CL #7, 4 December). network-specs has no broadcast directory yet, and its `transport/libp2p.md` lists `/meshsub/1.1.0` as a MUST.
+- *Choice.* Moving to (d). Waggle was merged into network-specs as `broadcast/waggle.md` on 11 December 2026 (pull request #334), and since 22 December WOOF is also proposed there, as `consensus/woof.md` (pull request #343, open).
+- *Otherwise.* The split costs readers: WOOF now has two texts, EIP-8529 and `consensus/woof.md`, and a change must reach both. In November a client team needed four places with four review processes.
+- *Status.* Waggle: Specified in network-specs with the front matter `status: experimental`; the older draft in libp2p/specs is still open. WOOF: open pull requests in both repositories. EIP-8554: an open pull request in the EIPs repository. Izar's gossip topics: in the consensus specifications (`specs/izar/p2p-interface.md`).
 
-**302. A gossipsub baseline on a devnet first, or build on Waggle now** ([Chapter 37](37-choosing-the-broadcast-layer.md))
+**307. A gossipsub baseline on a devnet first, or build on Waggle at once** ([Chapter 37](37-choosing-the-broadcast-layer.md))
 
-- *Question.* Should the post-quantum devnets first measure the existing gossipsub path, and change the network only if the numbers demand it, or should they start with WOOF on Waggle? Argued on the PQ-CL breakouts of 24 November to 1 December and on P2P #12 (2 December 2026).
-- *Choice.* In conflict. For (a): Mark, "the very first thing that we need to do on the next devnet is actually just get a baseline measurement with gossipsub"; Justin Traglia, "only change ... drastic changes to networking, if they're necessary"; Potuz, "it would be good to have the actual numbers" (all 1 December).
-- *Otherwise.* (a) costs a devnet cycle, and the simulations predict what it will show: in `leansim` the whole proof sent 6.3 to 6.8 times one copy, and in Nashatyrev's simulation (gossipsub with D = 4, 200 kB aggregates) attester nodes received the 99th-percentile aggregates 11.7 s into the slot and "were at capacity" (Mikhail Kalinin, PQ-CL #3, 20 November). But no simulation has loss, other traffic or real clients, and a devnet ...
-- *Status.* Unresolved as of 2 December 2026. A devnet image with WOOF exists (`pq-devnet-0-waggle`); pq-devnet-0 runs plain gossipsub; no results from either were found. For the next step it was resolved as (c), run side by side rather than one after the other. On PQ-CL #7 (4 December) Justin Traglia relayed Barnabas's proposal of three devnets for 8 December: PQ DevNet 2 on gossipsub and two Waggle devnets that "share the same codebase, it's just a different parameter set" (Kamil). Results were not known on 7 December 2026.
+- *Question.* Should the devnets with aggregate proofs first measure the existing gossipsub path, and change the network only if the numbers demand it, or should they start with WOOF on Waggle? Argued on the PQ-CL breakouts of 24 November to 1 December and on P2P #12 (2 December 2026).
+- *Choice.* (c), after an argument. For (a): Mark, "the very first thing that we need to do on the next devnet is actually just get a baseline measurement with gossipsub"; Justin Traglia, "only change ... drastic changes to networking, if they're necessary"; Potuz, "it would be good to have the actual numbers" (all 1 December).
+- *Otherwise.* With (a) alone, the group would know that gossipsub is slow for small nodes at 16 committees, but not whether WOOF is better. With (b) alone, two results would be missing: gossipsub is the fastest transport between supernodes and as good as the others with one committee, and the push window, which looked good in simulation, fails on real clients.
+- *Status.* Done for proofs: pq-devnet-2, 3 and 4 (8 to 12 December 2026; Table 36.16). For PQ Orbit, orb-devnet-0 has run since 17 December and finalizes, but on servers and without published delivery times (Section 36.11.5). The baseline with slow links is planned: orb-devnet-1 carries "orbit consensus on gossipsub" and has no launch date yet.
 
 
 ### Chapter 38. Secure channels and node identity after elliptic curves
 
-**303. Hybrid or pure post-quantum key exchange** ([Chapter 38](38-pq-channels-and-identity.md))
+**308. Hybrid or pure post-quantum key exchange** ([Chapter 38](38-pq-channels-and-identity.md))
 
 - *Question.* When a handshake adds ML-KEM, should it keep the classical X25519 (or secp256k1) exchange next to it? Every proposal of 2025-2026 had to answer this. The statements of December 2026 asked the question again from the other side: is the classical half still worth keeping?
-- *Choice.* (b), everywhere. TLS libraries ship X25519MLKEM768; the libp2p Noise proposal (libp2p/specs#723, June 2026) mixes ML-KEM-768 into the Noise chain "alongside the X25519 DHs" and "stays secure if either primitive holds"; the Tectonic RLPx proposal uses X-Wing "to provide hybrid security".
+- *Choice.* (b), everywhere. TLS libraries ship X25519MLKEM768; the libp2p Noise proposal (libp2p/specs#723, June 2026) mixes ML-KEM-768 into the Noise chain "alongside the X25519 DHs" and "stays secure if either primitive holds"; the Tectonic RLPx proposal uses X-Wing "to provide hybrid security"; the draft for QUIC between nodes (December 2026, Section 38.3.6) requires support of X25519MLKEM768.
 - *Otherwise.* (a) would gain simplicity: one primitive to implement and audit, 64 bytes less on top of about 2,272, and no dependence on a curve whose classical strength was publicly questioned in December 2026. Tectonic's own third protocol (Section 38.3.4) is "quantum only", and the NSA's CNSA 2.0 suite, as Valsorda describes it, requires ML-KEM-1024.
-- *Status.* Hybrid TLS: on mainnet consensus-layer QUIC connections where both peers' libraries support it (Section 38.6). Hybrid Noise and hybrid RLPx: proposed. We found no proposal that changed after the December statements, as of 7 December 2026.
+- *Status.* Hybrid TLS: on mainnet consensus-layer QUIC connections where both peers' libraries support it (Section 38.6). Hybrid Noise, hybrid RLPx and QUIC between execution nodes: proposed. No proposal dropped the classical half after the statements of December (checked on 23 December 2026).
 
-**304. KEM-based authentication or large signatures** ([Chapter 38](38-pq-channels-and-identity.md))
+**309. KEM-based authentication or large signatures** ([Chapter 38](38-pq-channels-and-identity.md))
 
-- *Question.* How should a post-quantum handshake prove a node's identity? Open for devp2p since the PSE survey (April 2025); asked again for libp2p in 2026.
-- *Choice.* Not decided. The PSE survey estimated that drop-in signatures add "~20 KB" to an RLPx handshake and do not fit UDP discovery.
-- *Otherwise.* (a) keeps today's message flow (initiator authentication in the first message) but each side carries a key plus a signature: 3,732 bytes per side with ML-DSA-44, and records that cannot be self-signed within 300 bytes. (b) is smaller and needs one primitive, but it costs a round trip, it needs the peer's 1,216-byte KEM key before the handshake, and it gives up something signatures give for free: a record or packet ...
-- *Status.* (c) is the de facto state of libp2p; (a) for libp2p peer IDs is proposed (libp2p/specs PR #710, ML-DSA); (b) is proposed for RLPx only.
+- *Question.* How should a post-quantum handshake prove a node's identity? Open for devp2p since the PSE survey (April 2025); asked again for libp2p in 2026, and for both layers in December 2026.
+- *Choice.* Not decided, but the newest drafts of both layers take (a) with ML-DSA inside TLS 1.3 (Sections 38.3.6 and 38.6.2). The reason is reuse: TLS defines the whole flow, and libraries implement it.
+- *Otherwise.* (a) is the largest: about 18.6 KB were measured for a full handshake with ML-DSA-44. (b) is smaller and needs one primitive, but it costs a round trip, it needs the peer's 1,216-byte KEM key before the handshake, and it gives up something signatures give for free: a record or packet signed once can be checked by anyone later, a KEM proof convinces only the peer in the session.
+- *Status.* (c) is the de facto state of libp2p on mainnet. (a) is proposed for QUIC between nodes (network-specs PR #340, ML-DSA-44) and for libp2p peer IDs (libp2p/specs PR #710, ML-DSA). (b) is proposed for RLPx only.
 
-**305. Which KEM handshake for RLPx** ([Chapter 38](38-pq-channels-and-identity.md))
+**310. Which KEM handshake for RLPx** ([Chapter 38](38-pq-channels-and-identity.md))
 
 - *Question.* Of the three signature-free handshakes, which one should replace RLPx's `auth`/`ack`? Asked by the Tectonic Labs post, March 2026.
 - *Choice.* The authors recommend Protocol 2: it "achieves all the desired security properties (forward secrecy + explicit key authentication) while relying only on standard, well-understood hybrid KEM constructions". The extra round trip is accepted because "the handshake occurs only once per peer connection and Ethereum nodes maintain long-lived peer connections".
 - *Otherwise.* Protocol 1 saves 2,400 bytes and one message, but a node whose static key leaks (or is broken later) exposes every recorded session, which is exactly the HNDL problem the migration is meant to solve. Protocol 3 would save about 400 bytes per handshake (7,136 - 6,728), which for a node with 100 peers is about 40 KB per full rebuild of its peer set, at roughly 9 times the KEM computation and without the hybrid ...
-- *Status.* Proposed (ethresear.ch post, no EIP, no devp2p pull request as of 18 November 2026). The size figures in the post still contain the errors corrected above.
+- *Status.* Proposed (ethresear.ch post; no EIP and no pull request in the network-specs repository on 23 December 2026). The size figures in the post still contain the errors corrected above.
 
-**306. Node IDs as hashes of large keys** ([Chapter 38](38-pq-channels-and-identity.md))
+**311. Node IDs as hashes of large keys** ([Chapter 38](38-pq-channels-and-identity.md))
 
 - *Question.* When the identity key grows to kilobytes, what is the node ID? It is the Kademlia position in discovery, the value in an enode or a static-peer list, and the thing a dialer checks in the handshake.
 - *Choice.* (b) in every post-quantum proposal. A post-quantum key cannot serve as a Kademlia position or fit an enode string, and a hash keeps the XOR distance metric of Chapter 4 unchanged. libp2p already does this: the ML-DSA peer-ID proposal notes that "Because all ML-DSA public key encodings are much larger than 42 bytes, ML-DSA peer IDs always use SHA-256 multihash."
 - *Otherwise.* With (a), node IDs of 1,216-2,592 bytes would make every routing-table entry, FINDNODE target and enode kilobytes long. With (c), identity would depend on chain state, which a node that is still syncing does not have, and registration would cost gas.
-- *Status.* Hashes are mainnet practice in discv5 and libp2p; KEM-key hashes are proposed (Tectonic, March 2026).
+- *Status.* Hashes are mainnet practice in discv5 and libp2p; hashes of KEM keys (Tectonic, March 2026) and of ML-DSA keys (network-specs PR #340, December 2026) are proposed.
 
-**307. Discovery without signatures** ([Chapter 38](38-pq-channels-and-identity.md))
+**312. Discovery without signatures** ([Chapter 38](38-pq-channels-and-identity.md))
 
 - *Question.* If no post-quantum signature fits a discovery packet or a 300-byte record, should discovery still authenticate anything?
-- *Choice.* No decision. Tectonic argues for (b): "an adversary can already locally generate many key pairs" (Marcus et al., 2018), so a signature in discovery proves little, and the node ID learned in discovery is checked when the connection is made. ethp2p follows the same principle for its records: "The record adds endpoints and never decides identity" because "anyone can replay another node's record".
+- *Choice.* Not decided, but (c) is where the work goes: the author of discv5 proposes it, and his QUIC draft is made to carry discovery later. All designs agree that the record loses its signature.
 - *Otherwise.* (a) multiplies discovery traffic: a NODES answer of 16 ML-DSA-44 records is about 60 KB instead of at most 4.8 KB, and every forged packet costs a signature verification. With (b), Mallory can fill routing tables with false addresses for real node IDs at no cost; each such entry costs a victim one failed dial before it is discarded.
-- *Status.* (b) is proposed for discv4 (Tectonic, March 2026). For discv5 and the ENR, no proposal exists as of 18 November 2026; the question is open.
+- *Status.* (b) is proposed for discv4 (Tectonic, March 2026). (c) is proposed for discv5 and the ENR (issue #294, open on 23 December 2026; no specification text). (d) is Specified in the discv5 documents (Chapter 46).
 
-**308. A new Noise protocol beside `/noise` instead of changing `/noise`** ([Chapter 38](38-pq-channels-and-identity.md))
+**313. A new Noise protocol beside `/noise` instead of changing `/noise`** ([Chapter 38](38-pq-channels-and-identity.md))
 
 - *Question.* How should libp2p add ML-KEM to Noise without a network-wide switch day? Raised in libp2p/specs #723, June 2026.
 - *Choice.* (a), "keeping the spec's 'one id, one fixed suite' design": libp2p chose Noise in 2019 partly because it has no cipher negotiation (Chapter 17), and a new id keeps that property. Mixed fleets fall back with "no flag day".
-- *Otherwise.* (b) would break every deployed `/noise` peer, or it would reintroduce in-band negotiation, the complexity that Noise was chosen to avoid. (c) costs nothing in Noise but leaves every TCP connection classical for as long as TCP remains a required fallback in the consensus specification.
-- *Status.* Proposed: libp2p/specs PR #727 (draft, open), rust-libp2p PR #6481 (open). As of 18 November 2026 no Ethereum client uses hybrid Noise.
+- *Otherwise.* (b) would break every deployed `/noise` peer, or it would reintroduce in-band negotiation, the complexity that Noise was chosen to avoid. (c) costs nothing in Noise, but it leaves TCP connections classical until TCP is retired or carries TLS; Ethereum is moving in this direction (Section 38.5.5).
+- *Status.* Proposed: libp2p/specs PR #727 (open) and rust-libp2p PR #6481 (draft), both checked on 23 December 2026. We found no Ethereum client that uses hybrid Noise.
 
-**309. Upgrade RLPx in place or move the execution layer to QUIC** ([Chapter 38](38-pq-channels-and-identity.md))
+**314. One node key in the certificate, or a host key that signs a TLS key** ([Chapter 38](38-pq-channels-and-identity.md))
 
-- *Question.* How should devp2p's transport become post-quantum? Open in November 2026.
-- *Choice.* Not decided. For (a): the smallest change to clients, and no signatures.
-- *Otherwise.* (a) keeps the frame layer that the devp2p specification itself calls "broken" because both directions reuse one AES-CTR keystream, and needs its own new identity type in discovery anyway. (b) gives hybrid confidentiality almost for free but still needs a post-quantum `id-proof` and a discovery redesign; it is also a much larger engineering change for five execution clients.
-- *Status.* (a) Proposed (ethresear.ch, March 2026). (b) Proposed (draft devp2p PR #276, updated 17 November 2026). (c) Idea.
+- *Question.* When node identities become ML-DSA keys, does the node key itself sign the TLS handshake? Asked in issue #294 on 3 December 2026.
+- *Choice.* Not decided. For (a): one key and one signature fewer per side, 6,152 instead of 9,884 bytes, and no libp2p.
+- *Otherwise.* With (a), a stolen TLS key means a new node ID, and with it new subnets and custody columns (Chapter 18). With (b), every handshake pays for the second key.
+- *Status.* Proposed, both. PR #340 is an early draft; the post is a research proposal. Izar needs neither.
 
-**310. When to migrate (key exchange now, identity before Q-day)** ([Chapter 38](38-pq-channels-and-identity.md))
+**315. Upgrade RLPx in place or move the execution layer to QUIC** ([Chapter 38](38-pq-channels-and-identity.md))
+
+- *Question.* How should devp2p's transport become post-quantum? Open since 2025.
+- *Choice.* Not decided formally, but only (b) is being written as a specification. On the P2P call of 16 December Lange said about the execution layer: "we for sure know that we have to replace the protocol there" (01:05:53).
+- *Otherwise.* (a) is the smallest change to clients and its handshake has 7.1 KB instead of 18.6 KB. But it keeps the frame layer that the devp2p specification itself calls "broken" because both directions reuse one AES-CTR keystream, and it needs its own new identity type in discovery anyway.
+- *Status.* (a) Proposed (ethresear.ch, March 2026). (b) Proposed (draft PR #340, opened 15 December 2026). (c) Idea.
+
+**316. When to migrate (key exchange now, identity before Q-day)** ([Chapter 38](38-pq-channels-and-identity.md))
 
 - *Question.* In what order, and how early, should the network's cryptography change? Discussed since the PSE survey (April 2025); stated on All Core Devs in November 2026.
-- *Choice.* (b), in practice: TLS became hybrid through library defaults, hybrid Noise is proposed, identity proposals are early. The arguments are the deadline, cost and dependency reasons of Section 38.9.1.
-- *Otherwise.* (a) leaves every session recorded until the change readable after Q-day, and gives the identity redesign, which needs all clients and a new discovery protocol, no time. (c) would delay the cheap fix by the years the identity design needs; with consensus-layer TLS already hybrid, this is no longer a real option there.
-- *Status.* Hybrid TLS on mainnet consensus-layer QUIC connections where both sides support it; hybrid Noise proposed; devp2p classical; post-quantum identities proposed for libp2p (ML-DSA peer IDs) and RLPx (KEM keys), no proposal for discv5 and the ENR. None of the calls of December 2026 discussed transport or discovery keys (as of 7 December). Chapter 41 places this in the overall fork plan.
+- *Choice.* (b) on the consensus layer, in practice: TLS became hybrid through library defaults, and identity proposals are early. The arguments are the deadline, cost and dependency reasons of Section 38.9.1.
+- *Otherwise.* (a) leaves every session recorded until the change readable after Q-day, and gives the identity redesign, which needs all clients and a new discovery protocol, no time. (c) delays the cheap fix until the identity design is finished; for the execution layer this is the price today.
+- *Status.* Hybrid TLS on mainnet consensus-layer QUIC connections where both sides support it; everything else is classical. Post-quantum node keys are Proposed for all protocols (Table 38.6) and Scheduled for none. Chapter 41 places this in the overall fork plan.
 
 
 ### Chapter 39. Post-quantum transactions and the execution-layer network
 
-**311. Stateless hash-based signatures (leanSPHINCS) for accounts** ([Chapter 39](39-pq-transactions.md))
+**317. Stateless hash-based signatures (leanSPHINCS) for accounts** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* Which post-quantum signature family should Ethereum accounts use by default? Discussed in the PQTS breakout series from February to November 2026.
 - *Choice.* (c), with (e) still allowed as a wallet choice. The arguments recorded in PQTS #14 and ACDE #247: one hash-based family across consensus, transactions and data availability; assumptions that rest only on a hash; cheap aggregation inside leanVM for Keccak-based schemes; and no precompile that a future zkEVM would have to prove.
 - *Otherwise.* With (a) and Falcon, each transaction would carry 666 bytes of signature instead of 6,772, about 10 times less, and Table 39.3 shows that today's pool rules would hardly notice. The ML-DSA camp also had a real argument: cloud key management services and hardware security modules already sign with ML-DSA (EIP-8355 motivation), and a hash-only path "risks non-compliance with HSMs and Web2 infrastructure" (PQTS #10).
-- *Status.* The leanSPHINCS verifier is part of the EIP-8141 Draft text since 5 December 2026 (**Specified**, Section 39.3.2), and EIP-8141 is Scheduled for Inclusion in Hegotá. The scheme is under audit. Whether the fork also gets a second verifier for users who need a NIST standard is not settled: on 17 December 2026 ACDE #251 declined further verifiers by default and left one last discussion for 29 December. Drafts exist for ML-DSA-44 (EIPs PR #12902), for SLH-DSA (EIP-8538) and for two larger classical curves, P-384 and P-521 (PR #12955).
+- *Status.* The leanSPHINCS verifier is part of the EIP-8141 Draft text since 5 December 2026 (**Specified**, Section 39.3.2), and EIP-8141 is Scheduled for Inclusion in Hegotá. The scheme is under audit. Whether the fork also gets a second verifier for users who need a NIST standard is not settled: on 17 December 2026 ACDE #251 declined further verifiers by default and left one last discussion for 29 December. Three open pull requests propose such verifiers: ML-DSA-44 (EIPs PR #12902), SLH-DSA (EIP-8562, PR #12945) and the larger classical curves P-384 and P-521 (PR #12955). Section 39.3.3 explains what the call prefers instead.
 
-**312. A 40-byte signature hash, taken with SHAKE256** ([Chapter 39](39-pq-transactions.md))
+**318. A 40-byte signature hash, taken with SHAKE256** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* Which hash of the transaction does a 160-bit signature sign? Decided in EIP-8141 on 17 December 2026 and presented at ACDE #251 on the same day.
 - *Choice.* (d). A collision in the hash moves Alice's signature to another transaction, so the hash needs the strength of the signature: 320 bits of output for 160 bits against collisions.
 - *Otherwise.* With (a), wallets, libraries and hardware could keep their hash code, and the transaction signature would be worth 128 bits instead of 160 against an attacker who can choose what Alice signs. The cost of (d) is that every program that builds a frame transaction needs a second hash function, and that the hash does not fit in one 32-byte EVM word.
 - *Status.* Specified (EIP-8141 Draft). A client developer proposes to hash an SSZ tree instead of the RLP bytes; ACDT #108 put this off until hegota-devnet-2.
 
-**313. The public mempool relays only self-paying senders** ([Chapter 39](39-pq-transactions.md))
+**319. The public mempool relays only self-paying senders** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* Which frame transactions may a node gossip, when the payer can be another account than the sender? Decided in the EIP-8141 text on 21 December 2026 (pull request #12991).
 - *Choice.* (c). A shared payer lets one change of state invalidate many pending transactions.
 - *Otherwise.* With (b), users without ETH could send through the public pool, but every node would need the paymaster code, its balance reservations and a second set of rules. With (a), nodes would keep reputation tables, as ERC-4337 bundlers do.
 - *Status.* Specified (EIP-8141 Draft since 21 December 2026).
 
-**314. How post-quantum signatures enter EIP-8141** ([Chapter 39](39-pq-transactions.md))
+**320. How post-quantum signatures enter EIP-8141** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* How does a frame transaction declare a post-quantum signature, and where do its 7 kilobytes travel? Open from the leanSPHINCS pull request of 4 November 2026 until the merge of PR #12714 on 5 December 2026.
 - *Choice.* (A2), merged into the Draft on 5 December 2026. The EIP's rationale: proof frames "provide the same inputs without a second list and also cover bespoke signature schemes and proof systems such as STARKs", and a new scheme "does not change the transaction format".
 - *Otherwise.* Without aggregation the four designs carry about the same bytes: 7,921 to 8,073 bytes per transaction between peers, measured with 7,740-byte signatures. So segregating the witness saves no bandwidth.
-- *Status.* Specified: EIP-8141 Draft since 5 December 2026, verifier addresses provisional. EIP-8141 is Scheduled for Inclusion in Hegotá; none of the alternatives is scheduled. Still open: the EIP defines the form of a transaction without its proofs for hashing only, "it does not accept it in a transaction", and it sets no lower price for a removed proof. The adaptation of EIP-8288 to proof frames (PR #12787) and EIP-8504 (PR #12672) were open pull requests on 22 December 2026.
+- *Status.* Specified: EIP-8141 Draft since 5 December 2026, verifier addresses provisional. EIP-8141 is Scheduled for Inclusion in Hegotá; none of the alternatives is scheduled. Still open: the EIP defines the form of a transaction without its proofs for hashing only, "it does not accept it in a transaction", and it sets no lower price for a removed proof. The adaptation of EIP-8288 to proof frames (PR #12787) and EIP-8504 (PR #12672) are open pull requests on 23 December 2026.
 
-**315. Scheme agility through account abstraction, not one enshrined scheme** ([Chapter 39](39-pq-transactions.md))
+**321. Scheme agility through account abstraction, not one enshrined scheme** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* How should the transaction format support post-quantum signatures? Settled in principle in PQTS #1 (2026-02-04) and in practice when EIP-8141 was scheduled (ACDE #244, 2026-08-27).
 - *Choice.* (e), EIP-8141: until 4 December 2026 with a short numbered registry of protocol-validated schemes, since 5 December with protocol verifiers at reserved addresses (Section 39.3.2). Accounts change their validation logic without a fork; key rotation is native; and proofs stay hidden from the EVM so that they can be aggregated later (EIP-8141 rationale; PQTS #4).
 - *Otherwise.* With (a), each change of scheme or parameter set would need a fork and a new transaction type, each with its own pool and propagation rules. (The leanSPHINCS set changed three times between 7 and 14 December 2026.) With (b), the format would be agile but the account would still be bound to one key.
 - *Status.* EIP-8141 is **Scheduled** for Hegotá (Scheduled for Inclusion at ACDE #244; "spec changes remain possible"). It had been dropped as headliner in April (PQTS #6) and came back. EIP-7851 and EIP-8151 are Scheduled for Inclusion since ACDE #251 (17 December 2026). The scheme inside the protocol verifier is not agile: a verifier is bound to one parameter set. The EIP says that a change before activation "requires an explicit specification update". A commenter asked for a new address for every parameter set after activation, because a change in place would lock every account that stores an old key (ethereum-magicians.org topic 30775).
 
-**316. A lower floor price for the bytes of a protocol proof** ([Chapter 39](39-pq-transactions.md))
+**322. A lower floor price for the bytes of a protocol proof** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* What should one byte of a post-quantum signature cost in a block? Decided in EIP-8141 on 19 December 2026 (pull request #12919), after a discussion at ACDE #251.
 - *Choice.* (b) with 48 gas. The proof "cannot be padded or chosen freely", so it cannot carry smuggled data, but it still takes space in the block.
 - *Otherwise.* With (a), a 60M-gas block would hold 132 transfers instead of 174. With (c), a transfer would cost about 150,000 gas and the block would hold up to 400 of them, but 60M gas would then buy about 2.8 MB of signatures, more than twice the bytes that the floor allows today.
 - *Status.* Specified (EIP-8141 Draft). An EIP that adds another verifier must state its own rate.
 
-**317. Aggregate in the mempool rather than in the block or at the builder** ([Chapter 39](39-pq-transactions.md))
+**323. Aggregate in the mempool rather than in the block or at the builder** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* Where should post-quantum signatures and privacy proofs be compressed into one proof? Posed in January 2026 (ethresear.ch 23838) and specified in June 2026 (EIP-8288).
-- *Choice.* (e). STARK witnesses of 128-512 kB cannot be gossiped per transaction under any pool rule in use; the proving overhead per peer is constant in the number of transactions; the block carries one proof; inclusion lists (FOCIL) can carry the same proof format; and the circuit is the one the consensus layer will use for its own signatures (EIP-8288 rationale: the use case "is almost identical to the consensus layer's use ...
+- *Choice.* (e). STARK witnesses of 128-512 kB cannot be gossiped per transaction under any pool rule in use; the proving overhead per peer is constant in the number of transactions; the block carries one proof; inclusion lists (FOCIL) could carry the same proof format; and aggregated validator signatures need almost the same circuit (EIP-8288 rationale: the use case "is almost identical to the consensus layer's use case").
 - *Otherwise.* With (a), a 60M-gas block holds about 174 transfers instead of about 1,180, and privacy proofs do not fit in a transaction at all; but no node has to prove anything, and Kiraly's runs show the pool carries today's signature load at about 1 Mbit/s per node, an order of magnitude below the standing cost of (e) (Section 39.6.1). With (b), blocks are small but every hop still carries every signature, and privacy proofs ...
-- *Status.* EIP-8288 is a Draft EIP (**Specified**), not scheduled for any fork; the strawmap places it with "leanSPHINCS PQ transactions" in fork I*. Prototypes exist in ethrex (branch `eip-8288`) and Nethermind; the daisugi testnet v0.3 ran one transaction with a STARK over 20 SPHINCS signatures (PQTS #17, 2026-10-28), aggregating once per block rather than per interval (PQTS #16 decision) (**Devnet**). Its wire protocol exists as two Draft EIPs merged on 2026-11-23, EIP-8512 (`eth/74`) and EIP-8437 (`eth/75`) (**Specified**), with provisional message IDs.
+- *Status.* EIP-8288 is a Draft EIP (**Specified**) and not scheduled for any fork on 23 December 2026. On 15 December Vitalik Buterin wrote in the chat of the PQAI community call: "tentative internal plan is to do 8288 in I* and make I* also a really quick single-issue fork that can happen very soon after H*" (00:20:35). I* is the old name of Izar, the fork after Hegotá. One week later ACDC #194 made PQ Orbit the main feature of Izar, and no call has placed EIP-8288 in a fork since. Prototypes exist in ethrex (branch `eip-8288`) and Nethermind; the daisugi testnet v0.3 ran one transaction with a STARK over 20 SPHINCS signatures (PQTS #17, 2026-10-28), aggregating once per block rather than per interval (PQTS #16 decision) (**Devnet**). Its wire protocol exists as two Draft EIPs merged on 2026-11-23, EIP-8512 (`eth/74`) and EIP-8437 (`eth/75`) (**Specified**), with provisional message IDs.
 
-**318. A frame mode for dependencies, not an EVM opcode** ([Chapter 39](39-pq-transactions.md))
+**324. A frame mode for dependencies, not an EVM opcode** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* How does a transaction declare what the block proof must cover? Decided by the EIP-8288 authors (June 2026).
 - *Choice.* (c). A pool node must know all dependencies of a transaction before it accepts it, and must be sure that later execution will not create new, unproven ones.
 - *Otherwise.* With (a), a node could accept a transaction and discover during execution that it depends on a proof nobody has: an easy way to fill pools with transactions that can never be included. Option (b) is "viable" in the EIP's words, but forces EVM execution and dependency validation to run one after the other.
 - *Status.* Part of the EIP-8288 Draft (**Specified**).
 
-**319. Push proofs every interval, or announce coverage and fetch** ([Chapter 39](39-pq-transactions.md))
+**325. Push proofs every interval, or announce coverage and fetch** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* How do aggregated proofs travel between mempool nodes? Open in November 2026; EIP-8288 describes push, EIP-8437 announce-and-fetch.
 - *Choice.* None yet. The argument is the triangle of Chapter 5 again.
 - *Otherwise.* If (a) is kept with 50 transaction peers, upload would be 50 × 256 KiB × 8 / 1 s ≈ 105 Mbit/s, impossible for any home node: so (a) cannot survive unchanged. With (d), honest nodes save bandwidth, but a node that skips fetching a raw transaction because someone announced a covering proof can be misled: Kiraly notes that "an announced proof that the node never requests can still hold back the raw fetch", and that the ...
 - *Status.* (c) is **Specified**: EIP-8437 was merged as a Draft on 2026-11-23 as `eth/75`, with Kiraly among its authors; its announcement now also lists per-transaction metadata for wrappers of at most 17 transactions. Design 4 is **Proposed** (a forum post and a pull request). Under debate.
 
-**320. Where the signature is verified** ([Chapter 39](39-pq-transactions.md))
+**326. Where the signature is verified** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* Who checks a post-quantum transaction signature, and in what form? This runs through all the 2026 decisions: PQTS #6 and #14, ACDE #247, PR #12616, the proof frames of PR #12714 and EIP-8288.
 - *Choice.* (d) as the near-term step and (e) as the goal; (a) and (b) were rejected. The protocol verifiers are claim-only, not precompiles, so that "every leanSPHINCS verification goes through a proof frame, which an aggregate can stand in for" (EIP-8141 rationale).
 - *Otherwise.* With (a), verification would cost 3,000-13,500 gas instead of 23,500. The gain would be hidden under the calldata floor, and every ML-DSA transaction would still pay about 150,000-300,000 gas for its signature data at 64 gas per byte, and every future zkEVM would have to prove a lattice verifier.
-- *Status.* EIP-8355 **Declined** for Hegotá (ACDE #247, 2026-10-08). EIP-8538 (SLH-DSA-SHA2 precompiles, 230,000 to 710,000 gas) is a Draft of December 2026 without a place in a fork; like all further verifiers it is declined by default until the call of 29 December. Option (d) is in the EIP-8141 Draft since 5 December 2026 (**Specified**). EIP-8288 is a Draft (**Specified**), not scheduled: a community call on 15 December placed aggregation in the fork after Hegotá.
+- *Status.* EIP-8355 **Declined** for Hegotá (ACDE #247, 2026-10-08). EIP-8538 (SLH-DSA-SHA2 precompiles, 230,000 to 710,000 gas) is a Draft of December 2026 without a place in a fork. Further protocol verifiers, such as EIP-8562 for SLH-DSA, are declined by default until the call of 29 December; for (c), the opcode `KECCAKF1600` is planned by default (Section 39.3.3). Option (d) is in the EIP-8141 Draft since 5 December 2026 (**Specified**). EIP-8288 is a Draft (**Specified**) and not scheduled for any fork (Section 39.5.5).
 
-**321. Prepare freeze and recovery rules in advance** ([Chapter 39](39-pq-transactions.md))
+**327. Prepare freeze and recovery rules in advance** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* What should Ethereum do for accounts that have not migrated when a quantum computer appears? Raised in 2024 (ethresear.ch 18901), drafted in September 2026 (EIP-8425), rewritten in November 2026.
 - *Choice.* EIP-8425 takes (c). Until 27 November 2026 it offered (d) as a second path; the rewrite kept only the seed proof.
 - *Otherwise.* With (a), the EF's estimate of about 0.1 % of supply in dormant exposed accounts would be at risk, and so would every slow custodian. With (b), client teams would write, test and ship a fork under attack, and a rollback would undo honest transactions as well.
 - *Status.* EIP-8425 Draft (**Specified**); `SECP256K1_RETIREMENT_TIME` TBD; not considered for any fork. The seed proof is a RISC Zero STARK with a reference verifier and measured proving times.
 
-**322. Two key profiles with their own limits, one signature format** ([Chapter 39](39-pq-transactions.md))
+**328. Two key profiles with their own limits, one signature format** ([Chapter 39](39-pq-transactions.md))
 
 - *Question.* How many signatures should one account key be able to make? Debated in PQTS #17 and #18 (October and November 2026) and settled by the parameters of `ethereum/lean-sphincs` in December 2026.
 - *Choice.* (c). Most accounts sign rarely and on weak devices, and a few sign all day on servers.
@@ -2467,134 +2511,141 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 40. Data availability after KZG
 
-**323. Encode and prove instead of FRIDA, ZODA or plain Merkle roots** ([Chapter 40](40-pq-data-availability.md))
+**329. Encode and prove instead of FRIDA, ZODA or plain Merkle roots** ([Chapter 40](40-pq-data-availability.md))
 
 - *Question.* Which hash-based commitment replaces KZG in PeerDAS? Answered in 2026 by the authors of LeanDA (topic 25642) and of EIP-8479 (created 2026-10-26).
 - *Choice.* (c). The LeanDA authors (Meng, Wagner, Kadianakis, Risitano) keep repairability, so that "reconstructed symbols can be reinserted into the network and verify with respect to the (potentially maliciously generated) commitment".
 - *Otherwise.* With (a), section 40.2.2 shows the failure: one malicious builder makes honest reconstructors disagree, at no cost beyond one slot. With (b), the surrounding protocol would need new rules for rebuilt cells, for example accepting them only from trusted parties or adding a dispute step; the authors give no numbers, but every PeerDAS mechanism that re-publishes cells (reconstruction, distributed publishing from the ...
-- *Status.* Proposed (LeanDA, benchmarked prototype, 2026); Specified as draft EIP-8479 (open pull request, November 2026).
+- *Status.* Proposed (LeanDA, benchmarked prototype, 2026); Specified as draft EIP-8479, still an open pull request on 23 December 2026.
 
-**324. One SNARK or two for the LeanDA commitment** ([Chapter 40](40-pq-data-availability.md))
+**330. One SNARK or two for the LeanDA commitment** ([Chapter 40](40-pq-data-availability.md))
 
 - *Question.* Should the LeanDA commitment keep its single proof, whose proved security ends near 2^85 hash queries, or add a second proof for a bound close to 128 bits? Raised by Benedikt Wagner on 24 November 2026 (ethresear.ch 26285).
 - *Choice.* Not made. Wagner: "Whether one wants to consider this scheme as a replacement for the original scheme depends on how big the efficiency impact would be."
 - *Otherwise.* With (b), the number of hash queries at which the proved bound says nothing moves from about 2^85.3 to close to 2^128 (with 128-bit building blocks, as Wagner states), but every commitment needs two SNARKs, so the prover's seconds of Section 40.3.3 grow; the post gives no measurement of by how much. With (c), there is no square-root loss either, but the author calls it "less efficient than the main proposal".
-- *Status.* Proposed (a forum post with a Lean proof, 2026-11-24). No source records that EIP-8479 adopted it by 7 December 2026.
+- *Status.* Proposed (a forum post with a Lean proof, 2026-11-24). EIP-8479 has not adopted it: on 23 December 2026 it still makes one proof for a batch of blobs. It admits: "The current security analysis does not establish the full targeted security level for this construction; however, no attack matching the weaker proven bound is currently known."
 
-**325. One Merkle tree per blob, not one tree per column** ([Chapter 40](40-pq-data-availability.md))
+**331. One Merkle tree per blob, not one tree per column** ([Chapter 40](40-pq-data-availability.md))
 
 - *Question.* What does a commitment cover: one blob (a row), or a whole block's matrix (with trees per column, as in the LeanDA prototype)? Decided in the EIP-8479 draft (October 2026).
 - *Choice.* (a). The rationale: "Anyone holding a blob can derive and seed any of its cells and authentication paths without waiting for the other blobs or their ordering to be finalized.
 - *Otherwise.* With (b), a path is known only after the builder fixes the block's blob list. Paths could not be computed from a blob in the pool, a node could not build columns from its own pool with `getBlobs` before the block arrives (distributed publishing, Chapter 23), and every late change to the blob list would invalidate every path.
-- *Status.* Specified (draft EIP-8479, November 2026).
+- *Status.* Specified (draft EIP-8479, December 2026).
 
-**326. Who produces the LeanDA proof** ([Chapter 40](40-pq-data-availability.md))
+**332. Who produces the LeanDA proof** ([Chapter 40](40-pq-data-availability.md))
 
-- *Question.* The proof needs the whole blob as private input and costs seconds of CPU. Who computes it, and when? Open in the EIP-8479 draft (still on 7 December 2026), which says only "a proof producer".
-- *Choice.* Not made. The draft's structure (a proof per transaction, declared in a dependency frame, folded by EIP-8288) keeps the work out of the slot's critical path, which rules out (c) as the default.
-- *Otherwise.* With (c), the prototype rate of about 0.9 MiB/s means about 3 s of a 16-core desktop for 21 blobs after the builder chooses its transactions, growing linearly with the blob count. leanVM's own LeanDA circuit (section 40.3.3) proved 32 blobs in about 0.69 s on an M4 Max laptop (22 December 2026), which makes (c) less costly but still puts it after the builder's choice. With (a), each sender pays: one 2x row (310 KiB) ...
-- *Status.* Under debate (draft EIP-8479; listed as an open question in the research notes).
+- *Question.* The proof needs the whole blob as private input and costs CPU time. Who computes it, and when? Open in the EIP-8479 draft (still on 23 December 2026), which says only "proof producer".
+- *Choice.* Not made. Since 8 December 2026 one proof may cover the blobs of several transactions, so a later actor can cover more blobs with one proof.
+- *Otherwise.* With (a), each sender pays: in the prototype one 2x row (310 KiB) took 0.667 s and produced a 277 KB proof, so for a single blob the proof is larger than the data. The LeanDA authors make the same point about per-row proving: it pays only if the row proof is below about 278 KiB (2x rows) or 588 KiB (4x rows).
+- *Status.* Under debate (draft EIP-8479).
 
-**327. Keep 128 columns and depth-7 paths (proof size against sampling design)** ([Chapter 40](40-pq-data-availability.md))
+**333. Keep 128 columns and depth-7 paths (proof size against sampling design)** ([Chapter 40](40-pq-data-availability.md))
 
 - *Question.* When KZG goes, should the cell geometry change with it? Decided in the EIP-8479 draft (October 2026), against the background of PeerDAS plans for smaller samples.
 - *Choice.* (a). The draft does "not change column custody assignments, sampling, subnet allocation, or recovery thresholds", so the post-quantum change touches only the cryptography and the containers, not the custody and subnet machinery that took years to tune.
 - *Otherwise.* With (b) at 256 columns and 1,024-byte cells, each path would be 256 bytes, 25 % of its cell, and every subnet, custody and ENR parameter would change in the same fork as the cryptography. With (c) at 64 columns and 4,096-byte cells, paths would be 192 bytes (under 5 % of a cell), but each sample would cover 1/64 instead of 1/128 of the data, and a node sampling 8 columns would download twice as much.
 - *Status.* Specified (draft EIP-8479). The interaction with smaller-cell and 2D plans is open.
 
-**328. Omit paths when the receiver can reconstruct** ([Chapter 40](40-pq-data-availability.md))
+**334. Omit paths when the receiver can reconstruct** ([Chapter 40](40-pq-data-availability.md))
 
 - *Question.* In a `Cells` response, must every cell carry its path? Decided in the EIP-8479 draft (October 2026) for the execution-layer pool only.
 - *Choice.* (b). With 64 cells the receiver can rebuild the blob, and one root comparison then authenticates every cell at once.
-- *Otherwise.* With (a), a provider in the sparse blobpool, which fetches all 128 cells, would download 128 × 224 = 28,672 bytes of paths per blob: 10.9 % of a 262,144-byte blob, 21.9 % of a 131,072-byte blob, and 14 times the data for a 2,048-byte blob. In its favour, (a) lets a node reject a bad cell after eight hashes instead of after decoding a whole blob, which matters if Mallory sends many large, wrong responses.
+- *Otherwise.* With (a), a provider in the sparse blobpool, which fetches all 128 cells, would download 128 × 224 = 28,672 bytes of paths per blob, 10.9 % of the 262,144 bytes of cells. In its favour, (a) lets a node reject a bad cell after eight hashes instead of after decoding a whole blob, which matters if Mallory sends many large, wrong responses.
 - *Status.* Specified (draft EIP-8479).
 
-**329. When to replace KZG** ([Chapter 40](40-pq-data-availability.md))
+**335. When to replace KZG** ([Chapter 40](40-pq-data-availability.md))
 
-- *Question.* In which fork should post-quantum data availability replace KZG? Under discussion in autumn 2026 (strawmap, pqai27 proposal, EIP-8479 draft, PQAI #0).
-- *Choice.* Not made. Both written plans put it after the signature work, because of the dependency on EIP-8141 and EIP-8288 and because calldata is a safe, if expensive, fallback. pqai27 argues for (b): from Hegotá "Ethereum can keep running safely no matter what, at reduced capacity if necessary", and in I* "Post-quantum DA replaces the calldata fallback".
-- *Otherwise.* (a) would need a proof path without EIP-8288: each blob's proof in the block or in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about 3 s per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (22 December 2026). (c) leaves blobs exposed for longer: if Q-day came in 2029, rollups would live on calldata from then until J*.
-- *Status.* Proposed; no fork includes EIP-8479 as of 7 December 2026, and the minimal Hegotá scope discussed at ACDE #250 (3 December 2026) does not include it.
+- *Question.* In which fork should post-quantum data availability replace KZG? Discussed since autumn 2026 (strawmap, pqai27 proposal, EIP-8479 draft, plan of the EF's post-quantum team).
+- *Choice.* No call has decided it, but the work follows (c). The replacement depends on EIP-8288 and leanVM, and calldata is a safe, if expensive, fallback.
+- *Otherwise.* (a) would need a proof path without EIP-8288: each blob's proof in the block or in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about 3 s per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (23 December 2026). (b) would end the exposure of blobs together with that of the votes, but Izar would wait for the proving stack.
+- *Status.* Proposed; no fork includes EIP-8479 on 23 December 2026.
 
 
 ### Chapter 41. Migration: changing the engine in flight
 
-**330. One large fork or a staged migration** ([Chapter 41](41-migration.md))
+**336. One large fork or a staged migration** ([Chapter 41](41-migration.md))
 
-- *Question.* Should Ethereum move to post-quantum cryptography in one hard fork that changes every layer, or in a sequence of steps, each with its own fork or none? Argued since 2024 (the lean consensus programme); answered in practice in November 2026.
+- *Question.* Should Ethereum move to post-quantum cryptography in one hard fork that changes every layer, or in a sequence of steps, each with its own fork or none? Argued since 2024 (the lean consensus programme); answered in practice in November and December 2026.
 - *Choice.* (b). Potuz, in "My Thoughts on the PQ Roadmap" (9 November 2026), breaks the validator part into three steps: "We deploy a contract on L1 where validators can commit to their future PQ keys", then "We fork once, and starting at the fork the EL informs the CL of the keys committed by validators", then "We fork again and disable every non-PQ validator".
-- *Otherwise.* With (a), every piece would wait for the slowest one. In November 2026 the slowest are post-quantum data availability (a draft EIP, no client code) and the choice between PQ-Gasper and PQ-DC (two unmerged branches).
-- *Status.* Staged, as a direction: hybrid TLS deployed without a fork; registry specified in Heze, the consensus-layer half of Hegotá (EIP-8483, since 5 December 2026), with the final Hegotá scope due on 17 December 2026; signature switch Specified (EIP-8530, Draft, 3 December 2026, and the draft branches); frames Scheduled for Hegotá.
+- *Otherwise.* With (a), every piece would wait for the slowest one. In December 2026 the slowest are post-quantum blobs (a draft EIP, no client code) and an audited proof system.
+- *Status.* Staged: hybrid TLS deployed without a fork; registry (EIP-8483) and frames (EIP-8141) Scheduled for Hegotá; the signature switch Scheduled for Izar (22 December 2026), with a specification on the consensus-specs `master` branch. Neither fork has a date.
 
-**331. Protect the transport first, even though it matters least** ([Chapter 41](41-migration.md))
+**337. Protect the transport first, even though it matters least** ([Chapter 41](41-migration.md))
 
 - *Question.* In what order should the three exposed groups be protected: validators, user accounts, and the network's own channels and identities?
 - *Choice.* All three at once, each on its own path, which the staged plan allows. The transport went first in time because it needed nothing: hybrid key exchange protects against recording *today* (Chapter 38), costs a few kilobytes and arrived through libraries.
-- *Otherwise.* Strict ordering (a) would have held back hybrid key exchange, although nothing stood in its way, and every session recorded in the meantime would stay readable after Q-day. Strict ordering (c) would let accounts wait for a consensus design that is still under debate, although frames do not depend on it.
-- *Status.* Transport: hybrid TLS deployed where libraries support it; Noise and devp2p Proposed. Validators: a registry specified in Heze since 5 December 2026, its place in Hegotá to be confirmed with the final scope on 17 December; the switch was proposed for Hegotá by pqai27 and placed in J* on the strawmap, and since December 2026 it is planned soon after Hegotá, with no date (Section 41.6). Accounts: frames Scheduled for Hegotá; the leanSPHINCS verifier in the EIP-8141 Draft since 5 December 2026; how an account retires its old key is under debate.
+- *Otherwise.* Strict ordering (a) would have held back hybrid key exchange, although nothing stood in its way, and every session recorded in the meantime would stay readable after Q-day. Strict ordering (c) would let accounts wait for the consensus switch, although frames do not depend on it.
+- *Status.* Transport: hybrid TLS deployed where libraries support it; Noise and RLPx successors Proposed. Validators: registry Scheduled for Hegotá, switch Scheduled for Izar. Accounts: frames, the leanSPHINCS verifier and the ways to retire an ECDSA key Scheduled for Hegotá (Section 41.6). On 17 December 2026 Justin Drake suggested on ACDE #251 to put the consensus layer before the execution layer. Potuz answered that this changes nothing in the order of the forks, because one fork must first collect the keys (Section 25.9.3).
 
-**332. How the registry authenticates and what it stores** ([Chapter 41](41-migration.md))
+**338. How the registry authenticates and what it stores** ([Chapter 41](41-migration.md))
 
 - *Question.* Who may register a validator's post-quantum key, what proves it, and what does the chain store? Discussed in the registry post (June 2026), decided for EIP-8483 at the breakout call of 17 November 2026, and preferred to the competing draft EIP-8450 at the breakout call of 4 December 2026 (a remark by Justin Traglia, not a formal decision).
 - *Choice.* (b), (e) and (f), with the proof checked on the execution layer. The call records the arguments for (b): operators with keys in trusted execution environments "with no ability to extract them", the precedent that "all credential rotations ... have used withdrawal credentials", and the wish of client teams not to add signing paths.
 - *Otherwise.* With (a), a validator whose operator lost the BLS key could never register, although its owner can still withdraw; with (b), that validator can register. With (a), registration would not depend on the security of an execution-layer account; with (b), a withdrawal address that is an ECDSA account is as weak as every other ECDSA account once a quantum computer exists (Section 41.8.1).
-- *Status.* Specified: EIP-8483 is a Draft and part of the Heze specification; EIP-8450 remains a Draft that the breakout of 4 December passed over.
+- *Status.* Scheduled for Hegotá: EIP-8483 is a Draft and part of the Heze specification. EIP-8450 remains a Draft that the breakout of 4 December passed over.
 
-**333. A fixed registration fee** ([Chapter 41](41-migration.md))
+**339. No registration fee** ([Chapter 41](41-migration.md))
 
-- *Question.* What should a registration cost, so that nobody can fill the queue cheaply? Settled for now on the breakout call of 18 December 2026.
-- *Choice.* (c), 0.0005 ETH. A rising fee is adjusted by the system call, and this call does not run before the fork.
-- *Otherwise.* With (a), a one-day delay would cost an attacker only 209 ETH when gas is at 0.11 gwei, against 3,896 ETH with the fee. With 0.003 ETH the attack would be dearer still, but the whole validator set would pay about 2,360 ETH instead of 393 (786,795 × 0.003).
-- *Status.* Specified in EIP-8483, where the value is "provisional". The call kept it by rough consensus.
+- *Question.* What should a registration cost, so that nobody can fill the queue cheaply? Discussed on the breakout calls of December 2026, decided on ACDC #194 (22 December).
+- *Choice.* (a). A fee is a tax on people who must act anyway: 393 ETH for the whole validator set with (b), 2,360 ETH with (c).
+- *Otherwise.* With (b) or (c), small attackers would be stopped. Against a budget of 10,000 ETH a validator needs 13.5 days of lead time without the fee and 18 hours with 0.0005 ETH.
+- *Status.* Decided on 22 December 2026 ("Yep, let's do it.", Justin Traglia, 00:23:32). The EIP text of 23 December still has 0.0005 ETH; the open pull request EIPs #12998 removes the fee and its query function.
 
-**334. Register one key and allow overwrites, or register keys for several hashes** ([Chapter 41](41-migration.md))
+**340. Register one key and allow overwrites, or register keys for several hashes** ([Chapter 41](41-migration.md))
 
 - *Question.* How should the registry survive a change of the hash function inside the signature, which happened three times in 2026?
 - *Choice.* (a). The call of 17 November wanted to "keep it simple".
 - *Otherwise.* With (c), a break of one hash would cost nothing at the switch: the fork would use the second key. The price is two or three times more key generation and storage for every validator, and the guarantee holds only for the hashes chosen in advance; Keccak-256, the hash finally chosen, was not on the registry post's list.
-- *Status.* (a) Specified in Draft EIP-8483 and in Heze (December 2026). (b) and (c) Proposed in ethresear.ch 25040, not adopted.
+- *Status.* (a) Scheduled for Hegotá in EIP-8483 and Heze. (b) and (c) Proposed in ethresear.ch 25040, not adopted.
 
-**335. A proof of possession at any leaf** ([Chapter 41](41-migration.md))
+**341. A proof of possession at any leaf** ([Chapter 41](41-migration.md))
 
 - *Question.* At which leaf of the key should the proof of possession be signed? Decided on the breakout call of 11 December 2026.
 - *Choice.* (b). The EIP says that a fixed leaf "would couple it to how the migration fork assigns leaves, such as mapping leaves to slots or letting keys start at a non-zero leaf".
 - *Otherwise.* With (a), every client would know without a record that leaf 0 is spent. But a second proof with other content would be impossible without breaking the key.
-- *Status.* Specified in EIP-8483. The file format for the record is a Draft (EIP-8559).
+- *Status.* Scheduled with EIP-8483. The file format for the record is a Draft (EIP-8559).
 
-**336. Exit unregistered validators at the fork, or keep them** ([Chapter 41](41-migration.md))
+**342. Exit unregistered validators at the fork, or keep them** ([Chapter 41](41-migration.md))
 
 - *Question.* What happens at the switch to a validator that has no post-quantum key? Debated at the breakout call of 17 November 2026.
-- *Choice.* (a) together with (d). The draft "originally suggested requiring 2/3 of validators to have registered", and participants argued that such coupling "could let laggards delay the transition"; one noted that "at beacon chain launch, only a minimum stake threshold was required, not a fraction of all capital" (the genesis rule was `MIN_GENESIS_ACTIVE_VALIDATOR_COUNT = 16,384`).
+- *Choice.* (a). The draft "originally suggested requiring 2/3 of validators to have registered", and participants argued that such coupling "could let laggards delay the transition"; one noted that "at beacon chain launch, only a minimum stake threshold was required, not a fraction of all capital" (the genesis rule was `MIN_GENESIS_ACTIVE_VALIDATOR_COUNT = 16,384`).
 - *Otherwise.* With (b), silent validators would stay in the denominator of every quorum. If more than one third of the stake failed to register, the chain would stop finalising until the inactivity leak of Chapter 15 had drained them, and the network would carry the traffic of a non-finalising chain, with growing state and longer sync, for that whole time.
-- *Status.* Specified in the `pq` and `pq-dc` branches (unmerged) and, since 3 December 2026, in Draft EIP-8530 ("those that did not are exited"); the stake threshold is agreed on the call but not yet written into a specification.
+- *Status.* (a) Scheduled for Izar (EIP-8530, `specs/izar/fork.md`). (c) and (d) are not part of the specification.
 
-**337. An atomic switch, not dual signatures** ([Chapter 41](41-migration.md))
+**343. Close the registry with a small fork before Izar** ([Chapter 41](41-migration.md))
+
+- *Question.* How do all branches of the chain agree on the keys at Izar, although owners may correct a registration at any time? Decided on ACDC #194, 22 December 2026.
+- *Choice.* (a). Francesco D'Amato preferred it slightly "because it doesn't do anything to Hegota".
+- *Otherwise.* With (b) there would be one date less. Ben Edgington named the danger of (a): "the main hazard is about communications" (01:11:22).
+- *Status.* Agreed on the call; no specification and no name yet.
+
+**344. An atomic switch, not dual signatures** ([Chapter 41](41-migration.md))
 
 - *Question.* Should validators move from BLS to leanXMSS at one epoch, or sign with both schemes during a transition period?
-- *Choice.* (a). No source argues for (b); the arithmetic above is the argument against it.
-- *Otherwise.* With (b), the network would carry about 56 MB of extra signatures per slot during the overlap, plus the proofs, and the whole post-quantum pipeline would have to work under real load anyway, so the overlap would not reduce the risk of the switch. Its one advantage would be a soft test: the chain could measure the post-quantum pipeline on mainnet while BLS still decides.
-- *Status.* (a) Specified in the `pq` and `pq-dc` branches. (b) Not proposed. (c) Idea (Discord, June 2026).
+- *Choice.* (a). No source argues for (b).
+- *Otherwise.* With (b), the overlap would be a soft test: the chain could measure post-quantum votes on mainnet while BLS still decides. A cheaper way to get the same evidence is a large devnet.
+- *Status.* (a) Scheduled for Izar. (b) Not proposed. (c) Idea (Discord, June 2026).
 
-**338. Change the beacon chain in place, or start a second chain and merge** ([Chapter 41](41-migration.md))
+**345. Change the beacon chain in place, or start a second chain and merge** ([Chapter 41](41-migration.md))
 
 - *Question.* Should the post-quantum consensus run first as a separate network that later takes over, as the beacon chain did before the Merge, or should the existing chain change at a fork?
-- *Choice.* (b). The urgency argument of Chapter 25 favours the smallest change, and an in-place fork keeps validator indices, balances, withdrawal credentials and the execution layer untouched.
+- *Choice.* (b). The urgency argument of Chapter 25 favours the smallest change, and an in-place fork keeps validator indices, balances, withdrawal addresses and the execution layer untouched.
 - *Otherwise.* With (a), the new chain could be run and attacked on real stake for months before it carried any value, as the beacon chain was; this is a strong advantage, and the Merge showed it works. But the validators of a parallel chain must deposit new stake or move stake across a bridge that is itself authenticated by the old cryptography, and the network must carry two consensus protocols, two sets of gossip topics and two ...
-- *Status.* (a) Abandoned as the mainnet path in 2026 (lean consensus stays a research testbed, specification frozen since 2026-09-02; its repository, leanSpec, was archived on 29 November 2026 in favour of EthLib). (b) Specified: draft branches `pq` and `pq-dc`, and Draft EIP-8530 (3 December 2026).
+- *Status.* (a) Abandoned as the mainnet path in 2026 (lean consensus stays a research testbed, specification frozen since 2026-09-02; its repository, leanSpec, was archived on 29 November 2026 in favour of EthLib). (b) Scheduled: Hegotá and Izar.
 
-**339. How an account retires its ECDSA key in Hegotá** ([Chapter 41](41-migration.md))
+**346. How an account retires its ECDSA key in Hegotá** ([Chapter 41](41-migration.md))
 
-- *Question.* Which mechanism lets an existing account (an EOA) switch its authority from ECDSA to a post-quantum key in the minimal Hegotá, and must contracts that call `ecrecover` be changed too? Open at ACDE #250 (3 December 2026); to be settled at the post-quantum execution-layer breakouts and ACDE #251 (17 December).
-- *Choice.* Not decided. For (a): code reuse is cheap, and 95.5 % of new contracts are copies (Pérez).
-- *Otherwise.* This is still open, so each option's price is stated instead. (a) touches the EVM, the block format, sync and code storage; the call kept it on the devnet without deciding its fate for the fork.
-- *Status.* Under debate as of 7 December 2026. EIP-8298 on bogota-devnet-3 (not a fork decision); set-key an open pull request; EIP-7851 Draft, declined for Hegotá in November and raised again on 3 December; EIP-8151 contested.
+- *Question.* Which mechanism lets an existing account (an EOA) switch its authority from ECDSA to a post-quantum key? Open at ACDE #250 (3 December 2026), decided on ACDE #251 (17 December).
+- *Choice.* (b), (c) and (d). Together they cover accounts without code, accounts with a wallet contract, and the old key inside contracts.
+- *Otherwise.* (a) would have made code reuse cheap for everybody: 95.5 % of the contracts created in one year are exact copies (Pérez). But a peer that serves state would have to serve copied code too, so snap sync would change as well.
+- *Status.* EIP-8141, EIP-7851 and EIP-8151 Scheduled for Hegotá; the update of the fork's list (EIPs pull request #12989) is open. EIP-8298 declined for Hegotá.
 
-**340. One path for normal and emergency, or two** ([Chapter 41](41-migration.md))
+**347. One path for normal and emergency, or two** ([Chapter 41](41-migration.md))
 
 - *Question.* Should Ethereum prepare a special emergency fork for an early quantum computer, and a separate, slower, better design for the planned migration?
-- *Choice.* (b), argued by Potuz ("There were some discussions about having an emergency path and a normal path. I believe this was misguided") and supported by the PQ-CL breakout, which drafts PQ-Gasper as the emergency design and plans to ship it.
+- *Choice.* (b), argued by Potuz ("There were some discussions about having an emergency path and a normal path. I believe this was misguided").
 - *Otherwise.* With (a), the emergency fork would be a specification that no client runs and no network has tested; it would be least ready exactly when it is needed, and two designs would compete for the same developers. With (c) for validators, a quantum computer would find every BLS key exposed and the registry empty, and authentication of new keys would then need proofs of seed knowledge for 786,795 validators at once.
-- *Status.* (b) Proposed (pqai27; PQ-CL breakout, November 2026), and in December 2026 put into practice as a direction: Hegotá is being cut to a minimal post-quantum fork, with its final scope due on 17 December. EIP-8425 Specified (draft).
+- *Status.* (b) Scheduled: Hegotá, then Izar with PQ Orbit. EIP-8560 Scheduled for Glamsterdam. EIP-8425 Specified (Draft), in no fork.
 
 
 ## Part VII - Deep dives
@@ -2602,49 +2653,49 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3
 
-**341. SHA-2 keeps the Merkle-Damgård chain and the Davies-Meyer compression function** ([Chapter 45](45-hash-functions-in-full.md))
+**348. SHA-2 keeps the Merkle-Damgård chain and the Davies-Meyer compression function** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* How should the successor of SHA-1, standardised in FIPS 180-2 (1 August 2002), process a long message?
 - *Choice.* Option (a), with a larger state, more rounds and a stronger message schedule than SHA-1. The designers at the National Security Agency (NSA) did not publish a design rationale; we found none in FIPS 180-2, FIPS 180-4 or RFC 6234.
 - *Otherwise.* With a wide pipe, length extension and the generic long-message attacks would not exist, at the cost of more state per call. With a new structure, SHA-2 would have lost what we read as its main advantage: the cryptanalysts' long experience with the MD4 line (our reading; no source states it).
 - *Status.* Mainnet: SHA-256 is the consensus layer's hash since the beacon chain's genesis (1 December 2020) and an execution-layer precompile at address 0x02 (Section 45.15).
 
-**342. A sponge, and Keccak, for SHA-3** ([Chapter 45](45-hash-functions-in-full.md))
+**349. A sponge, and Keccak, for SHA-3** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* NIST opened a public competition for a new hash function, SHA-3, in November 2007, and chose the winner in October 2012. What should the new standard be built on?
 - *Choice.* Keccak. NIST's third-round report (NIST IR 7896, November 2012) explains the choice: the decision "was based on a number of considerations, particularly security, performance, and the desire for SHA-3 to complement the existing SHA-2 algorithms".
 - *Otherwise.* With BLAKE or Skein, SHA-3 would have been an ARX design like SHA-2, faster in software on general processors, but exposed to the same families of attack if a breakthrough against ARX came. NIST's argument was diversity.
 - *Status.* Standardised in FIPS 202 (August 2015). Keccak-256 with the original padding has been on Ethereum's mainnet since the launch in July 2015 (Section 45.15.1).
 
-**343. 24 rounds for Keccak-f[1600]** ([Chapter 45](45-hash-functions-in-full.md))
+**350. 24 rounds for Keccak-f[1600]** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* How many rounds should Keccak-f[1600] have? Decided in the submission of 2008 and changed in 2009, during the competition.
 - *Choice.* 24, raised from 18 in September 2009. The Keccak team: "In September 2009 we have increased the number of rounds from 18 to 24 in KECCAK-f[1600].
 - *Otherwise.* With 18 rounds, each call would do 25 % less work (18 / 24 = 0.75; our arithmetic). The best published collision attacks of Section 45.13.3 reach 5 rounds in practice and 6 rounds in theory, so 18 rounds would still leave 12 rounds of margin, and the 16-round distinguisher that triggered the change does not threaten the hash.
 - *Status.* Standardised in FIPS 202 (2015). Keccak-256 on Ethereum uses the full 24 rounds.
 
-**344. A domain suffix in SHA-3, and none in Keccak-256** ([Chapter 45](45-hash-functions-in-full.md))
+**351. A domain suffix in SHA-3, and none in Keccak-256** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* Should the standardised Keccak instances append instance-specific bits to the message? Decided between 2013 and the draft FIPS 202 of May 2014.
 - *Choice.* (b). FIPS 202 says: "The suffix supports domain separation; i.e., it distinguishes the inputs to KECCAK[c] arising from the SHA-3 hash functions from the inputs arising from the SHA-3 XOFs ... as well as other domains that may be defined in the future." The Keccak team gave two purposes: domain separation between instances "even if they share the same capacity", and "to accomodate tree hashing in the future".
 - *Otherwise.* Without suffixes, SHA3-256 and SHAKE256 would be the same function for the first 256 bits of output: both use c = 512 and the rate 136 bytes. SHAKE256(M, 256) would equal SHA3-256(M), and a protocol that used one as a hash and the other as a key stream could leak one through the other.
 - *Status.* Standardised in FIPS 202 (August 2015) and continued in SP 800-185 (`00` for cSHAKE) and RFC 9861 (a domain byte D for TurboSHAKE).
 
-**345. The capacity of SHA3-224 to SHA3-512** ([Chapter 45](45-hash-functions-in-full.md))
+**352. The capacity of SHA3-224 to SHA3-512** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* Which capacity c should each fixed-length SHA-3 function have? Debated between February and November 2013.
 - *Choice.* First (b): it was, in the Keccak team's words, "the result of discussions between the NIST hash team and us, when we visited them in February", and John Kelsey of NIST presented it at CT-RSA, Eurocrypt and CHES 2013. The Keccak team's argument for it: c = 2d had been set only to meet the competition's preimage requirement and "is also a waste of resources", and "claiming or relying on security strength levels above ...
 - *Otherwise.* With (b), SHA3-256 would have c = 256 and a rate of 168 bytes instead of 136: about 24 % fewer permutations per byte (136 / 168 = 0.81), and its preimage resistance would be 128 bits instead of 256. With c = 1,024 for SHA3-512 as chosen, SHA3-512 processes only 72 bytes per permutation; option (c) would have given it 136.
 - *Status.* FIPS 202 (August 2015): c = 2d for SHA3-224 to SHA3-512; c = 256 and 512 for SHAKE128 and SHAKE256.
 
-**346. Keccak-256, in the version submitted to the SHA-3 competition, as the execution layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
+**353. Keccak-256, in the version submitted to the SHA-3 competition, as the execution layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* Which hash function should Ethereum use for addresses, tries, transactions and the EVM? Decided before the launch on 30 July 2015.
 - *Choice.* (b). The Yellow Paper states the choice: "the Keccak-256 hash function (as per version 3 of the winning entry to the SHA-3 contest by Bertoni et al. [2011], rather than the final SHA-3 specification), is denoted KEC". **The reason was not found** in the sources we read: neither why Keccak rather than SHA-256, nor why the submitted version rather than the draft standard.
 - *Otherwise.* With (c), Ethereum's hashes would agree with every standard SHA3-256 library, and the confusion of Section 45.12.4 would not exist. With (a), the execution and consensus layers would share one function since 2019, but naive secret-prefix MACs would be open to length extension, and a 64-byte Merkle node would cost two compressions instead of one permutation (Section 45.14.1).
 - *Status.* Mainnet since 30 July 2015, unchanged. In 2026 the post-quantum work moved towards Keccak, not away from it (Section 45.16).
 
-**347. SHA-256 as the consensus layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
+**354. SHA-256 as the consensus layer's hash** ([Chapter 45](45-hash-functions-in-full.md))
 
 - *Question.* Which hash function should the beacon chain use for SSZ Merkle roots, shuffling and proofs? Decided between December 2018 and March 2019, before the beacon chain's genesis on 1 December 2020.
 - *Choice.* (c). Issue 612 gave two reasons for it. **Interoperability**: "SHA256 is the de facto blockchain standard", adopted by Bitcoin, Filecoin, Cosmos and others. **Speed**: "SHA256 is ~50% faster than Keccak256", with "hardware support for SHA256 ... improving".
@@ -2654,68 +2705,68 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 ### Chapter 46. discv5 in full, and topic discovery
 
-**348. The masking key is the recipient's node ID** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**355. The masking key is the recipient's node ID** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* Under which key should the header be masked? The header must be readable by the recipient before it knows who sent the packet, because `src-id` is in the header. Settled with the v5.1 format (proposed May 2020, merged 2020-10-07); Chapter 8 treats the choice of a masked format as such.
 - *Choice.* (c). The key must be known to the recipient before any session exists, which rules out (d) for the first packet and for WHOAREYOU.
 - *Otherwise.* With (a), every packet carries `discv5 00 01` at byte 16, and a single pattern blocks discovery for every Ethereum node. With (b), the same pattern is one AES call away: a vendor adds the published key to its product once.
 - *Status.* Mainnet since v5.1 (2020). The v5.2 draft (Section 46.10) keeps the masking.
 
-**349. A challenge first, keys second** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**356. A challenge first, keys second** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* Should the first packet of a contact already carry the key agreement and the signature, or should the recipient first send a fresh challenge? Settled with the v5 handshake (2019-2020).
 - *Choice.* (c). The rationale lists the goals: no replay of the handshake (1.2.1), replay protection "independent of the clock" (1.1.7), and no amplification (1.2.7).
 - *Otherwise.* With (a), the first packet saves one round trip (about 100 ms on a typical path). But replay protection then needs timestamps, the same thing whose clock problems discv4 users complained about.
 - *Status.* Mainnet since 2020. The v5.2 draft keeps it and adds hole punching on top (Section 46.10).
 
-**350. FINDNODE by distance** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**357. FINDNODE by distance** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* Should a lookup request name a target ID or a set of distances? Chapter 8 (Section 8.9.2) gives the debate of March 2020 (devp2p issue #141) in full; here we add what the choice means for an implementer.
 - *Choice.* (c). The requester can check every returned record: its log distance from the responder must be one of the requested values. go-ethereum's `verifyResponseNode` drops records that fail this test.
 - *Otherwise.* With (a), a malicious responder can return invented IDs close to the target and end a lookup early with a chosen result; nothing in the answer can be checked against the request. With (b), a lookup near the target asks mostly empty buckets and needs more round trips.
 - *Status.* Mainnet since v5.1 (2020).
 
-**351. Why topics are not stored at the closest nodes** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**358. Why topics are not stored at the closest nodes** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* Where should the advertisements for a topic live? Open since the first designs; the answer of the merged text dates from June 2026.
 - *Choice.* (d). The rationale: (a) "concentrates load and trust near the topic identifier"; advertisers in (d) "maintain placements across buckets of a topic-centred table", and discoverers start far from the topic and move closer, which "keeps discovery distributed while still ensuring that advertiser and discoverer walks converge toward the topic identifier when more search effort is needed".
 - *Otherwise.* With (a), an attacker who generates 16 IDs closer to a topic ID than any honest node owns that topic. By the arithmetic of Chapter 4 (Section 4.9.1), 16 IDs at depth 16 cost about 2.1 million hashes, about one minute on a laptop.
 - *Status.* Specified (June 2026); not deployed.
 
-**352. Answer every registration request, with a late grace (PR #338)** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**359. Answer every registration request, with a late grace (PR #338)** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
-- *Question.* What should a registrar do with a retry that arrives outside the ticket's window, or with a ticket it cannot use? Proposed on 13 December 2026 in draft PR #338.
+- *Question.* What should a registrar do with a retry that arrives outside the ticket's window, or with a ticket it cannot use? Proposed on 13 December 2026 in PR #338.
 - *Choice.* (b). "An advertiser cannot tell a silent registrar from a dead one": a dropped request ends as a timeout, the registrar goes into the failed set for `E` and takes a liveness failure, "and the advertiser loses a working registrar" (PR #338 rationale).
 - *Otherwise.* With (a), a registrar that is merely strict about timing looks dead to the advertisers it serves, and ordinary delays of a few seconds destroy earned waiting time. The costs of (b): the registrar must remember credited tickets (up to 16,384 for 15 s) so that a late grace cannot be used twice, and an early ticket must be returned unchanged so that it does not become a second valid ticket.
-- *Status.* Proposed (draft PR #338).
+- *Status.* Proposed (open PR #338).
 
-**353. Waiting time and tickets for admission** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**360. Waiting time and tickets for admission** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* How should a registrar with a bounded cache decide which ads to admit, when an attacker can send unlimited registrations? Settled in DISC-NG (2024) and the merged text (June 2026).
 - *Choice.* (d). The rationale: "If registrars used only policies such as least-recently-used replacement, an attacker could repeatedly send new advertisements to evict honest ones.
 - *Otherwise.* With (a), arrival order decides, so the attacker's share of the cache follows its share of the requests. The merged parameter study's closest baseline, admission by occupancy alone, left an attacker with four times the honest request rate about 80 % of the cache.
 - *Status.* Specified (June 2026); PR #338 keeps the mechanism and changes the formula's constants (proposal).
 
-**354. IP similarity as a score, not a limit** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**361. IP similarity as a score, not a limit** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* How should a registrar stop one operator with many node IDs on a few addresses from filling its cache? Settled in DISC-NG; the merged text and PR #338 keep the idea.
 - *Choice.* (c). The rationale: "This approach is more flexible than a fixed rule such as 'only one node per prefix'.
 - *Otherwise.* With (a), the merged parameter study measured the effect: without the IP score an attacker from one /24 held 82 % of the cache, against 36 % with it (Section 46.22.2). With (b), honest advertisers who share a cloud provider's /24 compete for one slot, while an attacker with 100 /24 networks gets 100 slots.
 - *Status.* Specified (June 2026), with the exact score left open; PR #338 defines it (proposal).
 
-**355. A 15-minute lifetime and a 1,000-ad cache** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**362. A 15-minute lifetime and a 1,000-ad cache** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
 - *Question.* How long should an ad live, and how many may a registrar hold? DISC-NG (2024) used `E` = 15 min and `C` = 1,000; the merged text (June 2026) and PR #338 keep both.
 - *Choice.* 15 minutes and 1,000. PR #338's rationale: a 5-minute lifetime "would save under 0.3 percentage points" of stale ad time and "about triple renewal traffic"; it also admits that "30 minutes also stays under 1 % across all nodes, at about half the renewal traffic", and calls 15 minutes "not an optimum".
 - *Otherwise.* With `E` = 60 minutes, renewal traffic falls to a quarter and stale ad time rises to about 1 %. With `E` = 5 minutes, renewal triples for almost no gain in freshness.
 - *Status.* Specified (June 2026); the same values in PR #338 (proposal).
 
-**356. An adaptive search instead of a fixed walk (PR #338)** ([Chapter 46](46-discv5-and-topic-discovery.md))
+**363. An adaptive search instead of a fixed walk (PR #338)** ([Chapter 46](46-discv5-and-topic-discovery.md))
 
-- *Question.* How should a discoverer choose which distance from `s` to query next? Proposed on 13 December 2026 in draft PR #338; not reviewed.
+- *Question.* How should a discoverer choose which distance from `s` to query next? Proposed on 13 December 2026 in PR #338; not reviewed.
 - *Choice.* (c), argued with simulations. In a 30,000-node simulation of one large service, floors of 2 and 4 "took 1,330 s and 1,297 s to find 90 % of the service's providers", floors of 8 and 12 took 377 s and 352 s, "against 401 s with no floor, with half of its queries"; with a floor of 8 "the busiest registrar received about 2,000 queries, against about 150,000 with no floor".
 - *Otherwise.* With (a), a popular service is found fast, but a rare service costs 5 queries in every bucket on the way in. With (b), the registrars near `s` carry all lookups and are the attacker's first target.
-- *Status.* Proposed (draft PR #338, 13 December 2026). The datahop go-ethereum and Rust forks implement it, according to the PR description.
+- *Status.* Proposed (open PR #338, 13 December 2026). The open go-ethereum pull request #36426 and the datahop forks implement the PR.
 
 
-The catalogue lists 356 decisions.
+The catalogue lists 363 decisions.

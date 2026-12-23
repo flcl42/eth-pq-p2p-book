@@ -38,8 +38,8 @@ Today the pool has four kinds of reader:
 - **The consensus client** of every node reads blob data from it through the Engine API (`getBlobs`, Section 11.6).
   This reader appeared in 2024 and became critical with PeerDAS in December 2025.
 - **Inclusion-list committees** of FOCIL (EIP-7805) would pick transactions from the public pool to force them into
-  the next block (Chapter 16). FOCIL was scheduled for the Hegotá fork; its champions withdrew it on 3 December 2026,
-  and the decision is pending.
+  the next block (Chapter 16). FOCIL was scheduled for the Hegotá fork and was declined for it on 10 December 2026
+  (ACDC #193), after its champions withdrew it; this reader now belongs to a later fork, if any.
 
 Now look at the pool through the eyes of Mallory. A transaction pays a fee only if it is included in a block. Every
 other step - signing, sending, relaying across 9,000 nodes, storing for hours, being replaced, being dropped - costs
@@ -64,8 +64,8 @@ could, in the end, be made to pay.
 >   and stake-weighted quality of service after its 2022 outages to protect the leader path. Option (c) is what part
 >   of the market did anyway: private order flow to builders "has partly recreated a leader-known path
 >   off-protocol" (research notes, DR-4). Section 11.8 shows what that costs the public pool.
-> - **Status.** Mainnet since 2015. FOCIL (scheduled for Hegotá; withdrawn by its champions on 3 December 2026, decision
->   pending) would make the public pool load-bearing for censorship resistance.
+> - **Status.** Mainnet since 2015. FOCIL (declined for Hegotá on 10 December 2026) would, in a later fork, make the
+>   public pool load-bearing for censorship resistance.
 
 The rest of the chapter follows a transaction through the pool in the order a node meets the questions: should I
 accept it (Section 11.2), may it replace another one (11.3), to whom do I send it and how (11.4), and what is
@@ -76,7 +76,8 @@ different for blobs (11.5-11.7). Then we look at what the pool reveals and hides
 ### 11.2.1 The checks every node makes
 
 When the home node receives a transaction, from a wallet or from a peer, it checks it before it stores or relays
-anything. The `eth` specification lists the minimum (`caps/eth.md`, "Transaction Encoding and Validity"):
+anything. The `eth` specification lists the minimum (`execution/eth.md` in `ethereum/network-specs`, formerly
+`devp2p`, "Transaction Encoding and Validity"):
 
 - the transaction type is known (a peer that sends an unknown type "SHOULD" be disconnected, EIP-2976, Chapter 10);
 - the signature is valid, and the sender's address can be recovered from it;
@@ -97,6 +98,10 @@ Bob checks it, because a block arrived in between, or because the two clients se
 for this would cut honest links at every block. The price is that a peer cannot be punished for one bad transaction;
 clients judge peers over longer periods instead (Section 11.4.5).
 
+Frame transactions (EIP-8141, scheduled for Hegotá) will be stricter for one case. The current text of the EIP says
+that a peer which supplies a provably invalid frame transaction payload must be disconnected, while a peer must not be
+disconnected when a transaction only fails the local policy or the current state.
+
 ### 11.2.2 Size: why 128 KB, and why slots
 
 The specification notes that "it is common practice to reject encoded transactions larger than 128 kB". Geth
@@ -105,7 +110,7 @@ transaction occupies ⌈size / 32 KiB⌉ slots, at most `txMaxSize = 4 * txSlotS
 comment gives both reasons: slots are "DoS protection, ensuring that validating a new transaction remains a constant
 operation", and "larger transactions are significantly harder and more expensive to propagate".
 
-The default limits of Geth's legacy pool (master, November 2026) are:
+The default limits of Geth's legacy pool (master, 23 December 2026) are:
 
 Table 11.1 - Geth legacy pool defaults that bound the network's exposure
 
@@ -159,8 +164,8 @@ a nonce gap in the pool."
 >   - would drop a transaction and force the wallet to resend. The cost of (c) is that a gapped transaction travels
 >   only after the gap closes, so out-of-order arrival slows propagation; this is the reason for EIP-8077 (Section
 >   11.5.4).
-> - **Status.** Mainnet, client policy (Geth, Besu differ). EIP-8077 (sender and nonce in announcements) is
->   Considered for Inclusion in Hegotá.
+> - **Status.** Mainnet, client policy (Geth, Besu differ). EIP-8077 (sender and nonce in announcements) was
+>   declined for Hegotá on 17 December 2026 (ACDE #251).
 
 ### 11.2.4 When the pool is full
 
@@ -239,7 +244,7 @@ list "RBF (replace-by-fee) impact" among their open points (Section 11.7).
 >   could generate about 51 MB of network-wide upload per replacement (our estimate above) at no extra cost. With 10 %
 >   instead of 100 % for blobs, a six-blob replacement storm would cost the sender 1.1ⁿ but the network 768 KiB per
 >   node per step; 100 % is harsher on honest rollups that misjudge the blob fee, which is the price Geth accepted.
-> - **Status.** Mainnet, client policy. Geth: 10 % (legacy pool), 100 % (blob pool), November 2026.
+> - **Status.** Mainnet, client policy. Geth: 10 % (legacy pool), 100 % (blob pool), 23 December 2026.
 
 ## 11.4 Propagation: push to a few, announce to the rest
 
@@ -424,10 +429,11 @@ honest peer could use. Two Geth mechanisms address this.
 - **CHAMP** (Geth v1.17.5, PR #34702, July 2026; described on ethresear.ch in September 2026). Random dropping also
   drops the best peers. CHAMP protects the top slice (about 10 %) of each pool in independent dimensions: a fast
   average of recently included transactions that the peer delivered first, and a slow average of finalized ones
-  (about one day half-life). A third dimension, the peer's request latency, is in progress (PR #34771) and not
-  shipped. At least 70 % of each pool stays droppable, and new peers are exempt for their first 10 minutes. Its author rejected a single combined score because "You have to pick the weights" and it "can overlook
-  peers that are excellent along one axis". The anchor is the chain itself: a peer earns protection only for
-  transactions that a block later included, which a Sybil peer cannot fake cheaply.
+  (about one day half-life). A third dimension, the peer's request latency among peers that deliver regularly, was
+  merged into Geth's main branch on 21 December 2026 (PR #34771). At least 70 % of each pool stays droppable, and new
+  peers are exempt for their first 10 minutes. Its author rejected a single combined score because "You have to pick the
+  weights" and it "can overlook peers that are excellent along one axis". The anchor is the chain itself: a peer earns
+  protection only for transactions that a block later included, which a Sybil peer cannot fake cheaply.
 
 ### 11.4.6 What Bitcoin does instead: set reconciliation
 
@@ -530,7 +536,7 @@ them in a separate **blob pool** (`core/txpool/blobpool`). Its design comment op
 snowflakes that are designed for a very specific purpose (rollups) and are expected to adhere to that specific use
 case." Table 11.3 pairs its rules with the problems they answer.
 
-Table 11.3 - Geth blob pool rules (master, November 2026)
+Table 11.3 - Geth blob pool rules (master, 23 December 2026)
 
 | Rule | Value | Problem it answers |
 |---|---|---|
@@ -580,7 +586,7 @@ summarised the problem in October 2025: "when pulling from multiple sources, blo
 out-of-order." Geth added the small reorder buffer of Table 11.3 (`gappedLifetime` = 1 min, `maxGapped` = 128); Besu
 keeps gapped transactions, including blobs, in a memory-bounded layer that evicts the oldest first.
 
-EIP-8077 (Draft, Considered for Inclusion in Hegotá) proposes a protocol answer: each announcement entry would also
+EIP-8077 (Draft; declined for Hegotá on 17 December 2026) proposes a protocol answer: each announcement entry would also
 carry the sender address (`txsource: B_20`) and the nonce. A fetcher could then request nonce 7 before nonce 8 and
 avoid gaps entirely, which matters more as nodes start holding only part of the data (Section 11.7). Its author:
 "I feel we are already suffering from having only limited info when scheduling pulls, and this will get much worse
@@ -766,10 +772,13 @@ client chooses its own heuristics.
 >   consensus custody columns, so `getBlobs` would lose its value. Option (d) saves "only" about 4 times, adds the
 >   attacks above, and needs new Engine API fields that were still disputed in August 2026.
 > - **Status.** Devnet (Glamsterdam devnets; optional on devnet 7). devp2p text merged 2026-07-02, Geth implementation
->   merged 2026-07-15, other clients in progress; EIP-8070 was in Last Call (deadline 2026-11-01) and listed among
->   Glamsterdam's networking EIPs, not scheduled as a fork requirement. Open in November 2026: whether
->   `custodyColumns` belongs in `forkchoiceUpdated`, the effect of replace-by-fee, few consensus clients with
->   `getBlobsV4`, and a split between implementations on the request-ID layout of `GetCells` (Chapter 10).
+>   merged 2026-07-15. On 23 December 2026 Nethermind offers eth/72 on its main branch when its blob pool is enabled,
+>   reth only behind the flag `--eth.v72`, Besu serves and fetches cells without advertising eth/72, and Erigon has no
+>   eth/72. EIP-8070 is in Last Call (its deadline, 2026-11-01, has passed) and listed among Glamsterdam's networking
+>   EIPs, not scheduled as a fork requirement. Glamsterdam is scheduled on mainnet for 26 January 2027. On
+>   the consensus side, a search of the main branches on 23 December finds `getBlobsV4` in Lighthouse, Nimbus and
+>   Lodestar, and not in Prysm; for Teku and Grandine the search gave no clear answer. Open: the effect of
+>   replace-by-fee and the split on the request-ID layout of `GetCells` (Chapter 10).
 
 ### 11.7.4 One step further: per-transaction cell requests
 
@@ -807,9 +816,9 @@ For the network this has five consequences:
    publish an inclusion list of at most 8 KiB of transactions taken from their view of the public pool, and the
    next block must include them (Chapter 16). A transaction that the public pool never carries cannot be protected
    this way. EIP-8184 says so: FOCIL "relies on open propagation", so "it cannot provide CR for transactions subject
-   to MEV extraction". FOCIL was scheduled for Hegotá, but its champions withdrew it on 3 December 2026 and all six
-   execution-layer client teams agreed to remove it. The consensus-layer decision is due on 10 December 2026 and the
-   final scope on 17 December. The design remains a plan for later, and the dependence on the public pool stays.
+   to MEV extraction". FOCIL was scheduled for Hegotá, but its champions withdrew it on 3 December 2026, and the core
+   developers declined it for that fork on 10 December (ACDC #193). It could only return in a later fork; the
+   dependence on the public pool would come with it.
 
 ## 11.9 Origin privacy
 
@@ -854,8 +863,8 @@ quantum safety".
 Note how LUCID answers the free relay problem of Section 11.1. A node cannot read an encrypted transaction, so it
 cannot check its fee, nonce or balance. The signed ticket restores what the pool needs: a sender who can be charged
 whether or not the content is valid. For the network, sealed transactions are new gossip objects with their own size
-limits and validation rules. Status: **Proposed** (Draft EIP, requires EIP-7805, which its champions withdrew from
-Hegotá on 3 December 2026); the strawmap places encrypted mempools in the longer term, and a Discord channel
+limits and validation rules. Status: **Proposed** (Draft EIP, requires EIP-7805, which was declined for Hegotá on 10
+December 2026); the strawmap places encrypted mempools in the longer term, and a Discord channel
 ("Encrypt The Mempool") follows the work.
 
 ## 11.11 What changes in the post-quantum era
@@ -890,9 +899,10 @@ the pool.
   the proofs: once more, a large object leaves the push path.
 - **Blobs.** KZG commitments and cell proofs use pairings and are not post-quantum. EIP-8479 (Draft, unmerged pull
   request) would replace the 48-byte cell proof by a 224-byte Merkle authentication path (7 × 32 bytes) in `Cells`
-  responses, in a provisional eth/76. A second draft, EIP-8518 (pull request #12713), also claimed eth/76 until its
-  author closed it on 2026-11-30; EIP-8479 is now the only candidate (Section 10.13). Chapter 40 treats data
-  availability after KZG.
+  responses, in a provisional eth/76; its current text leaves the paths out when at least 64 cells per blob are
+  returned, because the receiver can then rebuild the blob and check it. A second draft, EIP-8518 (pull request #12713),
+  also claimed eth/76 until its author closed it on 2026-11-30; EIP-8479 is now the only candidate (Section 10.13).
+  Chapter 40 treats data availability after KZG.
 
 ## Summary
 
@@ -913,10 +923,12 @@ the pool.
   replacement attacks that would otherwise cost the network gigabytes for one small fee.
 - Since PeerDAS the consensus layer reads blobs from the execution pool through `getBlobs`, so the pool carries most
   blob data ahead of time; senders compute the 128 cell proofs per blob so that builders do not.
-- The sparse blob pool (EIP-8070, eth/72; Devnet in November 2026) makes each node a provider with probability 0.15 and
-  otherwise fetch only its consensus custody cells plus one random column, cutting blob bandwidth to about a quarter.
-- Private order flow removes transactions and blobs from the public pool, which weakens `getBlobs` and FOCIL; encrypted
-  mempools such as LUCID (Draft) try to restore a public path for sensitive transactions.
+- The sparse blob pool (EIP-8070, eth/72; Devnet on 23 December 2026) makes each node a provider with probability 0.15
+  and otherwise fetch only its consensus custody cells plus one random column, cutting blob bandwidth to about a
+  quarter.
+- Private order flow removes transactions and blobs from the public pool, which weakens `getBlobs` and would weaken
+  FOCIL (declined for Hegotá); encrypted mempools such as LUCID (Draft) try to restore a public path for sensitive
+  transactions.
 - Post-quantum signatures of several kilobytes push every transaction onto the announce-only path, and in-pool proof
   aggregation would turn the pool into a proving network with a standing upload of several Mbit/s.
 
@@ -977,8 +989,8 @@ the pool.
 - **Push set** - the ⌈√n⌉ peers that receive a full copy of a transaction; in Geth chosen per sender by a keyed hash.
 - **Transaction fetcher** - the client component that schedules `GetPooledTransactions` requests after announcements.
 - **Induced churn** - periodic dropping of a random peer when a connection pool is full.
-- **CHAMP** - Geth's protection of the best peers in independent dimensions anchored to inclusion and finality (a
-  latency dimension is in progress).
+- **CHAMP** - Geth's protection of the best peers in independent dimensions anchored to inclusion and finality, and,
+  since 21 December 2026 on its main branch, to request latency.
 - **Set reconciliation** - computing the difference of two peers' sets with traffic proportional to the difference
   (Erlay, minisketch).
 - **Blob transaction** - a type 3 transaction (EIP-4844) that carries up to six 128 KiB blobs outside the block.
@@ -1007,8 +1019,9 @@ the pool.
 
 **Specifications and code**
 
-- `ethereum/devp2p`, `caps/eth.md` - https://github.com/ethereum/devp2p/blob/master/caps/eth.md - "Transaction
-  Exchange", validity rules, "Blob Transaction and Cell Exchange" and the eth/72 constants.
+- `ethereum/network-specs` (formerly `devp2p`), `execution/eth.md` -
+  https://github.com/ethereum/network-specs/blob/master/execution/eth.md - "Transaction Exchange", validity rules, "Blob
+  Transaction and Cell Exchange" and the eth/72 constants.
 - go-ethereum `core/txpool/blobpool` at commit b05eff09 -
   https://github.com/ethereum/go-ethereum/blob/b05eff09c611accbd7e26bd491294177ec606c2a/core/txpool/blobpool/ - the
   blob pool design comment, its constants and the eviction priority (excerpts in

@@ -10,8 +10,8 @@
 
 **You need:** Chapter 2 (ECDH, ECDSA, Keccak-256, AES), Chapter 3 (RLP, Snappy), Chapter 6 (what a secure channel must
 provide), Chapter 8 (node identity, enode URLs, ENRs).  **You will meet again:** Chapter 10 (the `eth` messages that
-travel in RLPx frames), Chapter 12 (large sync responses), Chapter 17 (libp2p's answers to the same problems), Chapter 32
-(ethp2p and QUIC), Chapter 38 (a post-quantum RLPx handshake).
+travel in RLPx frames), Chapter 12 (large sync responses), Chapter 17 (libp2p's answers to the same problems), Chapter
+32 (ethp2p and QUIC), Chapter 38 (a post-quantum RLPx handshake).
 
 ## 9.1 Two strangers on a TCP connection
 
@@ -29,8 +29,8 @@ four ways.
    attack starts by controlling the peers of a victim.
 2. **Tampering.** Even when the right peer answers, Mallory can change bytes in flight: drop a transaction
    announcement, change a header, cut the connection in the middle of a message.
-3. **No boundaries.** TCP delivers a stream of bytes, not messages. The receiver needs to know where one message ends and
-   the next begins, and which protocol each message belongs to.
+3. **No boundaries.** TCP delivers a stream of bytes, not messages. The receiver needs to know where one message ends
+   and the next begins, and which protocol each message belongs to.
 4. **No common language.** The home node may speak `eth/72` and `snap/1`; the Frankfurt node may speak `eth/71`,
    `eth/72` and `snap/2`. They must agree which versions to use, and how to tell an `eth` message from a `snap` message.
 
@@ -61,9 +61,13 @@ Each box is a layer that runs on the one below it, with TCP at the bottom. We st
 The current version of the protocol is **5**. The cryptography has not changed since Frontier: EIP-8 (December 2015)
 changed only the encoding of the handshake, and version 5 (EIP-706, September 2017) only added compression.
 
-> **Status (November 2026).** RLPx version 5 is **Mainnet**: every connection between execution clients uses it. A
-> QUIC-based alternative exists only as a draft (devp2p PR #276, opened on 2026-07-23, see 9.13). Nothing in RLPx is
-> post-quantum.
+> **Status (23 December 2026).** RLPx version 5 is **Mainnet**: every connection between execution clients uses it. A
+> QUIC transport for browsers is specified since 8 December 2026; a QUIC transport between nodes is an open draft (see
+> 9.13). Nothing in RLPx is post-quantum.
+>
+> The specification is the file `transport/rlpx.md` of `ethereum/network-specs`, the new name of the
+> `ethereum/devp2p` repository. This chapter calls it `rlpx.md`. Its index calls RLPx "the legacy transport of the
+> execution layer".
 
 > **History.** Alex Leverington wrote the RLPx specification in 2014 (the file carries "Copyright © 2014 Alex
 > Leverington"). Frontier launched with it on 30 July 2015. The devp2p README notes that libp2p "was started at about
@@ -78,8 +82,8 @@ first message to that key. Only the holder of the private key can read it. This 
 handshake rests.
 
 Encrypting a message to a public key is the job of **ECIES (Elliptic Curve Integrated Encryption Scheme)**: public-key
-encryption built from an elliptic-curve Diffie-Hellman exchange, a key derivation function, a symmetric cipher and a MAC.
-RLPx fixes the parts as follows (`rlpx.md`, "ECIES Encryption"):
+encryption built from an elliptic-curve Diffie-Hellman exchange, a key derivation function, a symmetric cipher and a
+MAC. RLPx fixes the parts as follows (`rlpx.md`, "ECIES Encryption"):
 
 - the curve secp256k1 with generator `G`;
 - `KDF(k, len)`: the NIST SP 800-56 Concatenation Key Derivation Function;
@@ -95,11 +99,9 @@ Alice wants to encrypt a message `m` to Bob's static public key `K_B`. She proce
 4. She picks a random 16-byte `iv` and encrypts: `c = AES(kE, iv, m)`.
 5. She computes the tag `d = MAC(sha256(kM), iv || c || AUTHDATA)` and sends `R || iv || c || d`.
 
-`AUTHDATA` is data that is authenticated but not encrypted and not part of the ciphertext. (The formula in the ECIES
-section of `rlpx.md` shows only `iv || c`; the notation section of the same file adds that `AUTHDATA` is "written to
-HMAC-256 before generating the message tag", and go-ethereum does so.) RLPx uses it for one thing:
-the 2-byte length prefix of the handshake packet (9.4). The prefix travels in clear, and the tag makes sure that Mallory
-cannot change it.
+`AUTHDATA` is data that is authenticated by the tag but is not encrypted and not part of the ciphertext. RLPx uses it
+for one thing: the 2-byte length prefix of the handshake packet (9.4). The prefix travels in clear, and the tag makes
+sure that Mallory cannot change it.
 
 The ECIES ciphertext as RLPx sends it:
 
@@ -121,8 +123,8 @@ overhead = 65 + 16 + 32 = 113 bytes
 The 113 bytes appear in go-ethereum as `eciesOverhead = 65 /* pubkey */ + 16 /* IV */ + 32 /* MAC */`. Bob decrypts in
 the reverse order, and he checks the tag before he decrypts.
 
-ECIES gives Alice two guarantees: only Bob can read `m`, and nobody can change `m` without Bob noticing. It does not tell
-Bob who Alice is. Anybody can encrypt to Bob's public key, because the key is public. RLPx must add sender
+ECIES gives Alice two guarantees: only Bob can read `m`, and nobody can change `m` without Bob noticing. It does not
+tell Bob who Alice is. Anybody can encrypt to Bob's public key, because the key is public. RLPx must add sender
 authentication separately, and it does so with a trick we will see in the next section.
 
 ## 9.3 The handshake: auth and ack
@@ -181,8 +183,8 @@ remoteRandomPub, err := crypto.Ecrecover(signedMsg, msg.Signature[:])
 
 The specification text does not define `sig` at all. Its step list even says that the recipient "checks that recovery
 of signature == `keccak256(ephemeral-pubk)`", which describes the format before EIP-8 (9.4). The definition above comes
-from the implementations (go-ethereum `makeAuthMsg`: "Sign known message: static-shared-secret ^ nonce"). devp2p issue
-#218, "sig missing from handshake's auth spec", has been open since 2022.
+from the implementations (go-ethereum `makeAuthMsg`: "Sign known message: static-shared-secret ^ nonce").
+network-specs issue #218, "sig missing from handshake's auth spec", has been open since 2022.
 
 > **Common mistake.** "The `auth` signature proves the initiator's identity, because it is an ECDSA signature." The
 > signature is made with the *ephemeral* key, not with the static key. Any key can make a valid signature. What
@@ -220,8 +222,9 @@ sequenceDiagram
 ```
 
 The numbered notes and the number on the initiator's `Hello` are steps 2 to 8 of the nine steps of `rlpx.md`. Step 9
-says: "cryptographic handshake is complete if MAC of first encrypted frame is valid on both sides." The handshake proper costs one round trip after TCP. The recipient
-does not wait for anything after `ack`: it sends its `Hello` frame right behind it.
+says: "cryptographic handshake is complete if MAC of first encrypted frame is valid on both sides." The handshake proper
+costs one round trip after TCP. The recipient does not wait for anything after `ack`: it sends its `Hello` frame right
+behind it.
 
 ### 9.3.3 What each side has proven
 
@@ -243,12 +246,12 @@ Now we can say exactly what the handshake achieves.
   ephemeral public key". Inside the two handshake messages that is true; the check comes only with the first frame's
   MAC (step 9 of `rlpx.md`).
 - **Forward secrecy.** The session secret comes from ECDH between the two ephemeral keys, which are deleted after use.
-  If Mallory steals both static private keys next year, she can decrypt a recorded `auth` and `ack`. She then learns both
-  ephemeral *public* keys and both nonces, but not the ephemeral *private* keys. So she still cannot compute the session
-  secret. Old traffic stays private against a classical attacker, as long as ECDH on secp256k1 is classically hard.
-  Every published attack leaves it hard. On 3 December 2026 Justin Drake of the Ethereum Foundation said that an
-  improved classical attack on elliptic curves exists, but it is not published (Section 25.9.3, the account of
-  December 2026). Section 9.14 shows why this protection is lost against a quantum computer.
+  If Mallory steals both static private keys next year, she can decrypt a recorded `auth` and `ack`. She then learns
+  both ephemeral *public* keys and both nonces, but not the ephemeral *private* keys. So she still cannot compute the
+  session secret. Old traffic stays private against a classical attacker, as long as ECDH on secp256k1 is classically
+  hard. Every published attack leaves it hard. On 3 December 2026 Justin Drake of the Ethereum Foundation said that an
+  improved classical attack on elliptic curves exists, but it is not published (Section 25.9.3, the account of December
+  2026). Section 9.14 shows why this protection is lost against a quantum computer.
 - **No identity in clear.** A passive observer sees two ECIES ciphertexts. The ephemeral keys, the nonces and the
   initiator's static key are all encrypted. Only the 2-byte size prefixes travel in clear.
 
@@ -274,11 +277,12 @@ encrypted to the home node; Mallory cannot read it and cannot produce a valid fr
 >   trip, and no certificate is needed. So one key and one curve serve the whole stack. This is an inference, not a
 >   quoted rationale.
 > - **If we had chosen differently.** With (a), Ethereum would have no peer authentication: Mallory on the path could
->   impersonate any node and rewrite messages, and any reputation a node keeps about its peers would mean little. With (b), every
->   client would have to wrap its node key into a self-signed certificate and check a custom binding, because no
->   certificate authority vouches for node IDs. libp2p later did exactly this with a certificate extension (Chapter 17).
->   The gain would have been large: a heavily analysed protocol, maintained libraries, and today hybrid post-quantum key
->   exchange for free (Chapter 38). The custom design instead carries the flaws of 9.7 and stays entirely on secp256k1.
+>   impersonate any node and rewrite messages, and any reputation a node keeps about its peers would mean little. With
+>   (b), every client would have to wrap its node key into a self-signed certificate and check a custom binding, because
+>   no certificate authority vouches for node IDs. libp2p later did exactly this with a certificate extension (Chapter
+>   17). The gain would have been large: a heavily analysed protocol, maintained libraries, and today hybrid
+>   post-quantum key exchange for free (Chapter 38). The custom design instead carries the flaws of 9.7 and stays
+>   entirely on secp256k1.
 > - **Status.** Mainnet since Frontier (30 July 2015); its cryptography is unchanged since then (EIP-8 changed only the
 >   encoding).
 
@@ -362,11 +366,11 @@ that many bytes. There is no old-format path any more. The same function rejects
 >   416 bytes**.
 > - Together: **701 to 899 bytes** for the whole handshake.
 >
-> Check against the test vectors of EIP-8: Auth₂ is 437 bytes on the wire, so it carries 437 − 2 − 113 − 169 = 153
-> bytes of padding, inside the recommended [100, 300]. Ack₂ is 492 bytes, so 490 − 113 − 102 = 275 bytes of padding.
-> The old-format vectors Auth₁ and Ack₁ are exactly 307 and 210 bytes. The text of the Tectonic Labs post of 2026 rounds today's
-> handshake to "800 B", the middle of our range; its Fig. 4 labels the messages 385-485 and 312-412 bytes (697-897
-> in total), a few bytes off go-ethereum's real sizes (Chapter 38).
+> Check against the test vectors of EIP-8: Auth₂ is 437 bytes on the wire, so it carries 437 − 2 − 113 − 169 = 153 bytes
+> of padding, inside the recommended [100, 300]. Ack₂ is 492 bytes, so 490 − 113 − 102 = 275 bytes of padding. The
+> old-format vectors Auth₁ and Ack₁ are exactly 307 and 210 bytes. The text of the Tectonic Labs post of 2026 rounds
+> today's handshake to "800 B", the middle of our range; its Fig. 4 labels the messages 385-485 and 312-412 bytes
+> (697-897 in total), a few bytes off go-ethereum's real sizes (Chapter 38).
 
 Note that go-ethereum's padding (100-199 bytes) is smaller than EIP-8's recommended range [100, 300] and that it pads
 with zeros. Both are allowed: the padding is "arbitrary data", and it is inside the ECIES encryption, so on the wire it
@@ -378,7 +382,8 @@ looks random anyway.
 >   clients disconnect anything they do not recognise? Decided for Homestead, 2015-2016.
 > - **The options.** (a) Keep strict version checks and coordinate every change as a hard switch; (b) redesign the
 >   handshake once more ("RLPx v5": chunked packets, new key derivation), which had stalled; (c) make every message
->   extensible: ignore unknown versions and extra list elements, and add an explicit length and version to the handshake.
+>   extensible: ignore unknown versions and extra list elements, and add an explicit length and version to the
+>   handshake.
 > - **The choice and the reason.** Option (c), proposed by Felix Lange in EIP-8. The argument of the EIP: as long as
 >   newer versions stay backwards-compatible, a newer node can "simply send a packet with higher version and possibly
 >   additional list elements"; an older node "will blindly assume that the remote end is backwards-compatible". The
@@ -401,12 +406,12 @@ nonces. The specification derives everything else from these values:
 static-shared-secret = ecdh.agree(privkey, remote-pubk)     (only in auth)
 ephemeral-key        = ecdh.agree(ephemeral-privkey, remote-ephemeral-pubk)
 shared-secret        = keccak256(ephemeral-key ||
-                                 keccak256(nonce || initiator-nonce))
+                                 keccak256(recipient-nonce || initiator-nonce))
 aes-secret           = keccak256(ephemeral-key || shared-secret)
 mac-secret           = keccak256(ephemeral-key || aes-secret)
 ```
 
-In the third line, `nonce` is the recipient's nonce (go-ethereum: `Keccak256(h.respNonce, h.initNonce)`). Each output
+In the third line the recipient's nonce comes first (go-ethereum: `Keccak256(h.respNonce, h.initNonce)`). Each output
 is 32 bytes. Read the chain from top to bottom:
 
 - `ephemeral-key` is the only secret input. It is the x coordinate of the ECDH point of the two ephemeral keys, so it is
@@ -416,7 +421,8 @@ is 32 bytes. Read the chain from top to bottom:
 - `aes-secret` and `mac-secret` are separate keys derived from the same root, one for encryption and one for the MAC.
 
 Frames are then encrypted with **AES-256-CTR** keyed with the 32-byte `aes-secret`. Note the change from the AES-128 of
-ECIES: 32 bytes of key mean AES-256. The initial counter block (IV) is all zeros. go-ethereum's comment explains: "we
+ECIES: 32 bytes of key mean AES-256. The initial counter block (IV) is all zeros, and each side keeps the cipher state
+from one frame to the next. go-ethereum's comment explains: "we
 use an all-zeroes IV for AES because the key used for encryption is ephemeral". Both directions use the same key and the
 same zero IV. Remember this detail; it is the main flaw of RLPx (9.7.3).
 
@@ -540,8 +546,8 @@ The fixed cost of a frame is 16 (header) + 16 (header MAC) + 16 (frame MAC) = 48
 
 ### 9.6.2 Two frames, byte by byte
 
-> **Example. The `Hello` frame.** The script `experiments/wire-formats/rlp.py` builds a sample `Hello` message (client ID
-> `Geth/v1.16.0-stable/linux-amd64/go1.24`, capabilities `eth/68`, `eth/69`, `snap/1`, and a placeholder 64-byte key)
+> **Example. The `Hello` frame.** The script `experiments/wire-formats/rlp.py` builds a sample `Hello` message (client
+> ID `Geth/v1.16.0-stable/linux-amd64/go1.24`, capabilities `eth/68`, `eth/69`, `snap/1`, and a placeholder 64-byte key)
 > and reports: "devp2p Hello-like list: 129 bytes". The message ID of `Hello` is 0, and RLP encodes the integer 0 as the
 > single byte `0x80`.
 >
@@ -582,8 +588,8 @@ Every frame header and every frame ciphertext is absorbed into them, so each MAC
 in that direction, back to the handshake packets.
 
 For the header MAC, the sender takes the current digest of `egress-mac`, encrypts its first 16 bytes with AES-256 under
-`mac-secret` (one block, no chaining), XORs the result with the 16-byte header ciphertext, absorbs that, and takes the
-first 16 bytes of the new digest:
+`mac-secret` (the single 16-byte block, no chaining), XORs the result with the 16-byte header ciphertext, absorbs that,
+and takes the first 16 bytes of the new digest:
 
 ```text
 header-mac-seed = aes(mac-secret, keccak256.digest(egress-mac)[:16])
@@ -686,10 +692,10 @@ would have to deploy it, with a new version negotiated in `Hello`. It has never 
 >   "yield reasonable demarcation points for message authentication codes", and it cites the SPDY draft among its
 >   references. Keccak-256 was the hash that Ethereum used everywhere, and the running state gives replay and order
 >   protection without sequence numbers.
-> - **If we had chosen differently.** With (a), each frame would carry one 16-byte tag instead of two (16 bytes saved per
->   frame), implementations could use audited library code, and the keystream reuse of 9.7.3 could not happen, because
->   GCM requires a unique nonce per key. With (b), the design would also be standard and the two-direction flaw easy to
->   avoid. The one real advantage of the custom design, binding every MAC to the handshake, is also available in
+> - **If we had chosen differently.** With (a), each frame would carry one 16-byte tag instead of two (16 bytes saved
+>   per frame), implementations could use audited library code, and the keystream reuse of 9.7.3 could not happen,
+>   because GCM requires a unique nonce per key. With (b), the design would also be standard and the two-direction flaw
+>   easy to avoid. The one real advantage of the custom design, binding every MAC to the handshake, is also available in
 >   standard designs: TLS 1.3 and Noise hash the handshake transcript into their keys (Chapter 6).
 > - **Status.** Mainnet since 2015; described by the specification as "considered 'broken'" because of the keystream
 >   reuse; unchanged as of November 2026.
@@ -725,9 +731,10 @@ After the cryptographic handshake, "both sides of the connection must send eithe
 - `capabilities`: the list `[[cap1, capVersion1], [cap2, capVersion2], ...]`.
 - `listenPort`: "(legacy)". It once told the peer which TCP port to dial back. Today "this field should be ignored"; the
   sample below sends 0. It is a fossil kept alive by the tolerant parsing of EIP-8.
-- `nodeKey`: the 64-byte secp256k1 public key of the sender. The specification calls it `nodeKey` in the message layout
-  and `nodeId` in the field list; both names mean the same 64 bytes. The key was already proven in the handshake, so
-  this field repeats it.
+- `nodeKey`: the 64-byte secp256k1 public key of the sender. It must equal the static key that the sender used in the
+  RLPx handshake. If it does not, the recipient disconnects with reason `0x09` (unexpected identity). Without this rule
+  a peer could prove one key in the handshake and then claim another one to the layers above. Geth enforces it in
+  `p2p/server.go`.
 - `...`: "Implementations must ignore any additional list elements in `Hello` because they may be used by a future
   version."
 
@@ -787,9 +794,8 @@ A capability's own message number plus the start of its block (its **offset**) g
 > **Example. The offset table of the Lisbon-Frankfurt connection.** The shared capabilities are `eth/72` and `snap/1`.
 > Alphabetically, `eth` comes before `snap`. The `eth/72` specification numbers its messages from `0x00` (`Status`) to
 > `0x15` (`Cells`), so it needs 22 IDs. `snap/1` numbers its messages from `0x00` to `0x07`, so it needs 8. (`eth/72`
-> is the current devp2p specification; as of November 2026 it ships with Glamsterdam, which runs on Sepolia (its Hoodi
-> fork was postponed and is set for 15 December 2026) and is not yet scheduled on mainnet; since 7 December 2026 the
-> mainnet date is pencilled in for 26 January 2027.)
+> is the current specification; it ships with Glamsterdam, which runs on Sepolia and, since 15 December 2026, on Hoodi,
+> and is scheduled on mainnet for 26 January 2027.)
 >
 > Table 9.2 - Message IDs on the wire for `eth/72` and `snap/1`
 >
@@ -827,10 +833,10 @@ capability whose block contains it.
 > - **If we had chosen differently.** With (a), a message's protocol would be explicit in every frame, and the offset
 >   table, with its mistakes above, would not exist; the cost would be one more RLP integer per frame header, which
 >   still fits in the 16-byte block. With (c), every capability would need its own TCP connection and its own handshake:
->   with 100 peers and two capabilities, 200 connections instead of 100, each with its own 701 to 899 bytes of handshake.
->   On the other hand (c) would remove the head-of-line problem of the next decision.
+>   with 100 peers and two capabilities, 200 connections instead of 100, each with its own 701 to 899 bytes of
+>   handshake. On the other hand (c) would remove the head-of-line problem of the next decision.
 > - **Status.** Mainnet since 2015. The `capability-id` and `context-id` fields remain zero and are listed under "Known
->   Issues". The QUIC draft (9.13) would give capabilities their own streams.
+>   Issues". The QUIC transports of 9.13 give capabilities their own streams.
 
 ### 9.9.2 No real multiplexing
 
@@ -858,16 +864,19 @@ explains partial receipts in eth/70).
 > - **The question.** Should messages of different capabilities, or different requests, be interleaved on one
 >   connection, with flow control per stream?
 > - **The options.** (a) Whole messages in sequence on one TCP stream; (b) chunked frames with `context-id`, as early
->   RLPx designs intended; (c) a standard stream multiplexer such as yamux over TLS (devp2p issue #71, "TLS+yamux", 2019);
+>   RLPx designs intended; (c) a standard stream multiplexer such as yamux over TLS (network-specs issue #71,
+>   "TLS+yamux", 2019);
 >   (d) QUIC streams.
-> - **The choice and the reason.** Option (a), by default rather than by an explicit decision: the chunked design stalled
->   (EIP-8: discussions "have faltered"), and the later proposals (c) and (d) never got past discussion or draft.
->   Option (a) is the simplest to specify and to implement in many clients.
+> - **The choice and the reason.** Option (a), by default rather than by an explicit decision: the chunked design
+>   stalled (EIP-8: discussions "have faltered"), and, between nodes, the later proposals (c) and (d) never got past
+>   discussion or draft. Option (a) is the simplest to specify and to implement in many clients.
 > - **If we had chosen differently.** With (b) or (c), the 10 MiB response above would share the line with small
 >   messages, and an announcement would not wait 4.2 s. A multiplexer also brings costs: per-stream windows, more state
->   and more code. The consensus layer shows these costs in practice: its specification still requires the simpler mplex,
->   not yamux, for TCP (Chapter 17). With (d), streams would also avoid TCP's own head-of-line blocking after a lost packet (Chapter 6).
-> - **Status.** Mainnet since 2015; a QUIC transport with one stream per capability is a draft (devp2p PR #276).
+>   and more code. The consensus layer shows these costs in practice: its specification still requires the simpler
+>   mplex, not yamux, for TCP (Chapter 17). With (d), streams would also avoid TCP's own head-of-line blocking after a
+>   lost packet (Chapter 6).
+> - **Status.** Mainnet since 2015; a QUIC transport between nodes with named streams is an open draft (network-specs
+>   PR #340).
 
 ## 9.10 Snappy compression (EIP-706)
 
@@ -900,16 +909,16 @@ calls `snappy.DecodedLen` first and rejects anything above `maxUint24` (16,777,2
 > - **The options.** From EIP-706's own list: (a) compress inside each protocol (`eth`, `les`, `shh`, `bzz`); (b) add
 >   compressed variants of each capability (`xyz-compressed`); (c) compress every message payload in the base protocol;
 >   and, as a sub-question, limit only the compressed size instead of the decompressed size.
-> - **The choice and the reason.** Option (c), with a 16 MiB limit on the decompressed size. Doing it at the devp2p level
->   "would enable compression for all sub-protocols (eth, les, bzz) seamlessly". Option (a) "mixes in transport layer
->   encoding into application layer logic" and requires coordination "on every single protocol"; option (b) "litters the
->   network with client specific protocol announces". Limiting only the compressed size would push size checks into every
->   upper protocol and need lazy decompression.
+> - **The choice and the reason.** Option (c), with a 16 MiB limit on the decompressed size. Doing it at the devp2p
+>   level "would enable compression for all sub-protocols (eth, les, bzz) seamlessly". Option (a) "mixes in transport
+>   layer encoding into application layer logic" and requires coordination "on every single protocol"; option (b)
+>   "litters the network with client specific protocol announces". Limiting only the compressed size would push size
+>   checks into every upper protocol and need lazy decompression.
 > - **If we had chosen differently.** With (a), each of the four protocols of 2017 would have needed its own EIP and its
 >   own rollout, and a forgotten one would still waste up to 60-80 % of its traffic. On the other hand, (a) could skip
 >   compression for data that does not compress, such as hashes and signatures; (c) compresses everything, and EIP-706
->   notes that Snappy "usually detects" incompressible data and stores it as literals. Chapter 3 compares Snappy with other
->   compression formats.
+>   notes that Snappy "usually detects" incompressible data and stores it as literals. Chapter 3 compares Snappy with
+>   other compression formats.
 > - **Status.** Final; Mainnet since 2017 (`p2p` version 5).
 
 ## 9.11 Keeping and ending a session: `Ping`, `Pong`, `Disconnect`
@@ -921,8 +930,8 @@ RLPx detects dead peers with `Ping` and `Pong`. A `Ping` "requests an immediate 
 not say how often to ping. go-ethereum sends a `Ping` every 15 s (`pingInterval = 15 * time.Second`) and answers every
 `Ping` it receives. It does not keep a separate timer for the `Pong`. Instead, every read has a deadline,
 `frameReadTimeout = 30 * time.Second`, which the code describes as "effectively the amount of time a connection can be
-idle". A live peer pings every 15 s and answers pings, so it always sends something within 30 s. A dead one does not, and
-the read fails.
+idle". A live peer pings every 15 s and answers pings, so it always sends something within 30 s. A dead one does not,
+and the read fails.
 
 > **Example. The cost of keep-alive.** Each `Ping` or `Pong` frame is 64 bytes (9.6.2). A node with the reference 100
 > peers sends, every 15 s, 100 pings of its own and 100 pongs to its peers' pings: 200 × 64 = 12,800 bytes per 15 s,
@@ -952,13 +961,13 @@ Table 9.3 - Disconnect reasons (`rlpx.md`)
 | `0x0b` | Ping timeout |
 | `0x10` | Some other reason specific to a subprotocol |
 
-The reasons are advisory. devp2p issue #221 (2023, still open) records that clients use them inconsistently, so a
-reason is a hint for logs and peer management, not a reliable signal. A typical use of `0x04`: a node whose peer slots are
-full completes the handshake, then sends `Disconnect` with "Too many peers" in place of `Hello`.
+The reasons are advisory. network-specs issue #221 (2023, still open) records that clients use them inconsistently, so a
+reason is a hint for logs and peer management, not a reliable signal. A typical use of `0x04`: a node whose peer slots
+are full completes the handshake, then sends `Disconnect` with "Too many peers" in place of `Hello`.
 
-> **Common mistake.** "The reason is a bare integer." The layout is the list `[reason: P]`. go-ethereum's decoder accepts
-> both forms, and its comment explains why: "some implementations, including geth, used to send the disconnect reason as
-> a byte array by accident." A strict decoder that accepts only the list form will misread such messages.
+> **Common mistake.** "The reason is a bare integer." The layout is the list `[reason: P]`. go-ethereum's decoder
+> accepts both forms, and its comment explains why: "some implementations, including geth, used to send the disconnect
+> reason as a byte array by accident." A strict decoder that accepts only the list form will misread such messages.
 
 ### 9.11.3 The whole connection on a timeline
 
@@ -995,7 +1004,7 @@ receive the peer's `Hello` before it may send anything else. Chapter 6 compares 
 We have met the flaws one by one. Table 9.4 collects them, together with the problems that later proposals tried to
 solve.
 
-Table 9.4 - Weaknesses of RLPx v5 (November 2026)
+Table 9.4 - Weaknesses of RLPx v5 (December 2026)
 
 | Weakness | Consequence | Source | Status |
 |---|---|---|---|
@@ -1005,16 +1014,18 @@ Table 9.4 - Weaknesses of RLPx v5 (November 2026)
 | Whole messages on one stream | head-of-line blocking: 4.2 s for 10 MiB at 20 Mbit/s | 9.9.2 | worked around |
 | Recipient authenticated only implicitly | the initiator learns that the peer is genuine only at the first MAC | Tectonic Labs 2026 | by design |
 | Plaintext 2-byte size prefix | helps recognise RLPx traffic | EIP-8 | accepted |
-| TCP only | no browser access; NAT traversal as for any TCP service | QUIC draft motivation | draft alternative |
-| Specification text out of date (`sig` not defined) | implementers copy go-ethereum | devp2p issue #218 (2022) | open |
-| Disconnect reasons used inconsistently | reasons are hints only | devp2p issue #221 (2023) | open |
+| TCP only | no browser access; NAT traversal as for any TCP service | QUIC drafts | browser transport specified |
+| Specification text incomplete (`sig` not defined) | implementers copy go-ethereum | issue #218 (2022) | open |
+| Disconnect reasons used inconsistently | reasons are hints only | issue #221 (2023) | open |
 | Everything rests on secp256k1 | broken by a quantum computer (9.14) | Chapter 25 | open |
 
 Over the years several replacements were proposed. In 2015, "RLPx v5" with chunked packets and a new key derivation
-stalled (EIP-8). devp2p issue #45 asked for integration with libp2p, and issue #71 (2019) proposed TLS with the yamux
-multiplexer; neither progressed. In 2025 a PSE blog post (Adria Bienvenido and Guorong Du, "Towards a Quantum-Safe P2P for
-Ethereum") recommended replacing RLPx with QUIC and a post-quantum Noise handshake. In 2026 Tectonic Labs proposed a signature-free post-quantum handshake (9.14). And
-on 2026-07-23 Felix Lange opened devp2p PR #276, "quic.md: add initial draft of QUIC transport".
+stalled (EIP-8). network-specs issue #45 asked for integration with libp2p, and issue #71 (2019) proposed TLS with the
+yamux multiplexer; neither progressed. In 2025 a PSE blog post (Adria Bienvenido and Guorong Du, "Towards a
+Quantum-Safe P2P for Ethereum") recommended replacing RLPx with QUIC and a post-quantum Noise handshake. In 2026
+Tectonic Labs proposed a signature-free post-quantum handshake (9.14). On 2026-07-23 Felix Lange opened PR #276 of the
+same repository, a first draft of a QUIC transport. In December 2026 that line of work split into the two
+specifications of 9.13.
 
 ## 9.13 Why RLPx was never replaced (so far)
 
@@ -1032,34 +1043,57 @@ together.
   network (Chapter 13). The execution-layer network carries transactions, sync data and blobs, where a few hundred
   milliseconds of transport cost matter less. This is our inference, not a quoted argument.
 - **A replacement must be better at more than crypto.** A new transport is a chance to fix multiplexing, browser access
-  and post-quantum security together. The QUIC draft tries exactly that, and so it is larger than a patch.
+  and post-quantum security together. The QUIC drafts try exactly that, and so they are larger than a patch.
 
-The QUIC draft shows what a replacement looks like in 2026. It runs devp2p over QUIC and WebTransport with a self-signed
-TLS 1.3 certificate (two-week lifetime) that peers pin through a new ENR key `qh` (the SHA-256 hash of the certificate).
-Capabilities are offered in the WebTransport session setup. Inside each stream, a simple frame `msg-id || frame-size ||
-snappyCompress(msg-data)` replaces RLPx frames, with the same 16 MiB limit. The node key is bound to the session by a
-signature, `id-proof = sign(nodekey, challenge)`, where the challenge comes from a TLS key exporter between nodes. Its
-first goal is "connectivity from browsers". Reviewers asked why the node key is not bound in a certificate extension, as
-libp2p does, and how session resumption should work. As of November 2026 it is a draft, and no client team has
-proposed to deprecate RLPx.
+Two texts show what a replacement looks like in December 2026. Both run on **QUIC**, a transport over UDP with TLS 1.3
+and many independent streams built in (Chapter 6).
+
+**WebTransport, for browsers (specified).** `transport/webtransport.md` was merged on 8 December 2026. It exists "to
+enable connectivity from browsers", using **WebTransport**, the browser interface to QUIC. It does not connect two
+nodes.
+
+- The node makes a self-signed TLS certificate that lives two weeks, and puts the SHA-256 hash of the current
+  certificate, and of the next one, into its ENR under the key `qh`. The browser pins the certificate by that hash.
+- The browser lists its capabilities when it opens the session; the node answers with the chosen ones on the first
+  stream.
+- A message is `msg-id || frame-size || snappyCompress(msg-data)`: 1 byte, 3 bytes and the compressed data. More than
+  16 MiB after decompression closes the connection.
+- The one capability so far is **`webtx/1`** (`execution/webtx.md`): the browser sends 1 to 16 signed transactions
+  (at most 256 KiB, no blob transactions), the node adds them to its pool, answers with one result code each and
+  closes. A web page can thus submit a transaction without a JSON-RPC provider.
+
+Geth's main branch has an experimental server for it, off unless the operator sets `--quic.port`.
+
+**QUIC between nodes (open draft).** PR #340, opened on 15 December 2026, would add `transport/quic.md`. Parts of its
+text are still marked as undecided.
+
+- Both nodes present a TLS certificate whose key is a new node key of the post-quantum signature scheme **ML-DSA-44**.
+  The key exchange must include the hybrid `X25519MLKEM768`, which combines X25519 with the post-quantum ML-KEM-768.
+- The connection names the protocol `ethp2p/1` in **ALPN**, the TLS field that selects a protocol. The two sides
+  exchange node records during the handshake, and check the certificate against the `qh` hash of the record.
+- A `Hello` message carries the client name and the capabilities. Each protocol then gets its own named stream, so a
+  large message no longer blocks the others.
+
+No client team in our sources has proposed to deprecate RLPx.
 
 > **Design decision: patch RLPx, replace it, or leave it alone**
 >
 > - **The question.** What to do with a transport whose encryption is documented as "broken" (repeatedly asked since
->   about 2019, still open in November 2026)?
+>   about 2019, still open in December 2026)?
 > - **The options.** (a) Patch: derive separate keys or IVs per direction in a new RLPx version; (b) replace with an
->   established secure channel: TLS with yamux (issue #71), libp2p (issue #45), or QUIC (PR #276); (c) leave it alone.
+>   established secure channel: TLS with yamux (issue #71), libp2p (issue #45), or QUIC (PR #340); (c) leave it alone.
 > - **The choice and the reason.** So far (c). The sources give no explicit decision; the arguments above (public
 >   content, the cost of coordinating all clients, other priorities) are the inferred reasons. PSE (2025) and Tectonic
 >   Labs (2026) both argue that the post-quantum transition will force a change anyway, and that it should be a
 >   replacement rather than a patch.
-> - **If we had chosen differently.** A patch (a) in, say, 2019 would have removed the keystream flaw with a small change
->   negotiated in `Hello`, but it would have left multiplexing, browser access and the post-quantum problem untouched.
->   A replacement (b) by TLS 1.3 or QUIC would today give execution clients the hybrid X25519MLKEM768 key exchange that
->   consensus-layer QUIC connections already negotiate when both sides support it (Chapter 38), at the cost of a large migration with two
->   transports running side by side for years. Choice (c) has cost little so far, because the data is mostly public; its
->   cost grows with the quantum threat.
-> - **Status.** Under debate. RLPx v5 is Mainnet; QUIC transport is a draft (devp2p PR #276, updated 2026-11-17); no EIP.
+> - **If we had chosen differently.** A patch (a) in, say, 2019 would have removed the keystream flaw with a small
+>   change negotiated in `Hello`, but it would have left multiplexing, browser access and the post-quantum problem
+>   untouched. A replacement (b) by TLS 1.3 or QUIC would today give execution clients the hybrid X25519MLKEM768 key
+>   exchange that consensus-layer QUIC connections already negotiate when both sides support it (Chapter 38), at the
+>   cost of a large migration with two transports running side by side for years. Choice (c) has cost little so far,
+>   because the data is mostly public; its cost grows with the quantum threat.
+> - **Status.** Under debate. RLPx v5 is Mainnet. WebTransport for browsers is Specified (PR #276, merged 8 December
+>   2026). QUIC between nodes is Proposed (PR #340, open on 23 December 2026). No EIP.
 
 ## 9.14 What changes in the post-quantum era
 
@@ -1081,12 +1115,12 @@ Table 9.5 - Which steps of RLPx rely on secp256k1
 
 Two attacks follow.
 
-- **Harvest now, decrypt later.** Mallory records RLPx connections today. Once she has a quantum computer, she breaks the
-  one-time ECIES key `R` (or the recipient's static key) and decrypts `auth`. That gives her the initiator's nonce and,
-  by recovery from the signature, its ephemeral public key. She does the same for `ack`. One more discrete logarithm on an
-  ephemeral key gives `ephemeral-key`, and from it every frame key of the session. The forward secrecy of 9.3.3 does not
-  help, because it rests on the hardness of the same problem. What she learns is mostly public chain data, but also which
-  peer sent which transaction first, and the metadata of each connection.
+- **Harvest now, decrypt later.** Mallory records RLPx connections today. Once she has a quantum computer, she breaks
+  the one-time ECIES key `R` (or the recipient's static key) and decrypts `auth`. That gives her the initiator's nonce
+  and, by recovery from the signature, its ephemeral public key. She does the same for `ack`. One more discrete
+  logarithm on an ephemeral key gives `ephemeral-key`, and from it every frame key of the session. The forward secrecy
+  of 9.3.3 does not help, because it rests on the hardness of the same problem. What she learns is mostly public chain
+  data, but also which peer sent which transaction first, and the metadata of each connection.
 - **Impersonation.** With a quantum computer working in real time, Mallory can compute the private key of any node from
   its public node ID, answer as that node, and pass every check of 9.3. Eclipse attacks (Chapter 4) then need no Sybil
   tricks at all.
@@ -1098,8 +1132,10 @@ a key-encapsulation (KEM) public key, and its recommended "explicit AKE" version
 plus ML-KEM-768). The cost is size and round trips: the post's text says "7–8 KB" in four messages. The message sizes
 in its figure (as quoted in the thread) add up to 7,552 bytes, and a reader's correction gives 7,136 bytes, against
 701 to 899 bytes in two messages today. A drop-in design
-with post-quantum signatures would be larger still: PSE estimated "~20 KB" of extra handshake bytes. As of 2026-11-18,
-nothing post-quantum exists in any devp2p specification. Chapter 38 explains these designs and their trade-offs.
+with post-quantum signatures would be larger still: PSE estimated "~20 KB" of extra handshake bytes. On 23 December
+2026 no merged specification of the execution layer contains anything post-quantum. The open QUIC draft (PR #340, 9.13)
+takes the other route: it leaves RLPx as it is and puts post-quantum key exchange and node signatures into the TLS
+handshake of a new transport. Chapter 38 explains these designs and their trade-offs.
 
 ## 9.15 Back to the two strangers
 
@@ -1125,8 +1161,9 @@ nodes say to each other. Chapter 10 answers it with the `eth` protocol, starting
   ephemeral key from the signature, and the static shared secret ties it to the initiator's identity.
 - The recipient is authenticated only implicitly: the initiator knows it reached the right node when the first frame's
   MAC checks out.
-- Session keys come from ECDH of the two ephemeral keys and both nonces, through a chain of Keccak-256 hashes, which gives
-  forward secrecy against classical attackers, as long as secp256k1 ECDH resists them (Section 9.3, Forward secrecy).
+- Session keys come from ECDH of the two ephemeral keys and both nonces, through a chain of Keccak-256 hashes, which
+  gives forward secrecy against classical attackers, as long as secp256k1 ECDH resists them (Section 9.3, Forward
+  secrecy).
 - EIP-8 (2015) made the handshake and `Hello` extensible by Postel's law: a plaintext length prefix, RLP bodies, version
   fields, mandatory padding, and the rule to ignore unknown versions and extra list elements.
 - Frames add 48 to 63 bytes to each message and are protected by AES-256-CTR plus a running Keccak-256 MAC; because both
@@ -1173,14 +1210,15 @@ nodes say to each other. Chapter 10 answers it with the `eth` protocol, starting
 6. Each MAC is computed from a Keccak state that has absorbed every earlier header and frame of that direction. A frame
    replayed later meets a different state, so its MAC no longer matches.
 7. Both directions XOR their plaintext with the same keystream bytes at the same positions, so XORing the two
-   ciphertexts cancels the keystream and leaves the XOR of the plaintexts; known plaintext on one side reveals the other.
-   The fix is to derive a separate key or IV for each direction.
+   ciphertexts cancels the keystream and leaves the XOR of the plaintexts; known plaintext on one side reveals the
+   other. The fix is to derive a separate key or IV for each direction.
 8. A small compressed message can claim a huge uncompressed size and exhaust the receiver's memory (a compression bomb).
    The receiver reads the varint length first and closes the connection if it exceeds 16 MiB.
 9. 5 MiB = 5,242,880 bytes × 8 = 41,943,040 bits; / 20,000,000 bit/s ≈ 2.1 s.
-10. She must break the ECIES keys of `auth` and `ack` (or the static keys) to learn the ephemeral public keys and nonces,
-    then compute one ephemeral private key to get `ephemeral-key`, from which `aes-secret` and `mac-secret` follow.
-    Forward secrecy rests on the hardness of the elliptic-curve discrete logarithm, which Shor's algorithm removes.
+10. She must break the ECIES keys of `auth` and `ack` (or the static keys) to learn the ephemeral public keys and
+    nonces, then compute one ephemeral private key to get `ephemeral-key`, from which `aes-secret` and `mac-secret`
+    follow. Forward secrecy rests on the hardness of the elliptic-curve discrete logarithm, which Shor's algorithm
+    removes.
 
 ## Terms introduced
 
@@ -1198,6 +1236,8 @@ nodes say to each other. Chapter 10 answers it with the `eth` protocol, starting
   did until a protected message arrives.
 - **Postel's law** - "be conservative in what you do, be liberal in what you accept"; the basis of EIP-8.
 - **Frame** - the unit of RLPx transmission: encrypted header, header MAC, encrypted message, frame MAC.
+- **WebTransport** - the browser interface to QUIC; the execution layer specifies it for connections from web pages.
+- **`webtx`** - the capability with which a browser submits transactions to a node over WebTransport.
 - **Keystream** - the byte sequence that CTR mode XORs with the plaintext; reusing it leaks plaintext.
 - **Capability** - an application protocol identified by a name of up to eight ASCII characters and a version, such as
   `eth/72`.
@@ -1211,7 +1251,8 @@ nodes say to each other. Chapter 10 answers it with the `eth` protocol, starting
 
 Primary sources:
 
-- devp2p, "The RLPx Transport Protocol", <https://github.com/ethereum/devp2p/blob/master/rlpx.md> - the specification:
+- "The RLPx Transport Protocol", <https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md> - the
+  specification:
   ECIES, handshake, secrets, framing, MAC, capability messaging, `p2p` messages, known issues and change log.
 - EIP-8, "devp2p Forward Compatibility Requirements for Homestead", <https://eips.ethereum.org/EIPS/eip-8> - the
   EIP-8 handshake format, the rationale for Postel's law, and the handshake test vectors used in 9.4 and 9.5.
@@ -1221,9 +1262,10 @@ Primary sources:
   `p2p/peer.go` (ping interval, offsets in `matchProtocols`, disconnect decoding), `p2p/server.go` (timeouts).
 - Snappy compressed format description, <https://github.com/google/snappy/blob/master/format_description.txt> - the
   length header that makes the 16 MiB check possible.
-- devp2p repository, <https://github.com/ethereum/devp2p> - issues #45, #71, #218 and #221 cited in this chapter.
-- devp2p PR #276, "quic.md: add initial draft of QUIC transport", <https://github.com/ethereum/devp2p/pull/276> - the
-  draft QUIC/WebTransport replacement and its review discussion.
+- network-specs (formerly devp2p), <https://github.com/ethereum/network-specs> - issues #45, #71, #218 and #221 cited
+  in this chapter; `transport/webtransport.md` and `execution/webtx.md`, the browser transport.
+- PR #276, <https://github.com/ethereum/network-specs/pull/276> - the history of the browser transport and its review.
+- PR #340, <https://github.com/ethereum/network-specs/pull/340> - the open draft of QUIC between nodes.
 
 Research and discussion:
 

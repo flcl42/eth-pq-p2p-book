@@ -866,8 +866,8 @@ Table 2.9 - Signature sizes, classical and post-quantum (bytes)
 | Falcon-512 (lattice) | 897 (with the header byte) | 666 | no | research |
 | SLH-DSA-128s (FIPS 205, hash-based) | 32 | 7,856 | no | research |
 | leanSig, first generation (Poseidon1) | 52 | 2,536 | no, needs a proof | specified in leanSpec; early devnets (later devnets: an instance of about 1.2 KB) |
-| leanXMSS (Keccak-256), for validators | 40 | 2,264 | no, needs a proof | specified, under audit; in the consensus-specs `pq` branch since 15 December 2026 |
-| leanSPHINCS (Keccak-256), for accounts | 40 | 6,772 | no, needs a proof | specified, under audit; in EIP-8141 (a draft) since December 2026 |
+| leanXMSS (Keccak-256), for validators | 40 | 2,264 | no, needs a proof | specified, under audit; chosen for the validators of the Izar fork (Chapter 31) |
+| leanSPHINCS (Keccak-256), for accounts | 40 | 6,772 | no, needs a proof | specified, under audit; in EIP-8141 (a draft), which is scheduled for the Hegotá fork (Chapter 39) |
 
 The last two rows are the schemes that Ethereum develops for itself, and the rest of the book uses their sizes. A
 validator can keep a record of which one-time keys it has used, so it gets the smaller signature of leanXMSS. A wallet
@@ -1078,13 +1078,13 @@ Specifications
 - Consensus specification, BLS functions, deposits and the proof of possession:
   https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/beacon-chain.md (section "BLS signatures",
   `apply_deposit`). Read it for the ciphersuite name and the exact verification calls.
-- RLPx specification: https://github.com/ethereum/devp2p/blob/master/rlpx.md. Node identity, ECIES, key derivation
+- RLPx specification: https://github.com/ethereum/network-specs/blob/master/transport/rlpx.md. Node identity, ECIES, key derivation
   and the frame MAC.
-- ENR specification: https://github.com/ethereum/devp2p/blob/master/enr.md and EIP-778,
+- ENR specification: https://github.com/ethereum/network-specs/blob/master/discovery/enr.md and EIP-778,
   https://eips.ethereum.org/EIPS/eip-778. The "v4" identity scheme and its test vector.
-- discv4: https://github.com/ethereum/devp2p/blob/master/discv4.md. The recoverable packet signature and Kademlia
+- discv4: https://github.com/ethereum/network-specs/blob/master/discovery/discv4/discv4.md. The recoverable packet signature and Kademlia
   distance on hashed keys.
-- discv5 rationale: https://github.com/ethereum/devp2p/blob/master/discv5/discv5-rationale.md. The cost of recovery per
+- discv5 rationale: https://github.com/ethereum/network-specs/blob/master/discovery/discv5/discv5-rationale.md. The cost of recovery per
   packet and the reasons for session encryption.
 - EIP-4844: https://eips.ethereum.org/EIPS/eip-4844. Blobs, KZG commitments and versioned hashes.
 - EIP-7594: https://eips.ethereum.org/EIPS/eip-7594. PeerDAS and sender-computed cell proofs.

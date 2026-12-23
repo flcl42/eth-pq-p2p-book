@@ -1,36 +1,39 @@
 # Appendix C. Message catalogues
 
-Every value in this appendix is copied from a specification file, read at these commits: `devp2p` 88f1c80 (2026-10-30),
-`consensus-specs` 2ea9d96 (2026-11-17), `libp2p-specs` c750236 (2026-10-09), `leanSpec` 0b7d33e (2026-09-02), ethp2p
-`main` 63111f7 (2026-10-19) and its unmerged specification branch `raulk/site` 3636e48 (2026-10-21), and the
-post-quantum draft branches `pq` ee867e9 and `pq-dc` bde2349 (both 2026-11-17). Sections C.10 to C.12, added on
-2026-11-27, read libp2p/specs PR #732 at `9328b68`, ethereum/EIPs PR #12671 at `cb6bac6` and PR #11905 at `f7f0cfb`, and
-`cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`. Entries changed for the update of 8 December 2026 are
-read at `consensus-specs` 02c6914 (2026-12-05), `pq` 67c1688 (2026-12-07) and ethereum/EIPs PR #12792 at `d8b7046`
-(2026-12-04); each changed table says so. Status words follow the book's list: Mainnet, Scheduled, Specified, Devnet,
-Proposed, Idea, Abandoned. The state is November 2026, with the later changes that the tables name.
-Appendix E indexes the EIPs named here. Appendix D holds the constants. The last column of each table gives the chapter
-that explains the entry.
+Every value in this appendix is copied from a specification file. It was checked again on **23 December 2026**, against
+these commits: `consensus-specs` b0ed6f5 (master, 22 December), `ethereum/network-specs` 42ceb27 (22 December), the
+branch `pq` of `consensus-specs` at 4aa9b2e (15 December), `libp2p-specs` d017f46 (14 December), `leanSpec` 657c740 (29
+November), ethereum/EIPs PR #12671 at `cb6bac6`, PR #11905 at `f7f0cfb` and PR #12792 at `2d8a596`, and
+`cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`. The ethp2p tables were read at
+ethp2p 22d4397 (17 December). Status words follow the book's list:
+Mainnet, Scheduled, Specified, Devnet, Proposed, Idea, Abandoned. Appendix E indexes the EIPs named here. Appendix D
+holds the constants. The last column of each table gives the chapter that explains the entry.
 
-For the update of 22 December 2026, Tables C.15 and C.16 were read again at `pq` 4aa9b2e (2026-12-15), and the discovery
-tables at `ethereum/network-specs` 9a2eb4d (2026-12-11). `network-specs` is the renamed `ethereum/devp2p`; since 4
-December 2026 its discovery files are in `discovery/`, `caps/eth.md` and `caps/snap.md` in `execution/`, and `rlpx.md` in
-`transport/`. A path that starts with `devp2p/` is the old one, read at 88f1c80.
+`network-specs` is the renamed `ethereum/devp2p`. Since 4 December 2026 its discovery files are in `discovery/`,
+`caps/eth.md` and `caps/snap.md` in `execution/`, and `rlpx.md` in `transport/`.
+
+The forks: Phase 0 to Fulu are Mainnet. **Gloas** (Glamsterdam) is scheduled on mainnet for 26 January 2027. **Heze**
+(Hegotá) and **Izar** have no date. The Izar messages of PQ Orbit, the design that is scheduled, are in Section C.13.
+The `pq` and `pq-dc` drafts of Section C.8 are not scheduled.
 
 ## C.1 The devp2p base protocol (`p2p`)
 
-The `p2p` capability is present on every RLPx connection. It owns message IDs `0x00` to `0x0f`. The shared capabilities get compact ID ranges from `0x10` onwards, in alphabetical order of their names (`rlpx.md`, "Message ID-based Multiplexing"). `eth` sorts before `snap`, so the wire ID of `eth` `Status` is `0x10`, although the `eth` specification calls it `0x00`, and the `snap` IDs follow the IDs that `eth` reserves.
+The `p2p` capability is present on every RLPx connection. It owns message IDs `0x00` to `0x0f`. The shared capabilities
+get compact ID ranges from `0x10` onwards, in alphabetical order of their names (`transport/rlpx.md`, "Message ID-based
+Multiplexing"). `eth` sorts before `snap`, so the wire ID of `eth` `Status` is `0x10`, although the `eth` specification
+calls it `0x00`, and the `snap` IDs follow the IDs that `eth` reserves.
 
-Table C.1 - `p2p` messages, `p2p` version 5 (`devp2p/rlpx.md`). Hello is sent uncompressed; all later messages are Snappy-compressed.
+Table C.1 - `p2p` messages, `p2p` version 5 (`network-specs/transport/rlpx.md`). Hello is sent uncompressed; all later
+messages are Snappy-compressed.
 
 | ID | Message | Content | Purpose | Status | Chapter |
 |---|---|---|---|---|---|
-| `0x00` | `Hello` | `[protocolVersion: P, clientId: B, capabilities, listenPort: P, nodeKey: B_64, ...]` | first message, sent once by each side; lists capabilities | Mainnet | 9 |
+| `0x00` | `Hello` | `[protocolVersion: P, clientId: B, capabilities, listenPort: P, nodeKey: B_64, ...]` | first message, sent once by each side; lists capabilities; `nodeKey` must be the handshake key, else disconnect with `0x09` | Mainnet | 9 |
 | `0x01` | `Disconnect` | `[reason: P]` | announce that the connection closes; a well-behaved sender waits 2 s | Mainnet | 9 |
 | `0x02` | `Ping` | `[]` | ask for an immediate `Pong` | Mainnet | 9 |
 | `0x03` | `Pong` | `[]` | answer to `Ping` | Mainnet | 9 |
 
-Table C.2 - `Disconnect` reasons (`devp2p/rlpx.md`).
+Table C.2 - `Disconnect` reasons (`network-specs/transport/rlpx.md`).
 
 | Reason | Meaning |
 |---|---|
@@ -50,16 +53,19 @@ Table C.2 - `Disconnect` reasons (`devp2p/rlpx.md`).
 
 ## C.2 The `eth` protocol (eth/72)
 
-The specification (`devp2p/caps/eth.md`) says: "The current protocol version is **eth/72**." In every message with a `request-id`, the responder must repeat the value. Sizes are the recommended soft limits of the specification.
+The specification (`network-specs/execution/eth.md`) says: "The current protocol version is **eth/72**." In every
+message with a `request-id`, the responder must repeat the value. Sizes are the recommended soft limits of the
+specification.
 
-Table C.3 - `eth/72` messages. "Introduced" names the first version that carried the message under this ID; "changed" names a later change of its encoding. IDs are the `eth` IDs, without the `0x10` offset of Table C.1.
+Table C.3 - `eth/72` messages. "Introduced" names the first version that carried the message under this ID; "changed"
+names a later change of its encoding. IDs are the `eth` IDs, without the `0x10` offset of Table C.1.
 
 | ID | Message | Pairing | Purpose | Introduced; changed | Soft limit | Chapter |
 |---|---|---|---|---|---|---|
 | `0x00` | `Status` | handshake, both sides | network ID, genesis, fork ID, block range, latest hash | first versions; fork ID eth/64; range eth/69 | - | 10 |
 | `0x01` | `NewBlockHashes` | push | announce new block hashes | first versions; numbers added eth/62; deprecated at the Merge (EIP-3675): must be discarded | - | 10 |
 | `0x02` | `Transactions` | push | send full transactions | first versions; typed transactions without a version bump (EIP-2976) | - | 10, 11 |
-| `0x03` | `GetBlockHeaders` | request, answered by `0x04` | headers by number or hash, with `skip` and `reverse` | eth/62; `request-id` eth/66 | - | 10, 12 |
+| `0x03` | `GetBlockHeaders` | request, answered by `0x04` | headers by number or hash, with `skip` (blocks left out between two headers) and `reverse` | eth/62; `request-id` eth/66 | - | 10, 12 |
 | `0x04` | `BlockHeaders` | response to `0x03` | headers | eth/62; `request-id` eth/66 | 2 MiB | 10, 12 |
 | `0x05` | `GetBlockBodies` | request, answered by `0x06` | bodies by block hash | eth/62; `request-id` eth/66 | - | 10, 12 |
 | `0x06` | `BlockBodies` | response to `0x05` | bodies | eth/62; `request-id` eth/66; withdrawals (EIP-4895) without a bump | 2 MiB | 10, 12 |
@@ -75,19 +81,17 @@ Table C.3 - `eth/72` messages. "Introduced" names the first version that carried
 | `0x14` | `GetCells` | request, answered by `0x15` | cells of blob transactions, selected by a `cells` bitmap | eth/72 (EIP-8070) | 64 hashes | 10, 11 |
 | `0x15` | `Cells` | response to `0x14` | cells of 2,048 bytes; bitmap must be a subset of the request's | eth/72 (EIP-8070) | 2 MiB | 10, 11 |
 
-Status of the versions as of November 2026: eth/70 is Mainnet (Chapter 10). eth/71 and eth/72 are merged in the
-specification; the sources do not confirm that mainnet clients negotiate them. Until mid-November 2026 three drafts
-claimed the name eth/73. Since 2026-11-23 they form a chain, none of it in `eth.md`: eth/73 is EIP-8408 (indexed forms
-of `GetCells` `0x14` and `Cells` `0x15`; Draft); eth/74 is EIP-8512 (`GetDependencyProofs` `0x16`, `DependencyProofs`
-`0x17`; Draft, until then numbered EIP-8498); eth/75 is EIP-8437 (`NewProofWrapperHashes` `0x18`, `GetProofWrappers`
-`0x19`, `ProofWrappers` `0x1a`, `GetProofWrapperManifests` `0x1b`, `ProofWrapperManifests` `0x1c`; Draft, version and
-IDs "provisional"); and the open pull request of EIP-8479 introduces a provisional eth/76 that keeps `0x14` and `0x15`
-for its cells (Chapters 10, 39, 40). A second eth/76 draft, EIP-8518 (pull request #12713), was closed unmerged by its
-author on 30 November 2026. Its content moved to the open pull request #12784, which reshapes EIP-8437 as an
-aggregate-only eth/75, and pull request #12787 adapts EIP-8288 to its proof frames. EIP-8479 is therefore the only
-eth/76 candidate as of 7 December 2026.
+Status of the versions on 23 December 2026: eth/70 is Mainnet (Chapter 10). eth/71 and eth/72 are merged in the
+specification; the sources do not confirm that mainnet clients negotiate them. Later versions are drafts, none of them
+in `eth.md`: eth/73 is EIP-8408 (indexed forms of `GetCells` `0x14` and `Cells` `0x15`); eth/74 is EIP-8512
+(`GetDependencyProofs` `0x16`, `DependencyProofs` `0x17`); eth/75 is EIP-8437 (`NewProofWrapperHashes` `0x18`,
+`GetProofWrappers` `0x19`, `ProofWrappers` `0x1a`; version and IDs "provisional"); and the open pull request of EIP-8479
+introduces a provisional eth/76 that keeps `0x14` and `0x15` for its cells (Chapters 10, 39, 40). Since 26 November 2026
+three open, stacked pull requests to `network-specs`, #322 to #324, write eth/74, eth/75 and eth/76 into `eth.md`; #324
+still follows EIP pull request #12713, which its author closed on 30 November. The content of #12713 moved to the open
+pull request #12784, which reshapes EIP-8437 as an aggregate-only eth/75.
 
-Table C.4 - messages removed or reassigned in earlier versions (`devp2p/caps/eth.md`, Change Log).
+Table C.4 - messages removed or reassigned in earlier versions (`network-specs/execution/eth.md`, Change Log).
 
 | ID | Message | Added | Removed | What happened | Chapter |
 |---|---|---|---|---|---|
@@ -99,13 +103,17 @@ Table C.4 - messages removed or reassigned in earlier versions (`devp2p/caps/eth
 | `0x06` | `Blocks` | before eth/62 | eth/62 | ID reassigned to `BlockBodies` | 10 |
 | `0x08` | `BlockHashesFromNumber` | eth/61 | eth/62 | removed; ID later reused for `NewPooledTransactionHashes` in eth/65 | 10 |
 
-`0x0b` to `0x0e` carry no message in eth/72. Two messages are alive but unused on proof-of-stake networks: `NewBlockHashes` and `NewBlock`.
+`0x0b` to `0x0e` carry no message in eth/72. Two messages are alive but unused on proof-of-stake networks:
+`NewBlockHashes` and `NewBlock`.
 
 ## C.3 The `snap` protocol (snap/1 and snap/2)
 
-`snap` runs beside `eth` on the same RLPx connection. The current version is snap/2 (`devp2p/caps/snap.md`: "The current version is `snap/2`"). The change log dates snap/1 to November 2020 and snap/2 to EIP-8189, June 2026. Each message starts with `reqID`.
+`snap` runs beside `eth` on the same RLPx connection. The current version is snap/2 (`network-specs/execution/snap.md`:
+"The current version is `snap/2`"). The change log dates snap/1 to November 2020 and snap/2 to EIP-8189, June 2026. Each
+message starts with `reqID`.
 
-Table C.5 - `snap` messages (`devp2p/caps/snap.md`). "Soft limit" is the `responseBytes` or `bytes` field of the request.
+Table C.5 - `snap` messages (`network-specs/execution/snap.md`). "Soft limit" is the `responseBytes` or `bytes` field of
+the request.
 
 | ID | Message | Pairing | Purpose | snap/1 | snap/2 | Chapter |
 |---|---|---|---|---|---|---|
@@ -120,11 +128,14 @@ Table C.5 - `snap` messages (`devp2p/caps/snap.md`). "Soft limit" is the `respon
 | `0x08` | `GetBlockAccessLists` | request, answered by `0x09` | block access lists by block hash; `[reqID, hashes, bytes]` | no | yes | 12 |
 | `0x09` | `BlockAccessLists` | response to `0x08` | lists in request order; RLP `0x80` for an unavailable list; soft limit 2 MiB | no | yes | 12 |
 
-snap/2 replaces trie healing with the application of block access lists. The current `snap.md` no longer prints the encoding of `GetTrieNodes` and `TrieNodes`.
+A draft of snap/3 is open as `network-specs` pull request #341. snap/2 replaces trie healing with the application of
+block access lists. The current `snap.md` no longer prints the encoding of `GetTrieNodes` and `TrieNodes`.
 
 ## C.4 Discovery: discv4 and discv5
 
-Table C.6 - discv4 packets (`network-specs/discovery/discv4/discv4.md`). Packets are UDP datagrams of at most 1,280 bytes. Every packet is `hash || signature || packet-type || packet-data`; the signature is 65 bytes. The type is one byte.
+Table C.6 - discv4 packets (`network-specs/discovery/discv4/discv4.md`). Packets are UDP datagrams of at most 1,280
+bytes. Every packet is `hash || signature || packet-type || packet-data`; the signature is 65 bytes. The type is one
+byte.
 
 | Type | Packet | `packet-data` | Pairing | Chapter |
 |---|---|---|---|---|
@@ -135,7 +146,8 @@ Table C.6 - discv4 packets (`network-specs/discovery/discv4/discv4.md`). Packets
 | `0x05` | ENRRequest | `[expiration]` (EIP-868) | answered by ENRResponse | 8 |
 | `0x06` | ENRResponse | `[request-hash, ENR]` (EIP-868) | reply to ENRRequest | 8 |
 
-Table C.7 - discv5 packet kinds (`network-specs/discovery/discv5/discv5-wire.md`). The header field `flag` selects the kind.
+Table C.7 - discv5 packet kinds (`network-specs/discovery/discv5/discv5-wire.md`). The header field `flag` selects the
+kind.
 
 | `flag` | Packet | `authdata` | Chapter |
 |---|---|---|---|
@@ -143,7 +155,8 @@ Table C.7 - discv5 packet kinds (`network-specs/discovery/discv5/discv5-wire.md`
 | 1 | WHOAREYOU | `id-nonce` and `enr-seq`, no message | 8, 18 |
 | 2 | handshake message | `src-id`, signature, ephemeral key, optional ENR | 8, 18 |
 
-Table C.8 - discv5 messages (`network-specs/discovery/discv5/discv5-wire.md`). `message-type` is the first byte of the encrypted payload. Every `message-data` starts with `request-id`, an RLP byte array of at most 8 bytes.
+Table C.8 - discv5 messages (`network-specs/discovery/discv5/discv5-wire.md`). `message-type` is the first byte of the
+encrypted payload. Every `message-data` starts with `request-id`, an RLP byte array of at most 8 bytes.
 
 | Type | Message | `message-data` | Pairing | Status | Chapter |
 |---|---|---|---|---|---|
@@ -164,9 +177,13 @@ that no client deploys them. Chapter 46 explains each message field by field, an
 
 ## C.5 Consensus-layer gossip topics
 
-A topic string is `/eth2/ForkDigestValue/Name/Encoding` (`phase0/p2p-interface.md`, "Topics and messages"). The encoding is `ssz_snappy`. Each table lists the topic names that a fork adds, changes or deprecates. "Subnets" counts the topics behind one name: a name with `{subnet_id}` stands for that many topics.
+A topic string is `/eth2/ForkDigestValue/Name/Encoding` (`phase0/p2p-interface.md`, "Topics and messages"). The encoding
+is `ssz_snappy`. Each table lists the topic names that a fork adds, changes or deprecates. "Subnets" counts the topics
+behind one name: a name with `{subnet_id}` stands for that many topics.
 
-Phase 0 to Fulu are Mainnet. Fork epochs and dates are from `configs/mainnet.yaml`: Altair 74240 (2021-10-27), Bellatrix 144896 (2022-09-06), Capella 194048 (2023-04-12), Deneb 269568 (2024-03-13), Electra 364032 (2025-05-07), Fulu 411392 (2025-12-03). Phase 0 started in December 2020.
+Phase 0 to Fulu are Mainnet. Fork epochs and dates are from `configs/mainnet.yaml`: Altair 74240 (2021-10-27), Bellatrix
+144896 (2022-09-06), Capella 194048 (2023-04-12), Deneb 269568 (2024-03-13), Electra 364032 (2025-05-07), Fulu 411392
+(2025-12-03). Phase 0 started in December 2020.
 
 Table C.9 - gossip topics of Phase 0 to Fulu (Mainnet).
 
@@ -199,26 +216,29 @@ Table C.9 - gossip topics of Phase 0 to Fulu (Mainnet).
 | Fulu | `blob_sidecar_{subnet_id}` | - | deprecated | 0 | 23 |
 | Fulu | `data_column_sidecar_{subnet_id}` | `DataColumnSidecar` | new | 128 (`DATA_COLUMN_SIDECAR_SUBNET_COUNT`) | 23 |
 
-Table C.10 - light-client gossip topics (`specs/altair/light-client/p2p-interface.md`, later forks change only the types). Serving is recommended, not required: full nodes SHOULD serve light-client data (`light-client/full-node.md`).
+Table C.10 - light-client gossip topics (`specs/altair/light-client/p2p-interface.md`, later forks change only the
+types). Serving is recommended, not required: full nodes SHOULD serve light-client data (`light-client/full-node.md`).
 
 | Fork | Topic name | Message type | Subnets | Chapter |
 |---|---|---|---|---|
 | Altair | `light_client_finality_update` | `LightClientFinalityUpdate` | 1 (global) | 22 |
 | Altair | `light_client_optimistic_update` | `LightClientOptimisticUpdate` | 1 (global) | 22 |
 
-Fulu also has `specs/fulu/partial-columns/p2p-interface.md`. It sends cells of a data column as gossipsub partial messages on the same `data_column_sidecar_{subnet_id}` topics, with the container `PartialDataColumnSidecar`. It adds no topic name. Chapter 23 explains it.
+Fulu also has `specs/fulu/partial-columns/p2p-interface.md`. It sends cells of a data column as gossipsub partial
+messages on the same `data_column_sidecar_{subnet_id}` topics, with the container `PartialDataColumnSidecar`. It adds no
+topic name. Chapter 23 explains it.
 
-Gloas and Heze are Specified. They are not on Mainnet: `GLOAS_FORK_EPOCH` and `HEZE_FORK_EPOCH` are 18446744073709551615
-(unset) in `configs/mainnet.yaml`. Since commit 3389435 (2026-12-05) inclusion lists (FOCIL, EIP-7805) are no longer
-part of Heze: they form the feature `specs/_features/eip7805/`, which "is built upon Heze". Heze itself (EIP-8015,
-EIP-8365 and EIP-8483 at 02c6914) defines no gossip topic.
+Gloas is Scheduled: mainnet epoch 505,600, 26 January 2027. Hoodi forked on 15 December 2026. Heze has no epoch. Since
+commit 3389435 (2026-12-05) inclusion lists (FOCIL, EIP-7805) are no longer part of Heze; they form the feature
+`specs/_features/eip7805/`, which "is built upon Heze", and FOCIL is declined for Hegotá. Heze adds no gossip topic. It
+changes the types on two topics.
 
-Table C.11 - gossip topics of Gloas and of EIP-7805 on top of Heze (Specified; not on Mainnet). Gloas rows at 2ea9d96;
-EIP-7805 rows at 02c6914 (2026-12-05), which were Heze rows until 3389435.
+Table C.11 - gossip topics of Gloas (Scheduled), of Heze and of EIP-7805 on top of Heze (Specified). None is on
+Mainnet. `consensus-specs` b0ed6f5; the EIP-7805 rows at 02c6914 (2026-12-05).
 
 | Fork | Topic name | Message type | Change | Subnets | Chapter |
 |---|---|---|---|---|---|
-| Gloas | `beacon_block` | `SignedBeaconBlock` (modified: carries the signed bid) | modified | 1 | 16 |
+| Gloas | `beacon_block` | `SignedBeaconBlock` (modified: carries the signed bid; a block with an attester slashing is rejected, EIP-8560) | modified | 1 | 16 |
 | Gloas | `beacon_aggregate_and_proof` | `SignedAggregateAndProof` (modified) | modified | 1 | 16, 21 |
 | Gloas | `beacon_attestation_{subnet_id}` | `SingleAttestation` (modified: `index` is 0 or 1) | modified | 64 | 16, 21 |
 | Gloas | `data_column_sidecar_{subnet_id}` | `DataColumnSidecar` (modified: commitments come from the bid) | modified | 128 | 16, 23 |
@@ -226,17 +246,24 @@ EIP-7805 rows at 02c6914 (2026-12-05), which were Heze rows until 3389435.
 | Gloas | `execution_payload` | `SignedExecutionPayloadEnvelope` | new | 1 (global) | 16 |
 | Gloas | `payload_attestation_message` | `PayloadAttestationMessage` | new | 1 (global) | 16 |
 | Gloas | `proposer_preferences` | `SignedProposerPreferences` | new | 1 (global) | 16 |
+| Gloas | `attester_slashing` | `AttesterSlashing` (ignored from the fork until Izar, EIP-8560) | modified | 1 | 16, 21 |
+| Heze | `beacon_block` | `SignedBeaconBlock` (modified body) | modified | 1 | 41 |
+| Heze | `execution_payload` | `SignedExecutionPayloadEnvelope` (modified `ExecutionRequests`: PQ registrations) | modified | 1 | 41 |
 | EIP-7805 (on Heze) | `execution_payload_bid` | `SignedExecutionPayloadBid` (modified) | modified | 1 | 16 |
 | EIP-7805 (on Heze) | `inclusion_list` | `SignedInclusionList` | new | 1 (global) | 16, 22 |
 
 ## C.6 Consensus-layer request/response protocols
 
-A protocol ID is `/eth2/beacon_chain/req/MessageName/SchemaVersion/` followed by the encoding `ssz_snappy`, for example `/eth2/beacon_chain/req/status/1/ssz_snappy` (`phase0/p2p-interface.md`, "Protocol identification"). The table gives the name and version only. A chunk starts with a one-byte response code: 0 Success, 1 InvalidRequest, 2 ServerError, 3 ResourceUnavailable; 128 to 255 are client-specific.
+A protocol ID is `/eth2/beacon_chain/req/MessageName/SchemaVersion/` followed by the encoding `ssz_snappy`, for example
+`/eth2/beacon_chain/req/status/1/ssz_snappy` (`phase0/p2p-interface.md`, "Protocol identification"). The table gives the
+name and version only. A chunk starts with a one-byte response code: 0 Success, 1 InvalidRequest, 2 ServerError, 3
+ResourceUnavailable; 128 to 255 are client-specific.
 
-"Current" means the specification uses the protocol and does not mark it deprecated. "Superseded" means a newer version exists and the older text still stands. "Deprecated" means the specification uses that word.
+"Current" means the specification uses the protocol and does not mark it deprecated. "Superseded" means a newer version
+exists and the older text still stands. "Deprecated" means the specification uses that word.
 
-Table C.12 - request/response protocols (`consensus-specs` 2ea9d96; the `inclusion_lists_by_indices/1` row at 02c6914,
-2026-12-05).
+Table C.12 - request/response protocols up to Heze (`consensus-specs` b0ed6f5; the `inclusion_lists_by_indices/1` row at
+02c6914, 2026-12-05). Izar adds `metadata/4` and removes the light-client protocols (Section C.13).
 
 | Protocol ID (name/version) | Request | Response | Fork introduced | Status | Chapter |
 |---|---|---|---|---|---|
@@ -246,7 +273,7 @@ Table C.12 - request/response protocols (`consensus-specs` 2ea9d96; the `inclusi
 | `ping/1` | `Uint64` (`MetaData.seq_number`) | `Uint64` | Phase 0 | Current | 22 |
 | `metadata/1` | none | `MetaData` | Phase 0 | Superseded by `metadata/2` | 22 |
 | `metadata/2` | none | `MetaData` (Altair layout) | Altair | Superseded by `metadata/3` | 22 |
-| `metadata/3` | none | `MetaData` (adds `custody_group_count`) | Fulu | Current; the `pq` draft adds `metadata/4` (Table C.15) | 22, 23 |
+| `metadata/3` | none | `MetaData` (adds `custody_group_count`) | Fulu | Current; Izar adds `metadata/4` (Table C.27) | 22, 23 |
 | `beacon_blocks_by_range/1` | `start_slot`, `count`, `step` (must be 1) | `SignedBeaconBlock` chunks | Phase 0 | Deprecated | 22 |
 | `beacon_blocks_by_range/2` | same; `ForkDigest` context selects the block type | `SignedBeaconBlock` chunks | Altair | Current | 22 |
 | `beacon_blocks_by_root/1` | `BeaconBlockRoots` | `SignedBeaconBlock` chunks | Phase 0 | Deprecated | 22 |
@@ -256,19 +283,23 @@ Table C.12 - request/response protocols (`consensus-specs` 2ea9d96; the `inclusi
 | `blob_sidecars_by_root/1` | `BlobIdentifiers` (`block_root`, `index`) | `BlobSidecar` chunks | Deneb | Deprecated at the same epoch | 23 |
 | `data_column_sidecars_by_range/1` | `start_slot`, `count`, `columns` | `DataColumnSidecar` chunks | Fulu | Current | 23 |
 | `data_column_sidecars_by_root/1` | `DataColumnsByRootIdentifiers` (`block_root`, `columns`) | `DataColumnSidecar` chunks | Fulu | Current | 23 |
-| `execution_payload_envelopes_by_range/1` | `start_slot`, `count` | `SignedExecutionPayloadEnvelope` chunks | Gloas | Specified | 16, 22 |
-| `execution_payload_envelopes_by_root/1` | `ExecutionPayloadEnvelopeRoots` | `SignedExecutionPayloadEnvelope` chunks | Gloas | Specified | 16, 22 |
+| `execution_payload_envelopes_by_range/1` | `start_slot`, `count` | `SignedExecutionPayloadEnvelope` chunks | Gloas | Scheduled | 16, 22 |
+| `execution_payload_envelopes_by_root/1` | `ExecutionPayloadEnvelopeRoots` | `SignedExecutionPayloadEnvelope` chunks | Gloas | Scheduled | 16, 22 |
 | `inclusion_lists_by_indices/1` | `slot`, `dependent_root`, `indices` | `SignedInclusionList` chunks | EIP-7805 on Heze (Heze until 3389435, 2026-12-05) | Specified | 22 |
 | `light_client_bootstrap/1` | block root | `LightClientBootstrap` | Altair | Current (serving recommended) | 22 |
 | `light_client_updates_by_range/1` | `start_period`, `count` | `LightClientUpdate` chunks | Altair | Current (serving recommended) | 22 |
 | `light_client_finality_update/1` | none | `LightClientFinalityUpdate` | Altair | Current (serving recommended) | 22 |
 | `light_client_optimistic_update/1` | none | `LightClientOptimisticUpdate` | Altair | Current (serving recommended) | 22 |
 
-The block protocols keep their `/2` ID through Bellatrix, Capella, Deneb, Electra, Fulu, Gloas and Heze; only the response type changes with the fork (`phase0.SignedBeaconBlock` to `heze.SignedBeaconBlock`). Phase 0 to Fulu are Mainnet.
+The block protocols keep their `/2` ID through Bellatrix, Capella, Deneb, Electra, Fulu, Gloas and Heze; only the
+response type changes with the fork (`phase0.SignedBeaconBlock` to `heze.SignedBeaconBlock`). Phase 0 to Fulu are
+Mainnet.
 
 ## C.7 The lean network
 
-The lean network is Devnet only (pq-devnet-0 to pq-devnet-5). The source is `leanSpec` 0b7d33e: `src/lean_spec/node/networking/` and `src/lean_spec/spec/forks/lstar/config.py`. Topics follow `/leanconsensus/{network_name}/{topic_name}/ssz_snappy`; the gossipsub protocol ID is `/meshsub/1.2.0`.
+The lean network is Devnet only (pq-devnet-0 to pq-devnet-5). The source is `leanSpec` 657c740 (the repository was
+archived on 29 November 2026): `src/lean_spec/node/networking/` and `src/lean_spec/spec/forks/lstar/config.py`. Topics
+follow `/leanconsensus/{network_name}/{topic_name}/ssz_snappy`; the gossipsub protocol ID is `/meshsub/1.2.0`.
 
 Table C.13 - lean gossip topics (`gossipsub/topic.py`; Devnet).
 
@@ -288,7 +319,8 @@ Table C.14 - lean request/response protocols (`reqresp/message.py`; Devnet).
 
 ## C.8 The post-quantum drafts
 
-The `pq` branch of `consensus-specs` (called PQ-Gasper in Chapter 28) and the `pq-dc` branch (decoupled consensus,
+**Neither draft of this section is scheduled.** The scheduled design is PQ Orbit (Section C.13). The `pq` branch of
+`consensus-specs` (called PQ-Gasper in Chapter 28) and the `pq-dc` branch (decoupled consensus,
 Chapter 31) are Specified drafts. Neither is merged or scheduled; `PQ_FORK_EPOCH` is `18446744073709551615` **TBD** in
 both. The text of both says: "This document is a work-in-progress for researchers and implementers." The files of 17
 November 2026 (`pq` ee867e9, `pq-dc` bde2349) are in `sources/raw/consensus-evolution/spec-pq-gasper/` and
@@ -365,53 +397,66 @@ size bound is `MAX_ATTESTER_SLASHING_SIZE_EIP8453` = 2,097,538 bytes. It does no
 
 ## C.9 ethp2p
 
-ethp2p is a Go implementation with specifications; Chapters 32 and 33 explain it. The repository README gives the maturity per layer: Transport, Peering and Control "Designing"; Broadcast "Implemented"; Privacy "Research". Two sets of specifications exist. The merged set on `main` (63111f7) has four documents: architecture, broadcast framework, Reed-Solomon strategy and RLNC strategy. The unmerged branch `raulk/site` (3636e48) has a newer tree with a front-matter status per file. Nothing here is on Mainnet.
+ethp2p is a Go implementation with engineering notes; Chapter 32 explains the stack. The repository was rewritten on
+7 December 2026 (PR #30), and the tables here give the new form, read at commit 22d4397 (17 December). Each note has a
+status of its own, `shipped` (20 notes) or `proposal` (7 notes); `shipped` means that the reference code has it.
+Chapter 33 explains the older broadcast wire of October 2026, with its `HANDSHAKE`, session and chunk streams and its
+RLNC strategy; none of these is in the repository now. Nothing here is on Mainnet.
 
-Table C.17 - ethp2p protocols and frame types, `raulk/site` specifications (unmerged; the status is the file's own `status:` field).
+Table C.17 - ethp2p application protocol names, protocol numbers and frames.
 
 | Level | Name | Number | Frame types or content | Status | Chapter |
 |---|---|---|---|---|---|
-| Application protocol (ALPN) | `ethp2p_0` | - | one ethp2p view and one libp2p view on one QUIC connection | Specified, "implemented" in the branch | 32 |
-| Application protocol (ALPN) | `libp2p` | - | a libp2p connection with no ethp2p view | Specified, "implemented" | 32 |
-| Protocol (stream header, one uvarint) | control | 0 | `HELLO` (0), `GOAWAY` (1) | Specified, "implemented" | 32 |
-| Protocol | broadcast | 1 | kinds below | Specified, "implemented" | 32, 33 |
-| Protocol | reserved | 19 (`0x13`) | never assigned: first byte of a libp2p stream | Specified | 32 |
-| Broadcast kind | control | 1 (stream header `01 01`) | `HANDSHAKE` (0), `SUBSCRIBE` (1), `UNSUBSCRIBE` (2) | Specified, "implemented" | 33 |
-| Broadcast kind | session | 2 (`01 02`) | `OPEN` (0), `UPDATE` (1) | Specified, "implemented" | 33 |
-| Broadcast kind | chunk | 3 (`01 03`) | `HEADER` (0), `DATA` (1; raw chunk bytes, not a message) | Specified, "implemented" | 33 |
-| Strategy | Reed-Solomon (`03-broadcast_05`) | - | preamble with shard hashes; routing bitmaps | Specified, "implemented" | 33 |
-| Strategy | RLNC (`03-broadcast_06`) | - | preamble with generations; routing by rank | Proposed ("proposed") | 33 |
-| Transport extension | datagrams (`01-transport_05`) | - | QUIC datagrams, protocol header plus kind plus payload | Proposed | 32 |
-| Layer | peering, privacy, ENR entry, legacy peers | - | no wire format | Idea ("idea") | 32 |
+| ALPN | `ethp2p_0p` | - | ethp2p and libp2p share a connection; first byte `0x13` marks libp2p | shipped | 32 |
+| ALPN | `ethp2p_0d` | - | they share it; libp2p has the bidirectional streams, ethp2p the others | shipped | 32 |
+| ALPN | `libp2p` | - | a libp2p connection with no ethp2p part | shipped | 32 |
+| Protocol (stream header, one uvarint) | control | 0 | one `HELLO` (1) on a unidirectional stream, then FIN | shipped | 32 |
+| Protocol | broadcast | 1 | the kinds of Table C.18 | shipped | 32 |
+| Protocol | reserved | 19 (`0x13`) | never assigned: first byte of a libp2p stream | shipped | 32 |
+| Protocol | request/response, reconciliation, column pull, libp2p facade | set by the deployment | both sides must use the same numbers | shipped | 32 |
 
-Table C.18 - the broadcast wire of the merged `main` specifications (`specs/002-ec-broadcast.md`, protobuf; the older design that the branch above replaces).
+`Hello` has two protobuf fields: `protocols` (field 1, ascending, at most 1,024) and an optional `enr` (field 2, at
+most 300 bytes). There is no `GOAWAY`; the reason for a close is the code of QUIC's `CONNECTION_CLOSE`.
 
-| Stream | Selector (`Protocol` enum) | Frames | Direction | Chapter |
-|---|---|---|---|---|
-| `BCAST` | `PROTOCOL_BCAST` = 1 | `Bcast.Handshake` (`version` = 1, `topics`, `peer_id`), `Bcast.Subscribe`, `Bcast.Unsubscribe` | one unidirectional stream per direction, long-lived | 33 |
-| `SESS` | `PROTOCOL_SESS` = 2 | `Sess.Open` (`channel`, `message_id`, `preamble`, `initial_update`), then `Sess.Update` (`data`) | one unidirectional stream per session and direction | 33 |
-| `CHUNK` | `PROTOCOL_CHUNK` = 3 | `Chunk.Header` (`channel`, `message_id`, `chunk_id`, `data_length`), then `data_length` raw bytes | one unidirectional stream per chunk | 33 |
+Table C.18 - the broadcast protocol of ethp2p; each stream or datagram starts with `01` and the kind.
 
-On `main`, a receiver that reconstructed the message resets its inbound `SESS` streams with application error code `0x01` (`reconstructed`). In the branch the same signal is the code `Reconstructed`, written `0x03` on the wire. The constants of both sets are in Appendix D.
+| Kind | Name | Carried on | Content | Chapter |
+|---:|---|---|---|---|
+| 0 | membership | one long-lived unidirectional stream per direction | `SUB` (1), `UNSUB` (2) with a topic of at most 128 bytes | 32 |
+| 1 | whole object | a unidirectional stream | one uncoded object (scheme 1) | 32 |
+| 2 | coded piece | a unidirectional stream | `SHARD_HEAD` (at most 32 KiB), then the piece (scheme 2, Reed-Solomon) | 32 |
+| 3 | `ENOUGH` | a QUIC datagram | topic and object identifier: stop sending | 32 |
+| 4 | routing snapshot | a QUIC datagram | topic, object identifier, at most 256 bytes of scheme state | 32 |
+
+A receiver that already has a piece stops the stream with the protocol code `Redundant` (value 1, written `0x03`). The
+stack codes are in Table 32.5, the constants in Appendix D.
 
 ## C.10 Waggle
 
-Waggle is a libp2p draft for objects that peers rebuild from pieces (libp2p/specs PR #732, file `pubsub/waggle.md` at head `9328b68`, text unchanged since 2026-08-06; open on 2026-12-02). Chapter 34 explains it. The draft defines two protobuf messages and nothing else: no framing, no request message, no control messages. All three fields of `ObjectPieces` are opaque bytes whose meaning each application defines. Proposed; nothing here runs on Mainnet or on a public testnet.
+Waggle is a protocol for objects that peers rebuild from pieces. Its specification was merged into `network-specs` on 11
+December 2026 as `broadcast/waggle.md`, with the status "experimental". An older draft is libp2p/specs PR #732, still
+open. Chapter 34 explains it. The specification defines two protobuf messages, the framing and two stream error codes.
+It defines no request message and no control messages. All three fields of `ObjectPieces` are opaque bytes whose meaning
+each application defines. Nothing here runs on Mainnet or on a public testnet.
 
-Table C.19 - the Waggle wire (`pubsub/waggle.md`, "Wire Format"; protocol string `/waggle/1.0`).
+Table C.19 - the Waggle wire (`network-specs/broadcast/waggle.md`, "Wire Format"; protocol ID `/waggle/1.0`; proto3).
+Each message has an unsigned varint length before it.
 
 | Message | Fields (protobuf number) | When it is sent | Status | Chapter |
 |---|---|---|---|---|
-| `TopicSubscription` | `required bytes topicID = 1` | once, when a peer opens the dedicated stream of one topic; closing the stream unsubscribes | Proposed | 34 |
-| `ObjectPieces` | `required bytes objectID = 2`, `optional bytes piecesMetadata = 3`, `optional bytes pieces = 4` | every later message on the topic's stream: about one object, with metadata, pieces or both | Proposed | 34 |
+| `TopicSubscription` | `bytes topicID = 1` (at most 1,024 bytes) | once, first on a new stream of one topic; resetting the stream (`UNSUBSCRIBE`, `0x8ef53bcf`) unsubscribes | Specified (experimental) | 34 |
+| `ObjectPieces` | `optional bytes objectID = 1`, `optional bytes piecesMetadata = 2`, `optional bytes pieces = 3` | every later message: about one object, with metadata, pieces or both | Specified (experimental) | 34 |
 
-Framing and stream direction are not in the draft. The Rust, Go and Nim implementations prefix each message with an unsigned varint length. sigp/waggle, go-waggle, nim-libp2p and a JavaScript fork let the subscriber read `ObjectPieces` on the stream it opened; the `seacast-waggle` branch of pq-silver lets each side write on its own stream. As of 2026-12-02 the draft does not say which reading is right (Chapter 34, Section 34.2.3).
+The field numbers changed: the draft of PR #732 numbers the fields of `ObjectPieces` 2, 3 and 4. A receiver may also
+reset a stream with `NOT_INTERESTED` (`0x8ef53bd0`). The merged text says that the node which opens a stream sends
+`TopicSubscription` on it, and then only reads from that stream.
 
 ## C.11 The three Ethereum bindings onto Waggle
 
 A binding fills Waggle's opaque fields for one kind of object. All three texts below are open pull requests to the EIPs
 repository. The third, WOOF, was a draft outside that repository until early December 2026; since then it is EIP-8529
-(pull request #12792).
+(pull request #12792). A fourth text, an open pull request to `network-specs` (#343, 22 December 2026), describes the
+broadcast of leanVM proofs over Waggle.
 
 Table C.20 - EIP-8411 over Waggle (ethereum/EIPs PR #12671, commit `cb6bac6`; open draft pull request). Proposed.
 
@@ -423,9 +468,12 @@ Table C.20 - EIP-8411 over Waggle (ethereum/EIPs PR #12671, commit `cb6bac6`; op
 | `pieces` | `PayloadChunk` | `index: ChunkIndex` (`uint8`), `chunk: ByteList[MAX_PAYLOAD_CHUNK_SIZE]`, `chunk_inclusion_proof: Vector[Bytes32, 6]`; SSZ, compressed with Snappy block compression | exactly one chunk per message; verified against `payload_chunks_root` in the bid of a validated block | 34 |
 | req/resp | `ExecutionPayloadEnvelopesByRange` v2, `ExecutionPayloadEnvelopesByRoot` v2 | `/eth2/beacon_chain/req/execution_payload_envelopes_by_range/2/` and `/eth2/beacon_chain/req/execution_payload_envelopes_by_root/2/`; response chunks are `ExecutionPayloadEnvelopeWithRoot` (`beacon_block_root`, `envelope`) | the envelope carries no signature and no block root | 34 |
 
-The stacked draft PR #12674 replaces `payload_chunks_root` by a `PayloadChunksDescriptor` and an `envelope_root` in the bid, and reserves a flags byte in `ChunkMetadata` and a kind byte before the message in `piecesMetadata` (Chapter 35, Section 35.13.2).
+The stacked draft PR #12674 replaces `payload_chunks_root` by a `PayloadChunksDescriptor` and an `envelope_root` in the
+bid, and reserves a flags byte in `ChunkMetadata` and a kind byte before the message in `piecesMetadata` (Chapter 35,
+Section 35.13.2).
 
-Table C.21 - EIP-8334 over Waggle, "Bundled Attestation Propagation" (ethereum/EIPs PR #11905, commit `f7f0cfb`; open pull request of a Draft EIP). Specified (draft).
+Table C.21 - EIP-8334 over Waggle, "Bundled Attestation Propagation" (ethereum/EIPs PR #11905, commit `f7f0cfb`; open
+pull request of a Draft EIP). Specified (draft).
 
 | Element | Name | Content | Notes | Chapter |
 |---|---|---|---|---|
@@ -436,24 +484,29 @@ Table C.21 - EIP-8334 over Waggle, "Bundled Attestation Propagation" (ethereum/E
 | Bridging | `SingleAttestation` on gossipsub | upgraded nodes run both protocols and forward valid votes between the Waggle and gossipsub topics | support negotiated by `/waggle/1.0`; no fork needed | 34 |
 
 Table C.22 - WOOF, EIP-8529 "Fast leanVM Proof Broadcast (WOOF)" by Kamil Salakhiev and Daniel Knopik (Draft, created
-2026-11-23, requires EIP-8450; ethereum/EIPs PR #12792 at `d8b7046`, 2026-12-04). Until early December it was a draft on
+2026-11-23, requires EIP-8450; ethereum/EIPs PR #12792 at `2d8a596`, 2026-12-11). Until early December it was a draft on
 notes.ethereum.org (fetched 2026-12-02). Proposed.
 
 | Element | Name | Content | Notes | Chapter |
 |---|---|---|---|---|
 | Waggle topic | `/eth2/{fork_digest}/beacon_aggregate_and_proof/ssz_snappy` | UTF-8 topic ID, 52 bytes with an 8-character fork digest | replaces the gossipsub topic `beacon_aggregate_and_proof`, which nodes MUST NOT use after the fork; an aggregate goes on the topic of the fork digest of the epoch of `aggregate.data.slot` | 34 |
 | `objectID` | `AggregateID` | `slot: Slot`, `aggregator_index: ValidatorIndex`, `header_root: Root` (the `hash_tree_root` of the `AggregateHeader`); SSZ, 48 bytes | one object per aggregate; a node keeps the first valid header per slot and aggregator | 34 |
-| `piecesMetadata` | `ProofChunkMetadata` | `have: Bitvector[64]`, `request: Bitvector[64]`; SSZ, 16 bytes | no slot field; a node that holds no chunk sends it only to request | 34 |
+| `piecesMetadata` | `ProofChunkMetadata` | `have: Bitvector[64]`, `request: Bitvector[64]`; SSZ, 16 bytes | no slot field; sent in rounds, to at most `ANNOUNCE_PEERS` = 6 peers a round (Appendix D, Table D.18) | 34 |
 | `pieces` | `AggregatePiece` | `signed_header: List[SignedAggregateHeader, 1]`, `chunk: ProofChunk`; SSZ, compressed with Snappy block compression | one chunk per message; the header is included for a peer not known to hold it, and SHOULD NOT be otherwise | 34 |
 | inside `AggregatePiece` | `ProofChunk` | `index: ChunkIndex` (`uint8`), `chunk: ByteList[MAX_PROOF_CHUNK_SIZE]`, `chunk_inclusion_proof: Vector[Bytes32, 6]` | verified against `proof_chunks_root` in the header; 197 bytes plus the chunk | 34 |
 | inside `AggregatePiece` | `SignedAggregateHeader` | `message: AggregateHeader` (`aggregator_index`, `aggregate: Attestation`, `proof_chunks_root: Root`), `signature: XMSSSignature` | replaces `SignedAggregateAndProof`; signed with `DOMAIN_AGGREGATE_AND_PROOF` at the aggregator's leaf for the slot, `compute_xmss_leaf_index(slot, LEAF_OFFSET_AGGREGATE_AND_PROOF)`, which the EIP still names although the `pq` branch removed the slot leaves on 4-5 December 2026; 2,843 bytes for a committee of 2,048 with the EIP's 2,404-byte signature; with the 2,264-byte signature of the `pq` branch, 2,703 bytes for 2,048 and 2,639 for 1,537 (Chapter 34's arithmetic) | 34 |
-| req/resp | none | "There is no request/response method for aggregates." (EIP-8529 at `d8b7046`, as in the draft of 2 December) | a node can fetch an aggregate over Waggle until its tracking window ends | 34 |
+| req/resp | none | "There is no request/response method for aggregates." (EIP-8529 at `2d8a596`, as in the draft of 2 December) | a node can fetch an aggregate over Waggle until its tracking window ends | 34 |
 
 ## C.12 SEACAST
 
-SEACAST is Csaba Kiraly's broadcast design for large objects (Chapter 35). It exists only in its author's specification repository `cskiraly/seacast-spec`, so it is Proposed. The tables follow release v0.12.0 (2026-11-22) of `seacast-lite.md`, and `seacast.md` and `seacast-bindings.md` at `main` `de083e75` (2026-11-26), whose changelog says that no rule changed against v0.12.0.
+SEACAST is Csaba Kiraly's broadcast design for large objects (Chapter 35). It exists only in its author's specification
+repository `cskiraly/seacast-spec`, so it is Proposed. The tables follow release v0.12.0 (2026-11-22) of
+`seacast-lite.md`, and `seacast.md` and `seacast-bindings.md` at `main` `de083e75` (2026-11-26), whose changelog says
+that no rule changed against v0.12.0.
 
-Table C.23 - SEACAST Lite on gossipsub's wire (`seacast-lite.md` §1-§2, v0.12.0). It adds no protobuf field: chunks are gossipsub messages on one topic, and bitmaps travel as message-ID strings inside existing control fields. Every peer on the topic must run it. Proposed.
+Table C.23 - SEACAST Lite on gossipsub's wire (`seacast-lite.md` §1-§2, v0.12.0). It adds no protobuf field: chunks are
+gossipsub messages on one topic, and bitmaps travel as message-ID strings inside existing control fields. Every peer on
+the topic must run it. Proposed.
 
 | Carried in | Name | Content | Meaning | Chapter |
 |---|---|---|---|---|
@@ -464,7 +517,9 @@ Table C.23 - SEACAST Lite on gossipsub's wire (`seacast-lite.md` §1-§2, v0.12.
 | `IHAVE` | `HaveBitmap` | as above | an offer: "I can send you these" | 35 |
 | `IWANT` | `WantIndex`, MAGIC `WANT`, VERSION 1 | `group: Bytes32`, `index: uint32` | an ask for one chunk by index | 35 |
 
-Table C.24 - SEACAST messages (`seacast.md` §2; `seacast-bindings.md` §1.1, §1.2 and §1.4). An encoded message is one kind byte followed by the body's SSZ; chunk bodies are snappy-compressed. The bound is the body's largest uncompressed size. Proposed.
+Table C.24 - SEACAST messages (`seacast.md` §2; `seacast-bindings.md` §1.1, §1.2 and §1.4). An encoded message is one
+kind byte followed by the body's SSZ; chunk bodies are snappy-compressed. The bound is the body's largest uncompressed
+size. Proposed.
 
 | Kind | Message | Body fields | Bound (bytes) | Chapter |
 |---|---|---|---|---|
@@ -486,3 +541,57 @@ Table C.25 - SEACAST bindings (`seacast-bindings.md`, `main` `de083e75`). All Pr
 | gossipsub | SEACAST Lite's strings (Table C.23), with flags under version 4 of the strings | 35 |
 | gossipsub partial messages | `partsMetadata.available` and `partsMetadata.requests`, `partialMessage`, with extension fields | 35 |
 | native QUIC (draft) | one stream per chunk, so that a written chunk can be cancelled by resetting its stream | 35 |
+
+## C.13 Izar: the networking of PQ Orbit
+
+Izar is the fork after Hegotá. PQ Orbit (EIP-8558) was scheduled for it on 22 December 2026 (Chapter 31, Section 31.6).
+The fork has no date. The source is `specs/izar/p2p-interface.md` of `consensus-specs` b0ed6f5, a work in progress. No
+new network protocol is required: the topics run on gossipsub as before. "Size" is the uncompressed SSZ size, by our
+arithmetic from the containers and `XMSS_SIGNATURE_SIZE` = 2,264.
+
+Table C.26 - gossip topics in Izar (Scheduled).
+
+| Topic name | Change | Message type | Size | Chapter |
+|---|---|---|---|---|
+| `beacon_block` | modified | `SignedBeaconBlock` with a VRF proof and an XMSS signature; attester slashings allowed again | variable; its attestation and slashing signatures at most 1,024 × 2,264 = 2,318,336 B | 28, 31 |
+| `beacon_attestation_0` | modified: the one subnet, every node subscribes | `SingleAttestation` | 2,408 B | 28, 31 |
+| `proposer_slashing` | modified | `ProposerSlashing` (two signed headers) | 4,752 B | 28, 31 |
+| `attester_slashing` | modified: accepted again | `AttesterSlashing` | variable; at most 128 signatures, 289,792 B of them | 28, 31 |
+| `payload_attestation_message` | modified | `PayloadAttestationMessage` | 2,314 B | 28, 31 |
+| `execution_payload_bid` | modified | `SignedExecutionPayloadBid` | variable; signature 2,264 B | 28, 31 |
+| `proposer_preferences` | modified | `SignedProposerPreferences` | 2,340 B | 28, 31 |
+| `execution_payload` | modified type | `SignedExecutionPayloadEnvelope` | variable; signature 2,264 B | 28, 31 |
+| `data_column_sidecar_{subnet_id}` | as in Gloas | `DataColumnSidecar` | variable | 28, 31 |
+| `beacon_aggregate_and_proof` | **removed** | XMSS signatures cannot be aggregated like BLS signatures | - | 28, 31 |
+| `beacon_attestation_{subnet_id}`, subnets 1 to 63 | **removed** | one subnet is left | - | 28, 31 |
+| `voluntary_exit` | **removed** | exits are execution-layer requests (EIP-8531) | - | 28, 31 |
+| `bls_to_execution_change` | **removed** | the operation is disabled | - | 28, 31 |
+| `sync_committee_contribution_and_proof`, `sync_committee_{subnet_id}` | **removed** | sync committees are removed (EIP-8390) | - | 28, 31 |
+| `light_client_finality_update`, `light_client_optimistic_update` | **removed** | the light-client protocol is gone | - | 28, 31 |
+
+Table C.27 - request/response protocols that Izar changes (Scheduled). All others stay as in Table C.12.
+
+| Protocol (name/version) | Change | Content | Chapter |
+|---|---|---|---|
+| `metadata/4` | new | response `MetaData` = (`seq_number`, `attnets`, `custody_group_count`): 24 B; `attnets` keeps 64 bits, and a node sets bit 0 only | 22 |
+| `beacon_blocks_by_range/2`, `beacon_blocks_by_root/2`, `beacon_blocks_by_head/1` | modified | the response type `izar.SignedBeaconBlock` is added | 22 |
+| `execution_payload_envelopes_by_range/1`, `execution_payload_envelopes_by_root/1` | modified | the type `izar.SignedExecutionPayloadEnvelope` is added; signatures of envelopes from before Izar are not checked when a node backfills | 22 |
+| `light_client_bootstrap/1`, `light_client_updates_by_range/1`, `light_client_finality_update/1`, `light_client_optimistic_update/1` | **removed** | sync committees are removed | 22 |
+
+The node record loses the `syncnets` entry after `IZAR_FORK_EPOCH`. A node validates Izar gossip once its store reaches
+that epoch, and may queue early messages until then.
+
+## C.14 `webtx/1`: transactions from browsers
+
+`webtx` was merged into `network-specs` on 8 December 2026 (`execution/webtx.md`, over `transport/webtransport.md`). A
+browser connects to a node over WebTransport, sends signed transactions and gets one result for each. It reads nothing
+from the chain. Blob transactions are refused.
+
+Table C.28 - `webtx/1` messages (Specified).
+
+| ID | Message | Content | Limits | Chapter |
+|---|---|---|---|---|
+| `0x00` | `TxSubmit` | `[tx1, tx2, ...]`, encoded as in `eth` | 1 to 16 transactions, at most 256 KiB; due within 10 s | 9 |
+| `0x01` | `TxResult` | `[result1: P, result2: P, ...]`, in the same order | codes 0 (accepted) to 8 (any other error) | 9 |
+
+The node record carries the hashes of the node's WebTransport certificates under the key `qh` (32 or 64 bytes).

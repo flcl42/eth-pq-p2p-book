@@ -15,25 +15,18 @@ erasure-coded broadcast). **You will meet again:** Chapter 34 (Waggle and the Wa
 (Post-quantum votes on the wire), Chapter 37 (Choosing the broadcast layer), Chapter 40 (Data availability after
 KZG), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory).
 
-> **Status (2 December 2026; updated to 7 December 2026).** Most of this book describes the state of 17-19 November
-> 2026. This chapter describes the state on **27 November 2026**, because its subject changes every few days; this box
-> and the parts on running code, reactions, reproduction and the post-quantum era (Sections 35.13.3 to 35.16) are
-> updated to 2 December, and Section 35.13.4 adds the notes of 3 to 5 December. The
-> specification repository released versions v0.10.2 (16 November), v0.12.0 (22 November) and v0.13.0-rc.1 (tagged 26
-> November; its changelog entry is dated 25 November), and no release since. Every constant below is taken from
-> **release v0.12.0** of `seacast-lite.md`, unless the text names another version. The release candidate changes no
-> rule ("No rule changed", says its changelog entry). The `main` branch does: at commit `cda2a27` (30 November) the
-> changelog has a section "After v0.13.0-rc.1 — not yet released", which says "Two rules are new", rewrites the text
-> on the push degree (Section 35.14) and clarifies others; by its changelog, no value used below changes. A branch,
-> `pq-block-type`, drafts an object type for the post-quantum block's proof (Section 35.15). SEACAST is a **Proposed**
-> design in the book's terms: it has a detailed specification, but only in its author's own repository. No Ethereum
-> or libp2p specification has merged it, no EIP carries it, and no fork has adopted it, so it has no agreed
-> specification yet. EIP-8411, which carries a small part of it, is **Specified** (Draft EIP) and Considered for
-> Inclusion (CFI) in Hegotá since the consensus-layer call of 29 October 2026 (Forkcast's status history of the EIP);
-> Hegotá's scope is under review: since 3 December 2026 the fork is heading for a minimal post-quantum scope, ACDC #193
-> (10 December) is to decide the consensus-layer EIPs and ACDE #251 (17 December) the final scope (Chapter 33,
-> Section 33.12). A first simulation of a full post-quantum slot on SEACAST appeared on 5 December, as a draft, and
-> there is still no devnet result (Section 35.13.4).
+> **Status (23 December 2026).** SEACAST is a **Proposed** design in the book's terms. It has a detailed specification,
+> but only in its author's own repository. No Ethereum or libp2p specification has merged it, no fork has adopted it,
+> and no devnet has published a result with it. The first post-quantum fork, Izar, does not need it: gossipsub as
+> today is the base case there (Chapter 36, Section 36.11). EIP-8411, which carries a small part of SEACAST in its
+> merged text, is **Specified** (Draft EIP) and was declined for Hegotá on 10 December 2026 (ACDC #193). An open draft
+> of a change to that EIP, pull request #12674, now carries SEACAST's messages and schedule (Section 35.13.2).
+>
+> Every constant below is taken from **release v0.12.0** of `seacast-lite.md` (22 November), unless the text names
+> another version. The newest release, v0.13.0-rc.1, changes no rule. The `main` branch, last changed on 30 November
+> (`cda2a27`), adds two rules that are not released yet and rewrites the text on the push degree (Section 35.14); by its
+> changelog, no value used below changes. A branch, `pq-block-type`, drafts an object type for the post-quantum
+> block's proof (Section 35.15).
 
 ## 35.1 The problem: a megabyte from a home uplink in three seconds
 
@@ -49,8 +42,8 @@ and 100 Mbit/s down for a local block builder. Kiraly calls a network in which e
 exactly that link the **all-home network**. He also uses a **mixed-bandwidth network**: the same network with a fifth
 of the nodes in data centres at 1 Gbit/s, run once with a data-centre builder and once with a home builder.
 
-Now the arithmetic. The posts use a 1 MiB payload (1,048,576 bytes in Simple Serialize, SSZ). Snappy compresses the test payload to
-746,262 bytes, so this is what crosses the wire when the payload travels as one message.
+Now the arithmetic. The posts use a 1 MiB payload (1,048,576 bytes in Simple Serialize, SSZ). Snappy compresses the test
+payload to 746,262 bytes, so this is what crosses the wire when the payload travels as one message.
 
 ```text
 one compressed copy at 50 Mbit/s:   746,262 B × 8 / 50,000,000 bit/s = 0.119 s
@@ -108,7 +101,7 @@ archetypes, mostly with 500 nodes.
 > simulator with one latency model, one bandwidth model and no blocks, proofs or decoding. Such numbers are good for
 > comparing designs inside the same simulator, and the posts use them that way. A second simulator (Shadow, Section
 > 35.10) moved gossipsub's time by more than a fifth and SEACAST's by a few percent. Nobody outside the author's work
-> has reproduced any of these numbers yet (2 December 2026). One independent implementation of SEACAST did run, in
+> has reproduced any of these numbers yet (23 December 2026). One independent implementation of SEACAST did run, in
 > another author's simulator, on 200 kB post-quantum proofs instead of 1 MiB payloads, and trailed that author's own
 > design; it was removed from the runs on 1 December (Chapter 36, Section 36.8.9).
 
@@ -194,8 +187,8 @@ ordinary gossipsub message on one topic. A node that receives a chunk checks it 
 at once, before it holds the rest. The sources call this card 1, **segmentation**. A second mechanism, card 2, **batch
 publishing**, changes only the order at the source. The builder queues "a first copy of every chunk before a second copy
 of any", so that "the whole payload leaves the source once within one payload-time". Each chunk starts its journey from
-a different neighbour. Batch publishing is already upstream in go-libp2p-pubsub (pull request #607) and needs no protocol change
-(Chapter 20, Section 20.7.3). Together, cards 1 and 2 are **tier 1**.
+a different neighbour. Batch publishing is already upstream in go-libp2p-pubsub (pull request #607) and needs no
+protocol change (Chapter 20, Section 20.7.3). Together, cards 1 and 2 are **tier 1**.
 
 Why is this so much faster? A home relay now starts forwarding after one chunk-time instead of one payload-time. At
 50 Mbit/s a chunk of about 12,000 bytes leaves the uplink in 12,000 × 8 / 50,000,000 = 1.9 ms, against 119 ms for
@@ -263,8 +256,8 @@ in the mixed network: 4.2 to 1.03 s; data-centre builder: 1.8 to 0.87 s). The Se
 chunks: tier 1 "cuts the 1 MiB median from 5 s to under a second and the tail from 6 s to just over 1 s". On thin links
 the gain is larger: at 15 Mbit/s uplinks (downlinks twice that, 32 KiB chunks, the September harness) the median falls
 from 28 s (whole message) to 12 s with segmentation alone and 4.3 s with batch publishing. And it scales. From 250 to
-4,000 nodes, each doubling of the network adds about 0.4 s to the whole message's median, but only a few hundredths of a second to the segmented variants. A hop now costs a
-chunk-time, not a payload-time.
+4,000 nodes, each doubling of the network adds about 0.4 s to the whole message's median, but only a few hundredths of a
+second to the segmented variants. A hop now costs a chunk-time, not a payload-time.
 
 **The new problem: bytes.** Every chunk is still pushed to every mesh peer that has not said it holds it, as the whole
 message was. With 64 chunks racing through the mesh, most copies reach nodes that already have that chunk or are about
@@ -388,7 +381,9 @@ or the attacked path.
 > - **The options.** (a) Push to the whole mesh, as gossipsub does (the budget is D = 8). (b) Pure announce-and-pull.
 >   (c) PPPT's probabilistic push, with a probability that falls as `IDONTWANT`s arrive. (d) A fixed small budget. (e)
 >   A small budget that shrinks with known holders (cards 3 and 4). (f) ethp2p's rule of Chapter 33: send each chunk to
->   up to four peers whose bitmaps lack it, on every connection, with no limit at the origin.
+>   up to four peers that neither hold it nor are receiving it, on every connection, with no limit at the origin. There
+>   the receivers steer: each reports from the first chunk on what it holds and what is on its way, in two bitmaps, and
+>   lets one sender at a time bring a chunk (Section 33.4.4).
 > - **The choice and the reason.** (e), with R = 2 once the payload is coded (card 11, Section 35.7.2), and 6 for
 >   forwarding nodes with an uplink of at least 500 Mbit/s (card 17). Push early, when a push is almost surely useful;
 >   announce late, when it is almost surely a duplicate. Removing the phase from the finished design adds 8 % to the
@@ -483,11 +478,11 @@ The table also tells you what the measurements leave out. The research implement
 "Chunks were accepted, claimed and forwarded on arrival, with no proof check and no block gate". It never decoded:
 "Completion was counted at K distinct received chunks." Section 35.12 lists all differences.
 
-**What tier 3 buys and what it costs.** In the harness, the all-home p99 falls from 0.87 to **0.71 s** (mixed
-network: 0.66 s with a home builder, 0.55 s with a data-centre builder), and the bytes rise from 2.0 to **2.5 copies**
-(2.6 and 2.8). The tail shortens in all three scenarios, and the median follows, "because completion is every node's last segment,
-and the code makes that the K-th of 2K rather than the last of K". The code also repairs what disciplined pulls gave
-up: under withholding it "takes A-tuned's tail back to where the announcing rungs sit, at every dose and stranding
+**What tier 3 buys and what it costs.** In the harness, the all-home p99 falls from 0.87 to **0.71 s** (mixed network:
+0.66 s with a home builder, 0.55 s with a data-centre builder), and the bytes rise from 2.0 to **2.5 copies** (2.6 and
+2.8). The tail shortens in all three scenarios, and the median follows, "because completion is every node's last
+segment, and the code makes that the K-th of 2K rather than the last of K". The code also repairs what disciplined pulls
+gave up: under withholding it "takes A-tuned's tail back to where the announcing rungs sit, at every dose and stranding
 nobody", and with four of 32 original chunks never sent, everybody still completes. The price is bytes: receivers take
 about a quarter to a half more ("about 25-45 %" in the October post), and "parity doubles what leaves the source".
 
@@ -593,12 +588,12 @@ here".
 >   which wait for no exchange, and uses the bitmaps to prune, order and aim them." Against (d), in the SEACAST
 >   author's reading of his own comparison: a cancellation after the fact cannot recall bytes already in flight
 >   (Section 35.10.2).
-> - **If we had chosen differently.** With (a), each 1 MiB payload costs 7,168 bytes of IDs per full holding instead
->   of about 53, and none of the later cards has a picture to read. With (b), the exchange sits on the critical path,
->   which is why variant B was about a fifth slower than A. (e)'s own price: a stock peer misreads the strings, so all peers
->   on the topic must run it. And a holding string whose bitmap is 19 bytes long (4 + 1 + 32 + 19 = 56 bytes) is as
->   long as a chunk's 56-byte ID, so only the 5-byte magic word and version tell them apart. The formal work notes this
->   for the byte-exact phase; in tier 4 no full chunk ID travels in a control field, so nothing reaches the ambiguity.
+> - **If we had chosen differently.** With (a), each 1 MiB payload costs 7,168 bytes of IDs per full holding instead of
+>   about 53, and none of the later cards has a picture to read. With (b), the exchange sits on the critical path, which
+>   is why variant B was about a fifth slower than A. (e)'s own price: a stock peer misreads the strings, so all peers
+>   on the topic must run it. And a holding string whose bitmap is 19 bytes long (4 + 1 + 32 + 19 = 56 bytes) is as long
+>   as a chunk's 56-byte ID, so only the 5-byte magic word and version tell them apart. The formal work notes this for
+>   the byte-exact phase; in tier 4 no full chunk ID travels in a control field, so nothing reaches the ambiguity.
 > - **Status.** SEACAST Lite (Proposed). In the main SEACAST draft, holdings and offers are a first-class `Have`
 >   message with an `offer` flag. The Waggle version of EIP-8411 carries `have` and `request` bitmaps (Chapter 34).
 
@@ -839,8 +834,8 @@ than at 50 and still inside 3 s.
 **What did not work**, and the author says so: an adaptive window, estimating the link's capacity, a lower-rate code,
 and keeping chunk paths apart (variant C's independent paths "did not show as something tier 4 lacks").
 
-**What changes on the wire.** Beyond tiers 1-3, only the holding bitmap and the ask by index are new, and both ends
-must support them. "Only cards 1, 6, 7, 10 and 14 put anything new on the wire or in the consensus objects ... Everything
+**What changes on the wire.** Beyond tiers 1-3, only the holding bitmap and the ask by index are new, and both ends must
+support them. "Only cards 1, 6, 7, 10 and 14 put anything new on the wire or in the consensus objects ... Everything
 else is a decision a node makes on its own." A client can adopt the local cards one at a time.
 
 ## 35.8 One chunk through Lisbon, message by message
@@ -925,12 +920,12 @@ Bob and records the push (`note_push`). To the six other candidates it sends an 
 offer), minus anything it pushed them or they claimed.
 
 **Still t = 2.012 s, the writer for Bob** (`next_to_send`, §7.2). Urgent entries go first: the holding leaves at once.
-Then the normal lane. Bob's queue holds two chunks, 41 (queued earlier) and 17. The writer first takes a window slot:
-21 of the 28 slots are in flight, so it gets one. Rarest at pop: chunk 17 has one known holder among the node's peers,
+Then the normal lane. Bob's queue holds two chunks, 41 (queued earlier) and 17. The writer first takes a window slot: 21
+of the 28 slots are in flight, so it gets one. Rarest at pop: chunk 17 has one known holder among the node's peers,
 chunk 41 three, so chunk 17 goes first. Cancel: Bob has not claimed 17. Projection: Bob holds 4 chunks and has 2
 unconfirmed chunks from this node on the way, so 4 + 2 × 2 = 8, far below K = 64; no skip. The frame leaves the 20
-Mbit/s uplink in 12,020 × 8 / 20,000,000 = 4.8 ms. The slot now travels with the chunk; `WINDOW_TIMEOUT` would free it at
-2.517 s.
+Mbit/s uplink in 12,020 × 8 / 20,000,000 = 4.8 ms. The slot now travels with the chunk; `WINDOW_TIMEOUT` would free it
+at 2.517 s.
 
 **t = 2.042 s, at Bob.** Chunk 17 arrives after 25 ms. Bob checks level 1, claims it, and sends his holding to his mesh
 and to the Lisbon node. His own forward decision is different: his uplink is 1 Gbit/s, so he starts from `R_FAST` = 6,
@@ -960,11 +955,11 @@ announcer of 90 were parked, the last resort would ask each once more after 0.4,
 **t = 2.310 s, the decode claim.** The 64th distinct chunk arrives. The node calls `claim_group`: it stops pulling,
 claims all 128 chunks, sends its mesh a holding with all 128 bits (16 bytes of bitmap, about 53 bytes in all), and
 closes its open promises for the group. At Carol, chunk 103 is still queued for Lisbon; when her writer reaches it,
-cancel at dispatch drops it. The node decodes off the chunk path: level 2 decodes, re-encodes the parity, rebuilds the tree and
-requires the root. On one server core this takes about 1.8 ms for 64 + 64 chunks of about 11.6 KB with the Leopard
-Reed-Solomon codecs of SEACAST's research implementation (the benchmark quoted in pull request #12674); the research
-harness charged no time for it. After level 2 the
-node may repair: it pushes rebuilt chunks to mesh peers whose holdings show them short of K.
+cancel at dispatch drops it. The node decodes off the chunk path: level 2 decodes, re-encodes the parity, rebuilds the
+tree and requires the root. On one server core this takes about 1.8 ms for 64 + 64 chunks of about 11.6 KB with the
+Leopard Reed-Solomon codecs of SEACAST's research implementation (the benchmark quoted in pull request #12674); the
+research harness charged no time for it. After level 2 the node may repair: it pushes rebuilt chunks to mesh peers whose
+holdings show them short of K.
 
 The walk shows each card at work: a holding before data (7), the phase (4), the draw among the peers furthest behind
 (16), the window (14), rarest at pop (9), projection (12), an offer and a disciplined ask (3, 5), the decode claim and
@@ -1006,8 +1001,8 @@ which columns it samples. `seacast.md` "unbundles" five things, each with its ow
   `PRUNE` with a direction (out, in, both), and is "not necessarily symmetric: a node's uplink sizes its out-relations
   (card 17), and its need sizes its in-relations".
 - **The announce relation**: whom it tells what it holds.
-- **Rendezvous**: where it finds peers (in the decisions of 13 November 2026: gossipsub topics per family, with the Ethereum Node Record (ENR)
-  beside them).
+- **Rendezvous**: where it finds peers (in the decisions of 13 November 2026: gossipsub topics per family, with the
+  Ethereum Node Record (ENR) beside them).
 
 Roles follow from these. "A sampler joins as `(DECLARED, NONE)`; a custodian joins as `(DERIVED, FORWARD)`; every node
 on the payload joins as `(ALL, FORWARD)`." A **colour** partitions a group's indices, `colour_of(g, i) = i % M`. With
@@ -1139,13 +1134,17 @@ set-up of Figure 4 in that version (tag `seacast-u1` of the data repository):
   own simulator, with every node sampling every cell so that each ends with the whole payload. And, as open circles,
   the earlier tiers 1-3.
 
+**Which ethp2p this was.** The runs used ethp2p's engine of October 2026. On 7 December the project replaced that engine
+by a new design, with receivers that reserve chunks and report two bitmaps (Chapter 33). We found no run of the new
+design against SEACAST. So everything below about ECBroadcast describes a program that ethp2p no longer develops.
+
 **How ECBroadcast was run.** This matters for every conclusion, so here are the author's own words. "ECBroadcast runs on
 its own engine, unmodified, behind an adapter to libp2p's streams; only the adapter is ours." The adapter's test file
 says that "every node runs ethp2p's engine on every one of its connections, and no gossipsub topic is joined". The
 settings are "those of ethp2p's benchmarks (sim/configs/500n-2mb-rs.yaml at 78452f02c9): RS-ChunkLen with 16 KiB
 chunks and as many parity as data chunks, ForwardMultiplier 4, routing bitmaps on from the first chunk (threshold 0)".
-Chapter 33 (Section 33.4.4) explained that ethp2p's default bitmap threshold is 50 % and that its own large-message
-benchmarks use 0 or 100; SEACAST did not test the default. Decoding takes no virtual time.
+The threshold is the share of chunks a node held before it sent its first bitmap. The default of that engine was 50 %,
+which hardly helped (Section 33.4.4); SEACAST ran it with 0, the better setting. Decoding takes no virtual time.
 
 **How FullDAS was run.** The 64 data chunks form an 8 × 8 grid, extended to 16 × 16 cells; each row and each column is
 a gossipsub topic, and each node holds one row and one column. FullDAS's own configuration has two rows and two
@@ -1201,11 +1200,12 @@ would move it toward SEACAST."
    network 2 % slower with a quarter more bytes, with a data-centre builder 21 % slower with 29 % more. SEACAST got 6 %
    faster and gossipsub 21 % faster. "As we read it, CoDel's drops had been discarding duplicates in flight that
    ECBroadcast's receivers had already cancelled."
-6. Nobody from the ethp2p team has published a reply or rerun the comparison (searched to 2 December 2026).
+6. We found no reply from the ethp2p team and no rerun of the comparison (searched to 23 December 2026). The team's own
+   run of the new design, with 500 nodes, compares it only with gossipsub (Section 33.8.1).
 
 > **Common mistake.** "SEACAST is three times better than ethp2p." The comparison is SEACAST Lite's research
-> implementation, tuned over months in this simulator, against one untuned configuration of ECBroadcast's
-> Reed-Solomon mode, run through an adapter, at twice its usual connection count, in a simulator where coding costs
+> implementation, tuned over months in this simulator, against one untuned configuration of an ethp2p engine that has
+> been replaced since, run through an adapter, at twice its usual connection count, in a simulator where coding costs
 > nothing. It is strong evidence that what enters flight matters as much as the code. It is not a ranking of the two
 > projects.
 
@@ -1229,9 +1229,9 @@ results to mainnet is still an extrapolation.
 
 Living version 2 (17 November 2026) swept six payload sizes from 128 KiB to 4 MiB; version 3 (26 November) extended the
 sweep to eight sizes from 32 KiB to 4 MiB. Both ran 500 nodes, 16 connections and ten networks of each kind. Version 3
-also **tuned** two settings by size and chose one schedule for both networks. From 32 to 128 KiB it uses a push budget of 6 and 4 KiB chunks. From 256 KiB to 2 MiB it keeps the
-earlier settings (16 KiB chunks, a budget falling from 4 to 2). At 4 MiB it codes 32 KiB chunks, which fit as 128 + 128
-under `MAX_CHUNKS`.
+also **tuned** two settings by size and chose one schedule for both networks. From 32 to 128 KiB it uses a push budget
+of 6 and 4 KiB chunks. From 256 KiB to 2 MiB it keeps the earlier settings (16 KiB chunks, a budget falling from 4 to
+2). At 4 MiB it codes 32 KiB chunks, which fit as 128 + 128 under `MAX_CHUNKS`.
 
 Table 35.10 - p99 and copies of the compressed payload against payload size, all-home network (living version 3,
 `figure6.txt`; medians over 10 networks; seven of the eight sizes, 64 KiB left out)
@@ -1335,8 +1335,8 @@ The consensus specifications of Ethereum are Python: the code blocks of the Mark
 package (the "pyspec"), and test vectors come from running it. Client teams read the same text that the tests execute.
 Networking specifications have never worked this way. In the SEACAST post's survey: "Gossipsub's specification is
 prose; Ethereum's networking specification is prose with some helper functions ...; ECBroadcast has prose
-specifications and Go code, and Waggle a draft specification and a prototype. In none of them does the text run as
-the protocol."
+specifications and Go code, and Waggle a short specification in prose and several implementations. In none of them
+does the text run as the protocol."
 
 SEACAST Lite is written as the consensus specifications are: rules as Python-like code, wire fields and constants
 beside them. "Where a rule has code, the code is the specification, and the prose says what it does and why." Then a
@@ -1480,7 +1480,8 @@ proved (v0.12.0, `formal/veil/`):
   and with malicious peers, for honest nodes reached through honest nodes, with relabelled copies excluded.
 - **Quiescence (Q3).** With finitely many nodes and fair scheduling, runs go quiet once the environment stops.
 - **Agreement.** Level 2 is all or none, and "two honest nodes never deliver different payloads", "under the codec's
-  assumptions ... an MDS code and a binding hash among them" (MDS, maximum distance separable: any K chunks determine the rest).
+  assumptions ... an MDS code and a binding hash among them" (MDS, maximum distance separable: any K chunks determine
+  the rest).
 
 **3. A Lean twin.** Since v0.10.7 the Python code of `seacast-lite.md` is transcribed function by function into
 executable Lean, and `check.sh` replays recorded toy runs through it. At v0.12.0 the twin does not cover `seacast.md`'s
@@ -1498,7 +1499,7 @@ one bounded check of its join messages.
 **What the model found.** The formal work earned its place by finding gaps. Checking v0.4 found ten (F1-F10) in
 delivery, promise handling and expiry; "Version 0.5 fixes eight of the ten." Table 35.12 lists them with later ones.
 
-Table 35.12 - Gaps found by the formal work, and their status on 27 November 2026
+Table 35.12 - Gaps found by the formal work, and their status in the specification of 30 November 2026
 
 | Gap | What went wrong | Found by | Status |
 |---|---|---|---|
@@ -1539,11 +1540,11 @@ v0.5's fixes; with them "the time stays within the spread between runs, the byte
 ### 35.13.1 What EIP-8411 is, and how far it is from SEACAST
 
 EIP-8411, "Fast Execution Payload Broadcast", was created on 5 September 2026 by Kamil Salakhiev, Csaba Kiraly, Potuz,
-Raúl Kripalani and Satyajit Das. It was merged as a Draft on 30 September (commit `41ba25cc`, still the only commit on
-the EIPs repository's master branch on 27 November) and became Considered for Inclusion in Hegotá on 29 October 2026.
-Chapter 16 (Section 16.7.2) described its content: the topic `execution_payload_chunks`, 64 chunks committed by
-`payload_chunks_root` in the bid, a depth-6 proof per chunk, and forwarding of a chunk "immediately, without waiting for
-the remaining chunks or for the beacon block".
+Raúl Kripalani and Satyajit Das. It was merged as a Draft on 30 September (commit `41ba25cc`, still the only version
+on the EIPs repository's master branch on 23 December). The consensus developers declined it for Hegotá on 10 December
+2026 (ACDC #193), so it is in no fork. Chapter 16 (Section 16.7.2) described its content: the topic
+`execution_payload_chunks`, 64 chunks committed by `payload_chunks_root` in the bid, a depth-6 proof per chunk, and
+forwarding of a chunk "immediately, without waiting for the remaining chunks or for the beacon block".
 
 The SEACAST post states the relation in one sentence: SEACAST is not "EIP-8411 at `41ba25cc`, which specifies a
 smaller protocol, close to SEACAST's first tier". Table 35.13 lines them up.
@@ -1564,17 +1565,17 @@ Table 35.13 - EIP-8411 (base text) against SEACAST Lite (v0.12.0)
 
 Two points in this table deserve a sentence each. The local cards (2-5, 8-9, 11-17) need no change to the EIP: Kiraly
 said on the P2P call of 21 October that they can be used "without changes to 8411 ... just by using 8411 as it is"
-(machine transcript). The forwarding gate differs on purpose: forwarding on a bid alone is faster, but the card reference
-argues that only an installed block shows which bid won, so chunks of a losing bid never validate and "at most one
-payload per winning bid crosses the network".
+(machine transcript). The forwarding gate differs on purpose: forwarding on a bid alone is faster, but the card
+reference argues that only an installed block shows which bid won, so chunks of a losing bid never validate and "at most
+one payload per winning bid crosses the network".
 
 ### 35.13.2 The pull request that adds a descriptor and a Reed-Solomon code
 
-EIP-8411 moves through pull requests, all open on 27 November 2026. Pull request #12671 (Daniel Knopik, 17 November)
+EIP-8411 moves through pull requests, all open on 23 December 2026. Pull request #12671 (Daniel Knopik, 17 November)
 moves the chunks onto a Waggle topic with `have` and `request` bitmaps and fixed push, announce and request rules;
 Chapter 34 owns it. Pull request **#12674**, opened by Kiraly on 19 November 2026 as a draft stacked on #12671, is
-"adapted from SEACAST" and has three parts. By 22 November it had six commits: #12671's commit, on which it is stacked,
-and five of Kiraly's. By 27 November it had no review and no comment by another person (only the EIP bot's).
+mostly "adapted from SEACAST". Kiraly calls it **Wildcomb**. This section describes its version of 10 December (head
+`921fae2`), which has no review by another person yet. Its changes fall into three groups.
 
 **First, a chunking descriptor.** The bid's `payload_chunks_root` is replaced by two fields:
 
@@ -1610,33 +1611,36 @@ At the 10 MiB `MAX_PAYLOAD_SIZE` the plain scheme gives 10,485,760 / 16,384 = 64
 hashes", from 192 to 352 bytes per chunk.
 
 **Second, a Reed-Solomon scheme.** The builder prefixes the serialised envelope with its length as an 8-byte
-little-endian integer, pads with zeros to a multiple of 16,384 bytes, cuts K data chunks and appends K parity chunks in
-the Leopard-RS layout. Up to 128 data chunks the field is GF(2⁸) (at most 256 chunks in all); above, GF(2¹⁶). "Receivers
-regenerate parity and check the descriptor, so all nodes reach the same verdict", the same level-2 idea as in SEACAST. A
-Python reference "reproduces klauspost/reedsolomon v1.12.5 vectors". The pull request also quotes a benchmark of the
-Leopard-RS codecs in SEACAST's research implementation (so of SEACAST's compressed chunks, not of the EIP's 16 KiB ones):
-"1.8 ms for 64 + 64 chunks of about 11.6 KB over GF(2^8) and 8.6 ms for 256 + 256 chunks of the same size over GF(2^16)" on one AMD EPYC
-9254 core. The time includes decoding from half data and half parity, regenerating parity and hashing the tree.
+little-endian integer, pads with zeros to a multiple of 16,384 bytes, cuts K data chunks and appends K parity chunks
+in the Leopard-RS layout. Up to 128 data chunks the field is GF(2⁸) (at most 256 chunks in all); above, GF(2¹⁶).
+Receivers regenerate the parity and check it against the descriptor, the same level-2 idea as in SEACAST. A Python
+reference "reproduces klauspost/reedsolomon v1.12.5 vectors". The pull request also quotes a benchmark of the
+Leopard-RS codecs in SEACAST's research implementation (so of SEACAST's compressed chunks, not of the EIP's 16 KiB
+ones): "1.8 ms for 64 + 64 chunks of about 11.6 KB over GF(2^8) and 8.6 ms for 256 + 256 chunks of the same size over
+GF(2^16)" on one AMD EPYC 9254 core. The time includes decoding from half data and half parity, regenerating parity
+and hashing the tree.
 
 Note the difference from SEACAST: this scheme codes the **uncompressed** envelope. Its own rationale names the problem
 ("a coded set carries parity for the envelope's uncompressed size"). It proposes coding the compressed envelope "as
-SEACAST does", as another scheme or instead of this one, checked either by a canonical compressor or by "checking the
-set before the envelope, as SEACAST does". This is left open, and so is the question to the co-authors: "should the bid
+SEACAST does", as another scheme or instead of this one, checked either by a canonical compressor or by checking the
+set before the envelope. This is left open, and so is the question to the co-authors: "should the bid
 carry both commitments?"
 
-**Third, leave scheduling to nodes.** #12671's push, announce, request and serve rules become the *recommended*
-schedule. "Announcing a changed `have` and serving a request stay required, with their timing a recommendation".
-Reserved bytes in the metadata let "later mechanisms both ends must support need no new version of the topic", "so
-that clients can adopt better scheduling gradually". In a comment on #12671 the same day, Kiraly proposed "SEACAST Tier
-3 with cards 7 to 11" as that recommended schedule, with preliminary Waggle simulations; Chapter 34 gives them and
-their caveats.
+**Third, SEACAST's messages and schedule.** Holdings and offers travel in a `Have`, requests in a `Want`. `Graft` and
+`Prune` build a push relation of about 8 peers, like gossipsub's mesh. The schedule follows cards 3 and 4: a node
+pushes a new chunk until 2 peers of the relation hold it, announces it to the rest, and requests the rarest chunks
+first. But the schedule is only *recommended*, "and a node MAY choose differently". What stays required is the meaning
+of the messages and a few duties: a node must announce what it holds to its relation peers and must serve at least one
+request per peer at a time. Reserved flag bits and message kinds leave room for later mechanisms without a new topic.
+The text calls the encoding SEACAST's, and the pull request calls it "a stand-in until the other decisions on Waggle's
+message encoding are made". Chapter 34 (Section 34.4.7) has the simulations and their caveats.
 
 > **Design decision: fix the dissemination schedule in the EIP, or leave it to nodes**
 >
 > - **The question.** Should EIP-8411 specify exactly whom a node pushes to and when it asks, or only the messages and
 >   what they mean? Raised in pull request #12674 (19 November 2026).
 > - **The options.** (a) The base text: stock gossipsub forwarding, nothing more. (b) #12671: fixed push, announce and
->   request rules on a Waggle topic. (c) #12674: messages and their meanings are required; the schedule is a
+>   request rules on a Waggle topic. (c) #12674: messages and their meanings are required; SEACAST's schedule is a
 >   recommendation; reserved bytes let later mechanisms appear without a new topic version.
 > - **The choice and the reason.** Not decided. The argument for (c) is the same as SEACAST Lite's split between
 >   normative meanings and local scheduling: "A client may schedule differently without breaking interoperability,
@@ -1645,22 +1649,19 @@ their caveats.
 > - **If we had chosen differently.** With (b) as a fixed rule, every improvement needs an EIP change and a coordinated
 >   upgrade, and a poor schedule is locked in. Kiraly's preliminary Waggle runs found #12671's rules about 1.7 to 1.9
 >   times slower than SEACAST's tier 4 at the p99 (985 against 556 ms on 100 all-home nodes; Chapter 34 has the numbers
->   and their limits, among them that #12671's rules ran in Kiraly's own re-implementation). With (c), clients may run different
->   schedules, so a network's behaviour is harder to predict and to simulate, and a selfish or careless schedule is
->   allowed as long as it keeps the meanings.
-> - **Status.** Open draft pull request; no review by other authors was found by 2 December 2026. Updated again on
->   3 December, when Kiraly named its schedule Wildcomb and compared it with #12671 (Section 35.13.4; Chapter 34,
->   Section 34.4.7).
+>   and their limits, among them that #12671's rules ran in Kiraly's own re-implementation). With (c), clients may run
+>   different schedules, so a network's behaviour is harder to predict and to simulate, and a selfish or careless
+>   schedule is allowed as long as it keeps the meanings.
+> - **Status.** Proposed: an open draft pull request without a review by another author (23 December 2026). The EIP is
+>   in no fork, so nothing presses for a decision.
 
 ### 35.13.3 Other strands, and what runs
 
-Pull request #12535 (October 2026) would place the block access list's (BAL) bytes first in the chunk stream. Kiraly asked to
-hold such changes until after the inclusion decision, because his simulations suggest "simply releasing the BAL segments
-first, without any further priority enforcement" is enough for now. On the P2P call of 18 November a co-author of the
-EIP said that it "is CFI", but that "we will reconsider the scope of the Hegota" and would "know more, in the coming
-ACDC calls" (machine transcript; ACDC is the All Core Devs consensus call). The call's machine-made summary shortens
-this to "EIP-8411 is CFI for Hegota; scope may be reconsidered pending upcoming ACDC discussions". The scope in question
-is that of the fork, not of this EIP alone.
+Pull request #12535 (October 2026) would place the block access list's (BAL) bytes first in the chunk stream. Kiraly
+asked to hold such changes until after the inclusion decision, because his simulations suggest "simply releasing the
+BAL segments first, without any further priority enforcement" is enough for now. The pull request is still open. The
+inclusion decision went against the EIP: Hegotá became a small fork that prepares the post-quantum switch. The
+strawmap of 14 December places "fast payload broadcast" in the fork J*, around the start of 2028.
 
 **Running code.** On 25 November 2026 the ethpandaops image builder published devnet images named
 `pq-devnet-0-seacast`, built from Kiraly's Prysm branch `seacast-devnet-clean` and Gattaca's Rust client
@@ -1668,22 +1669,17 @@ is that of the fork, not of this EIP alone.
 The name is easy to confuse: these images are built from Ethereum consensus clients, not from lean clients, so they
 are not the lean devnet pq-devnet-0 of Chapter 29. The sources do not say which test network they are meant for.
 Gattaca's pull request #35 of the same day implements "the spec's chunk frame". A Gattaca developer said on the P2P
-call of 18 November that he was "trying to produce a Rust seacast library that's kind of production-ready". No result
-from these images had been published by 27 November, so SEACAST is not "Devnet" in the book's sense yet.
+call of 18 November that he was "trying to produce a Rust seacast library that's kind of production-ready". We found no
+published result from these images by 23 December, so SEACAST is not "Devnet" in the book's sense.
 
-More code appeared in the following days. Kiraly created **seacast-go** on 27 November 2026, "The core of SEACAST in
-Go", under the LGPL-3.0 licence. By 2 December it had releases v0.1.0 to v0.5.0 and separate modules for three
-bindings: `bindings/stream` and `bindings/waggle` (each v0.1.0 to v0.2.0) and a gossipsub binding (v0.1.0) in a fork of
-go-libp2p-pubsub. Its README says that "this code follows its `seacast.md` at v0.12.0" plus one later rule, that the
-Waggle binding is "experimental" because "go-waggle's API limits its recovery from a failed write", and: "This is
-research code. Until v1.0.0, any release may change the API." Gattaca's `pq-silver` has a branch `seacast-waggle` (8
-commits, 29 November to 1 December), next to `seacast-gossip`. A Rust library named seacast-rs is the base of a pull
-request that would put SEACAST back into leansim (Chapter 36, Section 36.8.9). The beacon-chain devnet pq-devnet-0,
-launched on 23 November, still runs the `pq` branch on plain gossipsub. No result from the SEACAST images had been
-published by 2 December 2026, so the status stays the same.
+**seacast-go**, "The core of SEACAST in Go", is Kiraly's library under the LGPL-3.0 licence (first release 27 November,
+v0.9.0 on 23 December). Separate modules bind it to a libp2p stream, to Waggle and to gossipsub; the last one needs a
+fork of go-libp2p-pubsub. The README calls the Waggle and gossipsub bindings experimental, and says: "This is research
+code. Until v1.0.0, any release may change the API." Gattaca's `pq-silver` has the branches `seacast-gossip` and
+`seacast-waggle`, both without a commit since 1 December. A Rust library named seacast-rs is the base of a pull request
+that would put SEACAST back into leansim (Chapter 36, Section 36.8.9); it is still open.
 
-On the P2P networking call #12 of 2 December (quotes from its machine transcript) the agenda item "SEACAST (Csaba)"
-was not reached. Kiraly said at the end, "I do want to present seacast", on a later call. SEACAST was still discussed. Kamil Salakhiev
+On the P2P networking call #12 of 2 December (quotes from its machine transcript) Kamil Salakhiev
 described his own proof design, WOOF, as a subset: "I think seacast has so many features, actually, I would say Woof
 is maybe… we can consider it as a subset of features." Felix of the Geth team said that "seacast is literally just a
 collection of techniques", and that "Csaba is working right now on a more minimized spec ... And this optionality
@@ -1691,44 +1687,46 @@ will, at some point, disappear"; Kiraly answered "Yeah, yes." Section 35.14 give
 
 ### 35.13.4 December: proofs, a full slot and a hidden payload
 
-Between 3 and 5 December 2026 Kiraly published four notes on notes.ethereum.org that matter here. None of them is a
-release of the specification, and all of them are by SEACAST's author.
+In December 2026 Kiraly published several studies that matter here. None of them is a release of the specification, and
+all of them are by SEACAST's author.
 
 **SEACAST for proofs.** "WOOF protocol variants" (3 December) runs SEACAST profiles against Kamil Salakhiev's WOOF
 variants in Kamil's own simulator, `leansim`. The profile it recommends, SW-Pull+2, cuts a 200 kB proof into 13 data
 and 13 parity chunks of 16 KiB. Nobody pushes; a node keeps one ask open per peer, plus two spare asks. Without
-adversaries it was level with WOOF's settings of 3 December (1,185 against 1,238 ms at the 95th percentile, with one
+adversaries it was level with WOOF's present settings (1,185 against 1,238 ms at the 95th percentile, with one
 proof per committee), at about 12 % more bytes. With 20 % of the hosts withholding, or 20 % or 40 % lying, it took 34
 to 62 % less time. A companion note, "SEACAST for WOOF: the SW-Pull+2 profile", writes the profile as a specification
 text. Chapter 34, Section 34.6.7, gives the numbers and their limits: SEACAST's author ran them, and the SW-Pull+2 rows
-run in a Go host while WOOF's run in `leansim`'s Rust host. On 4 December WOOF was frozen for the devnets with its own
-settings; SW-Pull+2 was not adopted.
+run in a Go host while WOOF's run in `leansim`'s Rust host. The devnets ran WOOF with its own settings. Kiraly then
+proposed two parts of SW-Pull+2 as changes to WOOF's EIP, coded chunks and two spare requests; both are open pull
+requests in Kamil's repository (Chapter 34, Section 34.6.8).
 
-**Wildcomb for payloads.** The same day Kiraly gave his schedule for pull request #12674 a name, Wildcomb, and
-compared it with #12671 in another simulator, ec-sim, with 1 MiB payloads. Wildcomb's median node was 29 to 39 %
-sooner, at 2 to 3 payloads of upload per node against 1.5 to 2. His Go implementation pulling only was 0.3 to 0.6 s
-sooner than #12671 with 26 to 43 % fewer bytes. Chapter 34, Section 34.4.7, gives the details.
+**Wildcomb for payloads.** Kiraly compared the design of pull request #12674 with #12671 in another simulator, ec-sim,
+with 1 MiB payloads. Wildcomb's median node was 29 to 39 % sooner, at 2 to 3 payloads of upload per node against 1.5
+to 2. His Go implementation pulling only was 0.3 to 0.6 s sooner than #12671 with 26 to 43 % fewer bytes. Chapter 34,
+Section 34.4.7, gives the details.
 
-**A full post-quantum slot.** "Gossipsub and SEACAST over a full post-quantum slot" (5 December) is marked
-"**Draft.** The results are preliminary." It runs four slots of the `pq` branch on 1,000 nodes in five bandwidth
-tiers, with every kind of message: votes, aggregates, block, payload, columns and payload-timeliness votes. On
-SEACAST, "Every kind reached every tier by its deadline, in every slot of every seed". At the 50/25 Mbit/s tier the
-block reached 99 % of nodes in 306 ms on SEACAST and in 6,311 ms on gossipsub (medians over slots 2 to 4). The median
-node of a home tier received about 17 to 24 MB per slot on SEACAST, against 67 to 158 MB on gossipsub. The simulator,
-Wavetank, and the seacast-go branches it runs were not public on 7 December, so nobody else can rerun these numbers yet.
-The vote messages were sized for the November signature (2,548 bytes).
+**A full post-quantum slot.** "Efficient networking for a post-quantum slot" (22 December, updated on 23 December) and
+its long version, "Gossipsub and SEACAST over a full post-quantum slot", are the largest study so far. They run four
+slots in a row on 1,000 nodes in five bandwidth tiers, with every kind of message. The result for a slot of PQ-Gasper:
+"SEACAST delivers everything in time." At 50/25 Mbit/s the block reaches 99 % of the nodes in about 0.3 s with SEACAST
+and in 4 to 6 s with gossipsub, and a home node receives 17.5 to 24.2 MB per slot. For the slot of PQ Orbit, the
+scheduled design, SEACAST met every deadline too, also with payloads of 1.68 and 5.6 MB. But there a modest change of
+gossipsub, asking one announcer at a time, was enough for the usual block and a payload of 1 MiB. Chapter 36 has the
+tables and the limits (Sections 36.8.10 and 36.11.4). The note calls itself a draft with preliminary results. Its data
+and code are public (tag `pq-slot-code` of Kiraly's `eth-networking-studies`), and version 0.4.0 of his simulator
+**Wavetank** repeats a part of the runs. We found no rerun by others.
 
 **Pre-seeding.** A forum post of 18 November, "Reveal a key, not a payload" (ethresear.ch 26264), proposes that the
 builder sends its payload encrypted and erasure-coded before the reveal, and later reveals only a 32-byte key. Its
 simulation, in a reply of 23 November, uses SEACAST's executable specification on 500 home nodes. With 6-second slots,
 73 to 79 % of nodes held a 1 to 4 MiB payload by the 3 s deadline when it was pre-seeded, against 1.8 to 12 % when it
-was sent at the reveal. The idea is now an open pull request, EIPs #12706, "Add EIP: Pre-seeded Encrypted Execution
-Payloads" (state read on 7 December). It is a use of SEACAST's mechanisms, not a change to them; Chapter 16 tells the
-timing side.
+was sent at the reveal. The idea is an open draft pull request, EIPs #12706, "Add EIP: Pre-seeded Encrypted Execution
+Payloads", without a change since November. It is a use of SEACAST's mechanisms, not a change to them; Chapter 16 tells
+the timing side.
 
-**Still no devnet result.** The devnets planned for 8 December run gossipsub and WOOF on Waggle (Chapter 34,
-Section 34.6.8), not SEACAST. No result from the `pq-devnet-0-seacast` images of Section 35.13.3 had been published by
-7 December, so SEACAST stays **Proposed**.
+**No devnet result.** The devnets of 8 to 12 December ran gossipsub and WOOF on Waggle, not SEACAST (Chapter 34, Section
+34.6.7). The devnets of PQ Orbit run gossipsub (Chapter 36, Section 36.11.5). So SEACAST stays **Proposed**.
 
 ## 35.14 What is open
 
@@ -1765,29 +1763,29 @@ there's no such attack" (machine transcript). On peer scoring he said that it "a
 "a part that I was focusing on first". On the P2P call of 18 November ProbeLab warned, about simulations in general and
 not SEACAST in particular, that "all the simulations are only the positive things".
 
-**Reactions.** No reply by the ethp2p authors to the ECBroadcast comparison, and no reply by the Waggle authors to the
-card mapping, had been published by 27 November 2026; for the ethp2p authors this was still so on 2 December. The
-scepticism of developers from two consensus clients about EIP-8411 ("we have 0 data so far that shows that payload
-propagation will be the bottleneck", Chapter 33, Section 33.10) is about chunking the payload at all, not about
-SEACAST.
+**Reactions.** We found no reply by the ethp2p authors to the ECBroadcast comparison, and none by the Waggle authors
+to the card mapping (23 December 2026). The scepticism of developers from two consensus clients about EIP-8411 ("we
+have 0 data so far that shows that payload propagation will be the bottleneck", Chapter 33, Section 33.10) is about
+chunking the payload at all, not about SEACAST.
 
 The P2P call of 2 December (machine transcript) added two kinds of criticism. One is about the shape of the
-specification. jxs said that
-"seacast has contradictions in it, in the sense that you cannot say that it builds on top of gossip-sub, and also on
-top of Waggle", and: "You either want segmentation, or you don't want segmentation." Kamil Salakhiev had said on 27
-November: "I opened the seacast spec, it was just too huge." The other is about evidence. In Kamil's simulator an
-independent implementation of SEACAST, run on 200 kB proofs with its reference constants and some rules left out,
-trailed his own design in every case, and was then removed from the runs on 1 December with no reason given; a pull
-request to put it back questions the set-up (Chapter 36, Section 36.8.9). Kiraly's own position on the call was to
-evaluate attacks first: "we should really map out ... those tolerance, withholding, similar attacks ... before
-deciding, because, we are just making calls too early" (machine transcript). The next day he published such runs in
-the same simulator, with withholders and liars (Section 35.13.4); no reply to them by another author was
-found by 7 December.
+specification. jxs said that "seacast has contradictions in it, in the sense that you cannot say that it builds on top
+of gossip-sub, and also on top of Waggle", and: "You either want segmentation, or you don't want segmentation." Kamil
+Salakhiev had said on 27 November: "I opened the seacast spec, it was just too huge." The other is about evidence. In
+Kamil's simulator an independent implementation of SEACAST, run on 200 kB proofs with its reference constants and some
+rules left out, trailed his own design in every case, and was then removed from the runs on 1 December with no reason
+given; a pull request to put it back questions the set-up (Chapter 36, Section 36.8.9). Kiraly's own position on the
+call was to evaluate attacks first: "we should really map out ... those tolerance, withholding, similar attacks ...
+before deciding, because, we are just making calls too early" (machine transcript). The next day he published such
+runs in the same simulator, with withholders and liars (Section 35.13.4). Kamil's devnet report has a simulation of its
+own, in which coding helped less with up to 10 % withholders (Chapter 37, Section 37.5.7).
 
-**What SEACAST is not for.** Votes, at least on 21 October. Asked on the P2P call of that day, Kiraly said that
-attestation aggregation "is more in-network compute. So that's ... a different regime of networking techniques", with
-"many-to-one traffic patterns". His full-slot draft of 5 December nevertheless carries the single votes on SEACAST too
-(Section 35.13.4); aggregation itself stays outside it. Chapter 36 treats post-quantum votes on the wire.
+**What SEACAST is not made for.** Votes, at first. On the P2P call of 21 October Kiraly said that attestation
+aggregation "is more in-network compute. So that's ... a different regime of networking techniques", with
+"many-to-one traffic patterns". His full-slot runs nevertheless carry the single votes on SEACAST too, and his note
+says: "It turned out to be useful for small messages as well, as this report shows, although for large volumes of small
+messages other techniques make sense too." Aggregation itself stays outside it. Chapter 36 treats post-quantum votes on
+the wire.
 
 ## 35.15 What changes in the post-quantum era
 
@@ -1796,16 +1794,22 @@ root in the bid. A quantum computer speeds up a search for hash preimages only q
 Chapter 25), so the proofs keep their purpose. EIP-8411's commitment is also a SHA-256 Merkle root, in both its base
 text and pull request #12674.
 
-**The signature above the root is not.** The chain "installed block → bid → descriptor → Merkle proof → chunk" rests on
-the signature of the bid (by the builder) and of the block (by the proposer), and both are BLS signatures under Gloas,
-which Shor's algorithm breaks. With a post-quantum scheme the bid signature grows: 2,264 bytes for the leanXMSS
-signature of the `pq` branch since 15 December 2026 (Chapter 26, Section 26.8.4). But the design pays it
-**once per payload**, not per chunk. For the 1 MiB test payload that is 2,264 / 746,262 = 0.30 % of the compressed
-bytes. A signature on every 12 KB chunk would cost 2,264 / 11,661 = 19.4 % per chunk. This is the "one signature over a
-Merkle root" design that Chapter 33 (Section 33.13) called the obvious post-quantum choice for coded broadcast;
-EIP-8411 and SEACAST already have it.
+**The signature above the root is not.** The chain "installed block → bid → descriptor → Merkle proof → chunk" rests
+on the signature of the bid (by the builder) and of the block (by the proposer), and both are BLS signatures under
+Gloas, which Shor's algorithm breaks. With a post-quantum scheme the bid signature grows: 2,264 bytes for the leanXMSS
+signature of the `pq` branch (Chapter 26, Section 26.8.4). But the design pays it **once per payload**, not per chunk.
+For the 1 MiB test payload that is 2,264 / 746,262 = 0.30 % of the compressed bytes. A signature on every 12 KB chunk
+would cost 2,264 / 11,661 = 19.4 % per chunk. This is the "one signature over a Merkle root" design to which ethp2p
+also moved in December, after a plan with a signature on every chunk (Chapter 33, Section 33.13). EIP-8411 and SEACAST
+had it from the start.
 
-**Larger objects are coming.** The October post lists what else the mechanisms could carry: block access lists,
+**The block of Izar is a large object.** PQ Orbit has no aggregates, so its beacon block carries the signatures
+themselves: 0.59 MB in a usual slot and up to 2.33 MB after missed slots (Chapter 36, Section 36.11). In Kiraly's runs
+SEACAST carried the usual block in time at every tier. The plan for Izar is gossipsub as today, with improvements as an
+option. The drafts that would cut this block into chunks, EIP-8554 and EIPs #13020, are Kiraly's too. They use ideas
+that SEACAST also has: a small push budget and an optional Reed-Solomon code in the first, bitmaps in the second.
+
+**Other large objects.** The October post lists what else the mechanisms could carry: block access lists,
 "consensus blocks with post-quantum (PQ) signatures, payloads carrying SNARK proofs of their transactions'
 signatures, block execution proofs, or even individual large transactions". Aggregate signature proofs of about
 252-358 KiB (leanVM, December 2026, Chapter 27) fall where Table 35.10 already shows a clear gain over gossipsub on the
@@ -1815,25 +1819,25 @@ more headroom for post-quantum signatures and objects". Kiraly's post on the net
 aggregation for transactions (EIP-8288, ethresear.ch 26263, 18 November 2026) applies the same tools to the execution
 layer; Chapter 39 covers it.
 
-**A first object type for a post-quantum block.** On 30 November 2026 Kiraly pushed a branch, `pq-block-type` (commit
-`aa302e0`, not merged into `main`), with a new Section 1.7, "The post-quantum block's proof". It begins: "*This object
-type is a draft for devnets*" of the `pq` branch, where the block body ends with a proof (`AttestationProof`), "a
-byte list under a size limit". The block travels as
-a header, which is the signed block with an empty proof plus the proof's data root and length, followed by slices of
-the proof of `UNIT` bytes, each with a Merkle branch to the data root. A node checks each slice against the header and
-forwards it at once. "The proof travels uncoded", says the branch's changelog: "An erasure-coded form needs a coded
-root under a signature." A block with an empty proof travels whole on the block topic. "A node opens one group per
-slot and proposer", and the header goes once on each link, on the urgent lane, ahead of the first slice. "Recovery
+**An object type for a block with a proof.** Kiraly's branch `pq-block-type` (commit `aa302e0` of 30 November 2026,
+not merged into `main`) has a new Section 1.7, "The post-quantum block's proof". It begins: "*This object type is a
+draft for devnets*" of the `pq` branch, the design with aggregation, where the block body ends with a proof
+(`AttestationProof`), "a byte list under a size limit". It does not fit PQ Orbit, whose block has no proof. The block
+travels as a header, which is the signed block with an empty proof plus the proof's data root and length, followed by
+slices of the proof of `UNIT` bytes, each with a Merkle branch to the data root. A node checks each slice against the
+header and forwards it at once. "The proof travels uncoded", says the branch's changelog: "An erasure-coded form needs
+a coded root under a signature." A block with an empty proof travels whole on the block topic. "A node opens one group
+per slot and proposer", and the header goes once on each link, on the urgent lane, ahead of the first slice. "Recovery
 fetches the whole block." "The proposer's push degree is open (§6.3), and 2 is currently recommended in this draft."
 The draft lists "Six points are open in this draft", among them the bindings: "On the gossipsub binding a router
-forwards a message to every peer alike ... So a header can't go to one link and not to another there". The
-aggregate proofs, which travel apart from the block, and the first simulation that ran SEACAST on them, are the
-subject of Chapter 36, Section 36.8.9; Kiraly's own runs on proofs of 3 December are in Chapter 34, Section 34.6.7.
+forwards a message to every peer alike ... So a header can't go to one link and not to another there". The aggregate
+proofs, which travel apart from the block, and the first simulation that ran SEACAST on them, are the subject of
+Chapter 36, Section 36.8.9; Kiraly's own runs on proofs are in Chapter 34, Section 34.6.7.
 
-**Columns depend on KZG.** SEACAST's column and row object types verify cells with KZG proofs, which rest on pairings and
-are not quantum-safe (Chapter 40). The object-type interface separates verification from diffusion, so a hash-based
-column type could in principle be plugged in; this is our reading of the interface, and no SEACAST document defines
-such a type.
+**Columns depend on KZG.** SEACAST's column and row object types verify cells with KZG proofs, which rest on pairings
+and are not quantum-safe (Chapter 40). The object-type interface separates verification from diffusion, so a hash-based
+column type could in principle be plugged in; this is our reading of the interface, and no SEACAST document defines such
+a type.
 
 **The channel below is a separate question.** SEACAST runs on libp2p's QUIC or another transport; what a quantum
 computer does to their handshakes is Chapter 38's subject.
@@ -1844,21 +1848,21 @@ We started with a builder at home, 50 Mbit/s up, a 1 MiB payload and about 3 s. 
 needed 6.3 s and delivered 4.4 copies to every node. Step by step the staircase removed the causes. Chunks forwarded on
 arrival removed store-and-forward (1.26 s, but 6.5 copies). Pushing to one more peer and offering the rest, with
 disciplined asks, removed most duplicates (0.87 s, 2.0 copies). A rate-1/2 code over the compressed payload meant that
-no particular chunk is the last one, which shortened the tail (0.71 s, 2.5 copies). Holdings bitmaps, a window per node, projection and aimed pushes let every
-node act on what it knows (0.63 s, 1.7 copies). In a later run with 16 connections per node the measured design took
-0.64 s and 1.3 MiB, and at the Lisbon node's 20 Mbit/s uplink 1.07 s: inside the budget, at about three times the
-lower bound the links allow.
+no particular chunk is the last one, which shortened the tail (0.71 s, 2.5 copies). Holdings bitmaps, a window per node,
+projection and aimed pushes let every node act on what it knows (0.63 s, 1.7 copies). In a later run with 16 connections
+per node the measured design took 0.64 s and 1.3 MiB, and at the Lisbon node's 20 Mbit/s uplink 1.07 s: inside the
+budget, at about three times the lower bound the links allow.
 
 So the home builder's problem is solved in simulation, for the research implementation of SEACAST Lite. Four new
 problems take its place. The numbers leave out proof checks, the wait for the block and decoding, and no independent
 group has reproduced them; the one independent implementation that ran (on 200 kB proofs, untuned, in another
 author's simulator) trailed that author's design and was then removed (Chapter 36, Section 36.8.9), which is not a
-test of the 1 MiB results. Kiraly's own runs of 3 December in that simulator put a SEACAST profile level with WOOF and
+test of the 1 MiB results. Kiraly's own later runs in that simulator put a SEACAST profile level with WOOF and
 ahead under attack (Section 35.13.4), but they are the author's runs, not a reproduction. Every peer on the topic must
 speak the new bitmaps, so deployment needs a fork or a negotiated binding. The formal proofs cover models of the rules,
-not the code. And the source can still be found by its neighbours. Meanwhile EIP-8411, the part that is a fork
-candidate, specifies only tier 1, and pull request #12674 is where the next steps (a descriptor, a code, scheduling left
-to nodes) are being proposed.
+not the code. And the source can still be found by its neighbours. Meanwhile EIP-8411's merged text specifies only tier
+1 and is in no fork; pull request #12674 is where the next steps (a descriptor, a code, SEACAST's messages, scheduling
+left to nodes) are being proposed.
 
 The mechanisms of this chapter are built for one large object from one source. The post-quantum era also brings the
 opposite shape: thousands of small votes from thousands of sources, every slot, which must be collected rather than
@@ -1872,9 +1876,9 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   for 1 MiB against a budget of about 3 s.
 - Cutting the payload into Merkle-committed chunks that each node forwards on arrival (tier 1) gives most of the latency
   gain, but pushes many duplicates: 1.26 s and 6.5 copies per node.
-- Tier 2 pushes each chunk to a budget that shrinks with known holders and announces it to the rest. A node asks one announcer at a time, with a 200 ms window, a 400 ms
-  promise and a 30 s park per group. This cuts bytes to 2.0 copies and is faster, at the price of exposure to
-  withholders.
+- Tier 2 pushes each chunk to a budget that shrinks with known holders and announces it to the rest. A node asks one
+  announcer at a time, with a 200 ms window, a 400 ms promise and a 30 s park per group. This cuts bytes to 2.0 copies
+  and is faster, at the price of exposure to withholders.
 - Compressing the payload first and coding it with a rate-1/2 Reed-Solomon code (tier 3) means that no particular chunk
   is the last one a node needs, which shortens the tail (0.87 to 0.71 s) at a cost in bytes; every node checks the code
   by re-encoding, so no per-chunk consistency proof is needed.
@@ -1885,24 +1889,23 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   and announce relations and rendezvous, with bindings onto a libp2p stream, Waggle, gossipsub and partial messages.
   This general protocol has a written specification in its author's repository (Proposed, in the book's labels) but
   is not measured beyond a column stand-in.
-- In one simulator with 16 connections per node, the measured SEACAST beat gossipsub (4.5 s) and an untuned ECBroadcast
-  (0.97 s) at 0.64 s with a third of their bytes, and stayed within 2.6-3.2 times a lower bound as uplinks fell to 10
-  Mbit/s. The author's caveats (no coding time, untuned ECBroadcast at twice its usual connections, no Shadow run of
-  ECBroadcast) limit what the comparison proves.
+- In one simulator with 16 connections per node, the measured SEACAST beat gossipsub (4.5 s) and an untuned
+  ECBroadcast (ethp2p's engine of October 2026, since replaced; 0.97 s) at 0.64 s with a third of their bytes, and
+  stayed within 2.6-3.2 times a lower bound as uplinks fell to 10 Mbit/s. The author's caveats (no coding time,
+  untuned ECBroadcast at twice its usual connections, no Shadow run of ECBroadcast) limit what the comparison proves.
 - SEACAST Lite is an executable specification run by a small simulator, with Quint/TLC checks on three or four nodes,
   Veil proofs at any size of models of v0.8's rules, and gaps F12 and F14 still open. Nothing yet proves that the code
   has the properties proved of the models.
-- EIP-8411's base text is close to tier 1 only; pull request #12674 proposes a chunking descriptor, a Reed-Solomon
-  scheme over the uncompressed envelope (with compress-first as an open option) and leaving scheduling to nodes.
-- As of 2 December 2026 the newest release is still v0.13.0-rc.1, which changes no rule; the unreleased `main` adds
-  two rules and no longer says that the push degree should be keyed on K. A branch drafts a first object type for the
-  post-quantum block's proof, uncoded. A Go library (seacast-go, research code) has been released.
+- EIP-8411's base text is close to tier 1 only, and it was declined for Hegotá. Pull request #12674 proposes a
+  chunking descriptor, a Reed-Solomon scheme over the uncompressed envelope (with compress-first as an open option),
+  and SEACAST's messages and schedule, the schedule as a recommendation.
+- On 23 December 2026 SEACAST is Proposed: the newest release is v0.13.0-rc.1, a Go library (seacast-go) is research
+  code, and no devnet has published a result with it. Izar is planned on gossipsub.
 - Nobody has reproduced the 1 MiB results. One independent implementation ran on 200 kB proofs in leansim, untuned and
-  simplified, trailed WOOF, and was removed from those runs on 1 December (Chapter 36, Section 36.8.9). The SEACAST
-  item of the P2P call of 2 December was not reached.
-- In Kiraly's own runs of 3 December in leansim, the SW-Pull+2 profile was level with WOOF's devnet settings and took
-  34 to 62 % less time with withholders or liars; his draft of 5 December carried a full post-quantum slot on SEACAST in
-  time at every tier, in a simulator that is not public. WOOF, not SEACAST, was frozen for the devnets of 8 December.
+  simplified, trailed WOOF, and was removed from those runs on 1 December (Chapter 36, Section 36.8.9).
+- In Kiraly's own runs in leansim, the SW-Pull+2 profile was level with WOOF's devnet settings and took 34 to 62 %
+  less time with withholders or liars. In the main runs of his full post-quantum slot, SEACAST carried every message
+  in time at every tier, for PQ-Gasper and for PQ Orbit.
 
 ## Check yourself
 
@@ -1923,7 +1926,7 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 9. The Quint model's exhaustive check of the triangle with one data chunk found no violation. Which rules does that
    result say nothing about, and why?
 10. What does pull request #12674 put into the bid, and which of those fields does consensus check?
-11. Kiraly's draft of 5 December carried a full post-quantum slot on SEACAST, and every message arrived in time. Give
+11. Kiraly's study of December carried a full post-quantum slot on SEACAST, and every message arrived in time. Give
     three reasons why this is not yet evidence that a fork should adopt SEACAST.
 
 ### Answers
@@ -1959,10 +1962,10 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 10. A `PayloadChunksDescriptor` (scheme, chunk count, chunk size, chunks root; 49 bytes) and an `envelope_root`.
     Consensus checks `envelope_root` against `hash_tree_root(envelope)`; only networking uses the descriptor, so new
     schemes can ship by client upgrade.
-11. The note calls itself a draft with preliminary results that "still need more runs". Its simulator, Wavetank, and
-    the seacast-go branches were not public on 7 December, so nobody else can rerun it. The runs were made by
-    SEACAST's author, with vote sizes of the November signature. No devnet has run SEACAST, and no EIP carries more
-    than tier 1 of it.
+11. The runs were made by SEACAST's author, and nobody has repeated them, although the code is public. The note calls
+    itself a draft with preliminary results that "still need more runs". All nodes are honest, and signatures, chunk
+    proofs and coding cost no time. No devnet has published a result with SEACAST, no fork contains it, and Izar's usual
+    slot does not need it.
 
 ## Terms introduced
 
@@ -1994,8 +1997,8 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   group for `PARK_TTL` (30 s), which stops only asks to it.
 - **last resort** - asking each parked announcer of a chunk once more after doubling waits, when all are parked.
 - **stop-pull** - a node asks for nothing more of a group once it holds K chunks.
-- **validation levels** - level 1 checks each chunk against the commitment, level 2 checks the code by re-encoding, level
-  3 is the application's checks; only level 1 gates forwarding.
+- **validation levels** - level 1 checks each chunk against the commitment, level 2 checks the code by re-encoding,
+  level 3 is the application's checks; only level 1 gates forwarding.
 - **holding (HAVE bitmap)** - a node's claim of the chunks it holds, verified, carried in `IDONTWANT`; also the
   acknowledgement that frees window slots.
 - **the claim wins** - an ask for a chunk the asker has itself claimed is dropped and counts against the asker.
@@ -2016,23 +2019,17 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 - **standing request** - in SEACAST, a `WANT` that is answered whenever the chunks arrive; samplers use it, so they need
   no offer and no promise timer.
 - **colour** - in SEACAST, a partition of a group's indices (`i % M`); each colour can have its own pushers.
-- **binding** - a mapping of SEACAST's messages onto a transport (libp2p stream, Waggle, gossipsub, partial messages,
-  native QUIC draft).
+
 - **executable specification** - a specification whose code blocks are the protocol and are run as written by a
   simulator.
 - **lower bound** - the fastest time any chunked protocol could reach on given links, with an all-knowing scheduler.
-- **ECBroadcast** - the SEACAST sources' name for ethp2p's erasure-coded broadcast (Chapter 33).
+- **ECBroadcast** - the SEACAST sources' name for ethp2p's erasure-coded broadcast; their runs used its engine of
+  October 2026, which ethp2p has replaced since (Chapter 33).
 - **post-quantum block's proof (object type)** - a draft SEACAST object type (branch `pq-block-type`, 30 November
   2026) that sends a post-quantum block as a signed header and uncoded slices of its proof.
 - **seacast-go** - Kiraly's Go library of SEACAST's core, with stream, Waggle and gossipsub bindings; research code,
   first released on 27 November 2026.
-- **SW-Pull+2** - a SEACAST profile for WOOF's proofs (3 December 2026): 13 data and 13 parity chunks, no pushes, one
-  ask per peer and proof, and two spare asks.
-- **Wildcomb** - Kiraly's name, from 3 December 2026, for his schedule of EIP-8411 pull request #12674.
-- **Wavetank** - Kiraly's simulator for the full post-quantum slot (5 December 2026), built on simnet and simlibp2p;
-  not public on 7 December.
-- **pre-seeding** - sending a payload encrypted and erasure-coded before its reveal, so that only a short key has to
-  travel at the reveal (ethresear.ch 26264; EIPs pull request #12706).
+- **Wavetank** - Kiraly's public simulator for the full post-quantum slot, built on simnet and simlibp2p.
 
 ## Sources and further reading
 
@@ -2046,8 +2043,7 @@ Primary sources (specifications, data, EIPs):
   the push degree (commit `3ec1ecd`, 26 November).
 - Branch `pq-block-type` at commit `aa302e0` (30 November 2026),
   https://github.com/cskiraly/seacast-spec/tree/pq-block-type - Section 1.7, "The post-quantum block's proof".
-- seacast-go, https://github.com/cskiraly/seacast-go - the Go library (README read at commit `9ba782c6`); copy in
-  `sources/raw/broadcast-choice/seacast-go-README-9ba782c6.md`.
+- seacast-go, https://github.com/cskiraly/seacast-go - the Go library (README read at v0.9.0, 23 December 2026).
 - kamilsa/leansim, proof propagation report,
   https://github.com/kamilsa/leansim/blob/8c91059d/leansim-html/reports/proof-propagation-report.html, and pull request
   #3, https://github.com/kamilsa/leansim/pull/3 - the independent SEACAST run on proofs and its removal; Chapter 36,
@@ -2059,20 +2055,21 @@ Primary sources (specifications, data, EIPs):
   https://notes.ethereum.org/@cskiraly/seacast-for-woof-sw-pull2 - SEACAST on proofs, with withholders and liars.
 - Kiraly, "Wildcomb and #12671: two schedules for EIP-8411's payload over Waggle" (3 December 2026),
   https://notes.ethereum.org/@cskiraly/eip-8411-wildcomb
-- Kiraly, "Gossipsub and SEACAST over a full post-quantum slot" (draft, 5 December 2026),
+- Kiraly, "Efficient networking for a post-quantum slot" (22 December 2026), https://ethresear.ch/t/26514, and the long
+  version "Gossipsub and SEACAST over a full post-quantum slot" (draft, updated 23 December 2026),
   https://notes.ethereum.org/@cskiraly/pq-slot-over-seacast
 - Kiraly, "Reveal a key, not a payload" (18 November 2026), https://ethresear.ch/t/26264, and EIPs pull request
-  #12706, "Add EIP: Pre-seeded Encrypted Execution Payloads" (open on 7 December 2026) - pre-seeded encrypted
-  payloads.
+  #12706, "Add EIP: Pre-seeded Encrypted Execution Payloads" (open) - pre-seeded encrypted payloads.
 - Measurement data and scripts, https://github.com/cskiraly/eth-networking-studies/tree/main/seacast - tags
   `seacast-u1`, `seacast-u2`, `seacast-u3`; every number of Sections 35.10-35.11.
 - EIP-8411 at `41ba25cc`,
   https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - the base text
   (Chapter 16).
-- EIPs pull request #12674, https://github.com/ethereum/EIPs/pull/12674 - chunking descriptor, envelope root,
-  Reed-Solomon scheme, scheduling left to nodes.
-- Waggle, libp2p/specs pull request #732, https://github.com/libp2p/specs/pull/732 - the transport of SEACAST's Waggle
+- EIPs pull request #12674, https://github.com/ethereum/EIPs/pull/12674 (read at `921fae2`, 10 December 2026) - chunking
+  descriptor, envelope root, Reed-Solomon scheme, SEACAST's messages, schedule left to nodes.
+- Waggle, https://github.com/ethereum/network-specs/blob/master/broadcast/waggle.md - the transport of SEACAST's Waggle
   binding (Chapter 34).
+- The strawmap, https://strawmap.org (version of 14 December 2026) - for "fast payload broadcast" in J*.
 - Batch publishing in go-libp2p-pubsub, https://github.com/libp2p/go-libp2p-pubsub/pull/607
 - Quint, https://quint-lang.org/ and Veil, https://github.com/verse-lab/veil - the tools of the formal model.
 

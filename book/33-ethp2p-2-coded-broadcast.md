@@ -1,27 +1,26 @@
 # Chapter 33. ethp2p II: erasure-coded broadcast
 
 > **In one paragraph.** Gossipsub moves whole messages: a node receives a block, checks it, and only then sends copies
-> to its mesh peers. For a vote of a few hundred bytes this is fast. For a payload of 2 MB sent from a home uplink it
-> is slow, and most of the copies are wasted. ethp2p's broadcast layer cuts each object into coded chunks that relays
-> forward the moment they arrive, so that every useful chunk counts and no node needs any particular one. This chapter
-> explains the broadcast engine, the Reed-Solomon and RLNC strategies step by step, the wire messages, how chunks are
-> checked and how nodes stop, and what the simulations show. It ends with an honest map of where coding helps and
-> where it does not. Chapter 32 described the stack below; Chapter 38 turns to keys and handshakes.
+> to its mesh peers. For a vote this is fast. For a payload of 2 MB sent from a home uplink it is slow, and most of
+> the copies are wasted. ethp2p's broadcast layer cuts each object into coded pieces, and a relay forwards a piece as
+> soon as it has checked it. Any 16 of 32 pieces rebuild the object. This chapter explains the design of December 2026
+> step by step: the bytes on the wire, who checks what, how a receiver steers its senders, and how everybody stops. It
+> ends with what the simulations show, and with the cases in which coding does not help.
 
 **You need:** Chapter 5 (Spreading messages: the duplicates-latency-robustness triangle and the idea of coding),
 Chapter 19 (Gossipsub I), Chapter 20 (Gossipsub II: `IDONTWANT`, partial messages), Chapter 23 (Blobs and data
-availability: Reed-Solomon over cells and columns), Chapter 32 (ethp2p I: streams, frames, outcome codes).
-**You will meet again:** Chapter 34 (Waggle), Chapter 35 (SEACAST, compared with this chapter's broadcast in one
-simulator), Chapter 37 (Choosing the broadcast layer), Chapter 40 (Data availability after KZG), Chapter 41
-(Migration), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory:
+availability: Reed-Solomon over cells and columns), Chapter 32 (ethp2p I: streams, frames, outcome codes, spans).
+**You will meet again:** Chapter 34 (Waggle), Chapter 35 (SEACAST, compared with an older version of this chapter's
+broadcast in one simulator), Chapter 37 (Choosing the broadcast layer), Chapter 40 (Data availability after KZG),
+Chapter 41 (Migration), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory:
 `experiments/gossip-sim`, `experiments/erasure-coding`).
 
 ## 33.1 The last chunk problem
 
 Start with the home node of this book: a validator in Lisbon on a line with 100 Mbit/s down and 20 Mbit/s up. In
-slot N it must publish an execution payload of 2 MB. (Chapter 32 noted that sizes of this order become likely as the
-gas limit rises; a client developer estimates 2 MB as the average contended block at a gas limit of 200 million.) With gossipsub, the
-node sends the whole payload to each of its mesh peers. One copy holds its uplink for
+slot N it must publish an execution payload of 2 MB. (A client developer estimates 2 MB as the average contended block
+at a gas limit of 200 million, the limit planned with Glamsterdam.) With gossipsub, the node sends the whole payload
+to each of its mesh peers. One copy holds its uplink for
 
 ```text
 2,000,000 bytes × 8 = 16,000,000 bits
@@ -35,21 +34,21 @@ in parallel, all eight wait 6.4 s. Every home relay further down the path pays t
 0.65 s when the payload travels in pieces. Most of those copies are also useless to their receivers, because the
 receiver already got the message from somebody else.
 
-The obvious repair is to cut the payload into pieces and to forward each piece as soon as it arrives. Call this
+The first repair is to cut the payload into pieces and to forward each piece as soon as it arrives. Call this
 **plain chunking**: k pieces, each a k-th of the message, each sent as its own message. A relay now starts forwarding
 after the first piece instead of after the whole payload. The transfer time is paid once, not once per hop.
 
 Plain chunking has a hidden cost. A receiver needs *every one* of the k pieces. In a mesh, pieces arrive from several
 peers that do not coordinate. Early on, almost every arriving piece is new. Near the end, the receiver lacks only one
 or two pieces, and almost every arriving piece is a duplicate of something it already holds. This is the
-**coupon-collector problem**, named after collecting a full set of picture cards that come one at a time at random.
+coupon-collector problem of Chapter 5, named after collecting a full set of picture cards that come one at a time.
 If pieces arrive as independent random draws, a receiver needs on average k·H_k pieces, where H_k = 1 + 1/2 + ... +
 1/k. For k = 128 that is about 695 pieces to collect 128 distinct ones.
 
-The repair of the repair is **erasure coding** (Chapter 5). The sender turns k data pieces into n > k coded pieces,
+The repair of the repair is erasure coding (Chapter 5). The sender turns k data pieces into n > k coded pieces,
 and *any* k of them rebuild the message. A Reed-Solomon code with n = 2k, the same rate-1/2 code that PeerDAS uses for
 blobs (Chapter 23), turns "I need these exact 128 pieces" into "I need any 128 of these 256". A piece is useless only
-if the receiver already holds that exact piece. **Random linear network coding (RLNC)** goes further: every coded
+if the receiver already holds that exact piece. Random linear network coding (RLNC) goes further: every coded
 piece is a random mixture of the originals, and almost any k mixtures rebuild the message.
 
 > **Example.** Pieces needed when they arrive at random. The experiment `experiments/erasure-coding` computes the
@@ -70,398 +69,573 @@ piece is a random mixture of the originals, and almost any k mixtures rebuild th
 > With plain chunks, the overhead grows like ln k: 5.4 times the minimum at k = 128. A rate-1/2 Reed-Solomon code
 > makes it a constant that tends to 2 ln 2 ≈ 1.39. RLNC over a field of 256 elements needs on average k + 0.004
 > pieces. The model is the worst case (independent random draws, no coordination). Real gossip avoids many
-> duplicates with control messages, at the cost of round trips. The rest of this chapter is about how ethp2p gets
-> close to the RLNC line in practice, and what it pays for it.
+> duplicates with control messages, at the cost of round trips. The rest of this chapter is about how close
+> ethp2p comes to the RLNC line with a Reed-Solomon code, and what it pays for it.
 
 So coding changes the meaning of redundancy. In gossipsub, redundancy against faults appears as duplicate copies of
 the whole message. With coding, redundancy appears as *parallelism*: a node downloads useful pieces from many peers
 at once, and the extra pieces in the network are spare capacity, not waste. Section 33.8 tests this claim with
 numbers, and Section 33.9 shows where it stops being true.
 
+A word on names. **Chunk** is the general word for a part of an object that travels alone. ethp2p's own word for it is
+**piece**, and a piece made by a Reed-Solomon code is a **shard**. We use "piece" for what is true of every code and
+"shard" for Reed-Solomon.
+
 ## 33.2 The broadcast abstraction
 
-ethp2p's broadcast layer lives in the package `broadcast/` of the Go reference implementation. Its framework is
-specified in `specs/002-ec-broadcast.md` (March 2026) and, more precisely and in line with the current code, in the
-specification tree of the unmerged branch `raulk/site` (21 October 2026, files `03-broadcast/01-broadcast-framework`
-and `02-broadcast-protocol`). This chapter follows the code on the main branch (commit `63111f76`, 19 October 2026)
-and says where the older text differs.
+Broadcast is protocol 1 of the ethp2p stack (Chapter 32, Section 32.9). Its code is the Go package `broadcast/`. This
+chapter describes the state of 23 December 2026: commit `22d4397` and two of the engineering notes, "Broadcast framework
+& wire protocol" and "Reed-Solomon & receiver-steered broadcast". Both notes are marked `shipped`: the reference code
+contains the design and tests it. No Ethereum network runs this code. Where a note and the code differ, we follow the
+code and say so.
 
-The framework separates two concerns. The **engine** knows about peers, streams, sessions and stopping rules. A
-**strategy** knows about one code: how to cut an object, how to check a chunk, what to send next. The engine never
-looks inside a chunk.
+### 33.2.1 Three parts and their duties
 
-Six terms carry the design. Each is defined here once and used with this meaning for the rest of the chapter.
+Three parts share the work in every node.
 
-- A **channel** is "an interest shared by peers and bound to a specific broadcastable object type (e.g. execution
-  payload, blob, BALs, zkEVM proofs)", together with one coding scheme. Peers subscribe to channels according to
-  their duties. A channel has at most one local subscriber, and delivery to it never blocks: if the subscriber is
-  full, the object is dropped and logged.
-- An **object** is one item published on a channel, identified by the pair `(channel, object_id)`. The object ID is
-  "a content address of the seed payload (for execution payloads, the beacon block)".
-- A **session** is the state that one node keeps for one object. A session has one of two roles. The **origin** is
-  the publisher; every other node is a **relay**.
-- A **chunk** is one piece of coded data. On the wire it is a header (a strategy-specific chunk identifier) followed
-  by the data. They are separate "so a receiver can cancel after the header, before any data is transferred".
-- The **preamble** is session metadata from the origin: coding parameters, chunk counts, and the material that lets a
-  relay check chunks (hashes, commitments or signatures). A relay cannot build its strategy before it has the
-  preamble.
-- A **routing update** is an opaque, strategy-specific statement of what a node holds: a bitmap of shard indices for
-  Reed-Solomon, a list of ranks for RLNC. Peers use it to avoid sending what the receiver has.
+```mermaid
+flowchart LR
+    APP["<b>application</b><br/>the consensus client:<br/>is this object wanted?<br/>is it valid?"]
+    ENG["<b>engine</b><br/>peers, streams, limits,<br/>deadlines, when to stop"]
+    SCH["<b>scheme</b><br/>one code: cut, check,<br/>choose, rebuild"]
+    NET(["peers"])
+    APP -- "publish,<br/>admit, accept" --> ENG
+    ENG -- "next piece?<br/>is it correct?" --> SCH
+    ENG <-- "streams and<br/>datagrams" --> NET
+```
 
-A relay session moves through three stages, always forward:
+- The **engine** knows peers, streams, queues, memory limits and stopping rules. It never looks inside a piece.
+- A **scheme** knows one code. It cuts an object into pieces, checks a piece, chooses which piece a peer should get
+  next, and rebuilds the object. Two schemes exist: number 1 sends an object whole, number 2 uses Reed-Solomon.
+- The **application** is the program that uses the layer, for Ethereum the consensus client. Only it knows the rules
+  of Ethereum. It says which objects it wants before their bytes arrive, and it judges the rebuilt object.
+
+Seven more words carry the design. Each has this meaning for the rest of the chapter.
+
+- A **topic** is a named stream of objects of one kind, as in gossipsub. The name has at most 128 bytes, for example
+  `blocks`. A topic uses one scheme with fixed parameters, and every node on the topic must use the same ones.
+- A **member** of a topic is a connected peer that has subscribed to it.
+- An **object** is one item published on a topic. Its **object ID** has 32 bytes, and the application chooses it.
+- A piece has a **header**, which the scheme defines, and a **body**, the data. One stream carries one piece.
+- The **manifest** is the description that all pieces of an object share: the object ID, a 32-byte **commitment** to
+  the content, the scheme number, the object's length and the parameters of the code.
+- The **evidence** is a field for the application, at most 16 KiB. The origin's application fills it, and the
+  application of each receiver checks it before a body is read. Section 33.5 explains what must be in it.
+- A **session** is the state that one node keeps for one object. The node that publishes the object is its **origin**;
+  every other node is a **relay**.
+
+### 33.2.2 Topics without a mesh
+
+When a node joins a topic, its engine sends the message `SUB` with the topic name to every connected peer, on one
+long-lived stream per peer and direction. `UNSUB` takes the subscription back. One peer may have at most 1,024
+subscriptions.
+
+This differs from gossipsub: there is no mesh, no `GRAFT` and no `PRUNE`. Every member is a possible receiver of every
+piece. What keeps the number of copies low is not a small set of peers but the rules of Section 33.4: a relay sends
+each shard at most four times, and a receiver says what it lacks. Scheme 1 has neither rule. A relay offers a whole
+object to every member that has not yet shown that it has the object, and only a stopped stream saves bytes.
+
+### 33.2.3 When may a relay forward?
+
+A topic runs in one of two modes, and the application chooses the mode when it joins.
+
+- **After validation** (`AfterValidation`; the notes say *store-and-forward*). A relay collects pieces, rebuilds the
+  object and gives it to the application. It forwards nothing until the application accepts the object. This is what
+  gossipsub does.
+- **Cut-through** (`VerifiedCutThrough`; the notes say *immediate shard forwarding*). A relay forwards each piece once
+  two checks have passed: the application admitted the object because of its evidence, and the piece matches the
+  commitment. This is the pipelining of Section 33.1. The engine refuses to open a topic in this mode when the
+  application provides no admission check.
+
+A session moves through four stages, always forward:
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    state "Consuming" as C
+    state "Receiving" as R
     state "Decoding" as D
-    state "Reconstructed" as R
-    C: accept, verify,<br/>forward chunks
-    D: decode in background,<br/>refuse new chunks
-    R: keep serving peers<br/>that still need chunks
-    [*] --> C
-    C --> D: k useful chunks held<br/>signal completion<br/>to all peers
-    D --> R: deliver to app
+    state "Pending" as P
+    state "Serving" as S
+    R: reserve, read and<br/>check pieces
+    D: rebuild the object<br/>in the background
+    P: wait for the<br/>application
+    S: send to members<br/>that still lack pieces
+    [*] --> R: object admitted
+    R --> D: 16 pieces held<br/>send ENOUGH
+    D --> P: object rebuilt
+    P --> S: accepted
 ```
 
-Each box is a stage with what the relay does in it; the label on an arrow is what moves the relay to the next
-stage, and what it does at that moment. The origin is not in the picture: it holds the whole object from the start
-and never changes stage.
+The labels are for a relay with the default code, in which 16 pieces are enough. `ENOUGH` is the datagram "stop, I
+have this object"; the node sends it before it decodes. In cut-through mode, a relay sends pieces from the first piece
+it has verified, in every stage. The stages then matter only for what it accepts. An origin starts in the last stage.
 
-Two rules in this picture matter more than they seem. First, **relays forward before they reconstruct**. After every
-accepted chunk the engine asks the strategy what to send next, so a chunk leaves a relay long before the relay can
-decode anything. This is the pipelining of Section 33.1. Second, a node tells its peers that it is complete *before*
-it decodes. The framework gives the reason: "Notification happens before decode completes because decode failure is
-non-recoverable. There is no case in which the node would resume accepting chunks after completeness has been
-signaled." Section 33.7 returns to this.
+If the application does not accept, it has two other answers. **Reject** means that the object is invalid; **Ignore**
+means that the node has no use for it. Both end the session.
 
-The strategy is a Go interface with generic type parameters for the chunk identifier and the routing-update type.
-Its main methods, in the order in which a chunk meets them:
+### 33.2.4 What a scheme must provide
 
-| Method | Called when | What it returns or does |
+All decisions about a topic run on one thread of control, so the state needs no locks. Two kinds of slow work leave
+that thread: the check of a piece and the decoding. A 2 MiB decode therefore does not delay the pieces of the next
+object.
+
+Table 33.1 - What the engine asks of a scheme (`broadcast/scheme.go`, 23 December 2026)
+
+| Function | Called when | What it does |
 |---|---|---|
-| `HaveChunk(id)` | a chunk header arrives | true if the node already holds this chunk; must have no false positives |
-| `DedupKey(id)` | before reading data | a key that groups "equivalent" in-flight chunks (same RS shard index) |
-| `VerifyChunk(peer, id, data)` | after the data arrives | a verdict, or `VerdictPending` for asynchronous checks (KZG, BLS) |
-| `TakeChunk(peer, id, data, dedup)` | after `VerdictAccepted` | a verdict, and `complete = true` once the object can be decoded |
-| `RoutingUpdate(peer, r)` | a peer's routing update arrives | the in-flight sends that are now redundant, so the engine can cancel them |
-| `PollRouting(force)`, `PollChunks()` | after each accepted chunk | the next routing update to send, and the next chunks to dispatch, per peer |
-| `ChunkSent(peer, handle, err)` | a send ends | called exactly once per dispatch; the engine never retries |
-| `Decode()` | after completion | the object, computed on a background goroutine |
+| `Encode(id, data)` | the application publishes | makes the pieces and the manifest |
+| `Open(manifest)` | the first piece of an unknown object arrives | checks the parameters, creates an empty session |
+| `PieceSize(manifest, header)` | before a body is read | gives the exact number of body bytes to expect |
+| `Wants(header)` | a piece head has arrived | false if the node holds this piece or can already decode |
+| `Verify(header, body)` | the body has arrived | checks the piece against the commitment, off the main thread |
+| `Add(from, piece)` | after `Verify` | stores the piece; says if it is new and if the object can be decoded |
+| `Next(peer)` | a sending slot to this peer is free | the best piece for this peer, or nothing |
+| `Sent(peer, header, result)` | a sending ends | records it: written, refused as redundant, cancelled or failed |
+| `Snapshot()`, `Observe(peer, bytes)` | a state report leaves or arrives | writes and reads the bitmaps of Section 33.4.4 |
+| `Decode()` | after the last needed piece | rebuilds the object, off the main thread |
 
-Table 33.1 - The main methods of the broadcast strategy interface (`broadcast/`, main branch, October 2026)
-
-The possible verdicts are `VerdictAccepted`, `VerdictRedundant`, `VerdictDecoding`, `VerdictSurplus`,
-`VerdictInvalid` and `VerdictPending`. All calls run on the channel's single goroutine, "no locks on hot path",
-except the asynchronous verification channel, the decode, and close. A strategy is created by a **scheme**, a factory
-with a name and two constructors: `NewOrigin(id, payload)` returns a strategy and a preamble; `NewRelay(id,
-preamble)` returns a strategy built from a received preamble.
-
-> **Design decision: a pluggable strategy behind a fixed wire protocol**
+> **Design decision: a pluggable scheme behind a fixed wire protocol**
 >
 > - **The question.** Should the broadcast protocol be built around one code, or should the code be a replaceable
->   part? Decided when the framework was written (published March 2026).
+>   part? Decided in the first framework (March 2026) and kept in the rewrite of December.
 > - **The options.** (a) One fixed code, with its parameters in the wire format, as EIP-8411 does for its 64 Merkle
->   chunks. (b) A framework whose wire messages carry chunk identifiers, preambles and routing updates as opaque bytes,
->   with the code supplied by a strategy per channel. (c) A fully modular design in the libp2p style.
-> - **The choice and the reason.** (b). The specification: "adding a new scheme requires implementing the Strategy
->   interface, with no changes to the wire protocol, session machinery, or stream multiplexing." The authors reject
->   (c) explicitly; the framework "simply exposes calculated flexibility in peering, routing, verification, and
->   gossip". The choice let the team run Reed-Solomon and RLNC on the same engine and compare them.
-> - **If we had chosen differently.** With (a), every change of code or chunk size would be a new protocol version,
->   and the RS-versus-RLNC comparison of Section 33.8 could not have run on identical machinery. With (b), peers that
->   disagree on a channel's scheme cannot exchange that channel at all, and versioning a scheme is the scheme's own
->   job: the engine cannot help. An Ethereum specification would still have to fix one scheme per channel, so the
->   flexibility mostly serves research.
-> - **Status.** Implemented in the Go reference implementation; the only production-candidate strategy is
->   Reed-Solomon (November 2026). Not part of any Ethereum specification.
+>   chunks. (b) A fixed envelope that carries a scheme number and two opaque fields, parameters and piece header; the
+>   code comes from a scheme per topic. (c) A fully modular design in the libp2p style.
+> - **The choice and the reason.** (b). Small objects and large ones need different treatment, but the same
+>   subscriptions, limits and stopping rules. So one engine serves whole objects and coded ones. The authors' first
+>   text rejected (c) and limited the freedom to "calculated flexibility in peering, routing, verification, and
+>   gossip".
+> - **If we had chosen differently.** With (a), every new code would be a new protocol version. With (b), nothing is
+>   negotiated: two nodes with different parameters on one topic refuse each other's pieces. The Reed-Solomon note
+>   says that changing any of them "requires every node to change together". An Ethereum specification would still have
+>   to fix one scheme per topic, so the flexibility mostly serves research.
+> - **Status.** Implemented in the Go reference code (23 December 2026). Not part of any Ethereum specification.
 
-## 33.3 The wire: three kinds of stream
+**What the first design looked like.** Until 7 December 2026 the session was visible on the wire. The origin opened a
+session stream to each peer with a **preamble**: the parameters of the code and a list with the hash of every chunk.
+Chunks travelled on streams of their own, and a receiver could not use a chunk before it had the preamble. The code
+object was called a *strategy*. Chapters 35 and 37 describe measurements of that version, under the name ECBroadcast.
+We return to it only where it explains a present choice.
 
-Chapter 32 (Sections 32.7 to 32.9) described the stream header, the frame format `uvarint(type) || uvarint(len) ||
-payload`, and the outcome codes. Broadcast uses three kinds of unidirectional stream, and it never uses a
-bidirectional one. On the main branch each stream starts with `uvarint(family) uvarint(protocol)`, on the unmerged
-single-protocol branch with `uvarint(protocol) uvarint(kind)`; for broadcast both give the same two bytes.
+## 33.3 The wire: streams and datagrams
 
-Table 33.2 - The three broadcast stream types (`broadcast/protocol.go`, `broadcast/pb/broadcast.proto`, main branch)
+Table 32.6 of Chapter 32 listed five kinds of broadcast message. Two of them move objects, on a one-way QUIC stream for
+each piece. Two are datagrams, which QUIC does not repeat when they are lost. The fifth is the subscription stream of
+Section 33.2.2.
 
-| Stream (header) | How many | Frames in order | Frame types | Ends with |
-|---|---|---|---|---|
-| control (`01 01`) | one per peer and direction | `HANDSHAKE`, then any number of `SUBSCRIBE` / `UNSUBSCRIBE` | 0, 1, 2 | end of the connection |
-| session (`01 02`) | one per object, peer and direction | `OPEN`, then any number of `UPDATE` | 0, 1 | FIN (session disposed) or reset `Reconstructed` |
-| chunk (`01 03`) | one per chunk | `HEADER`, then exactly one `DATA` | 0, 1 | FIN, or reset `Redundant` by the receiver |
+### 33.3.1 The head of a piece, byte by byte
 
-The messages are protobuf, one per frame, except `DATA`, which is raw bytes:
-
-```protobuf
-message Bcast {
-  message Handshake   { uint32 version = 1; repeated string channels = 2; }
-  message Subscribe   { string channel = 1; }
-  message Unsubscribe { string channel = 1; }
-}
-message Sess {
-  message Open   { string channel = 1; string object_id = 2;
-                   bytes preamble = 3; bytes initial_update = 4; }
-  message Update { bytes data = 1; }
-}
-message Chunk {
-  message Header { string channel = 1; string object_id = 2;
-                   bytes chunk_id = 3; uint32 data_length = 4; }
-}
-```
-
-Three fields are opaque to the engine and belong to the strategy: `preamble`, `Update.data` (the routing update) and
-`chunk_id`. That is the whole wire contract between engine and strategy.
-
-**The handshake.** Each side opens its control stream, writes `HANDSHAKE` with version 1 and the channels it is
-attached to, and reads the peer's handshake *at the same time*. The branch specification explains why the two must
-run concurrently: "write-then-read deadlocks when both frames are large". A broadcast frame may be up to 1 MiB
-(`MAX_BROADCAST_FRAME`), while a QUIC stream starts with a receive window of 512 KiB, so two peers that both write
-first could both wait for credit forever. The handshake must finish within 10 s.
-
-**Opening a session.** When a node attaches a peer to a session, it opens a session stream and sends `OPEN` with the
-preamble and `initial_update`, its current routing state, "so no round trip is spent on redundant sends". The branch
-specification's example, for object `m1` on channel `blocks` with a 2-byte preamble and a 1-byte initial update:
+A piece stream has a **head**, one frame that describes everything, and then the body as raw bytes. Alice publishes an
+object of 2 MiB on topic `blocks` with the default code, 16 data shards and 16 parity shards. This is the stream for
+shard number 3, with no evidence:
 
 ```text
-01 02                    stream header: broadcast, session
-00 13                    frame OPEN, length 19
-0a 06 62 6c 6f 63 6b 73  Open.channel = "blocks"
-12 02 6d 31              Open.object_id = "m1"
-1a 02 aa bb              Open.preamble
-22 01 01                 Open.initial_update
+bytes               field                                      size
+01                  broadcast protocol                            1
+02                  kind 2: a coded piece                         1
+01                  frame type 1: head                            1
+f6 01               length of the head: 246                       2
+06 "blocks"         topic                                         7
+<32 bytes>          object ID                                    32
+<32 bytes>          commitment: the Merkle root                  32
+02                  scheme 2: Reed-Solomon                        1
+80 80 80 01         object length: 2,097,152                      4
+04 00 10 00 20      4 bytes of parameters: k = 16, n = 32         5
+00                  evidence: 0 bytes                             1
+a2 01               length of the piece header: 162               2
+00 03               shard number 3                                2
+<5 x 32 bytes>      Merkle proof                                160
+                                                       total    251
+<131,072 bytes>     body: shard 3
+FIN                 end of the stream
 ```
 
-If the receiver already has a session for this object, it still applies the opener's `initial_update`.
+Read it with three rules. Lengths are varints: 246 is `f6 01`, seven bits per byte, the lowest bits first. A field of
+variable size has its length in front. The parameters and the shard number are the scheme's own bytes, two bytes per
+number with the high byte first. The head has 246 bytes, and 5 bytes stand before it: 251 bytes for 131,072 bytes of
+data, 0.19 %. QUIC's packet overhead comes on top, as for every protocol on QUIC.
 
-**Sending a chunk.** Section 32.9 showed a chunk stream with 4 bytes of illustrative data. A real Reed-Solomon chunk
-of 16 KiB, shard number 3, looks like this. The chunk identifier is the protobuf `ChunkIdent{index = 3}`, two bytes
-`08 03`, and 16,384 is the uvarint `80 80 01`:
+The stream needs no other message to be understood. That is the main change against the first design: any of the 32
+streams may arrive first. The price is repetition. The fields that are the same for all pieces, 82 bytes here, travel
+with every piece, and so does the evidence. With a 96-byte BLS signature as evidence the overhead is 347 bytes, 0.26 %.
 
-```text
-01 03                    stream header: broadcast, chunk           2 B
-00 14                    frame HEADER, length 20                   2 B
-0a 06 "blocks"           Header.channel                            8 B
-12 02 "m1"               Header.object_id                          4 B
-1a 02 08 03              Header.chunk_id = ChunkIdent{index: 3}    4 B
-20 80 80 01              Header.data_length = 16,384               4 B
-01 80 80 01              frame DATA, length 16,384                 4 B
-<16,384 bytes of shard 3>
-FIN
+A small object can go whole. Scheme 1 has one piece, which is the object, and its commitment is the object's SHA-256
+hash. If the application also uses this hash as object ID, the shorter kind 1 is used: topic, object ID, length,
+evidence and body. For a post-quantum vote of 2,408 bytes on a topic `votes` the overhead is 45 bytes, 1.9 % (our
+arithmetic). In gossipsub the topic name alone takes 47 bytes in such a message (Chapter 32, Section 32.1).
+
+### 33.3.2 Receiving a piece, step by step
+
+Carol opens a piece stream to Bob. Bob's node does this:
+
+1. **Read the head.** It must be complete within 5 s and have at most 32 KiB. Bob handles at most 16 piece streams of
+   one peer at a time; later ones wait.
+2. **Know the topic and the scheme.** If Bob is not on the topic, or the scheme or its parameters differ from his
+   own, he stops the stream.
+3. **Look up the object.** If he has finished with it, he stops the stream and sends `ENOUGH` again. If the manifest
+   contradicts the one he stored (another root, length or parameters), he refuses the piece and reports Carol to his
+   application. If he already holds this shard, he stops the stream.
+4. **Admit an unknown object.** Bob asks his application, with the evidence. No body has been read yet. Other streams
+   of the same object wait for the answer.
+5. **Reserve the shard number.** One stream per number may send its body (Section 33.4.4).
+6. **Read the body.** Its exact size is known from the manifest. It must arrive within 10 s, or before the object's
+   time ends.
+7. **Verify, store, tell, forward.** The Merkle proof must lead to the root. Then Bob stores the shard, reports it to
+   the members, and in cut-through mode sends it on.
+
+The next picture shows the decisions of steps 2 to 5.
+
+```mermaid
+flowchart TD
+    H["head of a piece<br/>arrives"] --> T{"my topic and<br/>my parameters?"}
+    T -- "no" --> X1["stop: NotInterested<br/>or Refused"]
+    T -- "yes" --> K{"object known?"}
+    K -- "no" --> A{"application admits<br/>the evidence?"}
+    A -- "no" --> X2["stop: Refused or<br/>NotInterested"]
+    A -- "yes" --> S
+    K -- "yes" --> M{"same manifest?"}
+    M -- "no" --> X3["stop: Refused,<br/>report the sender"]
+    M -- "yes" --> S{"shard needed?"}
+    S -- "no" --> X4["stop:<br/>Redundant"]
+    S -- "yes" --> R["reserve the number,<br/>then read the body"]
 ```
 
-The framing costs 28 bytes for 16,384 bytes of data, 0.17 %. (QUIC adds its own stream and packet overhead, which is
-the same for any protocol on QUIC.) The receiver reads the header first, within 5 s. If no session exists yet for
-the object, it parks the stream unread (at most 32 parked streams per object and channel). If it already holds shard
-3, or its session has passed `Consuming`, it resets the stream with `Redundant` (protocol value 2, wire code 5)
-without reading `DATA`. Otherwise it reads `DATA` (again within 5 s), checks `HaveChunk` a second time, then calls
-`VerifyChunk` and `TakeChunk`.
+Every box that says "stop" is reached before Bob's program reads a body byte. The answers are outcome codes on the
+QUIC stream (Chapter 32, Section 32.8.3), and the sender reacts to each one.
 
-The reset saves the bytes that the sender has not yet written. It cannot recall bytes that are already in flight;
-those still cross the link and are discarded. How many bytes that is depends on timing. In SEACAST's comparison of
-November 2026, ECBroadcast received about 3.7 MiB per node for a 1 MiB payload, and the comparison's author reads most
-of these bytes as duplicates that arrived before a cancellation took effect (Chapter 35, Section 35.10.2; an
-interpretation, not a separate measurement).
+Table 33.2 - Bob's answers to a piece stream, and what Carol does with them
 
-A broadcast between Alice (origin), Carol (relay) and Bob looks like this. The control streams were opened when the
-peers connected.
+| Answer | Wire code | Bob gives it when | Carol's reaction |
+|---|---:|---|---|
+| `Redundant` | 3 | he holds the shard, or he has finished with the object | never offers this shard to him again |
+| `NotInterested` | 5 | he is not on the topic, or his application does not want the object | sends him nothing more of this object |
+| `Refused` | 2 | wrong scheme or parameters, bad evidence, contradicting manifest, or no room | counts a failure |
+| `Closing` | 20 | two streams hold this number already, this stream was too slow, or he has just completed | counts a failure |
+| `Timeout` | 4 | the head did not arrive in time, or the body did not | counts a failure |
+
+After a failure Carol sends nothing new to Bob for 5 ms. The pause doubles with each further failure, up to 500 ms.
+`Refused` does not say why: a peer cannot tell "your evidence is bad" from "I am full".
+
+Stopping a stream saves only the bytes that Carol has not sent yet. QUIC lets her send a part of the body before Bob
+has reacted to the head. Those bytes still cross the link.
+
+### 33.3.3 Three nodes
+
+Alice is the origin. Carol and Bob are both members of the topic and connected to each other and to Alice. We follow
+shard 3.
 
 ```mermaid
 sequenceDiagram
-    participant Alice as Alice (origin)
-    participant Carol as Carol (relay)
-    participant Bob as Bob (relay)
-    Alice->>Carol: 01 02 OPEN(preamble, initial_update=all 1s)
-    par
-        Alice->>Carol: 01 03 HEADER+DATA s0
-    and
-        Carol->>Bob: 01 02 OPEN(preamble)
-    end
-    par
-        Alice->>Carol: 01 03 HEADER+DATA s1
-    and
-        Carol->>Bob: 01 03 HEADER+DATA s0
-    end
-    par
-        Alice->>Carol: 01 03 HEADER+DATA s5
-    and
-        Carol->>Bob: 01 03 HEADER+DATA s1
-    end
-    Note over Alice,Carol: ...
-    Bob->>Carol: 01 02 OPEN, UPDATE(bitmap)
-    Carol->>Bob: 01 03 HEADER s5
-    Bob-->>Carol: reset Redundant (has s5)
-    Note over Carol: Carol holds k shards
-    Carol-->>Alice: reset SESS: Reconstructed
-    Bob-->>Carol: reset SESS: Reconstructed
+    participant A as Alice<br/>(origin)
+    participant C as Carol<br/>(relay)
+    participant B as Bob<br/>(relay)
+    A->>C: head of shard 3
+    Note over C: evidence is good:<br/>object admitted,<br/>number 3 reserved
+    C-->>A: datagram: receiving 3
+    C-->>B: datagram: receiving 3
+    A->>C: body of shard 3
+    Note over C: proof is correct
+    C-->>A: datagram: have 3
+    C-->>B: datagram: have 3
+    C->>B: shard 3, head and body
+    A->>B: shard 9, head and body
+    Note over B: after 16 shards<br/>from both of them
+    B-->>A: datagram: ENOUGH
+    B-->>C: datagram: ENOUGH
+    Note over A,C: stop every stream<br/>of this object to Bob
 ```
 
-Each box marked "par" holds two sends that happen at the same time. Carol forwards shard 0 to Bob before she has
-shard 1: she never waits for the whole object. Bob reads the header of shard 5 and resets the stream with
-`Redundant` without reading its data, because he already got that shard from elsewhere. Each completed node resets
-the write side of its session streams with `Reconstructed`.
+Solid arrows are bytes on streams, dashed arrows are datagrams. Carol forwards shard 3 before she has any other shard:
+she never waits for the whole object. Alice sends Bob a different shard, because her own order prefers one that she has
+not sent yet. Bob stops both senders with one datagram each.
 
-> **Design decision: one QUIC stream per chunk, header before data**
+> **Design decision: one QUIC stream per piece, and every piece describes itself**
 >
-> - **The question.** How should chunks travel: as frames on one long-lived stream per peer, or each on its own
->   stream? Decided in the first design (March 2026).
-> - **The options.** (a) One stream per peer, chunks as frames, the way gossipsub sends whole messages on one shared
->   stream. (b) One stream per session, chunks as frames. (c) One unidirectional stream per chunk, header first.
-> - **The choice and the reason.** (c). Per-chunk streams "mimic HTTP/3", give "better parallelization and flow
->   control", and let the receiver cancel a single chunk after its header. "Ephemeral streams are cheap in QUIC." In
->   (a) and (b) a chunk the receiver does not want sits in the same byte stream as the chunks it wants; it cannot be
->   skipped without being read, and one lost packet delays everything behind it.
-> - **If we had chosen differently.** With (a), cancellation would need a new control message and would race the
->   bytes already queued, which is exactly the gossipsub problem of Chapter 20: `IDONTWANT` arrives when the copy is
->   already on the wire. The price of (c) is many streams: libp2p's limit of 5 incoming unidirectional streams made
->   eight parallel broadcasts deliver nothing, and ethp2p raised it to 256 (16,384 in simulation; Chapter 32,
->   Section 32.4). It also ties the design to a transport with cheap streams and per-stream reset, that is, QUIC.
-> - **Status.** Implemented (Go reference, November 2026).
+> - **The question.** How should pieces travel, and where does a receiver learn what they belong to?
+> - **The options.** (a) All pieces as frames on one long-lived stream per peer, the way gossipsub sends messages. (b)
+>   One stream that opens the object, with the parameters and all hashes, and one stream per piece (the design of
+>   March to December 2026). (c) One stream per piece, with the manifest, the evidence and the proof in its head.
+> - **The choice and the reason.** (c). A stream per piece lets the receiver cancel one piece after its head without
+>   touching the others: "Ephemeral streams are cheap in QUIC" (the first specification). The step from (b) to (c)
+>   followed 252 simulated runs. In cut-through mode the self-describing pieces met 393 of 414 deadlines, the older
+>   form 384 of 414. The sum of all bytes was 22 % lower; most of that came from one case, and in the median case it
+>   was 0.7 % lower. The report's verdict was to delete the older wire format.
+> - **If we had chosen differently.** With (a), a lost packet delays all pieces behind it, and a piece that nobody
+>   needs must still be read. With (b), a piece carries neither root nor proof, so its head is smaller. But a
+>   piece that overtakes the opening message must be parked, and the hash list grows with the number of pieces. The
+>   price of (c) is that the evidence travels with every piece, which matters for large signatures (Section 33.13). It
+>   also ties the design to QUIC.
+> - **Status.** Implemented in the Go reference code (23 December 2026).
 
 ## 33.4 The Reed-Solomon strategy, step by step
 
-Reed-Solomon (RS) is the strategy that the ethp2p authors propose for production. Its specification is
-`specs/003-ec-broadcast-rs.md`; the code is in `broadcast/rs/` and uses the Go library `klauspost/reedsolomon`
-v1.12.5. We follow one object through it.
+Reed-Solomon (RS) broadcast is scheme 2, the one that the authors propose for large objects. Its code is in
+`broadcast/rs/`. We follow one object through it, and then ask what the relays decide.
 
 ### 33.4.1 Encoding
 
-The code is **systematic**: the first k shards are the message itself, cut into k equal pieces (the last one padded),
-and the remaining n − k shards are parity. Any k of the n shards rebuild the message. Chapter 23 showed the same
+The code is systematic (Chapter 5): the first k shards are the object itself, cut into k equal pieces, and the other
+n − k are **parity shards**, computed from them. Any k of the n shards rebuild the object. Chapter 23 showed the same
 property for blob cells; `experiments/erasure-coding` (Part 1a) works a hand example over GF(17) in which three
 survivors out of six give back the data and two survivors give nothing at all.
 
-The origin chooses k and n from its configuration (`broadcast/rs/types.go`, `DefaultConfig`):
+The number of shards is fixed for a topic, so the size of a shard grows with the object. Zeros fill the last shard
+when the length is not a multiple of k.
 
-Table 33.3 - Reed-Solomon strategy parameters and defaults
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `DataShards` (k) | 16 | the message is cut into k equal pieces |
-| `ParityShards` (n − k) | 16 | any k of the n shards decode |
-| `ChunkLen` | 0 | if > 0, the shard length in bytes is fixed; k = ⌈length / `ChunkLen`⌉ and n − k = k |
-| `BitmapThreshold` | 50 | percentage of the n shards a node must hold before it sends bitmaps (0 = always) |
-| `ForwardMultiplier` | 4 | maximum successful sends of one shard by one relay; the origin is unlimited |
-| `DisableBitmap` | false | never send bitmaps |
-
-So the default always uses a rate-1/2 code. With the defaults, a 2 MiB payload becomes 32 shards of 128 KiB. ethp2p's
-2 MiB benchmarks instead set `chunk_len: 16384`, which gives k = 2,097,152 / 16,384 = 128 data shards and n = 256. At
-256 shards or more the library switches to the Leopard algorithm, which needs shard lengths that are multiples of 64
-bytes. Issue #7 of the repository asks that this algorithm be specified, because a client in another language must
-produce exactly the same parity bytes.
-
-### 33.4.2 The preamble
-
-The origin hashes every shard with SHA-256 and the whole message once more, and puts everything into the preamble:
-
-```protobuf
-message Preamble {
-  int32 num_data = 1;         // k
-  int32 num_parity = 2;       // n - k
-  int32 length = 3;           // unpadded message length
-  repeated bytes hashes = 4;  // SHA-256 of each shard; "Provisional"
-  bytes hash = 5;             // SHA-256 of the whole message
-}
-message ChunkIdent { int32 index = 1; }
+```text
+object      shard = object / 16    all 32 shards    one shard at 20 Mbit/s
+  256 KiB        16,384 B             512 KiB              6.6 ms
+    2 MiB       131,072 B               4 MiB             52.4 ms
+   16 MiB     1,048,576 B              32 MiB            419.4 ms
 ```
 
-> **Example.** The preamble for the 2 MiB benchmark (k = 128, n = 256). Each hash entry costs a tag byte, a length
-> byte and 32 bytes: 34 bytes.
->
-> ```text
-> hashes:     256 × 34 B                          = 8,704 B
-> hash:       1 + 1 + 32                          =    34 B
-> num_data:   tag + uvarint(128) = 1 + 2          =     3 B
-> num_parity: tag + uvarint(128) = 1 + 2          =     3 B
-> length:     tag + uvarint(2,097,152) = 1 + 4    =     5 B
-> total                                           = 8,749 B
-> ```
->
-> About 8.7 KB, or about seven QUIC packets of 1,300 bytes. The preamble grows linearly with n. The
-> execution-payload draft wants the preamble to fit into one packet (Section 33.5), so this format cannot stay.
+Table 33.3 - The Reed-Solomon scheme: parameters and defaults (`broadcast/rs/rs.go`, 23 December 2026)
+
+| Parameter | Value | Meaning |
+|---|---|---|
+| `DataShards` (k) | 16 | the object is cut into k equal shards |
+| `ParityShards` (n − k) | 16 | parity shards; any k of the n decode |
+| `ForwardMultiplier` | 4 | a relay sends one shard to at most 4 peers; the origin has no limit |
+| `Hash` | SHA-256, or Keccak-256 | the hash of the Merkle tree; fixed per topic (Section 33.13) |
+| largest n | 1,024 | hard limit in the code |
+| largest n for the bitmaps | 64 | above it, nodes send no state reports |
+| memory for coding | 128 MiB | an object that needs more is refused |
+
+The choice of k is a trade. With few, large shards, proofs are short and the state of an object fits into 64 bits. But
+a relay can forward nothing before it has one whole shard. The benchmarks of October used shards of 16 KiB instead: a
+2 MiB object had k = 128 and n = 256, a shard took 6.6 ms, and the list of hashes had 256 entries.
+
+One gap is important for client teams. The note "does not specify the parity construction, so an independent
+implementation cannot yet reproduce a root from it". The code uses the Go library `klauspost/reedsolomon` v1.12.5: one
+construction up to 256 shards, and another, named Leopard, above that. A second implementation would have to produce
+the same parity bytes, or its roots would differ. Issue #7 of the repository asks for such a text; it is open.
+
+### 33.4.2 The manifest, which replaced the preamble
+
+After coding, Alice builds a Merkle tree (Chapter 3) with one leaf per shard. H is the hash of the topic.
+
+```text
+leaf i  = H(0x00 || i as 2 bytes || body of shard i)
+padding = H(0x02 || i as 2 bytes)            only if n is no power of two
+parent  = H(0x01 || left || right)
+root    = the commitment in the manifest
+```
+
+The first byte keeps the three uses of the hash apart, so nobody can present an inner node as a leaf. The leaf
+contains the shard number, so nobody can present shard 3 as shard 9. The proof for a shard is the list of the five
+sibling hashes on the way up:
+
+```text
+shard 3 of 32:  sibling 1 is leaf 2
+                sibling 2 covers leaves  0 to  1
+                sibling 3 covers leaves  4 to  7
+                sibling 4 covers leaves  8 to 15
+                sibling 5 covers leaves 16 to 31
+piece header:   2 bytes (number) + 5 x 32 bytes = 162 bytes
+```
+
+The manifest is then complete: object ID, root, scheme 2, length, k and n. It is small and equal for all pieces, so it
+can travel with each of them.
+
+The preamble of the first design did the same job in another way. It held a hash for each shard and one for the whole
+object, 34 bytes per entry with the framing. For n = 256 that was 8,749 bytes, or seven packets, and no chunk was
+useful before all of them had arrived. A receiver now gets more proof bytes in total, 16 × 162 = 2,592 instead of
+about 1,100 for 32 hashes. In return no piece depends on another message.
+
+One property did not change: Alice needs the whole object before she can send the first byte, because the root covers
+all shards. This design cannot stream an object while it is still being built.
 
 ### 33.4.3 Verification
 
-When a shard arrives, the strategy checks that its index lies in [0, n) and that SHA-256 of the data equals
-`hashes[index]`. The check is synchronous and costs one hash of 16 KiB. "A single invalid chunk cannot corrupt the
-decode; it is caught and rejected before entering the strategy's state." After decoding, SHA-256 of the output must
-equal `hash`, which catches any inconsistency that slipped through. Section 33.5 discusses what this scheme does not
-protect against.
+When a stream of shard i is accepted, Bob checks in this order:
+
+1. The number is below n, and the piece header has exactly 162 bytes. Bob checks this before he reads the body.
+2. The body has exactly the expected size, no byte more.
+3. The hash of the body, combined with the five siblings, gives the root in the manifest.
+
+Step 3 costs one hash over 128 KiB and five small ones. It needs the complete body, so a relay stores and forwards
+*shards*, not objects. A shard that fails never enters the session. The engine reports the sender to the application,
+because the sender has done something wrong: honest relays check a shard before they forward it. But the bad shard has
+used 128 KiB of Bob's download and has held its number until the check failed.
 
 ### 33.4.4 Routing: bitmaps
 
-The routing update is a bitmap: bit i says "I hold shard i", stored as bit (i mod 8) of byte (i div 8). For 10
-shards with 0, 3 and 9 held, the bitmap is `09 02`. A receiver ORs each bitmap into its view of that peer, and the
-strategy returns the in-flight sends that have become redundant so the engine can cancel them.
+Now the central problem of a mesh of independent senders. Bob has ten neighbours, and each of them chooses a shard for
+him without knowing what the others chose. The Reed-Solomon note separates two kinds of duplicates. "A duplicate of a
+shard already held is inexpensive, because the index travels in the stream head and the receiver stops the stream
+before the body. The expensive duplicate is concurrent: two bodies for one index in flight together." Only Bob can see
+the second kind, because only he knows what is on its way to him. So Bob steers.
 
-A node does not send bitmaps from the start. It waits until it holds `BitmapThreshold` = 50 % of the n shards; after
-that, every accepted shard triggers an update. The origin is the exception: it sends its all-ones bitmap at once
-(as `initial_update`), which also tells every peer that it is the origin, a disclosure the specification notes.
+**Reservations.** For every shard number, Bob lets one stream send its body. This stream has the **reservation**. A
+second stream for the same number is kept as **standby**: Bob does not read it. A third one is stopped with `Closing`.
 
-> **Design decision: bitmaps only after half of the shards**
->
-> - **The question.** When should a relay start telling peers what it holds? Set with the RS strategy (March 2026).
-> - **The options.** (a) From the first shard, an update per accepted shard. (b) Never; rely on optimistic marks
->   (a sender assumes a shard arrived once its send succeeded). (c) Only after a threshold L of the shards is held.
->   (d) On a timer (development builds sent updates every 25 ms).
-> - **The choice and the reason.** (c) with L = 50 %. Early updates would flood the network "when the node has very
->   little to report, and where the coupon collector problem is not yet visible"; the integration draft calls 0.5
->   "the point where simulation shows the coupon collector problem starting to dominate". The 25 ms timer was dropped
->   because it "never found anything the event poll had not already sent".
-> - **If we had chosen differently.** Our simulation (Section 33.8) shows the cost of the threshold with a rate-1/2
->   code: a node reaches 50 % of n = 2k shards exactly when it holds k shards and completes, so in practice it never
->   sends a bitmap before it is done, and relays route on optimistic marks only. With L = 0 (option a), the 2 MB
->   median fell from 1.59 to 1.50 s and waste from 1.89 to 1.63 copies per node, at the price of 160 instead of 10
->   control messages per node. ethp2p's own large-message benchmark configurations use 0 or 100, not the default.
->   SEACAST's comparison (Chapter 35, Section 35.10.1) ran ECBroadcast from one of these files, with threshold 0, so
->   the default of 50 has not been tested there either.
-> - **Status.** Implemented, default 50; the specification calls the best value "an open empirical question".
+- If the active stream delivers a correct shard, the standby is stopped with `Redundant`.
+- If the active stream fails, or its shard does not match the root, the standby becomes active.
+- If the active stream is too slow, the standby takes its place. This rule is the **lease**.
 
-### 33.4.5 Dispatch: the emit planner
+**The lease.** While a standby waits, Bob checks every 300 ms how many bytes the active stream has delivered since the
+last check. The least it must deliver is the share that would complete the shard within its time limit.
 
-After each accepted shard, the engine calls `PollChunks`, and the strategy decides what to send to whom. RS relays
-cannot make new shards: they can only forward shards they hold. So their only lever against the coupon-collector
-tail is the *order* in which they send. The **emit planner** is a min-heap of shards keyed by **allocation count**,
-the number of sends of that shard started (and not undone) across all peers. Ties are broken by a per-relay random
-priority:
+> **Example.** A shard of 131,072 bytes has a time limit of 10 s. The least progress per check is 131,072 × 0.3 / 10 =
+> 3,933 bytes, rounded up. That is about 105 kbit/s. Mallory sends 1 byte every 200 ms, the attacker of the project's
+> own tests. She delivers one or two bytes in 300 ms and loses the reservation at the next check. If the object must be
+> done within 4 s, the least progress is 9,831 bytes, about 262 kbit/s.
 
-```go
-priority = (seed ^ uint64(idx) * 0x9E3779B97F4A7C15) >> 32  // random seed
+```mermaid
+sequenceDiagram
+    participant M as Mallory
+    participant B as Bob
+    participant C as Carol
+    M->>B: head of shard 3
+    Note over B: number 3 reserved<br/>for Mallory
+    M->>B: 1 byte every 200 ms
+    C->>B: head of shard 3
+    Note over B: Carol's stream<br/>is the standby
+    Note over B: check: too few bytes<br/>from Mallory
+    B-->>M: stop: Closing
+    Note over B: number 3 reserved<br/>for Carol
+    C->>B: body of shard 3
+    Note over B: proof is correct
 ```
 
-The constant is the 64-bit golden-ratio multiplier of **Fibonacci hashing**. Two neighbouring relays that hold the
-same shards with the same counts still prefer different shards, "reducing duplicate transmissions without explicit
-coordination". The origin uses priority 0.
+The solid arrows are bytes on streams, the dashed one is a stop code. Without Carol nothing would happen to Mallory:
+the lease works only when a standby exists. A lone slow sender keeps its number until the time limit, 10 s or the end
+of the object's time.
 
-For every peer that has not completed, the planner pops the least-allocated shard and sends it if three conditions
-hold: the peer's bitmap does not contain it, it is not already in flight to that peer, and (for relays only) the
-shard's forward count is below `ForwardMultiplier` = 4. Otherwise it tries the next entry. One shard per peer per
-poll. On success, the strategy marks the shard as present at the peer (optimistically) and adds 1 to the forward
-count. On failure, it clears the mark and undoes the allocation, without charging the forward budget, because "a
-shard whose send failed would otherwise look offered, rank behind untouched shards, and starve".
+"Standby" does not mean that no bytes arrive. Bob's program does not read the stream, but his QUIC library accepts
+data up to the stream's receive window. It starts at 512 KiB, the library's default, and a shard of 128 KiB fits into
+it. So a standby can cost a full shard of download. This is our reading of the code; the notes do not discuss it.
 
-> **Example.** Carol, a relay, holds shards {0, 3, 7} of an object with k = 4, n = 8. She has two peers, Bob (bitmap
-> empty) and Dave (holds 3). Allocation counts: shard 0 sent once, 3 and 7 never. Suppose her tie-break prefers 7 to
-> 3. For Bob, the planner pops shard 7 (count 0, wins the tie), sends it, and its count becomes 1. For Dave it pops
-> shard 3 (count 0), but Dave holds it, so it tries the next entry: 0 and 7 both have count 1, and whichever wins the
-> tie-break is sent. A relay with a different seed would start Bob on shard 3 instead. In both cases the least-sent
-> shard leaves first.
+**The two bitmaps.** Bob tells his neighbours what he knows. His report has two bitmaps of 64 bits: **`have`**, the
+shards he has verified, and **`receiving`**, the numbers that are reserved now. (The code calls the second one
+`busy`.) Bit i stands for shard i, and the lowest byte comes first. Suppose Bob has shards 0, 3 and 9 and is receiving
+4 and 17:
 
-Origins have no forward limit: they send each shard to every peer that still needs it. Relays may send each shard at
-most four times. This caps a relay's upload at 4 × n shards per object, which for a rate-1/2 code is at most 8 times
-the object size.
+```text
+01                        broadcast protocol                    1
+04                        kind 4: state report                  1
+06 "blocks"               topic                                 7
+<32 bytes>                object ID                            32
+05 00 00 00 00 00 00 00   epoch 5                               8
+0c 00 00 00 00 00 00 00   sequence number 12                    8
+09 02 00 00 00 00 00 00   have: 0, 3, 9                         8
+10 00 02 00 00 00 00 00   receiving: 4, 17                      8
+                                                     total     73
+```
+
+The report is one datagram, and it goes to every member of the topic. It always contains the full state, so a lost
+datagram does no lasting harm: the next one repeats everything. The epoch is a counter that rises with each new
+session of the node; it has nothing to do with the epochs of consensus. Together with the sequence number it lets a
+receiver ignore a report that is older than the last one. A report is also ignored if it sets a bit at n or above, or
+marks one shard in both bitmaps.
+
+Bob sends a report when a reservation begins or ends. The note says "each time". The code is more careful: it waits
+8 ms per peer and sends only the newest report of each object.
+
+A sender uses the two bitmaps in different ways. A shard in `have` is never sent, and a transfer of it that is under
+way is stopped. A shard in `receiving` is only put last: the sender takes it when nothing else is left. The reason is
+that a reservation can fail. `receiving` is therefore forgotten after 350 ms, a little more than one lease.
+
+> **Example.** What do the reports cost? Bob needs 16 shards, so without failures he opens and closes 16
+> reservations: at most 32 reports. With 10 members that is 32 × 73 × 10 = 23,360 bytes, 1.1 % of a 2 MiB object. With
+> 100 members it is 233,600 bytes, 11 %. The grouping within 8 ms lowers these numbers. This is our arithmetic; the
+> project's simulations used about 10 connections per node or fewer, not 100.
+
+> **Design decision: the receiver steers, with reservations and two bitmaps**
+>
+> - **The question.** How do independent senders avoid giving one receiver the same shard?
+> - **The options.** (a) Senders guess: each marks a shard as delivered when its own sending succeeds. (b) Receivers
+>   report what they hold, but only after they hold a share of the shards, to save messages (October 2026: 50 %). (c)
+>   Receivers report what they hold and what they are receiving, from the first shard, and accept one stream per
+>   number. (d) Nobody pushes; the receiver asks for each shard.
+> - **The choice and the reason.** (c), since 7 December. "Only the receiver knows what it holds and what is already
+>   in flight to it, so the receiver arbitrates, at the cost of per-index state, a lease timer, and one datagram to
+>   every topic member per reservation change." In the project's 500-node simulation it lowered the 99th percentile
+>   from 2,407 to 2,110 ms and the bytes by 20 %, compared with the same code without steering.
+> - **If we had chosen differently.** (b) hardly worked with a rate-1/2 code: half of the 32 shards are 16, and a node
+>   with 16 shards is finished. So it sent its first bitmap when it no longer needed one. Our simulation of that rule
+>   (Section 33.8.2) confirms it: with bitmaps from the start, the 2 MB median fell from 1.59 to 1.50 s and the waste
+>   from 1.89 to 1.63 copies per node. (d) avoids almost all duplicates but adds a round trip before every shard;
+>   Waggle's bindings and SEACAST mix it with a small push (Chapters 34 and 35).
+> - **Status.** Implemented in the Go reference code (23 December 2026); tested in simulation only.
+
+### 33.4.5 Dispatch: what a relay sends to whom
+
+Carol serves each member with its own loop, which can have up to 8 piece streams open at once. When a slot for Bob is
+free, four choices follow.
+
+1. **The topic.** The topic with the highest priority that has something for Bob. Topics of equal priority take turns.
+2. **The object.** Any object of the topic that Bob has not finished. The code has no rule for the order here.
+3. **The shard.** The rules below.
+4. **The place on the link.** The stream gets the urgency of its topic and is not incremental, so the shards of one
+   connection leave one after the other (Chapter 32, Section 32.4.3).
+
+The rules for the shard are the heart of the scheme. A relay cannot make new shards, so its only means against the
+last chunk problem is the choice among those that it has.
+
+```mermaid
+flowchart TD
+    S["shards that Carol holds"] --> F1["remove: Bob has it, or<br/>it is on its way to him"]
+    F1 --> F2["remove: Carol sent it<br/>to 4 peers already<br/>(an origin skips this)"]
+    F2 --> P1["first: not in Bob's<br/>'receiving' bitmap"]
+    P1 --> P2["then: the shard that<br/>Carol sent least often"]
+    P2 --> P3["then: a random order,<br/>different for each peer"]
+    P3 --> N["send this shard to Bob"]
+```
+
+The upper steps remove shards, the lower ones order what is left. "Bob has it" is true if his bitmap says so, if he
+sent the shard to Carol, or if he answered `Redundant`. The number of sendings of a shard is its **allocation count**.
+It rises when a sending starts and falls again if the sending does not succeed.
+
+> **Example.** Carol, a relay, holds shards 0, 3 and 7. She has sent shard 0 once, the others never. She serves two
+> members, Bob and Dave. Bob's report says: have nothing, receiving 7. For Bob, 7 goes last, and shard 3 has a lower
+> count than shard 0, so he gets shard 3. Its count is now 1. Dave's report says: have 3, receiving nothing. Shard 3
+> is out, and shard 7 has count 0, so Dave gets shard 7.
+
+The random order is computed from a secret number of the node, the peer and the shard number. Two relays with the same
+shards therefore start with different ones, and one relay offers different shards to different peers. The code of
+October had the first half of this idea: an **emit planner** kept the shards in a heap, least-sent first, with one
+random order per relay for all its peers.
+
+**What the limits mean in bytes.** A relay stops accepting shards at 16, and it sends each to at most 4 peers. So it
+uploads at most 16 × 4 = 64 shards, four times the object: 8 MiB for a 2 MiB object. In the project's simulation 99 %
+of the relays uploaded no more than 8.2 to 8.4 MiB. That is the bound plus, as we read it, packet overhead and stopped
+transfers. An origin has no bound of its own. It stops when its peers say `ENOUGH`; in the same runs it uploaded
+9 MiB.
+
+**Two repairs.** If a sending has finished but Bob's `have` does not show the shard after 1 s, Carol offers it once
+more. And if Bob restarts his session, the higher epoch in his report tells Carol to forget what she believed about
+him.
+
+**A difference between note and code.** The framework note says that the urgency of a consensus span takes precedence
+over the topic's priority. A span is a phase of a slot with a deadline, an urgency and a byte budget (Chapter 32,
+Section 32.10). In the code this holds only for objects that the node publishes itself. A relayed shard always travels
+with the priority of its topic and is not counted in any budget.
 
 ### 33.4.6 Decoding
 
-When `TakeChunk` has seen any k distinct valid shards, it returns `complete = true`. The engine signals completion to
-all peers, moves to `Decoding`, and calls `Decode` on a background goroutine: clone the shards, `ReconstructData`,
-concatenate the k data shards, trim to `length`, compare SHA-256 with `hash`. Decode failure is final.
+With the 16th different shard, Bob's node acts in this order:
+
+1. It stops all other incoming streams of the object with `Closing`.
+2. It sends `ENOUGH` to every member.
+3. In the background it rebuilds the object. If all 16 data shards are there, it only joins them. Otherwise it first
+   computes the missing data shards. Then it cuts the result to the length in the manifest.
+4. It hands the object to the application, which answers accept, reject or ignore.
+
+Two things do *not* happen, and both have consequences.
+
+**Nobody checks the rebuilt object against the commitment.** The first design compared the SHA-256 hash of the result
+with a hash in the preamble. The present code does not compute the parity again, and it does not compute the root
+again. If the origin made its shards correctly, this is no loss, because each shard was checked. Section 33.5 shows
+what a dishonest origin can do with it. (The whole-object scheme has no such gap: its one piece is checked against the
+hash of the object.)
+
+**A finished relay does not become a second origin.** Bob could now compute all 32 shards. The code does not. It goes
+on serving the 16 shards that it received.
 
 ### 33.4.7 Why relays that cannot recode still hurt
 
-The emit planner reduces the tail but cannot remove it. The specification says so: the mechanisms "reduce but do not
-eliminate the coupon collector tail; further topological optimizations are under investigation". A small experiment
-shows the root cause.
+Steering removes duplicates, but it does not create new shards. A small experiment shows why that matters.
 
 > **Example.** Three relays each hold 6 random shards of an RS code with k = 16, n = 32. Together they hold 18 shards,
 > more than k. The source goes offline, and a receiver pulls pieces from random relays. From
@@ -480,153 +654,213 @@ shows the root cause.
 > missing ones. Section 33.6 explains why the RLNC rows look so different.
 
 This is the structural weakness of RS in a mesh. Inside the network, diversity comes only from the origin and from
-the order in which relays forward. The specification nevertheless claims that with bitmaps, least-allocated-first
-and the Fibonacci tie-break, "these mechanisms bring RS within ~10% of RLNC's p90 latency across all benchmarked
-message sizes". Section 33.8 tests that claim.
+the order in which relays forward.
+
+The authors have a proposal that would soften it without RLNC: **two-dimensional Reed-Solomon**. The object becomes a
+matrix, and the code extends each row and each column on its own. A relay that holds enough cells of one row can
+compute the rest of that row and send cells that it never received, long before it can decode the object. The price is
+smaller cells with more proof bytes, and a wait for a full row or column. The note is marked `proposal`, and nothing is
+implemented. It names its own end: the idea is dropped if it does not improve the 99th percentile or the bytes by at
+least 10 % over the steered code in 500-node simulations. If such a matrix spans several blobs, a further problem
+appears: a parity shard across blobs has no commitment to verify against.
 
 ## 33.5 Checking a chunk before forwarding it
 
 Gossipsub validates a whole message before it forwards it: a block carries its proposer's signature, and a node that
-forwards an invalid block is penalised by its peers' scores (Chapter 20). A coded relay forwards a chunk long before
-it has the object, so it can check only the chunk itself. If it cannot, Mallory can inject garbage chunks that
-honest relays copy across the network, and every receiver discovers the damage only when decoding fails. Because
-decode failure is final (Section 33.2), one bad chunk accepted early can cost a node the whole object for that slot.
-So the question for every coded design is: **what lets a relay check one chunk alone, and who vouches for it?**
+forwards an invalid block is penalised by its peers' scores (Chapter 20). A cut-through relay forwards a shard long
+before it has the object, so it can check only the shard. If it cannot, Mallory can inject garbage that honest relays
+copy across the network. So the question for every coded design is: **what lets a relay check one chunk alone, and who
+vouches for it?**
 
-**Today: hashes in the preamble.** The RS strategy checks each shard against a SHA-256 hash listed in the preamble
-(Section 33.4.3). This is cheap and synchronous, and a bad shard never enters the strategy's state. But it moves the
-question one level up: who vouches for the preamble? The specification answers honestly: "Nothing binds the preamble
-to a publisher, so a peer that opens a session with its own preamble can broadcast any object under any object
-identifier the framework accepts." The application will eventually reject a fake block when it validates the decoded
-object, but by then the bandwidth is spent. The framework also "applies no penalty to a peer that sends an invalid
-chunk", and it does not validate routing updates: "A peer can advertise false inventory ... The cost is bandwidth,
-not correctness." Peer scoring is left to the application, which ethp2p does not yet have (Chapter 32, Section
-32.10).
+The question has two halves. The Merkle proof answers the first: this shard belongs to this root. It says nothing
+about the second: is this the right root? Anyone can compute a root over 32 garbage shards.
 
-The preamble also has a size problem. It needs the whole object to compute all n hashes, so the origin cannot start
-sending until it has encoded everything, and at n = 256 it is 8.7 KB (Section 33.4.2).
+### 33.5.1 The evidence, and who checks it
 
-**Two planned replacements.** The RS specification names two modes, "and the choice may vary per channel":
+ethp2p gives the second half to the application. Here is every step, with the party that takes it.
 
-1. **Builder signature.** "In contexts like ePBS where the builder's identity is known, the builder authenticates
-   every chunk via a signature. Sending invalid chunks is irrational for a builder, so this alone should afford the
-   required security. This method is compatible with streaming chunks out." Relays forward RS shards unchanged, so the
-   signature survives every hop. The execution-payload draft adds that the preamble would carry "a signed builder
-   bid" or a reference to it. One of its open questions is that "Today's builder bid signs an execution header, not
-   the payload body", so this mode "may require a bid format change".
-2. **Merkle commitment.** "A Merkle tree over all chunk hashes, where each chunk carries its inclusion proof. This
-   does not require a known signer but requires the full chunk set to construct the commitment, therefore
-   incompatible with streaming. Suitable for contexts where the publisher is anonymous, or there are multiple
-   concurrent publishers."
+1. **Alice's application** publishes the object and gives the engine a function `Attest`.
+2. **Alice's engine** makes the shards and the root, and calls `Attest` with the finished manifest. The application
+   returns the evidence, for example its signature over the manifest's fields.
+3. **Alice's engine** puts this evidence into the head of every shard.
+4. **Bob's engine** receives the first head of an unknown object. It calls his application's function `Admit` with the
+   sender, the object ID, the length, the root, the parameters and the evidence.
+5. **Bob's application** checks the signature. It answers with the time until which the object is worth serving, or
+   with an error.
+6. **Bob's engine** checks the Merkle proof of each shard against the admitted root. Then it forwards the shard with
+   its own stored copy of the evidence.
 
-EIP-8411 (fast payload broadcast, Section 33.10) already uses the second mode inside gossipsub. The builder's bid
-carries `payload_chunks_root`, the root of a Merkle tree over the SHA-256 hashes of 64 chunks, and every
-`PayloadChunk` carries a proof of depth 6. Since the bid is signed and gossiped first, the root is authenticated
-before any chunk arrives. The EIP rejected KZG commitments because they "place proof generation on the builder's
-critical path". A client developer added that with the bid in hand, checking a chunk is "better than today cause you
-need to check a Merkle root instead of a signature".
+```mermaid
+flowchart TD
+    K["signer's key,<br/>known to all"]
+    E["evidence:<br/>signature over<br/>ID, root, length"]
+    R["Merkle root"]
+    S["shard"]
+    O["object is valid<br/>for Ethereum"]
+    K -- "Admit: once<br/>per object" --> E
+    E -- "names" --> R
+    R -- "Verify: once<br/>per shard" --> S
+    S -- "application:<br/>after decoding" --> O
+```
 
-> **Example.** The cost of a Merkle proof per chunk. A tree over n chunks has depth log₂ n, and the proof carries one
-> 32-byte hash per level.
+Each arrow with a frequency is a check that somebody makes. The first two checks happen before a shard is forwarded,
+the last one long after.
+
+The engine asks `Admit` only once per object. The evidence in the heads of later shards is not looked at; only their
+manifest must be the same as the first one. This saves signature checks, but it makes one demand on the application.
+The evidence must bind all fields that the engine then holds fixed: object ID, root, length and parameters.
+
+> **Example.** Suppose the signature covers only the object ID. Mallory takes a genuine signature from a shard of
+> Alice, builds 32 garbage shards with a root of her own, and sends them to Bob first. `Admit` accepts, because the
+> signature is genuine. Now Mallory's root is the stored one. When Carol offers an honest shard, its root contradicts
+> the stored one, so Bob refuses it and reports *Carol*. (Our analysis of the code.)
+
+ethp2p does not define any evidence, and no Ethereum rule for it exists. In the project's simulator the field is empty
+and `Admit` accepts everything. So none of the published numbers includes the cost of a signature check.
+
+### 33.5.2 The execution payload, and EIP-8411
+
+The first intended use is the execution payload after ePBS (Chapter 16). There the builder signs a bid, and every node
+has the bid before the payload is revealed. A note with the status `proposal` describes the evidence: a compact signed
+bid that binds slot, object ID, Merkle root and object length. A relay checks the signature and compares the root. The
+admission would end at the attestation deadline of the slot, so late shards die by themselves.
+
+Today's bid does not contain such a root. The note is strict about it: "a header-only signature lets an attacker forge
+arbitrary shards under unauthenticated roots and amplify junk across the mesh". So it adds a condition for giving up:
+"do not enable immediate shard forwarding if builder bids commit only to an execution header without binding the RS
+Merkle root". Whether the root goes into the bid itself or into a second signed message is one of its open questions.
+
+EIP-8411 (Section 33.10) uses the same pattern inside gossipsub. There the bid carries `payload_chunks_root`, the root
+of a Merkle tree over the SHA-256 hashes of 64 chunks, and every chunk carries a proof of depth 6. The EIP rejected KZG
+commitments because they "place proof generation on the builder's critical path". A client developer added that with
+the bid in hand, checking a chunk is "better than today cause you need to check a Merkle root instead of a signature".
+
+> **Example.** What does authentication cost per chunk?
 >
 > ```text
-> EIP-8411:  n = 64   depth 6   6 × 32 = 192 B per chunk
-> ethp2p:    n = 256  depth 8   8 × 32 = 256 B per chunk   (1.6 % of a 16 KiB shard)
+> EIP-8411:  n = 64   depth 6   6 x 32     = 192 B per chunk
+> ethp2p:    n = 32   depth 5   5 x 32 + 2 = 162 B per shard (0.12 %)
+>            evidence: one 96-byte signature in each head, 32 x 96 = 3,072 B
 > ```
 >
-> The preamble shrinks from 8,749 bytes to one 32-byte root plus the signature that covers it. The cost moves from
-> one large message at the start to a small, constant addition to every chunk.
+> EIP-8411 sends the signature once, with the bid. ethp2p repeats it in every head, because any shard may be the first
+> one that a node sees.
 
-**RLNC has no hash to check.** A relay that recodes creates a combination nobody has seen before, so no precomputed
-hash can match it. The RLNC specification is explicit: "A single malicious chunk with valid structure but garbage
-data corrupts the generation's basis, detectable only at decode time." This is a **pollution attack**, and it is
-worse in RLNC than a bad chunk in RS, because an honest relay that accepted the bad chunk mixes it into every
-combination it sends afterwards. The repair is a **homomorphic commitment**: a commitment (KZG or Pedersen are the
-specification's examples) that lets anyone check a linear combination of chunks against the commitments of the
-originals, using the chunk's coefficient vector. A February 2026 research post proposes linearly homomorphic
-signatures for the same purpose (ethresear.ch post 24072). ethp2p implements none of this for RLNC, because RLNC is
-not a deployment candidate (Section 33.6).
+### 33.5.3 What a dishonest origin can do
+
+A dishonest *relay* can do little: a false shard is found at the first honest node. A dishonest *origin* signs what it
+likes. Four cases:
+
+1. **A garbage object, correctly coded.** Every relay forwards it, and every application rejects it after decoding.
+   The network has carried the object once for nothing. The signature shows who did it.
+2. **Two roots for one object ID.** Each node keeps the root that it saw first and refuses the other. The network
+   splits into two parts, and at the border honest relays are reported for contradicting manifests. How admission
+   should limit such double signing is an open question of the payload note.
+3. **Too few shards.** With fewer than 16 different shards in the network, nobody can decode. This is the same as not
+   publishing.
+4. **Shards that do not fit together.** This case is the subtle one.
+
+The parity shards must be computed from the data shards. If they are, the 32 shards form a **code word**. The Merkle
+root proves that 32 particular shards were chosen, not that they form a code word. The note says so: "nothing checks
+that the committed shards form a codeword. A faulty origin can commit shards that decode to different objects
+depending on which `k` a node receives, and only the client's validation of the decoded object detects it."
+
+> **Example.** Mallory is the origin. Her 16 data shards are a valid payload; her 16 parity shards are random bytes.
+> She computes the root over all 32 and signs it. All proofs are correct. A node that receives exactly the 16 data
+> shards gets the valid payload. A node with even one parity shard decodes garbage. Mallory chooses which shards she
+> sends to whom, so she can try to steer who sees a valid payload. Two honest groups then disagree about it. For an
+> execution payload these could be two parts of the committee that votes on its timeliness. (Our example.)
+
+A remedy is known. After decoding, a node computes the 16 parity shards and the whole tree again and compares the root.
+If the shards are no code word, *every* honest node then finds a mismatch, whichever 16 it received, and all reject
+alike. The cost is one encoding and 32 hashes of a shard, after the shards have been forwarded. SEACAST does this
+(Chapter 35, Section 35.6). ethp2p's code does not, and no note plans it.
+
+### 33.5.4 Who is told about faults
+
+ethp2p has no peer scores (Chapter 32, Section 32.11). The engine reports four kinds of fault to the application, with
+the peer's identity, and applies no penalty itself: a bad offer (false evidence or a contradicting manifest), a bad
+proof, malformed bytes, and an invalid object. For the last kind the code is stricter than the note. The note speaks
+of "attributing faults to the responsible peers". The code names a peer only if a *single* peer supplied all shards;
+otherwise it cannot know who is responsible, and reports nobody.
+
+**RLNC has no root to check against.** A relay that recodes creates a combination that nobody has seen before, so no
+hash computed in advance can match it. "A single malicious chunk with valid structure but garbage data corrupts the
+generation's basis, detectable only at decode time", says ethp2p's own RLNC text of March 2026. This is a **pollution
+attack**. It is worse than a bad shard, because an honest relay mixes the bad chunk into every combination that it
+sends afterwards. The repair is a **homomorphic commitment**: a commitment, for example KZG or Pedersen, that lets
+anyone check a linear combination of chunks against the commitments of the originals. A research post of February 2026
+proposes linearly homomorphic signatures for the same purpose (ethresear.ch post 24072).
 
 > **Design decision: how to authenticate a chunk**
 >
-> - **The question.** What lets a relay verify a single chunk before forwarding it? Open since the first
->   specification (March 2026); the execution-payload drafts of autumn 2026 keep it open.
-> - **The options.** (a) Per-chunk hashes in the preamble (implemented). (b) A builder signature on every chunk.
->   (c) A Merkle root, signed once, with an inclusion proof in every chunk. (d) Homomorphic commitments or
->   signatures, needed only if relays recode.
-> - **The choice and the reason.** (a) today, as the simplest synchronous check, explicitly "Provisional". For
->   execution payloads after ePBS the team leans to (b): issue #12 (August 2026) calls builder-signed chunks "the
->   simple and protocol-aligned option for execution payloads post-Glamsterdam". EIP-8411, a separate design with the
->   ethp2p lead among its authors, chose (c) with the root in the signed bid.
-> - **If we had chosen differently.** (a) cannot stream: the origin must encode everything first, and its preamble
->   (8.7 KB at n = 256) does not fit one packet, while it binds nothing to a publisher. (b) streams and needs no large
->   preamble, but costs a signature per chunk: 96 bytes with today's BLS signatures, 4.7 % of a 2 KiB chunk, and a
->   verification per chunk; Section 33.13 shows what post-quantum signatures do to this. (c) costs 192-256 bytes per
->   chunk and one signature per object, and works for anonymous publishers, but the root needs the full chunk set
->   first. (d) is the only option for RLNC, and its known instances (KZG, Pedersen, pairing-based signatures) add
->   proving cost on the critical path and are not quantum-safe.
-> - **Status.** (a) implemented in ethp2p; (b) and (c) proposed for ethp2p; (c) specified in EIP-8411 (Draft,
->   considered for inclusion in Hegotá); (d) research (November 2026).
+> - **The question.** What lets a relay verify a single chunk before forwarding it?
+> - **The options.** (a) A list with the hash of every chunk, sent first (ethp2p until December 2026). (b) A signature
+>   of the publisher on every chunk. (c) A Merkle root that is signed once, with a proof in every chunk. (d)
+>   Homomorphic commitments or signatures, needed only if relays recode.
+> - **The choice and the reason.** (c), since the rewrite. Every chunk can be checked alone, in any order, with a few
+>   hashes, and one signature covers the object. EIP-8411 made the same choice. Who signs, and what exactly, is left
+>   to the application.
+> - **If we had chosen differently.** (a) binds nothing to a publisher and makes all chunks wait for the list. (b) was
+>   the plan for payloads in August 2026: it allows the publisher to send before it has the whole object, but it costs
+>   a signature and a verification per chunk, and with post-quantum signatures far more (Section 33.13). (c) needs the
+>   full object first. (d) is the only option for RLNC; its known forms cost time on the critical path and are not
+>   safe against a quantum computer.
+> - **Status.** The proof and the evidence field are implemented in ethp2p; evidence for execution payloads is
+>   Proposed. EIP-8411 is Specified (Draft EIP) and was declined for Hegotá on 10 December 2026. (d) is an Idea.
 
 ## 33.6 The RLNC strategy, step by step
 
-Random linear network coding fixes the weakness of Section 33.4.7: relays *can* make new chunks. Its specification
-is `specs/004-ec-broadcast-rlnc.md`, and its first line sets its status: "RLNC is specified and implemented here for
-comparative benchmarking only. It is patent-encumbered and not a candidate for deployment." The implementation is
-not in the public repository; it lives in a private repository (`ethp2p-extras`) and is enabled with a build tag.
-The branch specification marks its field numbers as "illustrative". We describe it because it is the yardstick
-against which RS is judged, and because RLNC proposals for Ethereum keep returning.
+Random linear network coding repairs the weakness of Section 33.4.7: relays *can* make new chunks. ethp2p no longer
+contains it. Until December 2026 the repository had a specification, `specs/004-ec-broadcast-rlnc.md`, whose first
+lines set its status: "RLNC is specified and implemented here for comparative benchmarking only. It is
+patent-encumbered and not a candidate for deployment." The implementation was private. The rewrite removed the text as
+well. What is left is a decision. The README says that the project "ships only patent-unencumbered schemes", and the
+index of the notes says "RLNC rejected under CROPS". CROPS is the authors' list of principles: censorship and capture
+resistance, open source, privacy and security.
+
+We describe the technique because it is the measure for every code without recoding, and because RLNC proposals for
+Ethereum keep returning. The numbers are those of ethp2p's design of March 2026.
 
 ### 33.6.1 Chunks as mixtures
 
 Think of the message as k vectors D₁, ..., D_k (the basis chunks). A coded chunk is a coefficient vector c = (c₁, ...,
 c_k) of field elements together with the data c₁·D₁ + ... + c_k·D_k. A node that holds k chunks whose coefficient
 vectors are linearly independent can solve the linear system and get back D₁, ..., D_k. The number of independent
-chunks a node holds is its **rank**; at full rank, it can decode. A chunk is **innovative** for a receiver if it
-raises the receiver's rank.
+chunks a node holds is its **rank**; at full rank, it can decode. A chunk is innovative (Chapter 5) for a receiver if
+it raises the receiver's rank.
 
-The field is the scalar field of **Ristretto255**, a prime-order group built on Curve25519: 253-bit elements stored as
-32 canonical bytes. Payload bytes are packed in groups of 31 so that every value is a valid scalar, which "makes
-chunk data ~3% larger than the raw payload". A large field is chosen so that random combinations are innovative
-almost always. It would also be the field of a Pedersen commitment over the same group, which is the natural route
-to the homomorphic authentication of Section 33.5. The ethp2p specification does not state this reason; it is our
-reading.
+ethp2p's field was the scalar field of **Ristretto255**, a prime-order group built on Curve25519: 253-bit elements
+stored as 32 bytes. Payload bytes are packed in groups of 31 so that every value is a valid scalar, which "makes chunk
+data ~3% larger than the raw payload". With a large field, random combinations are innovative almost always. The same
+field would also fit a Pedersen commitment over the same group, the natural route to the homomorphic authentication of
+Section 33.5. The specification did not state this reason; it is our reading.
 
 ### 33.6.2 Generations
 
 Large messages are cut into **generations**, each coded separately, so that coefficient vectors and decoding stay
-small. Defaults: `TargetChunkSize` 16,384 bytes, `NumChunksPerGeneration` 8, `OriginRedundancy` 16,
-`ForwardMultiplier` 4 (and `NumChunks` 8 when no target size is set).
+small. ethp2p's defaults were chunks of 16,384 bytes and 8 chunks per generation.
 
-> **Example.** A 2 MiB payload with the defaults: 2,097,152 / 16,384 = 128 basis chunks, in 128 / 8 = 16 generations
-> of 8. Every chunk carries its generation index and a coefficient vector of 8 scalars, 8 × 32 = 256 bytes, which is
-> 1.6 % of a 16 KiB chunk. With the 3 % packing overhead, an RLNC chunk carries about 5 % more bytes than an RS shard
-> of the same payload. The preamble is tiny: `{num_generations = 16, generation_size = 8, length = 2,097,152}`, with
-> no hashes and no commitments.
+> **Example.** A 2 MiB payload with these values: 2,097,152 / 16,384 = 128 basis chunks, in 128 / 8 = 16 generations of
+> 8. Every chunk carries its generation index and a coefficient vector of 8 scalars, 8 × 32 = 256 bytes, which is 1.6 %
+> of a 16 KiB chunk. With the 3 % packing overhead, an RLNC chunk carries about 5 % more bytes than an RS shard of the
+> same payload.
 
 ### 33.6.3 The origin, the relays and the receivers
 
-1. **Origin.** It first sends the basis chunks themselves, with unit coefficient vectors e_i. In the background an
-   asynchronous producer computes `OriginRedundancy` × (total basis chunks) random combinations, 16 × 128 = 2,048 for
-   the example, which go into a pending queue. For each peer, the origin picks from the queue a chunk of the
-   generation with the lowest (sent + in flight) count for that peer, skipping generations where the peer is at full
-   rank. When the queue is empty it recodes on demand.
-2. **Relays always recode.** For each peer, a relay picks the eligible generation with the lowest dispatch count for
-   that peer and sends a fresh random combination of everything it holds in that generation. It never forwards a
-   chunk unchanged.
-3. **Routing.** The routing update is a `HaveList` of (generation, rank) pairs. Unlike an RS bitmap, it reveals only
-   how much a node holds, not which pieces, because any fresh combination is almost surely innovative while the
-   receiver is below full rank. When a peer reports full rank for a generation, in-flight sends of that generation to
-   it are cancelled.
-4. **Forward budget.** Each accepted chunk grants 4 units of budget for its generation; each relay send uses one.
-   Nodes that have decoded the whole message ignore the budget, "enabling pull recovery when surrounding peers have
-   exhausted their budgets".
-5. **Interaction count bound.** For each (peer, generation), the chunks sent to, in flight to, and received from that
-   peer may not exceed the node's current rank for the generation. The reason: "chunks received from a peer already
-   live in that peer's coding subspace. Sending combinations of those chunks back is mathematically redundant."
-6. **Decoding.** Each arriving chunk is reduced against the node's basis in echelon form; a chunk that reduces to
-   zero is not innovative and is rejected. A transformation matrix is kept up to date as chunks arrive, so at full
-   rank only back-substitution remains.
+1. **Origin.** It first sends the basis chunks themselves, each with a coefficient vector that has one 1 and seven 0s.
+   Then it sends random combinations, and gives each peer a chunk of the generation of which that peer has received the
+   fewest.
+2. **Relays always recode.** For each peer, a relay picks a generation in the same way and sends a fresh random
+   combination of everything it holds in it. It never forwards a chunk unchanged.
+3. **Reports.** A node reports pairs of (generation, rank). Unlike an RS bitmap, this tells only how much a node
+   holds, not which pieces, because any fresh combination is almost surely innovative while the receiver is below full
+   rank.
+4. **Two limits.** Each accepted chunk allows four sendings in its generation. And a relay sends a peer no more chunks
+   of a generation than its own rank, counting the chunks it received from that peer. Beyond that, a combination would
+   lie in what both already know.
+5. **Decoding.** A node reduces each arriving chunk against those it has. A chunk that reduces to zero is not
+   innovative and is dropped. At full rank the node solves the rest.
 
 > **Example.** How often is a random combination useless? `experiments/erasure-coding` (Part 3a, 2,000 trials per
 > row) asks whether exactly k random combinations already decode:
@@ -640,9 +874,8 @@ small. Defaults: `TargetChunkSize` 16,384 bytes, `NumChunksPerGeneration` 8, `Or
 > Over a field of 256 elements, k random combinations decode 99.6 % of the time. Over GF(2), where mixing is XOR,
 > only 29 % do and receivers need 1.6 extra chunks on average. Over Ristretto255's field of about 2^252 elements,
 > the failure probability is negligible. In practice a chunk is useless only when the receiver already spans
-> everything the sender knows, which is what the interaction bound and the `HaveList` try to prevent. Our gossip
-> simulation found no visible difference between fields of 65,521 and 251 elements: "Field size is not why RLNC
-> wins; recoding is."
+> everything the sender knows, which is what the limits and the reports try to prevent. Our gossip simulation found no
+> visible difference between fields of 65,521 and 251 elements: "Field size is not why RLNC wins; recoding is."
 
 Go back to the three relays of Section 33.4.7. When RLNC relays forward the chunks they hold unchanged, the receiver
 needs 35.9 pulls on average (the 18 held vectors span the space, so it always decodes, but repeats cost pulls). When
@@ -658,89 +891,104 @@ February 2026 worked on the size of the coefficient vectors and on homomorphic s
 > **Design decision: Reed-Solomon versus RLNC**
 >
 > - **The question.** Which code should ethp2p propose for deployment? Settled when the repository was published
->   (March 2026).
+>   (March 2026), and confirmed by the rewrite.
 > - **The options.** (a) Reed-Solomon: systematic, each shard has a fixed content and can be hashed, relays forward
->   shards unchanged. (b) RLNC: relays recode, so every chunk is almost surely innovative. (c) Rateless (fountain)
->   codes such as R10, which appear in the design notes with an "attestation rate" feedback loop.
-> - **The choice and the reason.** (a). RS "offers per-chunk authentication via Merkle proofs ... and sits comfortably
->   in the public domain", and "RS is already deployed in Ethereum for PeerDAS blob erasure coding, so the
->   network-level optimizations described here achieve close-to-optimal performance without adding any novelty to the
->   protocol". RLNC "is patent-encumbered and not a candidate for deployment", and it cannot be checked per chunk
->   without homomorphic commitments. The README adds that other schemes "did not appear to meet our requirements for
->   unencumbered use". The project's summary in one line: "RS has per-chunk authentication; RLNC has relay diversity."
-> - **If we had chosen differently.** RLNC would remove the coupon-collector tail inside the network: in our
->   simulation RS needs 15-35 % more time than RLNC to reach 95 % of nodes (Section 33.8), and with silent relays or thin
->   connectivity the gap grows (Section 33.4.7). It would also cost about 5 % more bytes per chunk, a decoding cost
->   of O(k²) per byte within each generation, a homomorphic commitment scheme on the critical path that is not
->   quantum-safe, and legal risk that the authors judged unacceptable for a public protocol. Rateless codes would let
->   the origin keep producing pieces until it sees enough attestations, but they exist only as a sentence in the
->   design notes.
-> - **Status.** RS implemented in the Go reference; RLNC specified, implemented privately for benchmarks only;
->   rateless codes an idea (November 2026).
+>   shards unchanged. (b) RLNC: relays recode, so every chunk is almost surely innovative. (c) Reed-Solomon in two
+>   dimensions, where relays can repair a row or a column.
+> - **The choice and the reason.** (a). RS "sits comfortably in the public domain", Ethereum already uses it for blobs,
+>   and a shard can be checked with hashes. RLNC "avoids the collision, since every coded piece is useful, but policy
+>   excludes it as patent encumbered". The project's early summary in one line: "RS has per-chunk authentication; RLNC
+>   has relay diversity."
+> - **If we had chosen differently.** RLNC would remove the last chunk problem inside the network: in our simulation
+>   RS needs 15-35 % more time than RLNC to reach 95 % of nodes (Section 33.8), and with silent relays or thin
+>   connectivity the gap grows (Section 33.4.7). It would also cost about 5 % more bytes per chunk, more work for
+>   decoding, a homomorphic commitment that is not safe against a quantum computer, and a legal risk that the authors
+>   do not accept for a public protocol. (c) avoids the patents but has more proof bytes and is untested.
+> - **Status.** (a) implemented in the Go reference code; (b) Abandoned in ethp2p; (c) Proposed (23 December 2026).
 
 ## 33.7 Knowing when to stop
 
-Coding solves "which pieces do I need?". It creates a new question: when does everybody stop sending? A relay that
-completes still has chunks queued and in flight to it, and its peers keep producing chunks for it until they learn
-that it is done. In our simulation (Section 33.8), 31-34 % of the wasted bytes for a 2 MB object, and 60-97 % for
-small objects, are chunks that arrived *after* the receiver was already complete. For small objects, stopping is
-where coded broadcast loses most of its remaining bytes; for large ones, about a third. (Our model has no
-cancellation after the header, so it overstates this waste for ethp2p; Section 33.8.2.)
+Coding solves "which pieces do I need?". It creates a new question: when does everybody stop sending? When Bob
+completes, his neighbours still have shards for him in their queues and on the line. They go on until they learn that
+he is done. In our simulation (Section 33.8.2), 31-34 % of the wasted bytes for a 2 MB object, and 60-97 % for small
+objects, are chunks that arrived *after* the receiver was complete. (Our model cannot stop a chunk that has started,
+so it overstates this waste for ethp2p.)
 
-ethp2p suppresses unneeded chunks at four levels, from early to late:
+### 33.7.1 Five ways to stop, from early to late
 
-1. **Routing updates.** A peer's bitmap or `HaveList` tells the sender what to skip, and a new update returns the
-   in-flight sends that it makes redundant, which the engine cancels.
-2. **Header before data.** If `HaveChunk` says the chunk is already held, the receiver resets the chunk stream with
-   `Redundant` (wire code 5) before reading `DATA` (Section 33.3).
-3. **Dedup groups.** Several concurrent reads of "the same" chunk (the same RS shard index; for RLNC, the same
-   generation until it reaches full rank) share one cancellation context. "When the strategy decides the group is
-   satisfied, the remaining reads are cancelled with `Redundant`, freeing stream credit and connection flow-control
-   budget at once." The RS dedup key is the shard index as 4 big-endian bytes.
-4. **Completion.** When `TakeChunk` first reports `complete`, the node resets the *write side* of its outbound session
-   stream to every peer with the protocol code `Reconstructed` (value 1, wire code 3). A peer that sees this marks the
-   node completed, cancels its in-flight sends to it and calls `DetachPeer(completed = true)`. It does not remove the
-   node, "since a completed peer may still send chunks": a completed relay keeps serving others.
+1. **The reports.** A shard in Bob's `have` is not sent, and a transfer of it that has started is stopped.
+2. **The head.** Bob stops a stream for a shard that he already holds when he has read its head, with `Redundant`.
+3. **The reservation.** A second stream for the same number waits, a third is stopped.
+4. **`ENOUGH`.** With 16 shards Bob sends every member one datagram: "I need nothing more of this object".
+5. **The clock.** Every object has an end time. After it, all state and all transfers of the object are gone.
 
-A FIN on a session stream means something else: the sender disposed of the session. A session is disposed when it
-becomes idle (an origin or reconstructed node whose peers have all completed or left, or a consuming node whose peers
-have all left), when it is replaced by a new publish with the same ID, when the channel stops, or after a time to live
-(TTL) of 5 minutes from its creation. (The code on main schedules one expiry event per session; the branch
-specification describes a sweep every 30 s instead, so there a session can live up to 30 s longer.) The framework sees explicit disposal as the
-answer to the slot leakage of gossipsub (Chapter 32, Section 32.2): an object of slot N − 1 stops using links once its
-sessions are gone. But a 5-minute TTL is 25 slots of 12 s, and the execution-payload draft lists "session lifetime vs
-the attester deadline" as an open question.
+`ENOUGH` has 41 bytes on topic `blocks`:
 
-**Back-pressure and bounds.** Following Chapter 32 (Section 32.8), broadcast "MUST NOT reset a stream merely because
-the receiver is busy"; a slow receiver stops reading and so withholds stream credit. A node sends one chunk at a
-time per peer, rotating across sessions "so one object cannot starve another", with at most 16 entries in the
-outbound slot per peer and session and 5 s to open and write a chunk stream. On the receiving side: 64 session reader
-slots per peer, 5 chunk-header readers per peer, 64 concurrent payload reads per session, 5 s deadlines for header
-and data, and a routing queue of 16 events that drops when full, because "routing is advisory and the next update
-supersedes it". The branch specification lists the known gaps itself. "Nothing bounds the relay sessions a peer can
-open on a channel it is subscribed to except the 5 minute TTL", and "a peer that declares 1 MiB and sends nothing pins it until
-the 5-second deadline: up to 64 MiB per session". The authors removed earlier per-peer limits and an `Overloaded`
-code "with the expectation that admission will be decided by validating a session at open time", which depends on
-the authenticated preamble of Section 33.5.
+```text
+01               broadcast protocol          1
+03               kind 3: ENOUGH              1
+06 "blocks"      topic                       7
+<32 bytes>       object ID                  32
+```
 
-> **Design decision: signal completion with a stream reset, before decoding**
+A sender that receives it stops all its streams of this object to Bob and offers him no more. The datagram can be
+lost, and nothing depends on it: the next shard that somebody offers to Bob is stopped with `Redundant`, and he sends
+`ENOUGH` again, at most once per 100 ms and peer. It can also come before the peer knows the object at all. The peer
+then remembers it for 2 minutes, for at most 1,024 objects.
+
+`ENOUGH` ends the flow *to* Bob, not *from* him. In cut-through mode, he goes on serving his 16 shards to members that
+still lack them.
+
+### 33.7.2 How long an object lives
+
+An object is worth sending only for a part of a slot. Each session therefore has an end time, the **serve window**.
+The application can set it when it publishes or admits the object. Without a value it is the deadline of the
+publisher's span, or 30 s. When the window ends, the node resets its transfers with `Closing` and drops the shards.
+
+The application can end a session earlier: it **retires** the object. The node then keeps only a mark with the object
+ID, for at least 30 s, and answers every late shard with `Redundant` and `ENOUGH`. Without the mark, the next late
+shard would look like a new object and open a new session. A topic keeps at most 4,096 marks.
+
+This is ethp2p's answer to the leak of old traffic into the next slot, which its authors criticise in gossipsub
+(Chapter 32, Section 32.2). In the first design a session lived for 5 minutes, or 25 slots, and its end was an open
+question.
+
+### 33.7.3 Limits, and what is left for an attacker
+
+A node must not store or read without bound for strangers. The defaults:
+
+- an object has at most 16 MiB, a head at most 32 KiB, and the evidence at most 16 KiB;
+- per topic, at most 32 objects and 64 MiB wait to be completed or accepted, and at most 256 objects are active;
+- one member can have at most 4 objects open for which no shard has been verified yet, with together at most half of
+  the 64 MiB; a peer that has not subscribed can have one;
+- one peer has at most 16 piece streams handled at once, and is sent at most 8 at once;
+- a head must arrive within 5 s, a body within 10 s.
+
+What does not fit is refused with `Refused`. In the first design, a decoded object was dropped without a word to the
+peers when the application was too slow to take it.
+
+> **Example.** Can Mallory keep Bob from getting shards? She sends the heads of 16 different shards and then just
+> enough bytes to satisfy the lease, about 105 kbit/s for each: 1.7 Mbit/s together. She holds 16 of the 32 numbers for
+> up to 10 s. The other 16 are enough for Bob, but only if his honest neighbours can offer all of them. With two
+> connections she can hold all 32 numbers. An honest stream then waits as standby and gets its chance only when hers
+> falls behind the least pace, or when her shard turns out to be false. This is our analysis of the code. The project's
+> test attacker sends 1 byte per 200 ms, which the lease catches, so this slower attack has not been tested.
+
+> **Design decision: say "enough" with a datagram, before decoding**
 >
-> - **The question.** How and when should a node tell its peers to stop sending? Decided in the framework (March
->   2026) and kept through the October 2026 rewrite.
-> - **The options.** (a) A frame on the session stream (for example a final routing update with all bits set), sent
->   after decoding succeeds. (b) The same frame, sent at completeness. (c) A reset of the session stream's write side
->   with a dedicated code, at completeness.
-> - **The choice and the reason.** (c). A reset "cannot queue behind routing updates", so it overtakes everything the
->   node has already written on that stream. Sending it before decoding saves the decode time, which is safe because
->   "decode failure is non-recoverable. There is no case in which the node would resume accepting chunks after
->   completeness has been signaled."
-> - **If we had chosen differently.** With (a), every peer would keep sending during the decode, which for a 2 MiB
->   RS object is the background reconstruction plus a SHA-256 of the result, and the waste after completion
->   (already a third of all waste in our 2 MB runs) would grow. With (b), the signal could wait behind queued
->   updates on a congested stream. The price of (c) is that a node which signalled and then fails to decode, because
->   of a bad preamble for example, has no way to ask for more: it loses the object for that slot.
-> - **Status.** Implemented (Go reference, November 2026). The code was "application error code `0x01`" in `002`; in
->   the current code it is protocol value 1, wire code 3.
+> - **The question.** How and when should a node tell its peers to stop sending?
+> - **The options.** (a) No message: stop each unwanted stream after its head. (b) A reset of a session stream with a
+>   code of its own (`Reconstructed`, until December 2026). (c) One datagram to every member. For each: at the moment
+>   when enough shards are there, or after decoding.
+> - **The choice and the reason.** (c), as soon as enough shards are there. Session streams no longer exist, and a
+>   datagram does not wait behind data on a stream. The project compared (c) with (a) in the same simulated networks:
+>   the wasted bytes fell by 11.4 % in cut-through mode and by 57.5 % after validation. Sending it before decoding saves
+>   the decoding time.
+> - **If we had chosen differently.** With (a), every peer opens one more stream before it learns the news. A message
+>   after decoding would let the shards of that time arrive for nothing. The price of the early message is that there
+>   is no way back. If the shards do not decode, or decode to garbage, Bob has told everybody to stop and loses the
+>   object. It must then come by another way, for example a request (Chapter 22).
+> - **Status.** Implemented in the Go reference code (23 December 2026).
 
 ## 33.8 What the simulations say
 
@@ -751,41 +999,78 @@ where they agree and where they do not.
 ### 33.8.1 The project's simulations
 
 ethp2p's `sim/` directory has two drivers. **Shadow** is a discrete-event network simulator that runs every node as a
-separate real process; it "Scales to 1000+ nodes", and ethp2p runs QUIC in it with a special profile (larger stream
-limits, no path MTU discovery). **simnet** runs nodes inside one Go process with deterministic time, "Reliable up to
-~16 nodes" according to its README. Topologies are drawn with node countries weighted by crawl data ("US (5031),
-Germany (2241), France (1032), Finland (962)") and edge latencies from a country-to-country RTT matrix. Bandwidths:
-the origin 50 Mbit/s up and 100 down, "super nodes" 1,024/1,024, regular nodes 50/50. The gossipsub baseline is
-go-libp2p-pubsub v0.15 with Prysm's parameters (D = 8, D_lo = 6, D_hi = 12, D_lazy = 6, heartbeat 700 ms). The
-configurations on main cover 4 to 1,000 nodes and 100 kB to 2 MiB, mostly with RS 16 + 16 or with 16 KiB chunks;
-an unmerged branch adds 6 MiB and 3 MiB runs with RLNC. No result files are committed to the repository.
+separate real process with simulated network traffic. **simnet** runs all nodes inside one Go process on a virtual
+clock. In both, the nodes speak real QUIC.
 
-The only published table is in the description of pull request #27 (16 October 2026), run on simnet with a **ring
-topology of degree 4**, links of 25-75 ms and 50 Mbit/s for every node. The RS runs use the default 16 + 16 shards.
-The description says that the shipped configurations all target Shadow and that this simnet sweep "was driven
-programmatically at matching shapes"; it does not explain how simnet ran 250 to 1,000 nodes when its README calls it
-reliable up to about 16.
+**The main run.** 500 nodes run in Shadow, each with about 10 connections. 5 % of them are "supernodes" with
+1,024 Mbit/s; the others have 50 Mbit/s in both directions. The origin has 50 Mbit/s up and 100 Mbit/s down. It
+publishes two objects of 2 MiB, one 15 s after the other. Three programs are compared:
 
-Table 33.4 - ethp2p's published results (PR #27, simnet, ring of degree 4)
+- **RS baseline**: 16 + 16 shards, cut-through, at most 4 sendings per shard, and, as we read the note, no
+  reservations and no state reports;
+- **RS steered**: the design of this chapter;
+- **gossipsub**: go-libp2p's library with whole messages, D = 8 (bounds 6 and 12), heartbeat 700 ms.
 
-| Run | RS p50 / p99 | gossipsub p50 / p99 | gossipsub / RS at p50 |
-|---|---|---|---|
-| 250 nodes, 3 × 100 KiB | 3.1 s / 6.0 s | 8.1 s / 22.8 s | 2.6× |
-| 500 nodes, 1 × 2 MiB | 29.3 s / 57.9 s | 2 min 03 s / 4 min 05 s | 4.2× |
-| 1,000 nodes, 1 × 1 MiB | 39.1 s / 1 min 17 s, 999/999 delivered | not reported | - |
+Table 33.4 - ethp2p's published results: 500 nodes, 2 MiB, Shadow (note `07-benchmarks/01`, December 2026; first
+object / second object)
 
-A ring of degree 4 is a worst case for multi-hop latency: if each node links to its two nearest neighbours on each
-side (the description does not define the ring further), a 500-node ring is about 125 hops deep, where mainnet is
-about seven gossipsub hops deep (ProbeLab's model, Chapter 19). So the absolute times say nothing about
-Ethereum; only the ratios carry information. The second published claim, that RS comes "within ~10% of RLNC's p90
-latency across all benchmarked message sizes", appears in `003` without data, configurations or plots, and the RLNC
-code is private. It is an author claim that nobody outside the team can reproduce today.
+| Measure | RS baseline | RS steered | gossipsub |
+|---|---:|---:|---:|
+| Nodes that received the object | 499 of 499 / same | 499 of 499 / same | 499 of 499 / same |
+| Median time | 1,863 / 1,896 ms | 1,649 / 1,660 ms | 8,533 / 8,535 ms |
+| 99th percentile | 2,407 / 2,470 ms | 2,110 / 2,072 ms | 10,698 / 10,806 ms |
+| All bytes sent, in object sizes | 1,818 / 1,782 | 1,447 / 1,429 | 3,079 / 1,533 |
+| The same per receiving node (÷ 499, ours) | 3.6 / 3.6 | 2.9 / 2.9 | 6.2 / 3.1 |
+| Upload of the origin | 9.1 / 9.7 MiB | 9.0 / 8.8 MiB | 20.5 / 20.5 MiB |
+| Upload of a relay, 99th percentile | 9.2 / 9.1 MiB | 8.2 / 8.4 MiB | 18.6 / 18.5 MiB |
+| Complete shards received twice, median | 8 to 9 | 0 | - |
+
+What does the table show?
+
+- **Coded cut-through is about five times faster than whole messages** in this network (8,533 / 1,649 = 5.2). The
+  comparison changes two things at once: pieces instead of whole messages, and coding. There is no run with plain
+  chunks, so the table does not say how much of the gain is the code's.
+- **Steering is worth about 12 % of the time and 20 % of the bytes.** It removes the shards that arrive complete a
+  second time. It does not remove all waste: 2.9 object sizes per node is far above 1. The rest must be stopped
+  transfers, retransmissions and overhead; the note does not split it.
+- **The byte advantage over gossipsub is not stable.** On the first object gossipsub sent 2.1 times as much, on the
+  second 1.07 times. The note does not explain the difference.
+
+**The smaller runs.** They use simnet with 8 to 20 nodes and answer narrower questions.
+
+- *Cut-through or after validation?* With 2 MiB and a deadline of 4 s, the after-validation mode reached between 0 and
+  71 % of the nodes, depending on the network. Cut-through reached all of them in the three networks without loss, with
+  99th percentiles of 1.4 to 3.0 s.
+- *Coding or whole objects, after validation?* Both met 292 of 414 deadlines. At 64 KiB whole objects cost fewer bytes;
+  at 256 KiB RS was 12 to 20 % faster at the 99th percentile in three of four networks. So the authors recommend whole
+  objects up to 64 KiB and RS from 256 KiB.
+- *Priorities.* With incremental streams, all 33 deliveries of one 2 MiB case missed the deadline; without, none did.
+- *Loss.* With 2 % packet loss and two lost neighbours, objects of 64 and 256 KiB always arrived, but 2 MiB met its
+  deadline in 6 of 27 cases. The authors suspect the congestion control of the QUIC library (Chapter 32, Section
+  32.4.2).
+- *Attackers.* In a mesh of 20 nodes, three sent slowly, sent false shards or sent false datagrams. 256 KiB arrived in
+  45 of 45 cases, 2 MiB in 44 of 45, and no node ended with a corrupted object.
+
+**What limits these results.** They come from the authors of the design. The main run has one topology and one random
+seed. The baseline program cannot be selected any more: "No option in this tree selects the `RS baseline` arm, so the
+comparison cannot be rerun here." The result files are not in the repository. Larger networks were not possible,
+because Shadow ran out of memory above 500 nodes. No signature of an evidence field is checked, and only one object
+travels at a time.
+
+**The earlier published numbers.** Chapters 35 and 37 cite an older table, from pull request #27 of 16 October 2026. It
+used the first design in a ring of nodes with degree 4. Gossipsub took 2.6 times as long at the median for three objects
+of 100 KiB, and 4.2 times for one of 2 MiB. With 250 and 500 nodes, such a ring is up to 62 and 125 hops deep (our
+arithmetic), so only the ratios carried information. The December run replaces it. A second claim of that time, that RS
+comes "within ~10% of RLNC's p90 latency", was never published with data and is gone from the repository.
 
 ### 33.8.2 Our simulation
 
 `experiments/gossip-sim` is a discrete-event simulator in one Python file, written for this book. It sends one
 message through a random network and compares seven strategies, among them the gossipsub mesh with and without
-`IDONTWANT`, and models of the ethp2p RS and RLNC strategies.
+`IDONTWANT`, and models of ethp2p's RS and RLNC strategies. The models follow the first design, as it was in October
+2026: bitmaps only from 50 % of the shards, no reservations, and a `COMPLETE` signal in place of `ENOUGH`.
+
+Table 33.5 - The model of `experiments/gossip-sim` (from its README)
 
 | Item | Value |
 |---|---|
@@ -796,10 +1081,8 @@ message through a random network and compares seven strategies, among them the g
 | Validation | 2 ms per hop below 50 kB, 20 ms at or above (whole messages); the same once after decoding (coded) |
 | Mesh | D = 8 (bounds 6-12), heartbeat 0.7 s, IHAVE/IWANT lazy path; `IDONTWANT` above 1 kB |
 | `rs-chunks` | k = 16 data + 16 parity, least-allocated-first with random tie-break, `ForwardMultiplier` 4, bitmaps from 50 %, COMPLETE signal |
-| `rlnc` | one generation of k = 16, exact rank tracking over GF(65521), recoding, forward budget 4, interaction bound, rank updates |
+| `rlnc` | one generation of k = 16, exact rank tracking over GF(65521), recoding, forward budget 4, the second limit of Section 33.6.3, rank reports |
 | Coded links | one chunk in flight per peer (`--window 1`), peers served round-robin |
-
-Table 33.5 - The model of `experiments/gossip-sim` (from its README)
 
 Its README lists what is left out: packet loss, congestion control, many messages competing for links, real
 encodings, the preamble, per-chunk authentication, header-time cancellation of redundant chunks, and RLNC
@@ -875,33 +1158,32 @@ this cost.
 
 ### 33.8.3 Where the two agree and where they do not
 
-The setting of ours that is closest to ethp2p's runs (uniform, slow links everywhere) is the all-home network.
+The setting of ours that is closest to ethp2p's runs, slow links almost everywhere, is the network with only home
+nodes.
 
-Table 33.6 - ethp2p's published ratios next to `experiments/gossip-sim` (all home nodes, N = 2,000, 3 seeds)
+Table 33.6 - ethp2p's published ratios next to `experiments/gossip-sim` (ours: N = 2,000, 3 seeds)
 
-| Message | ethp2p, gossipsub / RS at p50 | gossip-sim RS t50 / t99 | gossip-sim mesh t50 / t99 | gossip-sim mesh / RS at t50 |
+| Object | ethp2p, gossipsub / RS at the median | gossip-sim, RS t50 / t99 | gossip-sim, mesh t50 / t99 | gossip-sim, mesh / RS at t50 |
 |---|---|---|---|---|
-| 100 kB | 2.6× (3 × 100 KiB, 250 nodes) | 0.68 s / 0.95 s | 0.84 s / 1.17 s | 1.24× |
-| 2 MB | 4.2× (2 MiB, 500 nodes) | 2.72 s / 3.02 s | 10.13 s / 15.40 s | 3.7× |
+| 2 MB, all nodes at home | 5.2× (2 MiB, 95 % of nodes at 50 Mbit/s) | 2.72 s / 3.02 s | 10.13 s / 15.40 s | 3.7× |
+| 2 MB, half at home | no such run | 1.59 s / 1.89 s | 2.24 s / 2.58 s | 1.4× |
+| 100 kB, all nodes at home | 2.6× (first design, 3 × 100 KiB, ring) | 0.68 s / 0.95 s | 0.84 s / 1.17 s | 1.24× |
 
-1. **Large messages: the ratio agrees in one setting, the absolute times do not.** In the all-home setting, both
-   simulators find gossipsub about four times slower than RS at the median for 2 MB (4.2× and 3.7×). The agreement
-   depends on that choice: with half of our nodes in data centres the ratio falls to 1.4× (2.19 s against 1.61 s),
-   and with none at home the mesh is faster. So this is a consistency check between one setting of ours and one
-   topology of theirs, not a confirmation. Our times are about ten times shorter because a random graph with about
-   100 peers is 3-4 mesh hops deep, while the degree-4 ring is likely over a hundred hops deep.
-2. **Medium messages: they disagree.** At 100 kB ethp2p finds 2.6×, we find 1.24×. In a deep ring every hop adds a
-   full store-and-forward delay for gossipsub, while chunks pipeline; with only 3-4 hops that advantage is small.
-   ethp2p's run also sends three messages that compete for links, which hurts the duplicate-heavy mesh more. In our
-   model the mesh is still competitive at 100 kB.
-3. **RS versus RLNC: they disagree.** The specification claims RS within about 10 % of RLNC at p90. Our model finds
-   RS slower at t95 by 15 % at 2 MB (1.826 s against 1.583 s) and 27 % at 100 kB (0.769 s against 0.607 s) with half
-   the nodes at home, and by 35 % at 2 MB with all nodes at home (2.932 s against 2.178 s). The likely reasons are on
-   our side: with the default threshold, our RS relays send their first bitmap only when they complete, while
-   ethp2p's large-message configurations set the threshold to 0; with bitmaps from the start our RS median at 2 MB
-   improved from 1.59 to 1.50 s, and its t95 of 1.73 s came within 10 % of RLNC's 1.58 s (one 3-seed run,
-   `results/try-next.log`). Our RLNC also has no generations and no field overhead. So the claim is plausible
-   with tuned bitmaps, but neither the claim nor our check is strong evidence.
+1. **Large objects on slow links: both find a factor of several.** 5.2 and 3.7 are of the same size, although the two
+   simulators share nothing: theirs runs real QUIC with loss recovery and 10 connections per node, ours has idealised
+   links and about 100 peers per node. The agreement depends on the slow links. With half of our nodes in data centres
+   the ratio falls to 1.4, and with no home nodes the mesh is faster.
+2. **Copies: RS agrees, gossipsub does not.** Our RS model uploads 2.4 to 2.9 object sizes per node, theirs sends 2.9.
+   Our plain mesh uploads 9.6 to 11.2, their gossipsub sends 6.2 and 3.1. Our mesh never stops a copy; with
+   `IDONTWANT` it is at 4.3 to 4.9.
+3. **Medium objects: no present comparison.** The old ring gave 2.6 for 100 KiB, our network 1.24. In a deep ring every
+   hop adds a full transfer for gossipsub, while pieces flow through; with 3 to 4 hops that advantage is small. The
+   December notes have a run with 256 KiB, but none for gossipsub at that size.
+4. **RS against RLNC: only our model is left.** It finds RS slower at t95 by 15 % at 2 MB (1.826 s against 1.583 s) and
+   27 % at 100 kB (0.769 s against 0.607 s) with half the nodes at home, and by 35 % at 2 MB with all nodes at home
+   (2.932 s against 2.178 s). Our RS relays follow the October rule and send no useful bitmap. With bitmaps from the
+   start, the t95 at 2 MB was 1.73 s, within 10 % of RLNC (one run with 3 seeds, `results/try-next.log`). We have not
+   modelled the reservations of December.
 
 A third source points in the same direction for segmentation in general. The EIP-8411 authors cross-checked their
 gossipsub-based segmented design under Shadow (ethresear.ch post 26070, September 2026). For 500 nodes and a 1 MiB
@@ -911,59 +1193,55 @@ conclusion: "Segmentation's advantage survives these cross-checks; the exact spe
 depend on the network model."
 
 A fourth source puts ethp2p's coded broadcast, SEACAST and gossipsub into one simulator. SEACAST's research harness
-(Chapter 35) ran ethp2p's unmodified Reed-Solomon engine, called ECBroadcast there, through an adapter at the settings
-of one of ethp2p's own benchmark files, on 500 nodes with 16 connections each and a 1 MiB payload, over ten networks.
+(Chapter 35) ran ethp2p's Reed-Solomon engine of October 2026, called ECBroadcast there, through an adapter at the
+settings of one of ethp2p's own benchmark files. It had 500 nodes with 16 connections each and a payload of 1 MiB.
 With every node at home, 99 % of the nodes held enough chunks after 0.97 s with ECBroadcast, 0.64 s with SEACAST and
-4.5 s with gossipsub, and each node received 3.7, 1.3 and 4.2 MiB. The caveats are large: ECBroadcast was not tuned,
-ran at twice the connection count of its own benchmarks, and was not run in the second simulator; coding cost no time;
-and nobody from the ethp2p team had replied by 2 December 2026. Chapter 35 (Section 35.10) gives the full table and
-every caveat.
+4.5 s with gossipsub, and each node received 3.7, 1.3 and 4.2 MiB. The caveats are large. ECBroadcast was not tuned
+and ran at more connections than in its own benchmarks, and coding cost no time. Above all, the engine has been
+replaced since. We found no run of the December code in this harness. Chapter 35 (Section 35.10) gives the full table
+and every caveat.
 
-> **Common mistake.** Quoting simulated broadcast times as if they were mainnet times. "RS delivers 2 MiB in 29 s" and
+> **Common mistake.** Quoting simulated broadcast times as if they were mainnet times. "RS delivers 2 MiB in 1.65 s" and
 > "RLNC delivers 2 MB in 1.7 s" are both true outputs of two different models, and neither is a prediction for
-> Ethereum. Every simulator here leaves out loss, congestion control, competing traffic and real peer selection. What
-> survives across models is narrower: for large objects on slow links, chunked or coded broadcast beats
-> whole-message gossip by a factor of several, and wastes far fewer bytes. The size of the factor depends on the
-> model.
+> Ethereum. None of the runs has competing traffic, signature checks or real peer selection. What survives across
+> models is narrower: for large objects on slow links, forwarding in pieces beats whole-message gossip by a factor of
+> several, and sends fewer bytes. The size of the factor depends on the model.
 
 ## 33.9 Where coded broadcast helps, and where it does not
 
 The simulations agree on a pattern, and the arithmetic explains it. The gain of coded broadcast comes from two
 sources. **Pipelining** saves (hops − 1) × (message transfer time), so it grows with message size and hop count and
 falls with bandwidth. **Useful bytes** save the duplicates a mesh pushes, so the gain grows with message size and
-with how scarce upload bandwidth is. Its cost has three parts: round trips per chunk when few chunks are in flight,
-per-chunk metadata and checks, and the waste of chunks that arrive after completion.
+with how scarce upload bandwidth is. Its cost has three parts: a fixed number of streams, heads and checks per object;
+control messages to all neighbours; and the pieces that arrive after completion.
 
 Table 33.7 - Where coded broadcast helps, from the simulations and arithmetic of this chapter
 
 | Situation | Effect of coding | Evidence |
 |---|---|---|
 | 2 MB from home nodes, mixed network | faster at N = 2,000 (t99 1.6-1.9 s vs 2.5 s); at N = 10,000 only the tail is shorter; about 30 % of the uploaded bytes in both | gossip-sim, table 1 and N = 10,000 run |
-| 2 MB, all home nodes | 5.5-7.3× faster to reach everyone | gossip-sim, home sweep; ethp2p 4.2× at p50 |
+| 2 MB, all nodes on slow links | several times faster | gossip-sim 5.5-7.3× to reach everyone; ethp2p 5.2× at the median |
 | 2 MB, all data-centre nodes | mesh is as fast or faster | gossip-sim, home sweep (0.78 s vs 0.87-1.11 s) |
 | 2 MB from a data-centre publisher | most of the median gain disappears; the mesh tail remains | gossip-sim "what to try next": mesh t50 2.24 → 0.68 s |
-| 100 kB | close to the mesh; depends on the model | gossip-sim 1.24×; ethp2p 2.6× in a deep ring |
+| 64 to 100 kB | close to whole messages; depends on the model | gossip-sim 1.24×; ethp2p recommends whole objects up to 64 KiB |
 | 1-3 kB (a single vote, a post-quantum signature) | slower: 0.70-0.90 s vs 0.31 s to reach everyone | gossip-sim, 1 kB rows |
 
-**Small messages.** A single attestation is about 190 bytes today; a post-quantum vote with a leanXMSS signature is
-about 2.4 kB: 144 bytes of data and a signature of 2,264 bytes, the size since 15 December 2026 (Chapter 28; the
-scheme is under audit, so the size is not final). Cutting such a message into 16 chunks of about 150 bytes makes no
-sense: each chunk would carry about as much framing and stream overhead as data, and each round trip adds 20-200 ms
-while transfer time is negligible. A 2.4 kB message leaves a 20 Mbit/s uplink in 2,408 × 8 / 20,000,000 = 0.96 ms, so
-there is nothing to pipeline. The problem of small messages is a different one: their *number* (about 24,600
-attestations per slot today; Chapter 21) and the per-message overhead of topics, IDs and `IHAVE`/`IWANT`. The ethp2p
-design text answers it with different tools: batching by committee, bitmaps instead of message IDs, and QUIC datagrams,
-all unimplemented. The attestation draft on the ethp2p repository does not use coded chunks at all: it batches
-attestations through gossipsub partial messages "simply [for] code reuse", and reports "1/2 the bandwidth usage with
-almost 30% latency reduction" in a 512-node simulation.
+**Small messages.** A single attestation is about 190 bytes today. A post-quantum vote with a leanXMSS signature is
+2,408 bytes: 144 bytes of data and a signature of 2,264 bytes (Chapter 28; the scheme is under audit, so the size is
+not final). Cutting such a vote into 16 shards of about 150 bytes makes no sense: the head of each piece would be
+larger than its data. A 2.4 kB message leaves a 20 Mbit/s uplink in 2,408 × 8 / 20,000,000 = 0.96 ms, so there is
+nothing to pipeline. ethp2p would send a vote whole, as scheme 1. The problem of small messages is a different one:
+their *number* and the overhead per message. Fewer voters are one answer: PQ Orbit has 256 votes per slot, not tens of
+thousands (Chapter 31, Section 31.6).
 
 **Large post-quantum objects** are another matter. Aggregate signature proofs of a few hundred kilobytes (Chapter 27)
 sit at the lower edge of the range where coding begins to pay. In our model the break-even lies near 100 kB for a
-mixed network, and coding already wins at 100 kB when all links are slow (median 0.68 s for RS against 0.84 s).
+mixed network, and coding already wins at 100 kB when all links are slow (median 0.68 s for RS against 0.84 s). The
+largest block of PQ Orbit, with 2.3 MB of signatures, lies far inside that range (Section 33.13).
 
 **Who benefits.** The gain is largest for the home node, as publisher and as relay. A builder in a data centre
 publishing to a network of data-centre nodes gains little. Since ePBS moves payload publication to builders, most of
-whom run in data centres, the honest question for execution payloads is how many slow relays sit on the paths to
+whom run in data centres, the open question for execution payloads is how many slow relays sit on the paths to
 the attesters, not how slow the publisher is.
 
 > **Try it.** From `experiments/gossip-sim/`:
@@ -981,7 +1259,7 @@ the attesters, not how slow the publisher is.
 ## 33.10 Coded broadcast or a better gossipsub?
 
 ethp2p is not the only answer to the large-object problem. Three improvements work inside gossipsub, and one of them
-is much closer to mainnet than ethp2p.
+already runs on mainnet.
 
 **`IDONTWANT`** (gossipsub v1.2, in clients since 2024; Chapter 20). A node that receives a large message tells its
 mesh peers not to send it. It helps only if the notice arrives before the peer's copy has started. In our model it
@@ -994,92 +1272,73 @@ smallest pieces that can be verified alone, and peers exchange bitmaps of the pa
 mesh. Ethereum uses it for data columns (Chapter 23): the parts are cells, each checked against its blob's KZG
 commitment, and a node that already has most blobs from its execution client fetches only the cells it lacks. The
 libp2p text gives the motivating case: a node lacks one cell of 32 in a column and fetches 2 KiB instead of 64 KiB.
-The consensus specification defines it for Fulu and Gloas without a fork; client teams have been turning it on by
-default through 2026. Prysm merged it as default into its development branch on 29 September, and Lighthouse
-reported on the P2P call of 21 October 2026 that it had enabled partial messages by default on mainnet that week
-(from the call summary, which is generated with machine help).
+The consensus specification defines it for Fulu and Gloas without a fork, and client teams turned it on by default
+during 2026. Lighthouse reported on the P2P call of 21 October 2026 that it had done so on mainnet that week (from the
+call summary, which is generated with machine help).
 
-**Fast payload broadcast, EIP-8411** (Draft, created 5 September 2026; authors include the ethp2p lead). It replaces
-the Gloas topic `execution_payload` with `execution_payload_chunks`. The serialised payload envelope is cut into
-`TOTAL_EXECUTION_PAYLOAD_CHUNKS` = 64 chunks of at most `MAX_PAYLOAD_CHUNK_SIZE` = 163,840 bytes (64 × 163,840 =
-10,485,760 bytes, the 10 MiB `MAX_PAYLOAD_SIZE`). The bid commits to them with `payload_chunks_root`, each chunk carries a
-depth-6 Merkle proof (Section 33.5), and a chunk that passes the Merkle check "MUST be forwarded immediately, without
-waiting for the remaining chunks or for the beacon block". It is segmentation without coding: a receiver needs all 64 chunks. The EIP keeps coding for
-later: "The networking scheme could be extended by erasure coding the chunks ... However, it may mitigate 'coupon
-collector' problems". The number 64 was chosen "for forward compatibility in case we decide to extend protocol
-erasure coding via `c-kzg`, which segments data into 64 chunks and extends them to 128". On 29 October 2026 it became
-a candidate for Hegotá (Considered for Inclusion). On that call a co-author claimed a propagation gain of "3X, at the
-very least" from chunking (call transcript), a figure from the authors' own simulations.
+**Fast payload broadcast, EIP-8411** (Draft, created 5 September 2026; authors include the ethp2p lead). It would
+replace the Gloas topic `execution_payload` with `execution_payload_chunks`. The serialised payload envelope is cut
+into 64 chunks of at most 163,840 bytes, which gives the 10 MiB of `MAX_PAYLOAD_SIZE`. The bid commits to them, each
+chunk carries a depth-6 Merkle proof (Section 33.5.2), and a chunk that passes the check "MUST be forwarded
+immediately, without waiting for the remaining chunks or for the beacon block". This is **segmentation** without
+coding: a receiver needs all 64 chunks. The EIP keeps coding for later: "it may mitigate 'coupon collector' problems".
+The number 64 was chosen "for forward compatibility in case we decide to extend protocol erasure coding via `c-kzg`,
+which segments data into 64 chunks and extends them to 128".
 
-Its debate is the debate of this chapter in miniature. Supporters (a builder, client and research developers) argue
-that average blocks of 2 MB at a 200-million gas limit would be ten times the size of blocks that already take almost
-a second to propagate, and that the change makes room for post-quantum traffic. Sceptics from two consensus clients call it
-"a premature optimization" and say "we have 0 data so far that shows that payload propagation will be the
-bottleneck". A builder voice expects builders to spend saved time on later building. On the P2P call of 7 October
-2026 Csaba Kiraly argued for "at least the minimum, the segmentation and the batch publishing" (transcript); the only
-decision in forkcast's record of the call is that Lighthouse would implement EIP-8411 whether or not Hegotá includes
-it. (A machine-made summary of the call reports a "consensus to proceed with minimal segmentation and batch
-publishing", which the transcript does not show.) In November 2026 two open draft pull requests propose to move the
-chunks onto Waggle (Chapter 34, Section 34.4) and to add a chunking descriptor with Reed-Solomon coding adapted from
-SEACAST (Chapter 35, Section 35.13.2).
+EIP-8411 was a candidate for Hegotá from 29 October 2026 and was declined on 10 December, when its champion withdrew it
+(ACDC #193, 00:57:09) and the fork was cut to a small post-quantum scope. The debate before that was the debate of
+this chapter in small. Supporters argued that average blocks of 2 MB at a 200-million gas limit would be ten times the
+size of blocks that already take almost a second to propagate. Sceptics from two consensus clients called it "a
+premature optimization" and said "we have 0 data so far that shows that payload propagation will be the bottleneck".
+Glamsterdam will bring the higher gas limit and a payload of its own on 26 January 2027, so the data will come.
 
-Table 33.8 - Four ways to move a large object (November 2026)
+The idea did not end with the decision. Open drafts carry it on: chunks on Waggle (EIPs #12671; Chapter 34), a
+descriptor with Reed-Solomon coding adapted from SEACAST (EIPs #12674; Chapter 35), and, for the beacon block of PQ
+Orbit, chunks on the existing gossipsub topic (EIP-8554) or with bitmaps (EIPs #13020). Section 36.11 explains the last
+two.
+
+Table 33.8 - Four ways to move a large object (23 December 2026)
 
 | | gossipsub + `IDONTWANT` | partial messages (columns) | EIP-8411 segmentation | ethp2p RS broadcast |
 |---|---|---|---|---|
-| Unit forwarded | whole message | cells of a column | 64 Merkle chunks | n coded shards |
-| Checked by | proposer signature on the whole message | KZG proof per cell | Merkle proof against the bid | SHA-256 against the preamble (signature or Merkle planned) |
+| Unit forwarded | whole message | cells of a column | 64 Merkle chunks | 32 coded shards |
+| Checked by | proposer signature on the whole message | KZG proof per cell | Merkle proof against the bid | Merkle proof against a root; the client checks the evidence for the root |
 | Forward before complete | no | yes | yes | yes |
 | Any k of n suffice | no | no (but the blob code allows reconstruction from half the columns) | no | yes |
-| Cancel an unwanted transfer | only before it starts | pull by bitmap | first-seen rule per chunk (merged text; the Waggle pull request adds `have` and `request` bitmaps, Chapter 34) | reset after header |
-| Needs a new stack | no | no | no | yes (QUIC streams) |
-| Status | Mainnet | Specified; default on mainnet in Lighthouse (October 2026), rolling out in others | Specified (Draft EIP), CFI for Hegotá | Proposed; Go reference only |
+| Avoid two copies at once | no | the receiver asks by bitmap | first-seen rule per chunk | one reservation per shard number, reported to all neighbours |
+| Needs a new stack | no | no | no | yes (QUIC streams and datagrams) |
+| Status | Mainnet | Mainnet in part: default in Lighthouse since October 2026, rolling out in others | Specified (Draft EIP); declined for Hegotá | Proposed; Go reference code only |
 
 **Interaction with data-availability columns.** Blob data is already erasure-coded: each blob is extended with a
 rate-1/2 Reed-Solomon code into 128 cells with a KZG proof each, and any 64 cells rebuild it (Chapter 23). A network
 that carries columns does not need a second code; it needs to route verifiable cells well and to stop sending what
-a peer has, which partial messages do inside gossipsub. ethp2p's design text plans a blob protocol with "column-based
-distribution, cell-level deltas, 10x bandwidth reduction target", but nothing of it is specified. RLNC proposals for
-columns exist as research: a "cell-centric" coding survey keeps cells as the unit so that blobs from the mempool still
-count (ethresear.ch post 22298), and FullDAS work lists RLNC options. Chapter 40 asks what happens to all of this
-when the KZG proofs per cell must be replaced.
+a peer has, which partial messages do inside gossipsub. RLNC proposals for columns exist as research: a "cell-centric"
+coding survey keeps cells as the unit so that blobs from the mempool still count (ethresear.ch post 22298), and FullDAS
+work lists RLNC options. Chapter 40 asks what happens to all of this when the KZG proofs per cell must be replaced.
 
 > **Design decision: coded broadcast versus gossipsub with `IDONTWANT` and partial messages**
 >
 > - **The question.** Should Ethereum get the gains of chunked and coded propagation by extending gossipsub, or by a
 >   new broadcast protocol on a new stack? Debated on the P2P calls of 2026 and in the EIP-8411 discussion.
-> - **The options.** (a) Gossipsub with `IDONTWANT` only. (b) Gossipsub with partial messages and segmented topics
->   (EIP-8411), possibly with Reed-Solomon added later. (c) ethp2p's coded broadcast on QUIC streams. Two candidates
->   joined in the autumn of 2026: (d) Waggle, a new libp2p pubsub for objects made of pieces, with the schedule written
->   in each binding (Chapter 34); (e) SEACAST, a coded push-then-pull schedule that can run on gossipsub, Waggle or its
->   own stream (Chapter 35).
-> - **The choice and the reason.** No final choice. The ecosystem took (b) first: partial messages for columns, and
->   EIP-8411 as the candidate for Hegotá, because it reuses every client's library and scoring and needs no new
->   stack. The ethp2p authors argue that (c) can do what (b) cannot: cancel an unwanted transfer after its header,
->   decode from any k pieces, and close per-object state on time. "Redundancy via routing needs duplicate tracking,
->   control messages, and cancellation semantics. Redundancy via coding needs none of them." The strawmap of
->   November 2026 puts fast payload broadcast in Hegotá and "ethp2p unification" in a later fork (L*). Hegotá's scope
->   is itself under review: at ACDC #192 (26 November 2026) Ben Edgington said "We will come back to that in two
->   weeks' time, and try to make decisions about the whole, Heze Hegota scope" (machine transcript). On ACDE #250
->   (3 December 2026) FOCIL's champions withdrew it as the fork's headliner, and the fork turned towards a minimal
->   post-quantum scope. ACDC #193 (10 December) is to decide the consensus-layer EIPs, and ACDE #251 (17 December)
->   the final scope.
-> - **If we had chosen differently.** With (a) alone, large payloads keep paying a full transfer per hop: in our
->   all-home model a 2 MB object needs 12.4 s to reach everyone with `IDONTWANT`, against 3.1 s with RS chunks. With
->   (c) now, every client would need a second stack, in every language, with no scoring and one implementation of
->   its current wire format, which works against client diversity. (b) gets most of the pipelining gain at low cost
->   (EIP-8411's cross-check: 4.1-6.5× in its models), but a receiver still needs every chunk, so the last missing
->   chunk can dominate, and in-flight duplicates are still not cancelled. For (e) against (c), the one-simulator
->   comparison of Section 33.8.3 found SEACAST faster and lighter at 1 MiB, with the caveats given there.
-> - **Status.** (a) Mainnet; partial messages for columns Specified, on by default on mainnet in Lighthouse since
->   October 2026 and rolling out in other clients; EIP-8411 Specified (Draft EIP), Considered for Inclusion in Hegotá
->   (29 October 2026), in a fork whose scope is under review (decisions expected on 10 and 17 December 2026); ethp2p
->   broadcast Proposed, its main branch unchanged since `63111f76` (19 October 2026) as of 2 December 2026; Waggle
->   and SEACAST Proposed, with open draft pull requests that bind EIP-8411 onto Waggle and adapt SEACAST's coding (no
->   change after 27 November; the coded one updated on 3 December as Wildcomb). For the post-quantum aggregate proofs,
->   the P2P networking call of 2 December 2026 recorded no objection to a new protocol on Waggle, named WOOF, for the
->   devnet (Chapter 36, Section 36.8.9); ethp2p is not mentioned in that call's transcript or chat. WOOF became
->   EIP-8529 on 3 December and was frozen for two Waggle devnets planned for 8 December (Chapter 34, Section 34.6.8).
+> - **The options.** (a) Gossipsub with `IDONTWANT` only. (b) Gossipsub with partial messages and segmented topics,
+>   possibly with Reed-Solomon added later. (c) ethp2p's coded broadcast on QUIC. (d) Waggle, a libp2p protocol for
+>   objects made of pieces, with the schedule written in each binding (Chapter 34). (e) SEACAST, a coded push-then-pull
+>   schedule that can run on gossipsub, Waggle or its own stream (Chapter 35).
+> - **The choice and the reason.** No final choice. For columns the ecosystem took (b), because it reuses every
+>   client's library and scoring. For payloads and blocks it stays with whole messages for now: EIP-8411 is out of
+>   Hegotá, and for Izar gossipsub as it is remains the base case (ACDC #194, 22 December 2026). The ethp2p authors
+>   argue that (c) can do what (b) cannot: "Redundancy via routing needs duplicate tracking, control messages, and
+>   cancellation semantics. Redundancy via coding needs none of them." Their own December code weakens the second
+>   sentence: it has reservations, bitmaps and `ENOUGH`.
+> - **If we had chosen differently.** With (c) now, every client would need a second stack, in every language, with no
+>   scoring and one implementation, which works against client diversity. With segmentation, most of the pipelining gain
+>   comes at low cost (EIP-8411's cross-check: 4.1-6.5× in its models), but a receiver still needs every chunk, so the
+>   last missing chunk can dominate. With (a) alone, large objects keep paying a full transfer per hop: in our all-home
+>   model a 2 MB object needs 12.4 s to reach everyone, against 3.1 s with RS chunks.
+> - **Status.** (a) Mainnet; (b) Mainnet in part for columns, Specified and in no fork for payloads; (c), (d) and (e)
+>   Proposed (23 December 2026). For its proof devnets the post-quantum track uses (d) with the protocol WOOF
+>   (EIP-8529; Chapter 34, Section 34.6). The strawmap places "p2p unification" in fork L*, around the
+>   middle of 2029.
 
 ## 33.11 What other chains do, and why Ethereum does not copy them
 
@@ -1097,198 +1356,219 @@ things Ethereum's network does not have. First, a **known, stake-weighted relay 
 relays are and how much bandwidth each owes. Ethereum's gossip has no stake input at all; peer scores are local and
 behavioural, and anyone may join (the first of the book's four constraints). Second, a **public link between stake
 and network address**: a stake-weighted tree tells everyone which IP address carries which validator, which
-Ethereum's designs try to avoid (Chapter 24). What ethp2p borrows is the authentication pattern: a known publisher
-(after ePBS, the builder) signs, relays forward unchanged pieces, and receivers check each piece. The relay topology
-stays a permissionless mesh. Whether coding keeps its gains without stake weighting and with home nodes in the path
-is exactly what the simulations of Section 33.8 try to measure, and the notes of this book list it as unsettled.
+Ethereum's designs try to avoid (Chapter 24). What ethp2p borrows is the authentication pattern: one signature covers
+a Merkle root, relays forward unchanged pieces, and receivers check each piece. The relays stay whoever happens to be
+connected. Whether coding keeps its gains without stake weighting and with home nodes in the path is what the
+simulations of Section 33.8 try to measure. It is not settled.
 
 ## 33.12 Status and the road to mainnet
 
-> **Status (November 2026; checked again on 2 December 2026; Hegotá and the proof broadcast updated to 7 December).**
+> **Status (23 December 2026).**
 >
-> - **Code.** The broadcast engine and the RS strategy are implemented in the Go reference implementation
->   (`ethp2p/ethp2p`, main branch, commit `63111f76` of 19 October 2026, unchanged on 2 December 2026; the open issues
->   #7, #12, #19 and #20 are unchanged too). Its own specification says: "No second implementation exists,
->   so interoperability is untested." RLNC exists
->   only in a private repository, for benchmarks.
-> - **Other implementations.** A Zig port (`zig-ethp2p`) and a clean-room Rust port (`ethp2p-rs`) implement the older
->   wire format of March-August 2026 (single-byte selector, length-prefixed protobuf, ALPN `eth-ec-broadcast`), so
->   neither talks to the current Go stack (Chapter 32, Section 32.12).
-> - **Lean clients.** zeam (with `-Dethp2p=true`) and ethlambda (by plan) run RS broadcast as a second, off-by-default
->   network beside libp2p and send every gossip message through both. No lean devnet specification requires it.
-> - **Ethereum specifications.** No EIP, no fork assignment. The nearest target the team names is execution-payload
->   propagation after Glamsterdam, through a Prysm test deployment (issue #12, August 2026). The strawmap places
->   "ethp2p unification" in fork L*, after fast payload broadcast in Hegotá. Since 3 December 2026 Hegotá is heading
->   for a minimal post-quantum scope; ACDC #193 (10 December) is to decide the consensus-layer EIPs and ACDE #251
->   (17 December) the final scope, so that placement may change.
-> - **Post-quantum proofs.** For its devnets the post-quantum track chose WOOF on Waggle (EIP-8529, frozen on
->   4 December 2026), with relays that only announce and pull. The rivals in the simulations were the whole proof on
->   gossipsub, announce and pull of the whole proof, and SEACAST profiles; ethp2p was not among the designs compared in
->   either public run in `leansim` (Chapter 34, Section 34.6.7).
+> - **Code.** Proposed. The broadcast engine, the whole-object scheme and the Reed-Solomon scheme are implemented in
+>   the Go reference code (`ethp2p/ethp2p`, commit `22d4397` of 17 December 2026), after the rewrite of 7 December. The
+>   code has run in simulation only.
+> - **Other implementations.** None. A Zig port (`zig-ethp2p`) and a Rust port (`ethp2p-rs`) implement the format of
+>   spring 2026 and cannot talk to the present code (Chapter 32, Section 32.12). The notes do not specify the parity
+>   construction, so a second team cannot build a compatible one from the text alone.
+> - **Lean clients.** zeam and ethlambda carry experimental, off-by-default paths of the older form beside libp2p. No
+>   lean devnet specification requires them.
+> - **Ethereum specifications.** No EIP, no fork. The strawmap of 14 December 2026 places "p2p unification" in L*.
+> - **Neighbours.** EIP-8411 is declined for Hegotá. Waggle was merged into `ethereum/network-specs` on 11 December.
+>   PQ Orbit needs no new broadcast protocol (Chapter 36, Section 36.11.6).
 
-The execution-payload adoption draft states plainly that "Nothing in this document is implemented", and lists seven
-open questions: (1) the bid in the preamble or a reference to it; (2) a bid-to-body commitment, because today's bid
-signs the header, not the body; (3) chunks that race the preamble; (4) preamble size, since per-chunk hashes exceed
-one packet at large k; (5) coexistence with gossipsub (replace the topic, run a parallel topic, or use a fallback, in
-a fleet of mixed clients); (6) session lifetime against the attester deadline; (7) publishers and relays on the path
-builder → relay → proposer. A reader who wants to judge whether coded broadcast is ready can use this list as a
-checklist: today none of the seven has a specified answer. Chapter 37 (Choosing the broadcast layer) puts coded
+What would have to happen before a coded payload crosses mainnet? The notes and the code of December leave this list.
+The order is ours.
+
+1. **A binding for the root.** The builder's bid must commit to the Merkle root, or a second signed message must. This
+   changes a consensus object, so it needs a fork.
+2. **A rule for double signing.** How many roots per slot and builder may a node admit?
+3. **A check of the code word**, or an argument why the application's check is enough (Section 33.5.3).
+4. **A text for the parity construction**, and a second implementation that proves it.
+5. **A transition plan.** During the change, gossipsub and RS topics would run side by side, and a node must not pay
+   for both without a limit.
+6. **Peer scoring.** The engine reports faults; no client rule says what to do with them.
+7. **Runs with 1,000 nodes and more**, with other traffic, signature checks and attackers that know the lease.
+
+The first plan of an actual use was a test in the client Prysm (issue #12, August 2026, still open). The December
+notes contain a proposal for such an adapter, but no code. Chapter 37 (Choosing the broadcast layer) puts coded
 broadcast next to the other candidates and asks all of them the same questions.
 
 ## 33.13 What changes in the post-quantum era
 
-**The coding itself is safe.** Reed-Solomon is linear algebra over a finite field, with no secret, and the RS
-strategy checks chunks with SHA-256. A quantum computer speeds up hash preimage search with Grover's algorithm only
-quadratically (Chapter 25), so per-shard hashes and Merkle commitments keep their purpose. Hash-based commitments are
-also what EIP-8411 uses.
+**The coding itself is safe.** Reed-Solomon is linear algebra over a finite field, with no secret, and the shards are
+checked with a hash. A quantum computer speeds up the search for hash preimages only quadratically (Grover's algorithm,
+Chapter 25), so Merkle proofs keep their purpose. ethp2p's notes foresee a **PQAI regime** (Chapter 32, Section 32.13)
+in which the tree uses Keccak-256 instead of SHA-256. The parameters then have a fifth byte, `01`, and the head of our
+example grows from 246 to 247 bytes. Nodes of the two regimes refuse each other's pieces, and no note says how a topic
+would move from one to the other. The change is not needed for security; the authors want the hash that fits their
+post-quantum profile.
 
-**Who vouches for the chunks is the problem.** Every authentication mode except bare hashes rests on a signature or
-a commitment:
+**The evidence is where the size goes.** The signature over the root must become post-quantum. A leanXMSS signature has
+2,264 bytes (Chapter 26; under audit), and ethp2p repeats the evidence in the head of every shard. The arithmetic is
+ours, with a bare signature as evidence:
 
-- *Builder signatures per chunk.* Builder keys are BLS keys today, which Shor's algorithm breaks. A post-quantum
-  signature is much larger: 2,264 bytes for leanXMSS on the `pq` branch (Chapter 26, Section 26.8.4). On a 2 KiB chunk
-  (k = 128, a 256 KiB payload) the signature would be larger than the chunk that it protects: 2,264 / 2,048 = 110.5 %
-  overhead, so authentication alone would more than double the traffic. On a 16 KiB chunk it is 2,264 / 16,384 =
-  13.8 %. A stateful hash-based key also spends one one-time key per signature. At 128 chunks per slot, a key with
-  2^20 one-time keys would be used up after 8,192 slots, about 27 hours. A full key with 2^32 would last about 12.8
-  years, but generating it takes hours of computation on one machine. This last point is our inference from
-  Chapter 26, not a statement of the ethp2p authors.
-- *One signature over a Merkle root.* One post-quantum signature per object, in the preamble or the bid, plus 192-256
-  bytes of hash-based proof per chunk. This combination of modes (b) and (c) of Section 33.5 survives the transition
-  with small per-chunk cost. It is the obvious post-quantum design, but no ethp2p document proposes it yet.
-- *RLNC's homomorphic commitments.* KZG, Pedersen commitments and the pairing-based homomorphic signatures of the 2026
-  posts all rest on discrete logarithms or pairings, which Shor's algorithm breaks. The sources of this book name no
-  post-quantum replacement. This adds a third argument against RLNC, beside patents and per-chunk verification.
+```text
+object                        one shard   head with signature   overhead
+2 MiB payload                 131,072 B         2,516 B           1.9 %
+PQ Orbit block, 1,024 votes   144,896 B         2,516 B           1.7 %
+PQ Orbit block, 256 votes      36,224 B         2,515 B           6.9 %
+aggregate proof, 252 KiB       16,128 B         2,515 B          15.6 %
+```
 
-**Object sizes move towards coding.** A post-quantum vote of about 2.4 kB is still far too small for coding
-(Section 33.9). But aggregate proofs of about 252-358 KiB (leanVM, December 2026, Chapter 27), blocks that carry
-post-quantum transaction signatures (Chapter 39), and execution proofs of up to hundreds of kilobytes are in the size
-range where the simulations show coding or segmentation paying off. The time budget makes this sharper: the quick-slots
-proposal (EIP-8198) was declined for Hegotá in November 2026, when its champion withdrew it to focus the fork on
-post-quantum work and a client developer said that Gasper with post-quantum signatures would not work with 10-second
-slots. The sources on shorter slots that Chapter 16 reviews tie them to faster, chunked or coded propagation.
+For objects of 2 MB this is acceptable. For the smaller ones the repetition costs more than the Merkle proofs do. The
+repairs are known from the other designs: send the signature once and ahead of the pieces, as EIP-8411 does with the
+bid, or send it only to a peer that is not known to have it, as WOOF does (Chapter 34).
 
-**The stack below is classical.** ethp2p's identity key is secp256k1 and its TLS certificate key is P-256; its key
-exchange is probably already hybrid with ML-KEM through Go's TLS defaults, an inference that the repository does not
-test. Chapter 38 treats both.
+**One signature per object, not per chunk.** The plan of August 2026, a builder signature on every chunk, does not
+survive the transition. On a 16 KiB chunk a leanXMSS signature adds 13.8 %, on a 2 KiB chunk 110.5 %. A hash-based key
+also uses up one one-time key per signature, so 128 chunks would cost 128 of them for one payload. The design of
+December, one signature over one root, needs one.
+
+**PQ Orbit makes the block the large object.** The scheduled design for the fork Izar has no aggregation. Its block
+carries the signatures of the votes themselves (Chapter 31, Section 31.6): 256 × 2,264 = 579,584 bytes in a usual slot
+and up to 1,024 × 2,264 = 2,318,336 bytes after missed slots. That is the size of the payloads for which the
+simulations of this chapter show the largest gain. On Alice's line in Lisbon the largest block takes 0.93 s per copy,
+and one of its 16 data shards 58 ms.
+
+This does not mean that Izar needs ethp2p. The developers decided on 22 December 2026 that gossipsub as it is remains
+the base case. Francesco D'Amato wrote in the chat of that call: "I 100% think we should adopt chunking, but don't
+think there's much value in trying to make it work now just to have a bit of a larger set" (ACDC #194, 01:21:50). The
+drafts that would cut this block into chunks use gossipsub or Waggle, and none of the new studies on the post-quantum
+slot has a run with ethp2p (Chapter 36, Section 36.11). A coded block would also need a new field. The proposer's
+signature covers the block, not the root over its shards, so the proposer would have to sign that root as well.
+
+**Later, proofs come back.** With aggregation, planned after Orbit, the large objects are proofs of about 250 to
+320 KiB, many per slot (Chapter 27). They lie at the lower edge of the range where coding pays. The devnets for them
+use WOOF on Waggle, without coding.
+
+**RLNC loses its last support.** The homomorphic commitments that it needs, KZG and Pedersen commitments and the
+pairing-based signatures of the 2026 posts, rest on discrete logarithms or pairings. Shor's algorithm breaks both. The
+sources of this book name no post-quantum replacement.
+
+**The stack below** is half ready: its key exchange is hybrid, and its identity keys are classical (Chapter 32, Section
+32.13; Chapter 38).
+
+**Back to the opening problem.** The validator in Lisbon wants to publish 2 MB without paying for eight copies. With
+coded cut-through, its first neighbour forwards after about 50 ms instead of 0.8 s, and the last chunk problem becomes
+"any 16 of 32". What remains is not a problem of coding: who signs the root, who checks the rebuilt object, and which
+of the competing designs all clients will build. The next two chapters present two competitors, Waggle and SEACAST.
 
 ## Summary
 
-- Whole-message gossip pays a full transfer per hop and pushes copies the receivers do not need; for a 2 MB object on
-  a 20 Mbit/s home uplink one copy takes 0.8 s, so the cost grows with size, hop count and the number of mesh peers.
-- Plain chunking fixes the per-hop delay but creates a coupon-collector tail (695 random pieces to collect 128);
-  erasure coding turns "these k pieces" into "any k of n", and RLNC makes almost every piece useful.
-- ethp2p's broadcast engine separates sessions, streams and stopping rules from a pluggable strategy; relays forward
-  verified chunks before reconstructing, and each chunk travels on its own QUIC stream so that it can be cancelled
-  after its header.
-- The Reed-Solomon strategy uses a systematic rate-1/2 code, SHA-256 hashes per shard in the preamble, bitmaps after
-  50 % of shards, and an emit planner (least-allocated first, Fibonacci-hash tie-break, at most 4 sends per shard per
-  relay) to fight the coupon-collector tail, which it cannot remove because relays cannot recode.
-- The RLNC strategy lets relays recode and so removes the tail, but it is patent-encumbered, needs homomorphic
-  commitments to check chunks, and exists only as a private benchmark; RS is the production candidate.
-- Chunk authentication is the open problem: today's preamble binds nothing to a publisher, builder signatures and
-  Merkle commitments are proposed, and only hash-based Merkle proofs survive the post-quantum transition cheaply.
-- Completion is signalled by resetting the session stream with `Reconstructed` before decoding; even so, a third of
-  the remaining waste for large objects in our model arrives after the receiver is complete.
-- The project's ring-topology simulation and this book's random-graph simulation agree that gossipsub is about four
-  times slower than RS at the median for 2 MB when every link is slow; with half of our nodes in data centres our
-  ratio is only 1.4×. They disagree for 100 kB (2.6× against 1.24×) and on the RS-RLNC gap (claimed about 10 % at
-  p90, 15-35 % at t95 in our model).
-- Coded broadcast helps large objects and bandwidth-limited nodes; it does not help in a data-centre-only network,
-  and it makes small messages such as single votes slower.
-- The ecosystem chose gossipsub-side steps first (partial messages for columns, EIP-8411 segmentation as a Hegotá
-  candidate); ethp2p broadcast remains a proposal with one implementation, placed in fork L* on the strawmap. As of 2
-  December 2026 its main branch is unchanged since 19 October. Hegotá's scope is under review (decisions expected on
-  10 and 17 December 2026), and the post-quantum track chose WOOF on Waggle for its proof devnets, not ethp2p
-  (4 December).
+- Whole-message gossip pays a full transfer per hop and pushes copies that the receivers do not need. For a 2 MB object
+  on a 20 Mbit/s home uplink one copy takes 0.8 s. The cost grows with size, hop count and number of mesh peers.
+- Plain chunking removes the delay per hop but creates a last chunk problem: 695 random pieces to collect 128. Erasure
+  coding turns "these k pieces" into "any k of n". RLNC makes almost every piece useful, but it is patent-encumbered
+  and no longer part of ethp2p.
+- In ethp2p an engine handles peers, streams and limits, a scheme handles the code, and the application judges the
+  object. Every piece travels on its own QUIC stream, whose head contains all that is needed to check it.
+- The Reed-Solomon scheme makes 16 data and 16 parity shards. A Merkle proof ties each shard to one root. The
+  application's evidence, which the engine only carries, ties the root to a signer.
+- The receiver steers: one stream may send each shard, a second one waits, and two bitmaps tell every neighbour what is
+  held and what is on its way. A relay sends each of its 16 shards at most four times, least-sent first.
+- With 16 shards a node sends `ENOUGH` to all members, before it decodes. Nothing checks afterwards that the shards form
+  a code word. A dishonest origin can therefore make honest nodes decode different objects; the remedy, to encode
+  again and compare the root, is known but not in the code.
+- The project's 500-node simulation gives 1.65 s at the median against 8.53 s for whole-message gossipsub, at 2 MiB on
+  slow links. Our own model finds a factor of 3.7 when all nodes are at home, and 1.4 when half are in data centres.
+  No run separates the gain of coding from the gain of cutting into pieces.
+- Coding helps large objects and nodes with little bandwidth. It does not help between data centres, and it makes
+  small messages such as single votes slower.
+- After the quantum transition the code and the Merkle proofs stay. The signature in the evidence grows to 2,264 bytes
+  and is repeated in every shard: 1.7 % of the largest PQ Orbit block, but 15.6 % of a proof of 252 KiB.
+- No Ethereum fork includes coded broadcast. EIP-8411, its uncoded relative, was declined for Hegotá on 10 December
+  2026, and PQ Orbit in Izar starts from gossipsub as it is.
 
 ## Check yourself
 
 1. Compute how long a home node with 20 Mbit/s upload needs to push a 2 MB payload to 8 mesh peers one after
-   another, and when the first of them can start forwarding with 16 chunks instead.
+   another, and when the first of them can start forwarding with 16 pieces instead.
 2. A receiver collects pieces at random from uncoordinated peers. Why does a rate-1/2 Reed-Solomon code need about
    1.39 k pieces on average while plain chunking needs about k·ln k?
-3. With the default RS configuration (k = 16, n = 32, `BitmapThreshold` 50), when does a relay send its first bitmap?
-   What does that imply for routing, and which setting did ethp2p use in its large benchmarks?
-4. Compute the size of the RS preamble for k = 64, n = 128 and a 1 MiB message, and say why it conflicts with the
-   execution-payload draft.
-5. Why can an RLNC relay not check an incoming chunk against a hash, and what would an attacker gain from that?
-6. A node signals `Reconstructed`, then its decode fails because the preamble was forged. What happens to the
-   object for this node, and why did the designers accept that?
-7. In a network where every node has 1 Gbit/s, should Ethereum switch large-object propagation to RS chunks? Use the
+3. Bob holds shards 1, 2 and 5 of 32 and is receiving 0 and 8. Write the two bitmaps of his report as bytes. Carol
+   holds shards 0, 2 and 6 and has sent none of them. Which one does she send to Bob?
+4. How large is the head of a shard's stream for a 1 MiB object on topic `blocks` with a 96-byte signature as evidence?
+   What share of the shard is that?
+5. Mallory holds the reservation for shard 7 and sends 1 byte every 200 ms. What happens if Carol also offers shard 7,
+   and what if nobody does?
+6. A signature in the evidence covers the object ID but not the Merkle root. Describe the attack, and who is blamed.
+7. All 32 Merkle proofs of an object are correct, and still two honest nodes decode different bytes. How is that
+   possible, and which check would make both reject?
+8. Why can an RLNC relay not check an incoming chunk against a hash, and what would an attacker gain from that?
+9. In a network where every node has 1 Gbit/s, should Ethereum switch large-object propagation to RS shards? Use the
    simulation results.
-8. Why would coded broadcast not help a stream of 2.4 kB post-quantum votes, and what would?
-9. Builder signatures per chunk work with BLS today. What breaks after the post-quantum transition, and what design
-   survives?
+10. Would coded broadcast help a stream of 2.4 kB post-quantum votes, and the largest PQ Orbit block?
 
 ### Answers
 
-1. One copy: 2,000,000 × 8 / 20,000,000 = 0.8 s, so 8 copies take 6.4 s. With 16 chunks of 125 kB, one chunk takes
+1. One copy: 2,000,000 × 8 / 20,000,000 = 0.8 s, so 8 copies take 6.4 s. With 16 pieces of 125 kB, one piece takes
    125,000 × 8 / 20,000,000 = 50 ms, so the first peer can forward after about 50 ms plus the link delay.
 2. With plain chunks, the last missing pieces are rarely hit by random draws (k·H_k draws on average). With n = 2k,
    any k distinct shards suffice, so a draw is useless only if it repeats a held shard; even at the end at least half
    of the shards are new, and the mean tends to 2 ln 2 ≈ 1.39 k.
-3. After holding 50 % of n = 32 shards, that is 16 shards, which is also when it holds k shards and completes. So it
-   never sends a bitmap while it still needs data, and relays route on optimistic marks only. ethp2p's 2 MiB
-   benchmark configurations set the threshold to 0 or to 100 (four use 0, two use 100), never to the default.
-4. 128 × 34 = 4,352 bytes of hashes, plus 34 for the message hash, 2 + 2 for k and n − k, and 1 + 4 for the length
-   (1,048,576 = 2²⁰ needs a 3-byte uvarint): 4,352 + 34 + 2 + 2 + 4 = 4,394 bytes, about four
-   packets, while the draft wants the preamble to fit one packet. It also needs the whole object before sending.
-5. A recoded chunk is a new random combination that nobody computed before, so no precomputed hash can match it. An
+3. `have` = bits 1, 2, 5 = 2 + 4 + 32 = 38 = `26 00 00 00 00 00 00 00`. `receiving` = bits 0 and 8 = `01 01 00 00 00 00
+   00 00`. Carol skips shard 2, which Bob has. Shard 0 is on its way to him from somebody else, so it goes last. She
+   sends shard 6.
+4. The parts after the length field: topic 7, object ID 32, root 32, scheme 1, object length 3 (1,048,576 = 2²⁰ needs
+   three varint bytes), parameters 5, evidence 1 + 96, piece header 2 + 162: 341 bytes. With 3 bytes of protocol,
+   kind and frame type and 2 bytes of length: 346 bytes. A shard has 65,536 bytes, so the share is 0.53 %.
+5. Carol's stream becomes the standby. At the next check, at most 300 ms later, Mallory has delivered too little. Her
+   stream is stopped with `Closing` and Carol's becomes active. Without a standby nothing happens until the time limit
+   of the body, at most 10 s. Bob can complete with other shards meanwhile.
+6. Mallory copies the signature from a genuine shard, makes garbage shards with a root of her own, and is first at Bob.
+   His application admits her root. Honest shards then contradict the stored root, so Bob refuses them and reports
+   their honest senders. The evidence must therefore cover object ID, root, length and parameters.
+7. The proofs show that the shards belong to the root, not that the parity shards were computed from the data shards. A
+   dishonest origin can commit to 32 shards that are no code word; different sets of 16 then decode to different bytes.
+   If each node encodes its result again and compares the root, every honest node finds a mismatch and rejects.
+8. A recoded chunk is a new random combination that nobody computed before, so no precomputed hash can match it. An
    attacker can inject a well-formed garbage chunk; honest relays mix it into everything they send, and receivers
    fail to decode the whole generation (a pollution attack).
-6. It loses the object for this slot: it has told its peers to stop and cannot resume. The designers accepted this
-   because decode failure is non-recoverable anyway, and signalling early saves the chunks that would arrive during
-   decoding; the real fix is an authenticated preamble.
-7. No. In the all-data-centre setting the plain mesh reached every node in 0.78 s, against 0.87 s for RLNC and 1.11 s
+9. No. In the all-data-centre setting the plain mesh reached every node in 0.78 s, against 0.87 s for RLNC and 1.11 s
    for RS; duplicates cost almost no time on 1 Gbit/s links. The gain of coding comes from slow uplinks.
-8. A 2.4 kB message leaves a 20 Mbit/s uplink in 0.96 ms, under 1 ms, so there is nothing to pipeline, and 16 chunks
-   would add round trips and per-chunk overhead (our 1 kB runs: 0.70-0.90 s against 0.31 s). The problem of votes is
-   their number and per-message overhead: batching, bitmaps instead of message IDs, aggregation, datagrams.
-9. BLS is broken by Shor's algorithm, and a post-quantum signature of 2,264 bytes per chunk costs 13.8 % of a 16 KiB
-   chunk and 110.5 % of a 2 KiB chunk, and it would use up the one-time keys of a stateful key. One post-quantum
-   signature over a Merkle root per object, with hash-based proofs of 192-256 bytes per chunk, survives.
+10. Votes: no. One leaves a 20 Mbit/s uplink in 0.96 ms, so there is nothing to pipeline, and 16 shards would each have
+    a head larger than their data (our 1 kB runs: 0.70-0.90 s against 0.31 s). The block: yes in principle. It has 2.3
+    MB, 0.93 s per copy at home, against 58 ms per shard. But no run with ethp2p exists for it, the proposer would have
+    to sign the root too, and Izar starts with gossipsub as it is.
 
 ## Terms introduced
 
 - **Plain chunking** - splitting a message into k pieces that are all required, forwarded as separate messages.
-- **Coupon-collector problem** - the growing share of duplicates when a receiver must collect every one of k distinct
-  pieces from random arrivals; it needs about k·H_k pieces on average.
-- **Random linear network coding (RLNC)** - a code in which every chunk is a random linear combination of the
-  original pieces and relays create new combinations without decoding.
-- **Channel** - in ethp2p broadcast, a subscription for one object type with one coding scheme.
-- **Object** - one item published on a channel, identified by `(channel, object_id)`.
+- **Engine / scheme** - in ethp2p broadcast, the part that handles peers, streams and limits / the part that cuts,
+  checks, chooses and rebuilds with one code.
+- **Member** - a connected peer that has subscribed to a topic.
+- **Object / object ID** - one item published on a topic / its 32-byte name, chosen by the application.
+- **Manifest** - what all pieces of an object share: object ID, commitment, scheme, length and parameters.
+- **Evidence** - bytes in each piece's head with which the application decides whether to trust an object's root.
 - **Session** - one node's broadcast state for one object, in the role of origin or relay.
 - **Origin / relay** - the node that publishes an object / every other node that takes part in its session.
-- **Chunk** - one piece of coded data, sent as a header followed by data on its own stream.
-- **Preamble** - the origin's session metadata (coding parameters and verification material) sent in `Sess.Open`.
-- **Routing update** - a strategy-specific statement of what a node holds (RS bitmap, RLNC `HaveList`).
-- **Strategy / scheme** - the per-session code logic behind a fixed interface / the per-channel factory that creates
-  it.
-- **Verdict** - the strategy's classification of a chunk: accepted, redundant, decoding, surplus, invalid or pending.
-- **Session stages** - `Consuming`, `Decoding` and `Reconstructed`, through which a relay session moves forward only.
-- **Systematic code** - a code whose first k shards are the original data.
-- **Shard** - an RS chunk with an index from 0 to n − 1; data shards below k, parity shards from k.
-- **Bitmap threshold** - the share of shards (default 50 %) a node must hold before it sends RS bitmaps.
-- **Emit planner** - the RS min-heap that sends the least-allocated shard first, with a per-relay random tie-break.
-- **Fibonacci hashing** - multiplication by the 64-bit golden-ratio constant to give each relay its own shard order.
-- **Allocation count / forward multiplier** - the number of started sends of a shard / the cap (4) on successful
-  sends of one shard by one relay.
-- **Rank / innovative chunk** - the number of independent chunks a node holds for an RLNC generation / a chunk that
-  raises it.
-- **Generation** - an independently coded part of an RLNC message (default 8 basis chunks).
-- **Recoding** - an RLNC relay's creation of a fresh random combination of the chunks it holds.
-- **Interaction count bound** - the RLNC rule that, per peer and generation, stops sending once the chunks sent to,
-  in flight to and received from that peer reach the node's current rank.
-- **Ristretto255** - a prime-order group built on Curve25519 whose scalar field is ethp2p's RLNC field.
+- **After validation / cut-through** - a relay forwards only an object that its application accepted / forwards each
+  piece as soon as the evidence and the piece's proof are checked.
+- **Shard** - a piece made by a Reed-Solomon code, with a number from 0 to n − 1; the shards from k on are **parity
+  shards**.
+- **Reservation / standby** - the right of one stream to send the body of a shard / the one stream that waits for it.
+- **Lease** - the rule that takes a reservation from a stream that delivers too slowly while a standby waits.
+- **`have` / `receiving` bitmap** - the shards that a node has verified / the shards whose numbers are reserved now.
+- **`ENOUGH`** - the datagram with which a node tells a peer that it needs nothing more of an object.
+- **Serve window** - the time until which a node serves an object.
+- **Retired object** - an object that a node has finished with and of which it keeps only a mark.
+- **Preamble** - in ethp2p until December 2026, the first message of a session, with coding parameters and all hashes.
+- **Bitmap threshold** - in ethp2p until December 2026, the share of shards (50 % by default) that a node had to hold
+  before it sent bitmaps.
+- **Emit planner** - ethp2p's name, until December 2026, for the rule that sends the least-sent shard first.
+- **Allocation count / forward multiplier** - the number of sendings of a shard by one node / the limit (4) on them for
+  a relay.
+- **Code word** - a set of n shards in which the parity shards fit the data shards.
+- **Two-dimensional Reed-Solomon** - a code over the rows and the columns of a matrix, so that a relay can repair one
+  row or column before it has the object.
+- **Rank** - the number of independent chunks that a node holds for an RLNC generation.
+- **Generation** - an independently coded part of an RLNC message.
+- **Ristretto255** - a prime-order group built on Curve25519 whose scalar field was ethp2p's RLNC field.
 - **Pollution attack** - injecting well-formed but false coded chunks so that honest relays spread corrupted
   combinations.
 - **Homomorphic commitment** - a commitment that lets a receiver check a linear combination of chunks without the
   originals.
-- **Dedup group** - concurrent reads of equivalent chunks that share one cancellation context.
-- **`Reconstructed` / `Redundant`** - broadcast outcome codes (wire codes 3 and 5) that end a session stream after
-  completion / cancel an unneeded chunk stream.
-- **Builder-signed chunks** - the proposed mode in which the ePBS builder signs every RS chunk.
 - **Segmentation** - cutting a message into verifiable pieces that are forwarded as they arrive, without coding
   (EIP-8411).
 
@@ -1296,20 +1576,24 @@ test. Chapter 38 treats both.
 
 Primary sources:
 
-- ethp2p repository, https://github.com/ethp2p/ethp2p - `specs/002-ec-broadcast.md` (framework, older wire format),
-  `specs/003-ec-broadcast-rs.md` (RS strategy and the "~10% of RLNC" claim), `specs/004-ec-broadcast-rlnc.md`
-  (RLNC, benchmark only), `broadcast/` and `broadcast/rs/` (the code this chapter follows), PR #27 (published
-  results), issues #7 and #12. Raw copies in `sources/raw/ethp2p/main-specs/`; clone in `sources/_clones/ethp2p/`.
-- Branch `raulk/site` specification tree (21 October 2026): `03-broadcast/01-broadcast-framework`,
-  `02-broadcast-protocol` (byte examples, bounds), `05-reed-solomon`, `06-rlnc`, `06-adoption/01-execution-payloads`
-  (the seven open questions). Raw copies in `sources/raw/ethp2p/site-branch-specs/`.
-- Architecture document, https://github.com/ethp2p/ethp2p/blob/main/specs/001-ethp2p.md - the planned per-object
-  protocols and rateless codes.
+- ethp2p repository, https://github.com/ethp2p/ethp2p - commit `22d4397` (17 December 2026). Code: `broadcast/`,
+  `broadcast/rs/`, `broadcast/whole/`. Notes: `specs/03-broadcast/01-framework-and-protocol.md`,
+  `02-reed-solomon.md` and `03-2d-reed-solomon.md` (proposal), `specs/06-adoption/04-execution-payloads.md`
+  (proposal), `specs/07-benchmarks/`, `sim/BAKEOFF.md`. Issues #7 (parity construction) and #12 (Prysm).
+- Pull request #30, "ethp2p v2", https://github.com/ethp2p/ethp2p/pull/30 - the rewrite of 7 December 2026.
+- The first design, at commit `63111f76` (19 October 2026):
+  https://github.com/ethp2p/ethp2p/blob/63111f76/specs/002-ec-broadcast.md (framework); `003-ec-broadcast-rs.md` and
+  `004-ec-broadcast-rlnc.md` in the same folder; PR #27 (the older results). Raw copies in
+  `sources/raw/ethp2p/main-specs/` and, for the drafts of the branch `raulk/site`, in
+  `sources/raw/ethp2p/site-branch-specs/`.
 - EIP-8411, Fast Execution Payload Broadcast,
   https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md - segmentation inside
   gossipsub; discussion at https://ethereum-magicians.org/t/eip-8411-fast-execution-payload-broadcast/29613.
 - EIP-7870, Hardware and Bandwidth Recommendations, https://eips.ethereum.org/EIPS/eip-7870 - the bandwidth envelope.
 - libp2p gossipsub partial messages, https://github.com/libp2p/specs/pull/685 - parts, group IDs and bitmaps.
+- Calls: ACDC #193 (10 December 2026), https://github.com/ethereum/pm/issues/2322 - EIP-8411 declined; ACDC #194 (22
+  December 2026) - PQ Orbit scheduled for Izar, gossipsub as the base case. Transcripts and chats at
+  https://github.com/ethereum/forkcast.
 
 Research posts:
 
@@ -1338,14 +1622,6 @@ Research posts:
   https://ethresear.ch/t/number-duplicate-messages-in-ethereums-gossipsub-network/19921 - the duplicate measurement.
 - Solana Turbine, https://docs.anza.xyz/consensus/turbine-block-propagation, and Monad RaptorCast,
   https://docs.monad.xyz/monad-arch/consensus/raptorcast - coded broadcast with stake-weighted relays.
-- ACDC #192 (26 November 2026), transcript in forkcast,
-  https://github.com/ethereum/forkcast/tree/495d23a/public/artifacts/acdc/2026-11-26_192 - the review of Hegotá's
-  scope set for ACDC #193 (10 December 2026, https://github.com/ethereum/pm/issues/2322); ACDE #250 (3 December
-  2026), transcript in ethereum/pm, `.github/ACDbot/artifacts/acde/2026-12-03_250/` - FOCIL withdrawn as Hegotá's
-  headliner; ACDE #251 (17 December 2026, https://github.com/ethereum/pm/issues/2336) - the final scope.
-- P2P networking call #12 (2 December 2026), https://github.com/ethereum/pm/issues/2326, transcript and chat in
-  forkcast, https://github.com/ethereum/forkcast/tree/12987333/public/artifacts/p2p/2026-12-02_012 - the proof
-  broadcast of the post-quantum devnets (Chapter 36, Section 36.8.9).
 
 Experiments in this repository:
 

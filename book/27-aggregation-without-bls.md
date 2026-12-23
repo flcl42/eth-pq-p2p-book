@@ -3,16 +3,19 @@
 > **In one paragraph.** On today's beacon chain, thousands of votes collapse into one 96-byte BLS signature, and that
 > single fact holds up the whole attestation network of Chapter 21. Hash-based signatures (Chapter 26) are about 24
 > times larger and cannot be added together. This chapter explains the replacement: a short cryptographic proof that
-> says "I know valid signatures from these validators on this message". You will learn what the prover and the verifier
-> each do, why the proof stays at a few hundred KiB whether it covers 125 or 20,800 signatures, what proving costs in
-> seconds, cores and memory, how proofs of proofs work, how secure a proof is compared with the signatures it replaces,
-> and how all these numbers moved between June and December 2026.
-> Chapter 28 then places these proofs in the network and in the slot.
+> says "I know valid signatures from these validators on this message". You will learn what the prover and the
+> verifier each do, why the proof stays at a few hundred KiB whether it covers 125 or 20,800 signatures, what proving
+> costs in seconds, cores and memory, how proofs of proofs work, how secure a proof is compared with the signatures it
+> replaces, and how all these numbers moved between June and December 2026. The first post-quantum fork of the beacon
+> chain, Izar, does without such proofs, because it lets few validators vote. Proofs are the technique for the step
+> after it, when all validators shall vote again, and for transactions and blobs. Chapter 28 then places these proofs
+> in the network and in the slot.
 
 **You need:** Chapter 2 (hashes, Merkle trees, signatures), Chapter 21 (BLS aggregation on the wire), Chapter 26
 (hash-based signatures and leanXMSS). **You will meet again:** Chapter 28 (where aggregation happens and how long it
-may take), Chapter 29 (how proofs enter lean blocks), Chapter 30 (the lean devnets), Chapter 31 (PQ-Gasper and PQ-DC),
-Chapter 39 (the same proof machine for transactions), Chapter 40 (the same machine for data availability).
+may take), Chapter 29 (how proofs enter lean blocks), Chapter 30 (the lean devnets), Chapter 31 (PQ Orbit, which needs
+no proofs, and PQ-Gasper and PQ-DC, which do), Chapter 39 (the same proof machine for transactions), Chapter 40 (the
+same machine for data availability).
 
 ## 27.1 Votes that no longer add up
 
@@ -34,15 +37,15 @@ One estimate in the sources puts the whole job at "10ms (just 10k G_1 additions)
 "~1ms (essentially two pairings)" to verify them (a reply in ethresear.ch post 22282, May 2025; an estimate, not a
 measurement).
 
-A quantum computer breaks BLS (Chapter 25). The planned replacement is a hash-based signature, **leanXMSS**
-(Chapter 26). A leanXMSS signature is 2,264 bytes and a public key 40 bytes (Section 26.8.4). The scheme has these
-sizes since 14 December 2026, and the consensus-specs branch `pq` uses them since 15 December. They are not final:
-the scheme is under audit and may still change. The older
-version in the lean specification (often called leanSig) has a 2,536-byte signature and a 52-byte key; the later
-lean devnets ran a third, smaller instance of about 1.17 KiB (Chapter 26). Either way a signature is a list of hash
-values. For leanXMSS these are 80 chain values from a Winternitz-style one-time signature and the 32 sibling hashes of
-a Merkle path, 20 bytes each, plus a random value and the number of the one-time key. The verifier checks the
-signature by recomputing hashes. This costs 126 calls of Keccak-f, the permutation inside Keccak-256.
+A quantum computer breaks BLS (Chapter 25). Its replacement is a hash-based signature, **leanXMSS** (Chapter 26),
+Scheduled for the fork Izar since 22 December 2026. A leanXMSS signature is 2,264 bytes and a public key 40 bytes
+(Section 26.8.4). The scheme has these sizes since 14 December 2026, and the specification of Izar and the draft
+branch `pq` use them. They are not final: the scheme is under audit and may still change. The older version in the
+lean specification (often called leanSig) has a 2,536-byte signature and a 52-byte key; the later lean devnets ran a
+third, smaller instance of about 1.17 KiB (Chapter 26). Either way a signature is a list of hash values. For leanXMSS
+these are 80 chain values from a Winternitz-style one-time signature and the 32 sibling hashes of a Merkle path, 20
+bytes each, plus a random value and the number of the one-time key. The verifier checks the signature by recomputing
+hashes. This costs 126 calls of Keccak-f, the permutation inside Keccak-256.
 
 There is no operation that takes two such lists and produces a third, shorter list that still verifies. The hash
 function destroys all structure on purpose. EIP-8292 says it directly: "there is no cheap way to combine many
@@ -66,11 +69,19 @@ propagation". Chapter 30 tells the devnet story in full.
 
 There are only three ways out:
 
-- **Fewer signatures.** Let fewer validators vote in each slot. This is a consensus decision, and Chapters 28 and 31
-  discuss it.
+- **Fewer signatures.** Let fewer validators vote in each slot. This is a consensus decision, and Ethereum took it for
+  its first post-quantum fork. In PQ Orbit, Scheduled for Izar, 256 validators vote in a slot. Their signatures, 256 ×
+  2,264 = 579,584 bytes, go into the next block as they are (Section 31.6).
 - **A different signature scheme that aggregates.** Lattice-based schemes can be aggregated, at a cost (section 27.7).
 - **Compress the signatures by proving them.** Keep hash-based signatures, but replace the pile of signatures with a
-  short proof that the pile was valid. This is the design of record, and the rest of the chapter explains it.
+  short proof that the pile was valid. This is the plan for a chain in which all validators vote, and the rest of the
+  chapter explains it.
+
+> **Status (23 December 2026).** No scheduled fork aggregates signatures by proofs. Izar takes the first way out. The
+> third way stays important for three reasons. PQ Orbit pays with security: only about 7,000 validators stand behind
+> finality, and its EIP calls it "an interim design that can ship before proof aggregation is ready and is to be
+> replaced once it is" (EIP-8558). The drafts for the time after Izar, PQ-Gasper and PQ-DC, both need proofs. And the
+> same proof system is planned for the signatures of transactions (EIP-8288, Chapter 39) and for blobs (Chapter 40).
 
 ## 27.2 Aggregation as a proof
 
@@ -98,8 +109,10 @@ succinct proof; "zk" in "zkVM" is a habit of naming, not a property used here. S
 signature exists and the prover knew it". It does not say who sent which vote over the network. That is not a loss:
 BLS aggregates do not say it either.
 
-PQ-Gasper is the specification branch that adds post-quantum signatures to today's beacon chain (Chapter 31; written
-up as EIP-8530, a Draft of 3 December 2026). It writes the statement as a small data class (branch `pq`,
+PQ-Gasper is the draft that keeps the vote of every validator and compresses the votes by proofs (Section 31.4). It is
+in no fork, but it is the most complete specification of such proofs for the beacon chain. (EIP-8530 described it at
+first. Since December 2026 that EIP is the signature part of Izar, and the open pull request EIPs #13019 removes the
+aggregation from it.) The draft writes the statement as a small data class (branch `pq`,
 `specs/_features/pq/beacon-chain.md`, commit `4aa9b2e`, 15 December 2026):
 
 ```python
@@ -140,10 +153,10 @@ the specification fixes the interface now and leaves the proof system as a box t
 > - **The question.** Must all signatures in one aggregate statement come from the same one-time leaf, so that the
 >   leaf is public input? Decided in the `pq` branch on 4 December 2026 (commit `9e6a7e4`) and discussed on the
 >   PQ-CL breakout call of the same day.
-> - **The options.** (a) The statement fixes one leaf index for all its signers, and the protocol says which leaf
->   each message must use (the November 2026 draft, and still the text of EIP-8530 on 3 December). (b) The statement
->   holds only keys and message; each signature carries its own leaf, verification accepts any leaf, and the signer
->   alone makes sure that it never uses a leaf twice.
+> - **The options.** (a) The statement fixes one leaf index for all its signers, and the protocol says which leaf each
+>   message must use (the November 2026 draft, and still the text of EIP-8530 on 23 December). (b) The statement holds
+>   only keys and message; each signature carries its own leaf, verification accepts any leaf, and the signer alone
+>   makes sure that it never uses a leaf twice.
 > - **The choice and the reason.** (b). On the call, a participant said: "for attestation, I believe we shouldn't
 >   enforce the index", and the answer was "I think then we should just remove it" (the call's machine-made
 >   transcript). The reason given there was distributed validators: fixed leaf rules make their signing harder, and
@@ -157,8 +170,9 @@ the specification fixes the interface now and leaves the proof system as a box t
 >   And a distributed validator would pay for unused leaves. Obol's analysis of 7 December 2026 counts about 322
 >   trees of 65,536 one-time keys per key per year for 8 fixed leaves per slot. With dense leaves, one per signature,
 >   it is about 1.3 trees.
-> - **Status.** Specified in branch `pq` (`specs/_features/pq/` and `specs/_features/eip8453/`) since 4 December
->   2026; EIP-8530 still describes enforced leaves; not final.
+> - **Status.** Specified in branch `pq` (`specs/_features/pq/` and `specs/_features/eip8453/`) since 4 December 2026,
+>   in no fork. The rule that a signature carries its own leaf and that any leaf is valid holds for Izar too
+>   (Scheduled).
 
 ### 27.2.2 What the prover does
 
@@ -226,10 +240,9 @@ Read the table backwards and you find a fact that matters for network design: **
 cheaper than a proof.** A proof of about 185 KiB (189,440 bytes) equals 189,440 / 2,536 ≈ 75 raw signatures. With the
 current sizes the point is higher: a proof of 252 KiB is 258,048 bytes, and 258,048 / 2,264 ≈ 114 signatures (our
 arithmetic). Below that number, sending the signatures themselves costs fewer bytes and no proving time. The point
-moves whenever the signature or the proof changes; during 2026 it was between about 75 and 135. This is why one
-alternative design keeps a small "heartbeat committee"
-of about 256 voters whose signatures travel unaggregated: "2Kb x 256 = ~0.5Mb" (Discord, June 2026). Section 27.7
-returns to it.
+moves whenever the signature or the proof changes; during 2026 it was between about 75 and 135. This is why a small
+group of voters can do without proofs. An idea of June 2026 was a "heartbeat committee" of about 256 voters: "2Kb x
+256 = ~0.5Mb" (Discord). PQ Orbit, chosen in December, has the same 256 votes per slot. Section 27.7.3 returns to it.
 
 > **Common mistake.** "A proof is a compressed signature, so it should be small, like BLS." It is not small: 252 KiB
 > is roughly 2,700 times a 96-byte BLS aggregate. A proof is small only *relative to the pile it replaces*. For 1,300
@@ -291,27 +304,31 @@ PQ-Gasper branch uses `MAX_STARK_PROOF_SIZE = 2**20` (1 MiB).
 >   10,400 bytes against 163 bytes for a 1,300-bit field.
 >   Option (a) would have one advantage: a node without the current registry (for example, a light client) could
 >   check the proof alone.
-> - **Status.** Devnet (pq-devnet-3 onward, `AggregationBits`); proposed in the PQ-Gasper and PQ-DC branches.
+> - **Status.** Devnet (pq-devnet-3 onward, `AggregationBits`); Specified in the PQ-Gasper and PQ-DC drafts. Izar uses
+>   a bitfield too, next to the list of signatures (Scheduled).
 
 > **Design decision: aggregate by proof rather than send every signature**
 >
-> - **The question.** With signatures that cannot be added, how do tens of thousands of votes per slot reach every
->   node? Settled in direction by the lean research programme in 2025; written down in EIP-8292 (June 2026).
+> - **The question.** With signatures that cannot be added, how do the votes of a slot reach every node? The lean
+>   research programme took a direction in 2025, written down in EIP-8292 (June 2026). For the first fork of the
+>   beacon chain it was answered differently on 22 December 2026.
 > - **The options.** (a) Gossip and include every signature. (b) Keep hash-based signatures and replace them with a
 >   proof of their validity. (c) Use an aggregatable lattice scheme instead (section 27.7). (d) Let far fewer
 >   validators sign per slot, so that raw signatures fit.
-> - **The choice and the reason.** (b), with (d) still under debate as a complement. The registry post (ethresear.ch
->   25040) computes that with about one million validators each sending about 3.1 KiB, aggregators would need "3 GiB
->   per slot". A proof is "broadly constant regardless of how many attestations were aggregated" (EIP-8292), and
->   verification stays at a few milliseconds for everyone.
+> - **The choice and the reason.** (d) for the first fork, and (b) for the time after it. (d) needs no new proof
+>   system, so Izar does not wait for leanVM (Section 31.6.1). (b) is the only way in which all validators can vote.
+>   The registry post (ethresear.ch 25040) computes that with about one million validators each sending about 3.1 KiB,
+>   aggregators would need "3 GiB per slot". A proof is "broadly constant regardless of how many attestations were
+>   aggregated" (EIP-8292), and verification stays at a few milliseconds for everyone.
 > - **If we had chosen differently.** With (a), slot N would carry about 56 MB of signatures and cost every node about
->   10 s of single-core verification (section 27.1); devnet-1 already failed at 256 nodes. With (d) alone, the
->   protocol would give up the large validator set that today's security rests on, a consensus change far bigger than a
->   new signature. The honest cost of (b): someone must spend about a second of a many-core CPU per proof, which
->   creates a new role (section 27.6). The proof is still about 2,700 times larger than a BLS aggregate, and it is
->   weaker than the signatures it replaces (section 27.4.6).
-> - **Status.** Devnet (lean devnets pq-devnet-2 to pq-devnet-5, generation-1); Specified as an aggregator role in
->   EIP-8292 (Draft); proposed for the beacon chain in the PQ-Gasper and PQ-DC branches (November 2026).
+>   10 s of single-core verification (section 27.1); devnet-1 already failed at 256 nodes. With (b) at once, the fork
+>   would have to wait until the prover is audited and fast enough. The honest cost of (d): the protocol gives up, for
+>   a time, the large voting set that today's security rests on (Section 31.6.6). The honest cost of (b): someone must
+>   spend about a second of a many-core CPU per proof, which creates a new role (section 27.6). The proof is still
+>   about 2,700 times larger than a BLS aggregate, and it is weaker than the signatures it replaces (section 27.4.6).
+> - **Status.** Devnet (lean devnets pq-devnet-2 to pq-devnet-5, generation-1); (d): Scheduled for Izar (PQ Orbit,
+>   EIP-8558). (b): Specified as an aggregator role in EIP-8292 (Draft) and for the beacon chain in the PQ-Gasper and
+>   PQ-DC drafts, in no fork.
 
 ## 27.3 The proving machine: leanVM
 
@@ -874,8 +891,9 @@ EIP-8292 names three levels of aggregation and gives them to two roles:
 
 In lean consensus (leanSpec, devnet-5 onward) the block carries exactly one proof, `SignedBlock.proof` of type
 `MultiMessageAggregate`, which covers all included attestations **and** the proposer's own signature over the block
-(Chapter 29). In the PQ-Gasper branch the block body carries one `proof: AttestationProof`, which the proposer builds
-with `stark.MergeProofs`; there a block may hold up to `MAX_ATTESTATIONS_PQ = 16` attestations.
+(Chapter 29). In the PQ-Gasper draft the block body carries one `proof: AttestationProof`, which the proposer builds
+with `stark.MergeProofs`; there a block may hold up to `MAX_ATTESTATIONS_PQ = 16` attestations. A block of Izar has
+none of the three levels: it carries the signatures themselves.
 
 ```mermaid
 flowchart TD
@@ -922,22 +940,25 @@ finality lag" was "recursive proof aggregation during block proposal, not XMSS r
 >   aggregates before learning that they can be merged. (d) Each extra level costs at least another 0.16-1.9 s plus a
 >   hop. The honest price of (c): the proposer must prove on its own critical path, which took
 >   2.5-2.8 s on 8-core machines in devnet-5, and individual votes cannot be repacked after a reorg.
-> - **Status.** Devnet (pq-devnet-5, generation 1); Specified as levels in EIP-8292 (Draft); the PQ-Gasper branch uses
->   per-committee aggregates plus one `MergeProofs` by the proposer (proposed, December 2026).
+> - **Status.** Devnet (pq-devnet-5, generation 1); Specified as levels in EIP-8292 (Draft); the PQ-Gasper draft uses
+>   per-committee aggregates plus one `MergeProofs` by the proposer (Specified, in no fork). The aggregates of one
+>   committee ran in the devnets of 8 to 12 December (Section 27.8).
 
 ## 27.6 Who proves: the aggregator role
 
 BLS aggregation is so cheap that the beacon chain hands it to randomly chosen ordinary validators, who prove their
-selection with a signature (Chapter 21). Proof-based aggregation breaks both halves of that arrangement.
+selection with a signature (Chapter 21). Proof-based aggregation breaks both halves of that arrangement. Izar needs no
+such role: PQ Orbit has no aggregators, and the topic for aggregates is removed. The question returns with the design
+after it.
 
 First, proving is heavy. EIP-8292 states the problem: proving is "heavier than a typical home-staking machine should
 be expected to do on the slot's critical path. If every validator (or every committee aggregator) had to prove, the
 network would either centralize proving onto whoever has the hardware or miss slots." Second, the beacon chain's
 secret selection uses the fact that a BLS signature on a given message is unique. A hash-based signature is not
-unique, so a validator could try several signatures until one "selects" it. For the same reason, the PQ-Gasper branch
-replaces the signature-based RANDAO with a separate commitment (Chapter 31).
+unique, so a validator could try several signatures until one "selects" it. For the same reason, Izar replaces the
+signature-based RANDAO with a separate commitment, as PQ-Gasper did before it (Section 31.6.5).
 
-The designs on the table in November 2026:
+The designs on the table:
 
 - **Opt-in aggregators (EIP-8292, Draft, June 2026).** Any node may set an `is_aggregator` flag. It must subscribe to
   at least one subnet, prove one aggregate per distinct message, and gossip it within leanSpec's aggregation interval.
@@ -961,25 +982,27 @@ only commodity CPUs ("buy a laptop") and that several aggregators per subnet rem
 
 > **Design decision: a dedicated proving role**
 >
-> - **The question.** Who turns raw signatures into proofs? Debated from the first devnets; drafted in EIP-8292
->   (7 June 2026); answered differently by the PQ-Gasper branch (17 November 2026).
+> - **The question.** Who turns raw signatures into proofs? Debated from the first devnets; drafted in EIP-8292 (7
+>   June 2026); answered differently by the PQ-Gasper draft (17 November 2026); avoided by PQ Orbit (22 December
+>   2026).
 > - **The options.** (a) Every committee member may aggregate, as with BLS. (b) The proposer aggregates everything
 >   (devnet-2). (c) An opt-in role for nodes with enough hardware (EIP-8292). (d) A small committee sampled by balance
 >   (PQ-Gasper). (e) No aggregators at all: keep BLS for votes with short-lived keys certified by post-quantum
->   signatures (section 27.7.4).
-> - **The choice and the reason.** (c) in the lean line, (d) in the beacon-chain branch. Both follow from the
->   asymmetry of section 27.4.4: proving costs about a second of a many-core machine, verifying costs milliseconds.
->   EIP-8292: "keeps the expensive work where the hardware is, while signature *verification* stays inexpensive for
->   everyone else".
+>   signatures (section 27.7.4). (f) No aggregators, because few validators vote (PQ Orbit).
+> - **The choice and the reason.** (f) for Izar, because it can ship without a prover. For a chain in which everybody
+>   votes: (c) in the lean line, (d) in PQ-Gasper. Both follow from the asymmetry of section 27.4.4: proving costs
+>   about a second of a many-core machine, verifying costs milliseconds. EIP-8292: "keeps the expensive work where the
+>   hardware is, while signature *verification* stays inexpensive for everyone else".
 > - **If we had chosen differently.** (a) A home node with 2 cores would need about 9.9 s for 1,000 generation-1
 >   signatures (June 2026), far beyond any aggregation window; random duties would land on such machines and slots
 >   would miss. (b) The proposer would receive every raw signature (about 38 MB in slot N) and prove for tens of
->   seconds; the devnet-2 plan called it a "good stepping stone", not a goal. (e) avoids the role entirely, but its own costs are large
->   (section 27.7.4). The honest cost of (c) and (d): liveness and inclusion now depend on a smaller set of better
->   equipped nodes, and EIP-8292 calls "prover centralization" "the principal open risk". Known aggregators in (d)
->   are also known targets for denial of service.
-> - **Status.** Specified as a role in EIP-8292 (Draft); devnet (static flag); proposed in the PQ-Gasper branch;
->   open for head votes in EIP-8453. Incentives, selection details and failure handling are in Chapter 28.
+>   seconds; the devnet-2 plan called it a "good stepping stone", not a goal. (e) avoids the role entirely, but its
+>   own costs are large (section 27.7.4). The honest cost of (c) and (d): liveness and inclusion now depend on a
+>   smaller set of better equipped nodes, and EIP-8292 calls "prover centralization" "the principal open risk". Known
+>   aggregators in (d) are also known targets for denial of service.
+> - **Status.** Specified as a role in EIP-8292 (Draft); devnet (static flag); Specified in the PQ-Gasper draft, in no
+>   fork; open for head votes in EIP-8453. (f) is Scheduled for Izar. Incentives, selection details and failure
+>   handling are in Chapter 28.
 
 ## 27.7 Alternatives
 
@@ -1034,11 +1057,12 @@ thread of a laptop processor. The proof is less than a third of a leanVM proof. 
 node, against about 8 ms; the authors themselves wrote that "the verification time stands out as the biggest obstacle
 for adoption". Ethereum's choice of hash-based signatures over lattices (Chapter 26) also rests on the
 conservativeness of hash assumptions, so lattice aggregation would reopen that decision. Status: Proposed (research),
-not pursued for consensus as of November 2026.
+not pursued for consensus as of December 2026.
 
 ### 27.7.3 Fewer signatures per slot
 
-If fewer validators sign in each slot, there is less to aggregate. Three versions appear in the sources:
+If fewer validators sign in each slot, there is less to aggregate, or nothing at all. This was the alternative that
+won for the first fork. Four versions appear in the sources:
 
 - **Rotation.** The leanVM website scenario lets each validator vote once per 32 slots, so 716,800 validators make
   22,400 signatures per slot, as today's beacon chain does with epochs.
@@ -1047,6 +1071,9 @@ If fewer validators sign in each slot, there is less to aggregate. Three version
   votes for finality in the background. Below the crossover of section 27.2.4 (about 114 signatures) raw signatures are
   cheaper than a proof. At 256 they cost 2.2 times the bytes of a proof, but no proving time. They also keep the full
   160-bit level of the signatures, which a proof does not (section 27.4.6).
+- **PQ Orbit (EIP-8558).** This is the version Scheduled for Izar. In each epoch 7,168 core validators and 1,024 others
+  vote, so a slot has 256 votes. All votes of a slot are 616,448 bytes on the wire, and the largest block carries 1,024
+  signatures, 2,318,336 bytes. Only the core counts for finality. Section 31.6 describes the design and its price.
 - **Decoupled consensus with post-quantum signatures (PQ-DC, EIP-8453).** A small group of head votes per slot on
   the critical path, and a finality gadget in which every validator votes once per 8-slot round, off the critical
   path. The commit message of the first draft (17 November 2026) gives the motive: "The aggregation load of PQ-Gasper
@@ -1056,8 +1083,9 @@ If fewer validators sign in each slot, there is less to aggregate. Three version
   total. So the whole message has 3,633 bytes, and 512 of them cost 1,860,096 bytes, about 1.9 MB, if sent raw (our
   arithmetic).
 
-These are consensus designs, and Chapter 31 compares them. For this chapter the point is that proof-based aggregation
-and fewer signers are not rivals: every design in the sources uses both, in different proportions.
+These are consensus designs, and Chapter 31 compares them. For this chapter the point is that proofs and fewer signers
+complete each other. With 256 votes a slot, a chain works without proofs. If all validators shall vote again, it needs
+them.
 
 ### 27.7.4 Short-lived BLS keys
 
@@ -1078,35 +1106,56 @@ less than 1Kb per message"; no written design was found in the sources. Status: 
 This whole chapter describes the post-quantum replacement, so this section does what the others do in a sentence:
 it says what is real, what is moving, and what to re-check.
 
-Table 27.11 - Status of the mechanisms in this chapter (22 December 2026)
+Table 27.11 - Status of the mechanisms in this chapter (23 December 2026)
 
 | Mechanism | Status |
 |---|---|
 | BLS aggregation of attestations | Mainnet since Phase 0 (December 2020); breaks under a quantum computer (Chapter 25) |
+| Votes without aggregation: 256 per slot, signatures in the block (PQ Orbit, EIP-8558) | Scheduled for Izar (22 December 2026); first devnet, orb-devnet-0 |
 | Proof-based aggregation, generation 1 (leanMultisig/leanVM, KoalaBear, Poseidon) | Devnet: pq-devnet-2 to pq-devnet-5 (January to July 2026) |
-| Proof-based aggregation, generation 2 (leanVM, binary fields, Keccak) | Implemented in the leanVM repository, not in leanSpec or any devnet; "not (yet) production ready" |
-| leanXMSS at the 160-bit level (2,264-byte signature, 126 permutations per check) | Specified: `ethereum/lean-xmss` since 14 December 2026, leanVM main and branch `pq` since 15 December 2026; under audit |
+| Proof-based aggregation, generation 2 (leanVM, binary fields, Keccak) | Implemented in the leanVM repository, not in leanSpec or a lean devnet, in no fork; "not (yet) production ready" |
+| leanXMSS at the 160-bit level (2,264-byte signature, 126 permutations per check) | Specified: `ethereum/lean-xmss` since 14 December 2026, leanVM main since 15 December 2026, `specs/izar/`; Scheduled for Izar; under audit |
 | Aggregate proofs with 128-bit soundness over a 192-bit field | Implemented in leanVM main since 13 December 2026; formal statements "under review" |
 | Recursive merge per message, one proof per block, `MAX_ATTESTATIONS_DATA = 8` | Devnet (pq-devnet-4 and pq-devnet-5); in leanSpec |
 | Aggregator role, super-aggregator | Specified: EIP-8292 (Draft, 7 June 2026) |
-| `stark.ProveAggregates` / `MergeProofs` / `VerifyAggregates`, 4 aggregators per committee | Specified: consensus-specs branch `pq` (PQ-Gasper, unmerged) and EIP-8530 (Draft, 3 December 2026); statements without a leaf index since 4 December 2026; reference code concatenates signatures |
+| `stark.ProveAggregates` / `MergeProofs` / `VerifyAggregates`, 4 aggregators per committee | Specified: consensus-specs branch `pq` (PQ-Gasper), in no fork; statements without a leaf index since 4 December 2026; reference code concatenates signatures |
 | Folding / accumulation for merges | Proposed; measured and disfavoured (November 2026) |
 | Lattice aggregation (LaBRADOR) | Proposed (research, May 2025) |
 | Short-lived BLS keys certified by PQ signatures | Idea (Discord, June 2026) |
 
-The roadmap on pq.ethereum.org (June 2026) placed "PQ attestations, real-time CL proofs, leanVM" at fork L*. The
-"pqai27" proposal of November 2026 would pull post-quantum consensus forward into Hegotá; whether that happens, and
-with PQ-Gasper or PQ-DC, is open as of 18 November 2026 (Chapter 31). The plan moved in early December. On the
-execution-layer call ACDE #250 (3 December 2026), FOCIL lost its place as Hegotá's headliner (the formal decision is
-due at ACDC #193 on 10 December), and Hegotá is now discussed as a minimal fork "limited to post-quantum work". Its
-consensus part would carry the post-quantum key registrations (EIP-8483). Its date is open, with views from March to
-July 2027. The final scope is due on 17 December 2026 (ACDE #251); nothing was decided by 7 December.
+**Does aggregation have to come first? No longer.** Until December 2026 every plan for post-quantum votes had the
+proof system on its critical path. The roadmap on pq.ethereum.org (June 2026) placed "PQ attestations, real-time CL
+proofs, leanVM" together at fork L*. PQ-Gasper would have brought votes and proofs forward together. On 22 December
+2026, on the call ACDC #194, the developers chose PQ Orbit for Izar. Izar needs only the signature scheme, which is
+much smaller and easier to audit than a prover.
+
+The readiness of leanVM was one reason. On the call ACDC #193 (10 December) the statements differed widely. Ben
+Edgington reported that Justin Drake "is, very bullish on LeanVM being production-ready by March the 1st" (01:18:09).
+Kevaundray Wedderburn said: "LeanVM's not going to be ready for Q1" (01:18:42). Another participant named "maybe July"
+for a rushed schedule (01:16:59). Tom Wambsgans, the author of leanVM, expected confidence in its correctness "by 31
+January", because the specification is checked in the proof language Lean (01:20:53). These are opinions, not a
+schedule. (The transcripts are made by machine.) The plan of the EF's post-quantum team, a review draft of 23
+December, says that leanVM is ready at the end of July 2027 (pq.ethereum.org/plan).
+
+**What aggregation is for now.** First, it is the way back to a chain in which every validator votes. EIP-8558 wants
+to be replaced when aggregation is ready. The EF's plan speaks of "a later fork" and leaves the choice between
+PQ-Gasper and PQ-DC open. In the chat of ACDC #194 one participant wrote "J* headliner: leanVM and remove orbit",
+where J* is the fork after Izar. That is an idea, not a decision. Second, the execution layer needs proofs for the
+large signatures of transactions (EIP-8288, Section 39.5), and that work does not depend on the design of the votes.
+Third, blobs may use the same machine (Chapter 40).
+
+Work on the network side goes on as well. Between 8 and 12 December 2026 three devnets sent aggregates for the first
+time in a beacon chain with post-quantum votes, with 65,536 validators on 182 validator nodes. A slot carried 1 to 16
+proofs of about 175 to 213 KB. With 16 committees and gossipsub, the 95th percentile of the time until a node held the
+aggregate of a committee was 0.5 s for supernodes and 12.3 s for small nodes with 15 Mbit/s of upload (Kamil
+Salakhiev, "Devnets 2-4 networking report"). So the proof is only half of the problem: a few hundred KB must also
+reach everybody in time. Chapters 28 and 35 treat this.
 
 Open questions to follow:
 
-1. **Whether the parameters survive the audit.** leanSpec and the devnets use generation 1, leanVM uses generation 2.
-   The leanXMSS repository warns that its parameters "may change for security reasons". A change of the signature
-   changes most sizes and times in this chapter.
+1. **Whether the parameters survive the audit.** leanSpec and the lean devnets use generation 1, leanVM uses
+   generation 2. The leanXMSS repository warns that its parameters "may change for security reasons". A change of the
+   signature changes most sizes and times in this chapter.
 2. **Security level of the proof.** The signatures aim at 160 bits, the aggregate proof at 128 (section 27.4.6).
    Nobody has published what a 160-bit proof costs in bytes and seconds.
 3. **Signatures per aggregator, fan-in and depth.** The measurement post asked leanSpec directly: "what aggregation
@@ -1116,26 +1165,29 @@ Open questions to follow:
 6. **Proof size against proving time**: the rate setting, and whether 128 KiB proofs are worth 300 ms more on the
    critical path.
 
-What to re-check when you read this chapter later? First, the leanVM README benchmarks: they changed twice in
-November 2026 and four times in December. Then the `LOG_INVERSE_RATE` and proof cap in
-leanSpec, and `MAX_STARK_PROOF_SIZE` in the consensus-specs branches.
+What to re-check when you read this chapter later? First, the leanVM README benchmarks: they changed twice in November
+2026 and four times in December. Next, the headline feature of the fork after Izar. Then the `LOG_INVERSE_RATE` and
+proof cap in leanSpec, and `MAX_STARK_PROOF_SIZE` in the consensus-specs branch `pq`.
 
-Return now to the problem of section 27.1. Slot N's 24,600 votes no longer need 56 MB of signatures in a block and 10 s
-of verification on every node. They can become a handful of proofs of about 252 KiB each, merged into one block
-proof of at most 512 KiB, which every node checks in about ten milliseconds. That part is solved, at least in
-benchmarks. A new problem has taken its place. Someone must first collect about 2.3 KB per vote (a leanXMSS signature).
-Then it must spend about a second of a many-core machine per proof, gossip a 252 KiB
-object, possibly merge again, and hand the result to the next proposer. All of this happens inside a slot whose
-deadlines were set for 96-byte signatures. Where those aggregators sit in the network, how the raw signatures reach
-them, and whether the clock is long enough, is the subject of Chapter 28.
+Return now to the problem of section 27.1, for a chain in which every validator votes. There, slot N's 24,600 votes no
+longer need 56 MB of signatures in a block and 10 s of verification on every node. They can become a handful of proofs
+of about 252 KiB each, merged into one block proof of at most 512 KiB, which every node checks in about ten
+milliseconds. That part is solved, at least in benchmarks. A new problem has taken its place. Someone must first
+collect about 2.3 KB per vote (a leanXMSS signature). Then it must spend about a second of a many-core machine per
+proof, gossip a 252 KiB object, possibly merge again, and hand the result to the next proposer. All of this happens
+inside a slot whose deadlines were set for 96-byte signatures. Where those aggregators sit in the network, how the raw
+signatures reach them, and whether the clock is long enough, is the subject of Chapter 28.
 
 ## Summary
 
 - Hash-based signatures cannot be combined by arithmetic: N leanXMSS signatures cost N × 2,264 bytes and N
   separate verifications. Slot N with 24,600 votes would carry about 56 MB of signatures.
-- The replacement is a succinct hash-based proof of the statement "for each of these public keys I know a valid
-  signature on this message". Each signature carries its own leaf, which since 4 December 2026 is no longer public
-  input. The verifier rederives keys from a bitfield and the registry and never sees the signatures.
+- The first post-quantum fork, Izar, avoids the problem: in PQ Orbit 256 validators vote in a slot, and the block
+  carries their signatures (579,584 bytes). No scheduled fork needs aggregate proofs.
+- For a chain in which all validators vote, the replacement is a succinct hash-based proof of the statement "for each
+  of these public keys I know a valid signature on this message". Each signature carries its own leaf, which since 4
+  December 2026 is no longer public input. The verifier rederives keys from a bitfield and the registry and never sees
+  the signatures.
 - The prover runs all signature checks inside a small virtual machine, commits to the execution trace with Merkle
   trees and answers random queries; the proof grows roughly with the logarithm of the number of signatures, so 125 to
   1,000 signatures move it only from about 185 to 227 KiB (June 2026).
@@ -1157,10 +1209,11 @@ them, and whether the clock is long enough, is the subject of Chapter 28.
   proving time jump at size thresholds.
 - Three levels exist: leaf aggregation and same-message merges by aggregators, and one block-level merge (at most 8
   messages in lean consensus) by the proposer.
-- Because proving is heavy and hash-based signatures are not unique, aggregation becomes an opt-in or sampled role
-  (EIP-8292, PQ-Gasper) instead of a secret random duty; centralisation and incentives are open.
+- Because proving is heavy and hash-based signatures are not unique, aggregation by proofs needs an opt-in or sampled
+  role (EIP-8292, PQ-Gasper) instead of a secret random duty; centralisation and incentives are open.
 - Folding was measured and lost inside an aggregator and would need about 1 GiB of witness per hop; lattice
-  aggregation verifies too slowly; reducing the number of signers is complementary, not an alternative.
+  aggregation verifies too slowly; reducing the number of signers is the way of the first fork, at the price of less
+  stake behind finality.
 
 ## Check yourself
 
@@ -1186,9 +1239,9 @@ them, and whether the clock is long enough, is the subject of Chapter 28.
 
 ### Answers
 
-1. 252 KiB = 258,048 bytes; 258,048 / 2,264 ≈ 114 signatures. A 256-member committee's raw signatures
-   (256 × 2,264 = 579,584 bytes) are about 2.2 times one proof, but need no
-   proving time and no aggregator; with tight deadlines, raw sending may win.
+1. 252 KiB = 258,048 bytes; 258,048 / 2,264 ≈ 114 signatures. A 256-member committee's raw signatures (256 × 2,264 =
+   579,584 bytes) are about 2.2 times one proof, but need no proving time and no aggregator. PQ Orbit takes this side
+   of the trade: it sends its 256 signatures raw.
 2. The proof is a fixed number of query answers, each with a Merkle path whose length is the logarithm of the trace
    size, so doubling the trace adds one hash per path. Proving must encode and hash the whole trace, which is linear in
    the number of signatures.
@@ -1199,8 +1252,9 @@ them, and whether the clock is long enough, is the subject of Chapter 28.
    check the proof. Keys inside the proof would cost 40 bytes per signer (about 51 KiB for 1,300 signers) that every
    node already holds in its registry; a bitfield costs one bit per validator.
 5. No: 9.93 s on c4-standard-4 is more than 12 times the window. In November 2026, 4 threads need 1.08-1.98 s for
-   1,400 signatures and 8-core desktops about 1.1 s, still above 0.8 s; only the 16-core M4 Max (0.75 s, with no margin) and the 32-core server (0.24 s) fit, and the
-   network transfer must fit in the same window. The interval was never met in multi-subnet devnets.
+   1,400 signatures and 8-core desktops about 1.1 s, still above 0.8 s; only the 16-core M4 Max (0.75 s, with no
+   margin) and the 32-core server (0.24 s) fit, and the network transfer must fit in the same window. The interval was
+   never met in multi-subnet devnets.
 6. One leaf: 18,500 + 805.7 × 1,500 ≈ 1.23 million steps. Six leaves: 6 × (18,500 + 805.7 × 250) ≈ 1.32 million,
    plus the merge 19,400 + 6 × 186,800 ≈ 1.14 million, so about 2.46 million in total. Splitting costs about twice the
    work. It is chosen when the signatures arrive at different nodes (subnets), when proving should start before all
@@ -1276,10 +1330,12 @@ Primary sources
 - EIP-8292, "Post-Quantum Attestation Aggregators" (Draft, 2026-06-07), https://eips.ethereum.org/EIPS/eip-8292 -
   the aggregator role, the three levels, size and time targets, open questions. Discussion:
   https://ethereum-magicians.org/t/eip-8292-pq-attestation-aggregators/28778
-- leanVM repository and README (read 2026-11-18 at `fa4b4393`, 2026-12-07 at `b813e679` and 2026-12-22 at `652b0d5b`),
-  https://github.com/leanEthereum/leanVM - the November and December 2026 benchmarks (Tables 27.2, 27.3, 27.5 and 27.8),
-  security claims; `formal/Security/LeanVmSoundness.lean` for the bound in section 27.4.6. Documentation: https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanVM.pdf
-  (section "Ethereum use cases": claims, coverage, deferred evaluation).
+- leanVM repository and README (read 2026-11-18 at `fa4b4393`, 2026-12-07 at `b813e679`, 2026-12-22 at `652b0d5b` and
+  2026-12-23 at `521e2b25`; the last two have the same benchmarks), https://github.com/leanEthereum/leanVM - the
+  November and December 2026 benchmarks (Tables 27.2, 27.3, 27.5 and 27.8), security claims;
+  `formal/Security/LeanVmSoundness.lean` for the bound in section 27.4.6. Documentation:
+  https://github.com/leanEthereum/leanVM/releases/download/doc-latest/leanVM.pdf (section "Ethereum use cases":
+  claims, coverage, deferred evaluation).
 - leanVM website benchmarks (<https://leanvm.org/benchmarks.json>; file `doc/site/benchmarks.json`, measured at
   `f8e8dad18`, 15 December 2026) - the measurements on four machines in Table 27.9.
 - leanXMSS specification, https://github.com/ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) - 2,264 bytes, 126
@@ -1292,16 +1348,21 @@ Primary sources
   (`SingleMessageAggregate`, `MultiMessageAggregate`, `LOG_INVERSE_RATE`) and `spec/forks/lstar/aggregation.py`.
 - consensus-specs branch `pq` (PQ-Gasper), https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq -
   `XMSSAggregateStatement`, the `stark` functions, `MAX_STARK_PROOF_SIZE`, aggregation committees; read at commit
-  `4aa9b2e` (15 December 2026), with the leaf removal in `9e6a7e4` (4 December). EIP-8530 (Draft, 3 December 2026) is
-  the EIP form of this branch. PQ-DC on the same branch (EIP-8453):
+  `4aa9b2e` (15 December 2026), with the leaf removal in `9e6a7e4` (4 December). EIP-8530 (Draft) began as the EIP
+  form of this branch and is now the signature part of Izar; the open pull request
+  https://github.com/ethereum/EIPs/pull/13019 removes the aggregation from it. PQ-DC on the same branch (EIP-8453):
   https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/eip8453 - the private lottery and the
   aggregation committees for finality votes. Branch `pq-dc` (the 17 November 2026 version):
   https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq
+- EIP-8558, "PQ Orbit", https://eips.ethereum.org/EIPS/eip-8558, and `specs/izar/` in consensus-specs (master,
+  `b0ed6f5`) - the first fork without aggregation.
 - PQ-CL Breakout #7 (4 December 2026), chat, summary and machine-made transcript in the `ethereum/pm` repository,
   `.github/ACDbot/artifacts/pqcl/2026-12-04_007/` - the one-tree decision and the removal of the leaf from the
   statement.
 - Obol, "pqdv: post-quantum distributed validators", https://github.com/ObolNetwork/pqdv (README at `ea41e3d7`) - the
   cost of enforced leaves for distributed validators.
+- Kamil Salakhiev, "Devnets 2-4 networking report" (December 2026), https://notes.ethereum.org/@kamilsa/rJc7jEKxQg -
+  the first devnets of the beacon chain with aggregates.
 - leanBench, https://github.com/leanEthereum/leanBench - the June 2026 generation-1 measurements; topology explorer at
   https://bench.leanroadmap.org/topology.html
 - WHIR, https://eprint.iacr.org/2024/1586 - the commitment scheme, for readers who want the mathematics.
@@ -1323,7 +1384,8 @@ Forum posts and papers
   hash change.
 - "From Aggregate Signatures to Aggregate Proofs" (survey, August 2026), https://hackmd.io/@goatresearch/H1G2tOCwGx -
   lists aggregation-tree construction as an open problem (not read in full for this chapter).
-- pq.ethereum.org, https://pq.ethereum.org - the roadmap that places PQ attestations and leanVM at fork L*.
+- pq.ethereum.org, https://pq.ethereum.org - the roadmap of June 2026, which placed PQ attestations and leanVM at fork
+  L*; <https://pq.ethereum.org/plan/> is the plan of 23 December 2026 that replaces it.
 - EIP-8530 discussion (December 2026), https://ethereum-magicians.org/t/30592 - Traglia on why leanSPHINCS does not
   replace leanXMSS for validators.
 - ilitteri (LambdaClass), "Paths to PQ execution in Hegotá" (2026-11-27), https://ethresear.ch/t/26304 - leanSPHINCS
@@ -1334,5 +1396,7 @@ Discussions
 - Eth R&D Discord `#post-quantum` (archive in `sources/discord/archive/post-quantum.md`): 2025-10-09/11 (Aggregate
   and Merge, the 1,000 signatures per second target), 2026-06-24 to 07-01 (proof sizes, the aggregator role, short-lived
   BLS keys); `#cryptography` 2026-05-04 (ephemeral keys and slashing).
+- All Core Devs Consensus calls #193 (10 December 2026) and #194 (22 December 2026), machine-made transcripts in
+  https://github.com/ethereum/pm - the statements about leanVM and the choice of PQ Orbit.
 - Experiment: `experiments/hash-sigs` (table 4) - why 1,000 hash-based signatures do not shrink without a proof.
 

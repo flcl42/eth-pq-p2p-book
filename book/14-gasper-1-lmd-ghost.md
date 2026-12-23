@@ -108,11 +108,9 @@ the epoch's **checkpoint**. Chapter 15 builds Casper FFG on checkpoints.
 >   slots is real: faster inclusion and less value lost to waiting, which is why shorter slots are proposed again
 >   (EIP-7782 for 6 seconds, EIP-8198 for 10 seconds; Chapter 16). Longer slots would make every step safer but
 >   lower throughput per minute and slow every confirmation.
-> - **Status.** Mainnet since genesis (2020-12-01). EIP-8198 (10-second slots) was Considered for Inclusion in the
->   Hegotá fork. In November 2026 its main sponsor, Ethlabs, announced that it would withdraw quick slots from
->   Hegotá and put its resources into post-quantum consensus, because post-quantum signatures compete for the same
->   time budget (Chapter 31). The published summary of the consensus-layer developers' call of 12 November 2026
->   records that the proposal was moved from "considered" to "declined" for Hegotá at its champion's request
+> - **Status.** Mainnet since genesis (2020-12-01). EIP-8198 (10-second slots) is declined for the Hegotá fork since
+>   the consensus-layer call of 12 November 2026, at the request of its champion. Its main sponsor, Ethlabs, puts its
+>   resources into post-quantum consensus instead, because post-quantum signatures compete for the same time budget
 >   (Chapter 16).
 
 > **Design decision: epochs of 32 slots**
@@ -157,6 +155,8 @@ not by its 48-byte key. Messages say "validator 412,077 signed this", and the re
 
 A validator is **active** in an epoch if that epoch lies between its activation and exit epochs. Only active
 validators vote and propose. On 18 November 2026 mainnet had **786,795 active validators** (public beacon API).
+The book uses this count in all its arithmetic. The set is shrinking quickly: the same query gave 679,424 on 23
+December 2026 (epoch 497,948), which is 21,232 votes per slot instead of 24,587.
 Many design documents assume one million; when this book uses one million, it says that it is the design
 assumption.
 
@@ -177,8 +177,15 @@ EIP-7251's motivation is a network argument: a higher cap should "reduce the val
 number of P2P messages over the network, the number of BLS signatures that need to be aggregated each epoch, and the
 `BeaconState` memory footprint". A large operator can consolidate 64 validators of 32 ETH into one of 2,048 ETH and
 send one attestation per epoch instead of 64. The fork choice does not notice the difference, because it counts
-effective balance. The network does. So far the effect is small: Ben Edgington wrote in May 2026 that "consolidation
-progress is slow".
+effective balance. The network does.
+
+Consolidation takes time, because the protocol limits how much stake may move per epoch. This limit is the **churn
+limit**. It depends on the total stake; take 33,554,432 ETH as a round number. Under today's rules 256 ETH per epoch
+may then consolidate: 57,600 ETH a day, or 1,800 validators of 32 ETH. Glamsterdam (mainnet on 26 January 2027)
+doubles this to 512 ETH per epoch and raises the limit for exits from 256 to 1,024 ETH (EIP-8061); new stake stays at
+256 ETH. The Izar fork (Scheduled, no date) raises the maximum effective balance to 8,192 ETH (EIP-8561). Ben Edgington
+wrote in May 2026 that "consolidation progress is slow". In December the set was "actually getting much smaller by the
+day" (Barnabé Monnot, ACDC #194, 00:34:56): it lost 107,371 validators, 13.6 %, between 18 November and 23 December.
 
 ## 14.4 Who speaks when: randomness and duties
 
@@ -251,7 +258,8 @@ def get_beacon_proposer_index(state):
 probability proportional to its effective balance. Since Electra the test is `effective_balance × 65,535 ≥
 MAX_EFFECTIVE_BALANCE_ELECTRA × random_value`, with a 16-bit random value. A 32 ETH validator passes one try with
 probability 32 / 2,048 = 1/64; a 2,048 ETH validator always passes. So the chance to propose is proportional to
-stake, like the weight in the fork choice.
+stake, like the weight in the fork choice. From Glamsterdam slashed validators are left out of the draw (EIP-8045).
+In Izar the constant in the test becomes 8,192 ETH, and the chance stays proportional to stake.
 
 > **Example.** If all 786,795 active validators had 32 ETH, each would propose on average once in 786,795 slots:
 > 786,795 × 12 s = 9,441,540 s, about 109 days. A consolidated 2,048 ETH validator proposes 64 times as often.
@@ -402,8 +410,9 @@ per epoch and cache it.
 >   unless finality gets its own separate votes. That separation is what decoupled consensus (EIP-8453) proposes in
 >   2026, and it is the honest case for (b): a small committee on the critical path and the full set off it.
 >   Gasper's choice puts the full set on the critical path of every slot.
-> - **Status.** Mainnet since genesis (2020-12-01). Decoupled consensus, which would replace it, is a draft EIP
->   (proposed; Chapter 31).
+> - **Status.** Mainnet since genesis (2020-12-01). The Izar fork (Scheduled, no date) replaces it with PQ Orbit: the
+>   large validators vote once per epoch, and the others only when they are drawn (Section 14.12). Decoupled consensus
+>   is a draft EIP and not scheduled (Chapter 31).
 
 ## 14.6 The vote: what an attestation says
 
@@ -451,7 +460,7 @@ def get_attestation_signature(state, attestation_data, privkey):
 **When** to sign is a timing rule: when the validator "has received a valid block from the expected block proposer
 for the assigned slot" or when `get_attestation_due_ms()` has passed since the start of the slot, whichever comes
 first. On mainnet today that deadline is 4,000 ms (`ATTESTATION_DUE_BPS` = 3,333 basis points of 12 s). The Gloas
-fork (ePBS; on the Sepolia testnet since 2026-10-06, not on mainnet) moves it to 3 s. Chapter 16 explains why the
+fork (the consensus half of Glamsterdam; mainnet on 26 January 2027) moves it to 3 s. Chapter 16 explains why the
 deadline sits where it does and what happens around it.
 
 > **Example.** Bob's validator is in committee 12 of slot N = 15,682,725, which is slot 5 of epoch 490,085
@@ -483,9 +492,10 @@ Table 14.1 - Attestation containers (Electra and later; mainnet since 7 May 2025
 | `Attestation` | `aggregation_bits`, `data`, `signature`, `committee_bits` | 128 + 96 + 8 + 4 bytes + one bit per member | an aggregate: in a `SignedAggregateAndProof` (one committee) or in a block (several committees) |
 | `IndexedAttestation` | `attesting_indices`, `data`, `signature` | 8 bytes per signer + 228 | inside slashing evidence; the form that is verified |
 
-Electra made two changes here with EIP-7549, "Move committee index outside Attestation". First, honest validators
-now set `attestation_data.index = 0`; the committee is named by `committee_bits` or `committee_index` outside the
-signed data. Before, two committees that saw the same head produced different signing roots only because of their
+Electra made two changes here with EIP-7549, "Move committee index outside Attestation". First,
+`attestation_data.index` must be 0; the committee is named by `committee_bits` or `committee_index` outside the
+signed data. (Gloas gives the free field a new meaning: 0 or 1 says whether the voter saw the payload of an earlier
+block; Chapter 16.) Before, two committees that saw the same head produced different signing roots only because of their
 different `index` values, so their signatures could not be added together. EIP-7549 computes the effect for the FFG
 check: with the index inside, at least ⌈32 × 64 × 2/3⌉ = 1,366 attestations must be verified to see two thirds of an
 epoch; with the index outside, ⌈32 × 2/3⌉ = 22, a factor of 62. Second, the network type for a single vote became
@@ -534,14 +544,14 @@ vote (section 14.8).
 >   price of one message. The FFG part adds 80 bytes of checkpoints and no extra signature. Given BLS aggregation and
 >   tens of thousands of votes per slot, it was the cheapest way to get both a fork choice and finality from the
 >   whole validator set.
-> - **If we had chosen differently.** (a) with today's set would mean two signed messages per validator per epoch,
->   2 × 24,587 = 49,174 messages per slot instead of 24,587, and twice the signatures to check and aggregate. The costs of
+> - **If we had chosen differently.** (a) with today's set would mean two signed messages per validator per epoch, 2 ×
+>   24,587 = 49,174 messages per slot instead of 24,587, and twice the signatures to check and aggregate. The costs of
 >   (b) appeared later. Edgington: the coupling "tightly couples the slot-by-slot progress with progress towards
->   finality". The committee size per slot fixes both the speed of the head and the speed of finality, so neither
->   can be tuned alone (the arithmetic of the epoch-length box above), and the interaction of the two halves needed
->   many repairs (Chapter 15).
-> - **Status.** Mainnet since genesis (2020-12-01). Decoupled consensus (EIP-8453, draft) proposes separate head
->   votes and finality votes (Chapter 31).
+>   finality". The committee size per slot fixes both the speed of the head and the speed of finality, so neither can
+>   be tuned alone (the arithmetic of the epoch-length box above), and the interaction of the two halves needed many
+>   repairs (Chapter 15).
+> - **Status.** Mainnet since genesis (2020-12-01), and PQ Orbit keeps it in the Izar fork. Decoupled consensus
+>   (EIP-8453, draft, not scheduled) would separate head votes and finality votes (Chapter 31).
 
 ## 14.7 From longest chain to heaviest subtree
 
@@ -632,8 +642,9 @@ proposer boost, that the specification now gives to a timely new block in exactl
 >   network: a longest-chain protocol needs no head votes at all, so the 24,587 attestations per slot would exist only
 >   for finality and could be spread out or delayed. (c) fails when honest votes split between siblings: 2 against 3
 >   in the second example, although the honest side has 4 of 7.
-> - **Status.** Mainnet since genesis (2020-12-01), with repairs (Chapter 15). Decoupled consensus keeps a GHOST-style
->   walk but changes which votes count (Chapter 31).
+> - **Status.** Mainnet since genesis (2020-12-01), with repairs (Chapter 15). PQ Orbit keeps the walk and counts only
+>   the votes of the large validators (Section 14.12). Decoupled consensus, not scheduled, would keep a GHOST-style
+>   walk but let votes expire (Chapter 31).
 
 ## 14.8 Latest messages: which votes count
 
@@ -673,6 +684,11 @@ enough to order its votes. A validator that signs two different votes for the sa
 slashed, and once the node has the evidence it puts the validator in `equivocating_indices` and ignores its weight
 (Chapter 15). The same vote arrives many times, alone on a subnet, inside aggregates and inside blocks; the rule makes
 all copies after the first harmless.
+
+Glamsterdam changes two details. The store orders votes by their slot instead of their target epoch, and it records
+next to the root whether the voter saw the block's payload (`payload_present`, Chapter 16). And until Izar nodes no
+longer accept evidence of double votes (EIP-8560), so the set of ignored validators does not grow; Chapter 15 explains
+why.
 
 The weight of a block is then the sum of the effective balances of all validators whose latest vote names that block
 or one of its descendants. The latest vote keeps its weight until the validator votes again. A validator that goes
@@ -734,15 +750,15 @@ the stability properties of IMD GHOST".
 >   The honest case for (c) is strong, and it is why the newer designs adopt it: under (b) old votes keep their weight
 >   indefinitely, so an attacker "can accumulate votes across many slots and use them to reorg the chain later"
 >   (D'Amato, 2026). Chapter 15 shows those attacks and the repairs that Gasper received instead.
-> - **Status.** Mainnet since genesis (2020-12-01). Vote expiry with view-merge is part of decoupled consensus
->   (EIP-8453, draft; Chapter 31).
+> - **Status.** Mainnet since genesis (2020-12-01), and kept by PQ Orbit. Vote expiry with view-merge is part of
+>   decoupled consensus (EIP-8453, draft, not scheduled; Chapter 31).
 
 ## 14.9 LMD-GHOST in the specification
 
 ### 14.9.1 The walk
 
 Put the two halves together. The specification's `get_head` (`phase0/fork-choice.md`, consensus-specs master of
-November 2026, which wraps block roots in a `ForkChoiceNode` "to support upgradability") is short:
+22 December 2026, which wraps block roots in a `ForkChoiceNode` "to support upgradability") is short:
 
 ```python
 def get_head(store):
@@ -792,7 +808,8 @@ Read it against sections 14.7 and 14.8:
 - **Which votes are ignored.** Slashed validators and validators in `equivocating_indices`.
 - **The extra term.** `get_weight` adds `get_proposer_score` to every ancestor of `store.proposer_boost_root`, the
   block of the current slot if it arrived on time. That is the **proposer boost**, 40 % of one slot's committee
-  weight (`PROPOSER_SCORE_BOOST` = 40). It is a repair for attacks that Chapter 15 describes.
+  weight (`PROPOSER_SCORE_BOOST` = 40). It is a repair for attacks that Chapter 15 describes, with the exact
+  conditions.
 
 The specification's version recomputes every weight from scratch, which is slow; it states that it is "constructed
 for ease of understanding rather than for optimization" and points to optimized alternatives. Production clients keep
@@ -867,8 +884,11 @@ for blocks (Chapter 19). The body is where the network's other messages end up. 
 
 - `randao_reveal` (section 14.4.1) and `graffiti`, 32 free bytes;
 - `attestations`: at most 8 aggregates, which the proposer builds from the aggregates it received (Chapter 21);
-- `proposer_slashings` and `attester_slashings`: evidence of equivocation (Chapter 15);
-- `voluntary_exits`, `bls_to_execution_changes`, `deposits` and `eth1_data`: validator management;
+- `proposer_slashings` and `attester_slashings`: evidence of equivocation (Chapter 15). From Glamsterdam to Izar the
+  second list must be empty (EIP-8560);
+- `voluntary_exits` and `bls_to_execution_changes`: validator management;
+- `deposits` and `eth1_data`: the old deposit mechanism, unused since Fulu. Hegotá removes both fields (EIP-8015,
+  Scheduled);
 - `sync_aggregate`: the signatures of the sync committee, for light clients (Chapters 21 and 22);
 - `execution_payload`: the execution-layer block, obtained from the execution client through the Engine API
   (Chapter 13) or from an external builder (Chapter 16);
@@ -883,9 +903,9 @@ node that syncs later (Chapter 22) can rebuild the history of votes from blocks 
 included from slot N+1 on (`MIN_ATTESTATION_INCLUSION_DELAY` = 1).
 
 Producing two different blocks for the same slot is an equivocation like a double vote: anyone who sees both signed
-headers can build a `ProposerSlashing`, and the proposer loses part of its stake (Chapter 15). In Gloas (ePBS; on
-Sepolia since 2026-10-06, not on mainnet) the proposer's block no longer contains the execution payload itself; a
-builder publishes it separately. Chapter 16 describes that change.
+headers can build a `ProposerSlashing`, and the proposer loses part of its stake (Chapter 15). From Gloas (mainnet on
+26 January 2027) the proposer's block no longer contains the execution payload itself; a builder publishes it
+separately. Chapter 16 describes that change.
 
 ## 14.11 The payload of the consensus network
 
@@ -959,31 +979,37 @@ BLS public keys. A large quantum computer would break this cryptography (Chapter
 votes, with the weight of other people's stake, for any branch. LMD-GHOST would follow the forger.
 
 The structures themselves (slots, epochs, committees, the fork-choice walk) do not depend on elliptic curves. What
-depends on them is the arithmetic of section 14.11. The post-quantum signatures in the specification drafts are
-leanXMSS signatures of 2,264 bytes (`XMSS_SIGNATURE_SIZE` in the `pq` branch, 15 December 2026; the scheme is under
-audit; Chapter 26, Section 26.8.4). They cannot be added
-together; they are compressed by proofs of about 250 kilobytes per committee (Chapter 27). With today's validator set,
-the single votes of one slot would carry 24,587 × 2,264 B = 55,664,968 bytes, about 55.7 MB of signatures, against
-2.36 MB with BLS. leanXMSS is also stateful: each key leaf may sign only one message,
-so the number of a validator's votes and the record of its used leaves become part of key management.
+depends on them is the arithmetic of section 14.11. The post-quantum signatures in the specification of the Izar fork
+are leanXMSS signatures of 2,264 bytes (`XMSS_SIGNATURE_SIZE`, 23 December 2026; the scheme is under audit; Chapter 26,
+Section 26.8.4). They cannot be added together. A proof can replace the signatures of a committee, but it takes about
+250 KiB and a proof system that is not finished (Chapter 27). With today's validator set, the single votes of one slot
+would carry 24,587 × 2,264 B = 55,664,968 bytes, about 55.7 MB of signatures, against 2.36 MB with BLS. leanXMSS is
+also stateful: each key leaf may sign only one message, so the number of a validator's votes and the record of its
+used leaves become part of key management.
 
-Two specification branches of `ethereum/consensus-specs`, both unmerged drafts as of 18 November 2026, answer this
-differently (Chapter 31):
+**PQ Orbit: fewer voters, and only the large ones count.** The design Scheduled for Izar (EIP-8558, 22 December 2026,
+no date) keeps the slots, the epochs, the 128-byte vote and LMD-GHOST. It changes who votes. In each epoch a **core** of
+7,168 validators with the largest balances votes, and an **orbit** of 1,024 others, drawn anew for every epoch
+without regard to balance. That makes 8,192 / 32 = 256 votes per slot, in two committees of 128 on one subnet, and
+256 × 2,264 = 579,584 bytes of signatures. The proposer puts these signatures into its block one by one, so nothing
+waits for a proof system. The fork choice counts the latest votes of the core only: `get_attestation_score` sums over
+the core of the justified state, and the proposer boost is 40 % of one slot's share of the core's stake. Votes of the
+orbit are included in blocks and paid, but they have no weight. Every active validator that is not slashed can still
+be drawn as a proposer, in proportion to its balance. Section 31.6 has the full description and the price.
 
-- **PQ-Gasper** (branch `pq`, from 2026-11-10) keeps everything in this chapter: 12-second slots, 32-slot epochs,
-  once-per-epoch votes, LMD-GHOST and Casper FFG. It reduces the committees per slot from 64 to 16, selects 4
-  aggregators per committee deterministically, and replaces the BLS-based RANDAO reveal with a hash-based scheme
-  (a per-validator "VRF root").
-- **PQ-DC** (branch `pq-dc`, 2026-11-17) ports decoupled consensus (EIP-8453): in that version a head-vote
-  committee of 1,024 validators per slot, with vote expiry instead of latest messages, and separate finality votes
-  in which every validator votes once per 8-slot round, off the critical path. It replaces three decisions of this
-  chapter at once: the coupled attestation, the once-per-epoch vote of every validator, and the latest-message rule.
-  Since 29 November 2026 EIP-8453 is also written on the `pq` branch (`specs/_features/eip8453/`). There, head
-  voters are drawn by a per-slot lottery with 512 expected tickets, "an expectation, not a bound" (Chapter 31).
+Two other designs keep the vote of every validator. Neither is scheduled (Chapter 31):
 
-The choice between them is open as of November 2026. Chapter 28 redoes the attestation pipeline with post-quantum
-signatures, Chapter 29 shows a fork choice built from scratch for them (lean consensus), and Chapter 31 compares the
-two drafts with full load arithmetic.
+- **PQ-Gasper** (branch `pq` of the consensus specifications) keeps everything in this chapter: 12-second slots,
+  32-slot epochs, once-per-epoch votes, LMD-GHOST and Casper FFG. It reduces the committees per slot from 64 to 16,
+  selects 4 aggregators per committee deterministically, and compresses the votes with proofs. It is the reference
+  for an aggregation step that may follow PQ Orbit.
+- **PQ-DC** is the post-quantum version of decoupled consensus (EIP-8453): a small group of head voters per slot, with
+  vote expiry instead of latest messages, and separate finality votes of the whole set, off the critical path. It
+  replaces three decisions of this chapter at once: the coupled attestation, the once-per-epoch vote of every
+  validator, and the latest-message rule. It is a long-term research line.
+
+Chapter 28 redoes the attestation pipeline with aggregated post-quantum signatures, Chapter 29 shows a fork choice
+built from scratch for them (lean consensus), and Chapter 31 compares the designs with full load arithmetic.
 
 ## Summary
 
@@ -1006,7 +1032,7 @@ two drafts with full load arithmetic.
 - A block or vote that misses its deadline loses its effect on the fork choice; the consensus rules make delivery
   time part of correctness.
 - About 24,600 signed votes per slot are affordable only with BLS aggregation; post-quantum signatures remove that
-  property, and PQ-Gasper and PQ-DC are the two competing answers.
+  property. The scheduled answer, PQ Orbit, lets 256 validators vote per slot and counts only the large ones.
 
 ## Check yourself
 
@@ -1058,6 +1084,7 @@ two drafts with full load arithmetic.
 - **Active validator** - a validator whose activation epoch has passed and whose exit epoch has not.
 - **Effective balance** - a validator's balance rounded down to whole ETH and capped (32 ETH, or 2,048 ETH for
   compounding validators since Electra); the weight of its votes.
+- **Churn limit** - the amount of stake that may enter, leave or consolidate per epoch.
 - **RANDAO mix** - a random value in the state, updated by every block with the hash of the proposer's RANDAO reveal.
 - **RANDAO reveal** - the proposer's BLS signature over the epoch number, carried in every block.
 - **Seed** - the hash of a RANDAO mix and an epoch number from which committees and proposers are computed.
@@ -1084,12 +1111,14 @@ two drafts with full load arithmetic.
 
 Primary sources:
 
-- Consensus specifications, <https://github.com/ethereum/consensus-specs> (master of 17 November 2026):
+- Consensus specifications, <https://github.com/ethereum/consensus-specs> (commit `b0ed6f5`, 22 December 2026):
   `specs/phase0/beacon-chain.md` for the time constants, `Validator`, `AttestationData`, `get_seed`,
   `compute_committee`, the shuffle and proposer selection; `specs/phase0/fork-choice.md` for `get_head`,
   `get_weight`, `validate_on_attestation` and `update_latest_messages`; `specs/phase0/validator.md` for duties,
   lookahead and how to fill an attestation; `specs/electra/beacon-chain.md` for `SingleAttestation`,
-  `committee_bits` and the 2,048 ETH cap; `specs/fulu/beacon-chain.md` for `proposer_lookahead`.
+  `committee_bits` and the 2,048 ETH cap; `specs/fulu/beacon-chain.md` for `proposer_lookahead`;
+  `specs/gloas/beacon-chain.md` and `fork-choice.md` for the changes of Glamsterdam; `specs/izar/beacon-chain.md` and
+  `fork-choice.md` for the core, the orbit and what counts.
 - Buterin et al., "Combining GHOST and Casper" (the Gasper paper), <https://arxiv.org/abs/2003.03052> - the protocol
   with proofs.
 - EIP-7549, "Move committee index outside Attestation", <https://eips.ethereum.org/EIPS/eip-7549> - the 1,366 to 22
@@ -1098,6 +1127,10 @@ Primary sources:
   fewer messages.
 - EIP-7917, deterministic proposer lookahead, <https://eips.ethereum.org/EIPS/eip-7917> - proposers known one epoch
   ahead (Fulu).
+- EIP-8061, <https://eips.ethereum.org/EIPS/eip-8061>, and EIP-8045, <https://eips.ethereum.org/EIPS/eip-8045> - churn
+  limits, and no slashed proposers (Glamsterdam).
+- EIP-8558 (PQ Orbit), <https://eips.ethereum.org/EIPS/eip-8558>, and EIP-8561, <https://eips.ethereum.org/EIPS/eip-8561>
+  - who votes in Izar, and the maximum effective balance of 8,192 ETH.
 - Neu, Tas and Tse, "Ebb-and-Flow Protocols", <https://arxiv.org/abs/2009.04987> - why an available chain is paired
   with a finality gadget, and the first attack on Gasper.
 - D'Amato, Neu, Tas and Tse, "Goldfish", <https://arxiv.org/abs/2209.03255> - the vote-expiry alternative to latest

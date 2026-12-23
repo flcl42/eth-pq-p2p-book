@@ -4,30 +4,31 @@
 > chapter is a guided tour of the six small programs in the book's `experiments/` folder: byte-level encoders,
 > a Kademlia simulator, a gossip simulator, erasure codes, hash-based signatures and an attestation bandwidth
 > calculator. For each one you learn what question it answers, how to run it, what to look at in its output, and
-> three or four exercises in which you change a parameter, predict the result, and then check it. Several exercises
+> a few exercises in which you change a parameter, predict the result, and then check it. Several exercises
 > redo a classical result with post-quantum sizes. The chapter ends with the limits of these toys and with the real
 > tools that the research community uses.
 
-**You need:** Python 3.13; `numpy` for Sections 44.4 and 44.5 and for `lean160.py` in Section 44.6; `pycryptodome` for Section 44.2. Each section names the chapters
-it supports: 44.2 supports Chapters 3, 8, 18 and 38; 44.3 supports Chapters 4, 8, 24 and 38; 44.4 supports Chapters
-5, 19, 20, 28 and 33 to 37; 44.5 supports Chapters 5, 23, 33 and 40; 44.6 supports Chapters 2, 26 and 27; 44.7
-supports Chapters 21, 28, 31 and 36; Section 44.9 points to SEACAST's own simulator (Chapter 35). **You will meet
-again:** nothing; this is the end of the book, and the start of your own measurements.
+**You need:** Python 3.13; `numpy` for Sections 44.4 and 44.5 and for `lean160.py` in Section 44.6; `pycryptodome` for
+Section 44.2. Each section names the chapters it supports: 44.2 supports Chapters 3, 8, 18 and 38; 44.3 supports
+Chapters 4, 8, 24 and 38; 44.4 supports Chapters 5, 19, 20, 28 and 33 to 37; 44.5 supports Chapters 5, 23, 33 and 40;
+44.6 supports Chapters 2, 26 and 27; 44.7 supports Chapters 21, 28, 31 and 36; Section 44.9 points to SEACAST's own
+simulator (Chapter 35). **You will meet again:** nothing; this is the end of the book, and the start of your own
+measurements.
 
 ## 44.1 How to work in the laboratory
 
-The book has made many quantitative claims. A node's routing table holds about 1.6 % of a 10,000-node network. In
-the book's model, a gossipsub mesh sends each node about eight copies of every message. A post-quantum signature does not fit in a node
-record. Each claim rests on arithmetic or on a model, and each model has knobs. An engineer who has turned the knobs
-can tell which claims are robust and which depend on one assumption. That is the goal of this chapter.
+The book has made many quantitative claims. A node's routing table holds about 1.6 % of a 10,000-node network. In the
+book's model, a gossipsub mesh sends each node about eight copies of every message. A post-quantum signature does not
+fit in a node record. Each claim rests on arithmetic or on a model, and each model has knobs. An engineer who has turned
+the knobs can tell which claims are robust and which depend on one assumption. That is the goal of this chapter.
 
 The six experiments share a few conventions. Learn them once.
 
 - **Folder.** Each experiment lives in `experiments/<name>/`. Run every command from inside that folder. The
   `README.md` there explains the model, the commands and the results in more detail than this chapter can.
-- **Python.** All experiments need Python 3.13. Two of them, `gossip-sim` and `erasure-coding`, need `numpy`, and so does one script of `hash-sigs`, `lean160.py`; the
-  others use only the standard library, except `wire-formats`, which needs `pycryptodome` for the Keccak-256 hash
-  of node IDs. Nothing needs network access at run time.
+- **Python.** All experiments need Python 3.13. Two of them, `gossip-sim` and `erasure-coding`, need `numpy`, and so
+  does one script of `hash-sigs`, `lean160.py`; the others use only the standard library, except `wire-formats`, which
+  needs `pycryptodome` for the Keccak-256 hash of node IDs. Nothing needs network access at run time.
 - **Determinism.** Every random choice comes from a seed (`--seed`, default 1). The same command gives the same
   output on every machine, except for wall-clock timing tables. So if your output differs from a number printed in
   this chapter, something in your copy of the code is different.
@@ -170,12 +171,12 @@ run `python enr.py`. *Predict* first: will a 40-byte key help, compared with Fal
   synthetic full Fulu node record             234 B (0.8x)         2443 B (8.1x)        8027 B (26.8x)
 ```
 
-The small key does not help: the signature dominates. With leanXMSS the full record is 2,443 bytes, 8.1 times the
-limit and nearly twice a whole 1,280-byte discv5 packet. With SLH-DSA-128s it is about 8 kB. There is a second problem that the
-size table does not show. leanXMSS is stateful: each signature uses one leaf of the key's tree (Section 44.6). A node
-re-signs its record every time a field changes and the sequence number goes up, so a stateful key would spend
-leaves on record updates. Both facts support the conclusion of Chapter 38: post-quantum node identity needs a
-protocol change, such as node IDs that are hashes of keys fetched separately, not only a new key type.
+The small key does not help: the signature dominates. With leanXMSS the full record is 2,443 bytes, 8.1 times the limit
+and nearly twice a whole 1,280-byte discv5 packet. With SLH-DSA-128s it is about 8 kB. There is a second problem that
+the size table does not show. leanXMSS is stateful: each signature uses one leaf of the key's tree (Section 44.6). A
+node re-signs its record every time a field changes and the sequence number goes up, so a stateful key would spend
+leaves on record updates. Both facts support the conclusion of Chapter 38: post-quantum node identity needs a protocol
+change, such as node IDs that are hashes of keys fetched separately, not only a new key type.
 
 **Exercise 44.2.D - announce a fork that does not exist yet (harder).** In a copy of the folder, add a third entry
 to `blob_schedule` in `vectors/cl_mainnet_forks.json`: `{"epoch": 430000, "max_blobs_per_block": 32}`. This epoch
@@ -400,10 +401,11 @@ D = 12): every extra mesh peer adds 0.8 s to a home node's queue. Only the slowe
 5.14 s at D = 4, 3.66 s at D = 12). One topic-wide D must serve both sizes; D = 8 is the compromise
 that Chapter 19 defends.
 
-**Exercise 44.4.C - a post-quantum attestation (medium; post-quantum).** Today an unaggregated attestation is about
-240 bytes of SSZ. With the 2,264-byte leanXMSS signature of the PQ-Gasper branch (15 December 2026) it is
-2,408 bytes, about 2.4 kB (Chapter 28). That lies between the two sizes of this run. Run `python gossip_sim.py compare --quick --sizes 1kB,3kB --seeds 3` (25 s).
-*Predict*: how much slower does a 3 kB message spread than a 1 kB message on the mesh? Does IDONTWANT start to help?
+**Exercise 44.4.C - a post-quantum attestation (medium; post-quantum).** Today an unaggregated attestation is about 240
+bytes of SSZ. With the 2,264-byte leanXMSS signature of the PQ-Gasper branch (15 December 2026) it is 2,408 bytes, about
+2.4 kB (Chapter 28). That lies between the two sizes of this run. Run `python gossip_sim.py compare --quick --sizes
+1kB,3kB --seeds 3` (25 s). *Predict*: how much slower does a 3 kB message spread than a 1 kB message on the mesh? Does
+IDONTWANT start to help?
 
 *Result.*
 
@@ -415,17 +417,18 @@ size        strategy  t50 s   +-sd  t95 s  t99 s  t100 s  reach%  dup mean  dup 
 ```
 
 One message is only about 11 ms slower, and IDONTWANT, which now applies because the message is above its 1,000-byte
-threshold, removes less than one duplicate. So the single-message view says "no problem". The real problem is the
-count: about 24,600 such messages per slot instead of one, sharing the same uplinks. This simulator sends one message
-at a time and cannot show that; the arithmetic of Section 44.7 does. The exercise teaches you to distrust a
+threshold, removes less than one duplicate. So the single-message view says "no problem". The real problem is the count:
+under PQ-Gasper's layout, about 24,600 such messages per slot instead of one, sharing the same uplinks. Under PQ Orbit,
+the design scheduled for Izar (Chapter 31, Section 31.6), it is 256 (Section 44.7). This simulator sends one message at
+a time and cannot show that difference; the arithmetic of Section 44.7 does. The exercise teaches you to distrust a
 single-message simulation when the load comes from many messages.
 
 **Exercise 44.4.D - a proof-sized message on home lines (harder; post-quantum).** An aggregate proof of many hash-based
-signatures is a few hundred KiB (252.2 KiB for 1,300 leanXMSS signatures and 362.0 KiB for 500 leanSPHINCS signatures
-in leanVM's benchmark of 22 December 2026, both under audit; the book's reference value for one aggregate is 252 KiB
-and for the merge of 16 aggregates 358 KiB; Chapter 27). Run `python gossip_sim.py compare --quick --sizes 300kB --seeds 3`, then the same with
-`--home-share 1.0` (11 s). *Predict*: at 300 kB, is the mesh or coded broadcast faster? Does the answer change when
-every node is a home node?
+signatures is a few hundred KiB (252.2 KiB for 1,300 leanXMSS signatures and 362.0 KiB for 500 leanSPHINCS signatures in
+leanVM's benchmark of 22 December 2026, both under audit; the book's reference value for one aggregate is 252 KiB and
+for the merge of 16 aggregates 358 KiB; Chapter 27). Run `python gossip_sim.py compare --quick --sizes 300kB --seeds 3`,
+then the same with `--home-share 1.0` (11 s). *Predict*: at 300 kB, is the mesh or coded broadcast faster? Does the
+answer change when every node is a home node?
 
 *Result.* With half home nodes, 300 kB behaves like a "small" message: the mesh reaches 99 % in 0.86 s, RLNC in
 0.77 s, RS chunks in 1.01 s, and the push strategy `sqrt-push` is fastest (0.65 s). With only home nodes the picture
@@ -442,7 +445,9 @@ size        strategy  t50 s   +-sd   t95 s   t99 s  t100 s  reach%  dup mean  du
 The mesh needs 2.7 s to reach 99 % of nodes, RLNC 0.87 s. A 4-second slot with 800 ms intervals (the lean design of
 Chapter 29) has no room for the mesh number. So the size of proofs, more than the size of signatures, is what pushes
 post-quantum aggregation toward coded broadcast, and the answer depends on how many nodes have slow uplinks. That
-share is a measurement, not a parameter you may choose (Section 44.9).
+share is a measurement, not a parameter you may choose (Section 44.9). PQ Orbit has no aggregate proofs, but its blocks
+carry whole signatures: about 0.58 MB in an ordinary slot and up to 2.32 MB after missed slots (our arithmetic), so the
+same question returns for the block.
 
 ### 44.4.5 All the candidates in one model: the `choice` experiment
 
@@ -628,7 +633,8 @@ For one proof `woof` is the slowest arm (0.900 s at the 95th percentile) and one
 README names where the time goes: a node starts to track a proof only when the first message about it arrives, it
 waits 100 ms before its first request, and the first piece to each peer carries the 2,843-byte header. These are the
 values of the WOOF draft of 2 December 2026. Its later form, EIP-8529 (ethereum/EIPs pull request #12792), set the
-request delay and the push phase to 0 ms on 3 December 2026, and the header would be 2,703 bytes with the 2,264-byte
+request delay and the push phase to 0 ms on 3 December 2026 and limited each round of announcements to 6 peers on 11
+December, and the header would be 2,703 bytes with the 2,264-byte
 signature of 15 December (our arithmetic; EIP-8529 still quotes 2,843 bytes). The model was not rerun with these
 values. With sixteen
 proofs the uplinks are shared, the gaps shrink, and `woof` is fifth of seven in time (1.422 s) and the lightest in
@@ -874,9 +880,10 @@ and the key generation cost at w = 16.
 ```
 
 The signature halves (1,088 to 576 bytes), but key generation grows from 8,705 to about 1.2 million hash calls, and
-signing and verifying from about 4,000 to about 500,000 each. In our runs, key generation at w = 16 took 0.7 to 1.2 s. Each chain has 2^w - 1 steps, so the size gain is
-linear and the cost is exponential. In an aggregation proof every verification step is paid inside the prover, which
-is why Chapter 26 says that parameters trade signature size against proving cost.
+signing and verifying from about 4,000 to about 500,000 each. In our runs, key generation at w = 16 took 0.7 to 1.2 s.
+Each chain has 2^w - 1 steps, so the size gain is linear and the cost is exponential. In an aggregation proof every
+verification step is paid inside the prover, which is why Chapter 26 says that parameters trade signature size against
+proving cost.
 
 **Exercise 44.6.B - a target below the mean (easy).** In a copy of `target_sum.py`, change the target list in
 `main()` from `(480, 500, 520, 540, 560, 580)` to `(400, 440, 480)`. *Predict* the number of salt retries and the
@@ -939,9 +946,10 @@ leaves, 2,048 for the tall shape against 40 and 80 for the others, and the signe
 signature. The same trade separates the sets of table 2a: SLH-DSA-128-24 (6 trees of height 24) costs 301,989,884
 hash calls per FORS signature, leanSPHINCS (17 trees of height 10) 52,209.
 
-**Exercise 44.6.F - a longer limit for leanSPHINCS (medium; post-quantum).** leanSPHINCS picks one of 2^h FORS keys with the digest: h = 20 in the standard profile
-(1,024 kept top leaves times 1,024 lower leaves), h = 30 in the automated one (Chapter 26, Section 26.11.2). The function `security_bits` gives the generic reuse term for 17 FORS trees
-of 2^10 leaves. Compute both heights at 2^17, 2^20, 2^25, 2^30 and 2^34 signatures:
+**Exercise 44.6.F - a longer limit for leanSPHINCS (medium; post-quantum).** leanSPHINCS picks one of 2^h FORS keys with
+the digest: h = 20 in the standard profile (1,024 kept top leaves times 1,024 lower leaves), h = 30 in the automated one
+(Chapter 26, Section 26.11.2). The function `security_bits` gives the generic reuse term for 17 FORS trees of 2^10
+leaves. Compute both heights at 2^17, 2^20, 2^25, 2^30 and 2^34 signatures:
 
 ```text
 >>> from sphincs import security_bits as s
@@ -993,12 +1001,12 @@ and a fixed cost is what an aggregation proof wants (Exercise 44.6.B).
 
 ### 44.6.5 The real schemes: `lean160.py`
 
-Everything above is a toy. `lean160.py` is not: it implements leanXMSS and leanSPHINCS as they are specified on
-22 December 2026 (both under audit), from the Lean specifications `formal/Scheme/Spec.lean` of
-`ethereum/lean-xmss` (commit `d0c79c5`) and `ethereum/lean-sphincs` (commit `c0a5af0`). Chapter 26 explains the schemes
-(Sections 26.8.4 and 26.11.2); here you watch them run. The file contains Keccak-f[1600], Keccak-256 and SHAKE256 written
-from the standard (it uses `numpy` to run many states at once, so that a tree of 1,024 one-time keys takes seconds),
-and a counter of Keccak permutations, the unit in which both specifications state costs.
+Everything above is a toy. `lean160.py` is not: it implements leanXMSS and leanSPHINCS as they are specified on 22
+December 2026 (both under audit), from the Lean specifications `formal/Scheme/Spec.lean` of `ethereum/lean-xmss` (commit
+`d0c79c5`) and `ethereum/lean-sphincs` (commit `c0a5af0`). Chapter 26 explains the schemes (Sections 26.8.4 and
+26.11.2); here you watch them run. The file contains Keccak-f[1600], Keccak-256 and SHAKE256 written from the standard
+(it uses `numpy` to run many states at once, so that a tree of 1,024 one-time keys takes seconds), and a counter of
+Keccak permutations, the unit in which both specifications state costs.
 
 ```text
 python lean160.py --selftest   # 7 groups side by side (about 37 s); ends with "lean160 selftest: OK"
@@ -1071,26 +1079,32 @@ How many messages and bytes does each stage of an attestation pipeline put on th
 network, for one subnet and for one node? And what upload rate does a node need, on average and in the burst before
 a deadline? Chapter 21 (Attestations on the wire) did this arithmetic for today's BLS pipeline, Chapter 28 (The
 attestation pipeline, redesigned) for post-quantum objects, and Chapter 31 (Roads to post-quantum finality) for
-PQ-Gasper and PQ-DC. The `attestation-bandwidth` calculator is the source of those tables.
+PQ-Gasper and PQ-DC. The `attestation-bandwidth` calculator is the source of those tables. It also has a preset for
+**PQ Orbit** (EIP-8558), which was scheduled for Izar on 22 December 2026 (Chapter 31, Section 31.6): a core of 7,168
+and an orbit of 1,024 validators vote, so a slot has 8,192 / 32 = 256 votes, on one subnet, with no aggregates, and the
+block carries the signatures themselves. PQ-Gasper and PQ-DC are not scheduled.
 
 This is arithmetic, not a simulation. Each number is a product of inputs. A node carries every message of the vote
-subnets it is on (two by default) and every message of a global topic, and uploads `copies` copies of each (default
-4, the book's working value for a mesh of degree 8; it is the measured low end, and the corrected model gives up to
-7-8, Chapter 19). The burst rate divides a stage's bytes by the window in which most of them travel. Each preset sets
-its own windows: 4 s for today's BLS votes and aggregates, 2 s for PQ-Gasper and PQ-DC head votes and 3 s for their aggregates, 0.8 s
-for the lean intervals, and the whole slot for the PQ-DC finality votes, which have no deadline.
+subnets it is on (two in the `bls` preset as today, one in the `pq-gasper` and `pq-orbit` presets, as their
+specifications say) and every message of a global topic, and uploads `copies` copies of each (default 4, the book's
+working value for a mesh of degree 8; it is the measured low end, and the corrected model gives up to 7-8, Chapter 19).
+The burst rate divides a stage's bytes by the window in which most of them travel. Each preset sets its own windows: 4 s
+for today's BLS votes and aggregates, 2 s for the votes of PQ-Gasper and PQ Orbit and for PQ-DC head votes, 3 s for
+aggregates, 0.8 s for the lean intervals, and the whole slot for the PQ-DC finality votes, which have no deadline.
 
 ### 44.7.2 Running it
 
 ```text
 cd experiments/attestation-bandwidth
 python attestation_bandwidth.py --selftest       # prints "selftest passed"
-python attestation_bandwidth.py                  # all six presets (0.08 s)
+python attestation_bandwidth.py                  # all seven presets (0.08 s)
 python attestation_bandwidth.py --design pq-gasper --copies 2
+python attestation_bandwidth.py --design pq-orbit
 ```
 
-Presets (`--design`): `bls`, `pq-gasper`, `pq-dc-head`, `pq-dc-fg`, `lean-devnet4`, `lean-limit`. Options that
-override a preset: `--validators`, `--sig-size`, `--subnets`, `--aggregators`, `--proof-kib`, `--copies`, `--slot`,
+Presets (`--design`): `bls`, `pq-orbit`, `pq-gasper`, `pq-dc-head`, `pq-dc-fg`, `lean-devnet4`, `lean-limit`. Options
+that override a preset: `--validators`, `--sig-size`, `--subnets`, `--node-subnets` (vote subnets that one node
+carries), `--aggregators`, `--proof-kib`, `--copies`, `--slot`,
 `--forwarded` (aggregates forwarded per committee) and `--best-only` (the abandoned "only the best" rule of the
 PQ-Gasper draft). The `pq-gasper` preset forwards all 4 aggregates of each committee, the upper bound of the
 superset rule that the draft uses since 18 November 2026; `--forwarded 1` gives the lower bound (Chapter 28).
@@ -1103,38 +1117,61 @@ printed in Chapters 21, 28 and 31, and it also checks other signature sizes (`--
 
 ### 44.7.3 What to look at
 
-Compare the first two presets line by line. Today:
+Compare the three presets `bls`, `pq-orbit` and `pq-gasper` line by line. The line `node total` adds the stages of one
+node. Today:
 
 ```text
 == BLS today (Fulu, Chapter 21) ==
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
 1 votes         24,587       297        7.30       0.11     0.91      0.61        1.8       7.4
 2 aggregates     1,024       555        0.57       0.01     2.27      1.52        4.5      18.4
+node total: 3.20 MB/slot, 2.13 Mbit/s avg
 ```
 
-And PQ-Gasper, the `pq` branch of the consensus specifications (specified in an unmerged branch, not scheduled, as of
-15 December 2026), with the 2,264-byte signature:
+PQ Orbit, the scheduled design (the block line matters here, so it is shown):
+
+```text
+== PQ Orbit (EIP-8558, scheduled for Izar) ==
+stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
+1 votes            256     2,408        0.62       0.62     2.47      1.64        9.9      20.0
+3 block              1   579,765        0.58       0.00     2.32      1.55          -      18.8
+node total: 4.78 MB/slot, 3.19 Mbit/s avg
+```
+
+Every node reads the one subnet, so it receives all 256 votes: 256 × 2,408 = 616,448 bytes, and 2.47 MB with four
+copies. The block repeats the signatures: 256 × 2,264 = 579,584 bytes plus 181 bytes of the attestation around them.
+The total is about one and a half times today's, and the home node's 20 Mbit/s uplink can carry it. The price is not
+in this table: only 8,192 validators vote in an epoch (Chapter 31). The preset leaves out the 32 payload timeliness
+votes (32 × 2,314 = 74,048 bytes) and the larger blocks after missed slots, which can hold 1,024 signatures, 2,318,336
+bytes.
+
+And PQ-Gasper, the `pq` branch of the consensus specifications (an unmerged branch, not scheduled, on 23 December
+2026):
 
 ```text
 == PQ-Gasper (branch pq, Chapter 31) ==
 stage             msgs     msg B  network MB  subnet MB  node MB  avg Mb/s burst Mb/s  moved GB
-1 votes         24,587     2,408       59.21       3.70    29.60     19.74      118.4     240.2
+1 votes         24,587     2,408       59.21       3.70    14.80      9.87       59.2     120.1
 2 aggregates        64   260,663       16.68       1.04    66.73     44.49      177.9     541.5
 3 block              1   371,824        0.37       0.00     1.49      0.99          -      12.1
 one subnet x 4 copies: 14.80 MB/slot, 9.9 Mbit/s avg, 59.2 Mbit/s in 2 s
+node total: 83.02 MB/slot, 55.35 Mbit/s avg
 ```
 
-The vote count is the same, 24,587 per slot (786,795 validators / 32). The vote grows from 297 to 2,408 bytes, so
-the node's vote upload grows from 0.91 MB to 29.6 MB per slot, and the average rate from 0.61 to 19.7 Mbit/s. That is
-about 99 % of the home node's 20 Mbit/s uplink before any aggregate arrives, and the 118 Mbit/s burst is six times
-the uplink. The aggregates are now up to 64 proofs of 252 KiB each instead of 1,024 small BLS aggregates. If all
-four aggregates of every committee spread, they weigh about 2.3 times as much as the votes (66.7 MB against 29.6 MB);
-with one per committee, 16.7 MB. The line "one subnet x 4 copies" reproduces the 14.8 MB and the 59.2 Mbit/s burst
-of Chapter 28.
+The vote count is the same as today, 24,587 per slot (786,795 validators / 32). The vote grows from 297 to 2,408
+bytes. A node of the `pq` branch subscribes to one subnet (`SUBNETS_PER_NODE_PQ` = 1), so its vote upload is 14.8 MB
+per slot, about 9.9 Mbit/s on average: half of the home node's 20 Mbit/s uplink before any aggregate arrives, and the
+59 Mbit/s burst is three times the uplink. With two subnets, as today (`--node-subnets 2`), it would be 29.6 MB and
+19.7 Mbit/s. The aggregates are now up to 64 proofs of 252 KiB each instead of 1,024 small BLS aggregates. If all four
+aggregates of every committee spread, they weigh about 4.5 times as much as the votes (66.7 MB against 14.8 MB); with
+one per committee, 16.7 MB. The line "one subnet x 4 copies" reproduces the 14.8 MB and the 59.2 Mbit/s burst of
+Chapter 28.
 
-The option `--sig-size` replaces only the signature inside each vote; the aggregates stay as they are. `--sig-size 2404` gives 2,548-byte votes,
-31.3 MB per node per slot, 20.9 Mbit/s on average, and `one subnet x 4 copies: 15.66 MB/slot, 10.4 Mbit/s avg,
-62.6 Mbit/s in 2 s`; the stored file `results/pq_gasper_sig2404.txt` holds that run. Chapter 36 runs the calculator with
+The option `--sig-size` replaces only the signature inside each vote; the aggregates stay as they are. In `pq-orbit`
+the block holds the vote signatures, so it changes too. `--sig-size 2404` on `pq-gasper` gives 2,548-byte votes,
+15.66 MB per node per slot, 10.4 Mbit/s on average and a 62.6 Mbit/s burst; the stored file
+`results/pq_gasper_sig2404.txt` holds that run, `results/pq_orbit.txt` the Orbit run and
+`results/pq_gasper_2subnets.txt` the run with two subnets. Chapter 36 runs the calculator with
 `--validators 800000 --sig-size 2404` to compare the book's numbers with those of the dc-networking simulation, which
 found that home nodes on gossipsub cannot carry one such subnet; the calculator gives averages, and the simulation
 shows why the burst matters.
@@ -1154,35 +1191,44 @@ models. When you change one input, always check which assumptions the preset kee
 **Exercise 44.7.B - perfect duplicate suppression (easy).** Run
 `python attestation_bandwidth.py --design pq-gasper --copies 2`. *Predict* the node's total upload.
 
-*Result.* Everything that scales with copies halves: votes 14.80 MB, aggregates 33.36 MB, block 0.74 MB, the vote rate
-9.9 Mbit/s for two subnets. Two copies stands for the best that IDONTWANT or coded broadcast could do for large
-messages (Section 44.4). The node still uploads about 48.9 MB per slot, about 32.6 Mbit/s on average, so duplicate
-suppression alone does not bring PQ-Gasper within a home uplink.
+*Result.* Everything that scales with copies halves: votes 7.40 MB, aggregates 33.36 MB, block 0.74 MB, the vote rate
+4.9 Mbit/s. Two copies stands for the best that IDONTWANT or coded broadcast could do for large messages (Section
+44.4). The node still uploads about 41.5 MB per slot, about 27.7 Mbit/s on average, so duplicate suppression alone does
+not bring PQ-Gasper within a home uplink.
 
 **Exercise 44.7.C - a smaller signature (medium; post-quantum).** EIP-8292 quotes a signature instance of about
 1.17 KiB, and a second leanXMSS set of about 1,200 bytes, below the MTU, was discussed on 4 December 2026. Run
 `python attestation_bandwidth.py --design pq-gasper --sig-size 1200`. *Predict* the vote stage and the aggregate stage.
 
-*Result.* The vote shrinks to 1,344 bytes and the vote stage to 16.5 MB per node per slot (11.0 Mbit/s average,
-66 Mbit/s burst), about 44 % less than with 2,264 bytes. The aggregate stage does not move at all (66.7 MB), because
-its size is set by the proof, not by the signature. After this change the aggregates are about 4 times the vote load.
-A smaller signature helps the first stage only.
+*Result.* The vote shrinks to 1,344 bytes and the vote stage to 8.3 MB per node per slot (5.5 Mbit/s average, 33
+Mbit/s burst), about 44 % less than with 2,264 bytes. The aggregate stage does not move at all (66.7 MB), because its
+size is set by the proof, not by the signature. After this change the aggregates are about 8 times the vote load. A
+smaller signature helps the first stage only.
 
 **Exercise 44.7.D - more subnets (harder).** Run `python attestation_bandwidth.py --design pq-gasper --subnets 64`.
 *Predict*: more subnets mean fewer votes per subnet. Does the node's total upload go down?
 
-*Result.* Votes per subnet fall from 1,537 to 384, and the node's vote upload falls to a quarter, 7.4 MB instead of
-29.6 MB. But each committee produces its own aggregates: 256 proofs per slot instead of 64, 63 MiB of proof bytes
+*Result.* Votes per subnet fall from 1,537 to 384, and the node's vote upload falls to a quarter, 3.7 MB instead of
+14.8 MB. But each committee produces its own aggregates: 256 proofs per slot instead of 64, 63 MiB of proof bytes
 produced per slot. The node's aggregate upload rises from 66.7 MB to 266.8 MB, because every node reads the global
-aggregate topic. The total rises from about 96 MB to about 274 MB per slot. This is the subnet-count decision of
+aggregate topic. The total rises from about 83 MB to about 272 MB per slot. This is the subnet-count decision of
 Chapter 28 in one command: subnets divide the vote load but multiply the proof load.
 
-Two smaller observations for curious readers. First, `--slot 6` doubles the average rates (39.5 Mbit/s for the votes)
-but leaves the burst rate unchanged at 118.4 Mbit/s, because the vote window is a fixed 2 s; whether that is the right
-model for a shorter slot is your judgement. Second, `--proof-kib 100` reproduces the 6.25 MiB of proofs per slot that
-the first post-quantum consensus-layer call estimated, and the aggregate stage falls to 26.9 MB per node. The `note:`
-line of the output then says that the leaf proof size was set on the command line; the block proof size stays as in
-the preset.
+**Exercise 44.7.E - the scheduled design (medium; post-quantum).** Before you look at Section 44.7.3 again, *predict*:
+in PQ Orbit, how much of a node's upload for votes and blocks is votes, and how much is the block? Then run
+`python attestation_bandwidth.py --design pq-orbit`.
+
+*Result.* About half each: 2.47 MB of votes and 2.32 MB of block, 4.78 MB in all. Each signature crosses the network
+twice, first as a vote and then inside the block. Today the block holds a few small aggregates, about 3 kB. Without
+aggregation the second copy cannot be compressed. This is why proposals to send blocks without the signatures that
+nodes already hold matter for Izar (Chapter 31, Section 31.6); none is required.
+
+Two smaller observations for curious readers. First, `--slot 6` doubles the average rates (19.7 Mbit/s for the votes of
+`pq-gasper`) but leaves the burst rate unchanged at 59.2 Mbit/s, because the vote window is a fixed 2 s; whether that is
+the right model for a shorter slot is your judgement. Second, `--proof-kib 100` reproduces the 6.25 MiB of proofs per
+slot that the first post-quantum consensus-layer call estimated, and the aggregate stage falls to 26.9 MB per node. The
+`note:` line of the output then says that the leaf proof size was set on the command line; the block proof size stays as
+in the preset.
 
 ## 44.8 What these models cannot tell you
 
@@ -1210,11 +1256,12 @@ the simulation explains their mechanism but does not predict their success rates
 
 **Gossip.** The topology is a uniform random graph with an idealised delay table and two bandwidth classes. Real peers
 are not random, many nodes sit in a few clouds, real bandwidth varies widely, and mainnet carries many messages per
-slot, not one (Exercise 44.4.C shows why that matters). Links have no loss, no congestion control and no slow start,
-and control messages are free and never wait behind data, which flatters every strategy that uses many of them.
-Coded broadcast has no real encoding, no preamble and no chunk authentication; ethp2p's specification itself calls
-RLNC "patent-encumbered and not a candidate for deployment". Gossipsub has a fixed mesh, no peer scoring and no flood
-publishing. The only faults are silent nodes.
+slot, not one (Exercise 44.4.C shows why that matters). Links have no loss, no congestion control and no slow start, and
+control messages are free and never wait behind data, which flatters every strategy that uses many of them. Coded
+broadcast has no real encoding and no chunk authentication, and it follows ethp2p's design of October 2026: bitmaps only
+from 50 % of the shards, no reservations. ethp2p's specification of that time called RLNC "patent-encumbered and not a
+candidate for deployment", and the project has since removed it. Gossipsub has a fixed mesh, no peer scoring and no
+flood publishing. The only faults are silent nodes.
 
 The `choice` arms have limits of their own. Each follows the text of its draft, not an implementation, and the
 drafts change: SEACAST's unreleased changes on its main branch, its Waggle binding and its tier 3, the coded
@@ -1247,7 +1294,8 @@ the real sets; its hash counts hold for the toy code only.
 **Attestation bandwidth.** This is arithmetic. It does not model propagation delay, mesh structure, peer scoring,
 the order in which aggregates arrive, or proving time. The copy factor is one average, while real duplicates depend
 on message size, IDONTWANT and timing. The PQ-DC finality-vote aggregation is a placeholder, because EIP-8453 in the
-`pq` branch leaves it as a TODO, as the earlier `pq-dc` branch did. The head-vote count is the expected number of
+`pq` branch leaves it as a TODO, as the earlier `pq-dc` branch did. The PQ Orbit preset is the ordinary slot: it has no
+missed slots, no payload timeliness votes and no missing votes. The head-vote count is the expected number of
 tickets, not a bound. Lean devnet node counts assume one validator per node.
 
 Where real measurements exist, keep them next to the simulated values. Table 44.2 collects the measured numbers that
@@ -1378,9 +1426,11 @@ with what a crawler sees. When the real tool disagrees with the toy, you will le
   wire but expensive in key generation, and reusing a leaf after a restored backup enables forgery. Our own
   implementation of leanXMSS and leanSPHINCS matches the official test vectors and the specified costs of 126 and 920
   permutations per verification.
-- The bandwidth calculator shows that under PQ-Gasper's layout post-quantum votes alone take about 99 % of a home
-  uplink on average and six times it in the 2-second burst, and that proofs, not signatures, are the larger load,
-  more so when signatures shrink or subnets multiply.
+- The bandwidth calculator shows that in PQ Orbit, the design scheduled for Izar, a node uploads about 4.8 MB of votes
+  and block per slot, against 3.2 MB of votes, aggregates and block today, because only 256 validators vote in a slot.
+- Under PQ-Gasper's layout, which is not scheduled, the votes of one subnet alone take about half of a home uplink on
+  average and three times it in the 2-second burst, and proofs, not signatures, are the larger load, more so when
+  signatures shrink or subnets multiply.
 - A simulation explains mechanisms and trade-offs; only measurement of the real network says how large an effect is
   on mainnet, so every simulated number must be quoted with its model and its limits.
 
@@ -1406,6 +1456,8 @@ Real tools and measurements:
 - lean-xmss, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`), and lean-sphincs,
   <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the specifications (`formal/Scheme/Spec.lean`) and test
   vectors behind `lean160.py` (22 December 2026; both schemes under audit).
+- consensus-specs, `specs/izar/`, <https://github.com/ethereum/consensus-specs> - the constants of the `pq-orbit`
+  preset (as of 22 December 2026).
 - lean-quickstart, <https://github.com/blockblaz/lean-quickstart> - local multi-client lean devnets.
 - Kurtosis, <https://github.com/kurtosis-tech/kurtosis>, and the ethereum-package,
   <https://github.com/ethpandaops/ethereum-package> - private devnets of current clients.
