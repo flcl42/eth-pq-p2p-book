@@ -2564,7 +2564,7 @@ Primary sources:
 
 Implementations and prototypes:
 
-- https://github.com/sigp/waggle - the Rust crate; its PR #2, https://github.com/sigp/waggle/pull/2 (merged on 9
+- https://github.com/sigp/waggle-rs - the Rust crate; its PR #2, https://github.com/sigp/waggle-rs/pull/2 (merged on 9
   December 2026), replaced the engine by the transport design, and its PR #3 moves it to the merged wire format.
 - https://github.com/dknopik/lighthouse/tree/waggle-eip-8411 and https://github.com/sigp/lighthouse/pull/10604 - the
   Lighthouse prototype of EIP-8411 over Waggle; read `payload.rs` for the constants and their reasons.

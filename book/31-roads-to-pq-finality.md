@@ -116,9 +116,8 @@ post-quantum signatures: "if a quantum-resistant signature takes up 3 KB and the
 768 kB per slot".
 
 That sentence contains the whole idea of PQ-DC. To understand the draft, we first describe decoupled consensus itself.
-We give the values of its current text: EIP-8453 as written in the `pq` branch of the consensus specifications
-(commit `4aa9b2e`, 15 December 2026). Where the first texts used other values, we say so. These are the BLS branch
-`decoupled-consensus` and the first post-quantum port, the branch `pq-dc` of 17 November 2026.
+We give the values of EIP-8453 as written in the `pq` branch of the consensus specifications (commit `4aa9b2e`, 15
+December 2026).
 
 ## 31.3 Decoupled consensus (EIP-8453)
 
@@ -149,25 +148,26 @@ flowchart LR
         f5["<b>NOT ON THE<br/>CRITICAL PATH</b>"]
         f1 ~~~ f2 ~~~ f3 ~~~ f4 ~~~ f5
     end
-    AC -- "reads<br/>two blocks" --> FG
+    AC -- "reads<br/>one block" --> FG
     classDef shown stroke-width:4px
 ```
 
 The left frame runs in every slot and is on the critical path (the box with the thick border); the right frame runs
-once per round and is not. The arrow says that the finality gadget reads two blocks from the available chain (Section
-31.3.2 says which ones).
+once per round and is not. The arrow says that the finality gadget reads one block from the available chain (Section
+31.3.2 says which one).
 
 ### 31.3.1 The available chain: Goldilocks
 
 In each slot a small, random part of the validator set votes for the head of the chain. We call it the **head vote
-committee**. The first texts sampled it publicly: 1,024 seats per slot (`HEAD_VOTE_COMMITTEE_SIZE = 2**10`), drawn
-in proportion to effective balance, in the BLS branch and in `pq-dc`. The text of the EIP said "approximately 512".
-The `pq` branch has used a private lottery since 29 November 2026. In every slot each validator draws
-**tickets**: balance-proportional shares, drawn from two frozen snapshots of the balances
-(`HEAD_VOTE_COMMITTEE_SIZE = 2**9`, so 512 tickets are expected). The draw uses the validator's secret for that slot
-from the same Merkle tree that serves the RANDAO reveal (Section 31.4.2). Nobody else knows the result in advance.
-A validator that wins at least one ticket casts one vote, weighted by its tickets. The specification warns: "The
-committee size is an expectation, not a bound." The snapshots change slowly: when a block of the current
+committee**. The `pq` branch chooses it by a private lottery. In every slot each validator draws **tickets**:
+balance-proportional shares, 512 expected tickets for all validators together (`HEAD_VOTE_COMMITTEE_SIZE = 2**9`). A
+validator with 1 % of the stake expects 5.12 tickets. It gets 5 for sure, and a sixth with a probability of 12 %. The
+draw uses the validator's secret for that slot from the same Merkle tree that serves the RANDAO reveal (Section
+31.4.2). Nobody else knows the result in advance. A validator that wins at least one ticket casts one vote, weighted
+by its tickets. The specification warns: "The committee size is an expectation, not a bound."
+
+The balances come from two frozen snapshots. Each ticket also picks one of 512 seat indices at random, and this index
+decides which of the two snapshots the ticket counts from. The snapshots change slowly: when a block of the current
 **dynasty** is finalized, a new dynasty starts and one seat index (`HEAD_VOTE_SEATS_PER_DYNASTY = 1`) moves to the
 newer snapshot.
 
@@ -179,7 +179,7 @@ for the slot, a `VRFProof` of 1,320 bytes. With it every node can check that the
 The fork choice uses two of the tools from Section 31.2. Votes expire: only the head votes of the previous slot
 count. Views are merged: a block declares the votes of the previous slot that its proposer holds, one 41-byte
 `HeadVoteDeclaration` per vote, with one support bit each (`head_vote_declarations`, `head_vote_support_bits`).
-The first texts used up to 8 `HeadVote` entries with bitlists for this. This is the protocol called Goldfish.
+This is the protocol called Goldfish.
 
 Goldfish alone has a known weakness. Suppose the network is slow for a few seconds and the honest head votes of one
 slot arrive late. Old votes do not count, new votes are missing, and for one slot the fork choice has, in D'Amato's
@@ -190,8 +190,11 @@ The repair adopted in Cambridge is the **lock**. In the `pq` branch a block beco
 with at least 327 tickets support it (`HEAD_VOTE_FAST_LOCK_THRESHOLD`) and those voters did not vote twice. A *slow
 lock* forms on a block that is a common ancestor of the confirmations of 32 consecutive slots (`SLOW_LOCK_WINDOW =
 2**5`). A single confirmation needs only a strict majority of the tickets that actually voted, so slow locks still form
-when participation is low. The fork choice starts from the latest lock that is still alive and applies the previous
-slot's votes only from there. Fast and slow locks are kept separately, each with its own last slot. A slow lock lives at
+when participation is low. The fork choice starts from the highest lock that is still alive, or from the finalized
+block if there is none, and applies the previous slot's votes only from there. It moves on to an older block only if
+more than half of the tickets that voted support this block or its descendants; a voter that voted twice counts for
+every block here. A block of the current slot needs no votes. Fast and slow locks are kept separately, each with its
+own last slot. A slow lock lives at
 most 32 slots. A fast lock lives at least 2 slots, and a new one extends the latest live fast lock by 2 slots
 (`FAST_LOCK_EXTENSION`), up to the same limit. If opposing votes reach 277 tickets (`HEAD_VOTE_UNLOCK_THRESHOLD`), the
 lock moves back to an ancestor that has less opposition; a voter that voted twice counts as opposition to every block.
@@ -201,10 +204,7 @@ from the round layer to the committee layer. The round layer keeps only one job:
 The thresholds are absolute numbers of tickets, sized for 512 expected tickets: 327 is about 64 % of them, 277
 about 54 %. The specification explains: "The fast-lock threshold is sized against the upper tail of the total
 ticket count to make disjoint fast quorums unlikely." It also states the price: "Under a Poisson model, two thirds
-of stake voting reaches the mainnet fast-lock threshold in about 79% of slots." The first texts had other rules:
-"at least half of all committee seats" for both tests, `SLOW_LOCK_WINDOW = 4`, and one lock that lived about
-4 slots. The BLS branch rewrote its lock storage on 30 November (commit `d36376e`) but kept 4 slots and the
-half-of-seats tests.
+of stake voting reaches the mainnet fast-lock threshold in about 79% of slots."
 
 The timing inside the slot is given in fractions of the slot, as in the Gloas fork (Chapter 16). Head votes are due
 at 25 % (`HEAD_VOTE_DUE_BPS = 2500`), which is 3 seconds in a 12-second slot. The cutoff for support and confirmation
@@ -236,17 +236,19 @@ is at 50 %, and views freeze at 75 %.
 ### 31.3.2 The finality gadget
 
 The finality gadget (FG) runs more slowly and uses everybody. Time is cut into **rounds** of 8 slots
-(`SLOTS_PER_ROUND`), 96 seconds. Every validator sends one FG attestation per round. For this the validator set is
-split into 2,048 committees per round (`ATTESTATION_COMMITTEES_PER_ROUND`), and 256 of them are assigned to each slot
-of the round. So in each slot one eighth of all validators send a finality vote, instead of one thirty-second in
-Gasper. In the `pq` branch the committee is fixed: a validator sits in committee `validator_index % 2048`, and a
-committee's slot moves by at most one slot from round to round.
+(`SLOTS_PER_ROUND`), 96 seconds. Every validator has one duty per round, in which it sends at most one FG attestation.
+For this the validator set is split into 2,048 committees per round (`ATTESTATION_COMMITTEES_PER_ROUND`), and 256 of
+them are assigned to each slot of the round. So in each slot one eighth of all validators send a finality vote,
+instead of one thirty-second in Gasper. In the `pq` branch the committee is fixed: a validator sits in committee
+`validator_index % 2048`, and a committee's slot moves by at most one slot from round to round.
 
 An FG attestation no longer names a slot, a head block or a source checkpoint. It contains three fields:
 
 - `target` - a checkpoint at the current **height** of the gadget. Heights are the gadget's own counter of
   progress; the block that opens a height is the candidate to be justified.
-- `timeout` - a flag that says "I have waited long enough at this height; let us move on without justifying".
+- `timeout` - a flag. A validator sets it when it has already voted for another target at the same height, for example
+  because the chain has changed to another branch. The vote then names the new target and helps only to leave this
+  height, not to justify.
 - `finality` - a checkpoint that this validator has seen justified and now confirms as final.
 
 Blocks include these attestations, and the state transition applies three rules when it processes them:
@@ -257,31 +259,36 @@ Blocks include these attestations, and the state transition applies three rules 
 2. If target votes and timeouts together reach two thirds, the height advances without a justification. This is
    allowed only 8 slots (`TIMEOUT_DELAY_SLOTS`) after the target, so that a slow but honest network is not skipped.
 3. If two thirds confirm a justified checkpoint with their `finality` field, it is **finalised**. Up to 2
-   justifications can wait for finalisation at the same time (`PENDING_FINALITY_WINDOW`; 4 in the first texts).
+   justifications can wait for finalisation at the same time (`PENDING_FINALITY_WINDOW`).
 
 These transitions happen as soon as the attestations are in a block. In the words of the EIP, they "do not wait for
 epoch boundaries". A reader who knows classical BFT protocols will recognise the pattern: vote, time out, move to
-the next attempt. The difference is that it runs behind an available chain. The gadget reads two blocks from that
-chain when an attestation is due: a source for the validator's vote and a head that extends it. The source is the
-deepest live fast lock whose votes are at most 2 slots old. If there is none, the source is an ancestor of the
-highest lock received at least 1,024 slots earlier (`DEEP_FG_SOURCE_SLOTS`, a value the specification calls
-"experimental"). The first texts took the deepest fast-locked block and, without one, did not attest.
+the next attempt. The difference is that it runs behind an available chain. The gadget reads one block from that chain
+when an attestation is due: the source of the validator's vote. The source is the deepest live fast lock whose votes
+are at most 2 slots old. If there is none, it is the highest live lock or its deepest ancestor that the node received
+at least 1,024 slots earlier (`DEEP_FG_SOURCE_SLOTS`, a value the specification calls "experimental"). Without a
+source the validator does not attest. The state after the source block names the target of the current height, and the
+validator votes for this target.
 
 The safety rules are again two slashing conditions (Chapter 15 explained those of Casper FFG). A validator must not
-vote for two different targets at the same height. And after it has signed a finality confirmation for a height, it
-must not sign a timeout or another target for that height. The EIP text leaves the exact slashing penalties "still
+vote for two different targets at the same height. And if it has signed a finality confirmation for a height, it must
+not sign, before or after it, a target vote or a timeout at that height that names another block. The EIP text leaves
+the exact slashing penalties "still
 to be specified". Inactivity lowers a validator's weight in the quorums, with the square of its inactivity score,
 and a validator whose weight reaches zero is exited and keeps its stake.
 
-Rewards changed most. The first texts said: "There are no penalties", and rewards for head votes were not specified.
-Since 30 November 2026 (commit `4619847`, Mikhail Kalinin) the `pq` branch pays for three duties. The weights are
-sixty-fourths of a validator's base reward. A correct head vote of the previous slot earns 4 (`HEAD_VOTE_WEIGHT`). A
-prompt finality vote earns 24 for the attester (`FG_ATTESTER_WEIGHT`) and 3 for the proposer who includes it
-(`FG_PROPOSER_WEIGHT`). The payment falls with each slot of delay and reaches zero after 16 slots (`FG_REWARD_WINDOW`).
-And there are penalties now: "At the end of the first inclusion slot, the attester and the proposer assigned to that
-slot each pay a fixed penalty per duty. A prompt target vote or finality pair pays each party twice its penalty, so a
-missed duty costs as much as a prompt one earns." Builder payments settle when 256 distinct head voters have been
-credited (`HEAD_VOTE_PAYMENT_TARGET`).
+The `pq` branch pays for three duties (commit `4619847`, Mikhail Kalinin): a head vote, a target vote and a finality
+confirmation. The weights are sixty-fourths of the base rewards. A prompt target vote earns 24 parts of the
+validator's own base reward for the attester (`FG_ATTESTER_WEIGHT`) and 3 for the proposer who includes it
+(`FG_PROPOSER_WEIGHT`). A confirmation in the same attestation earns the same again. Head votes are paid per ticket:
+the 512 expected tickets of a slot share 4 parts (`HEAD_VOTE_WEIGHT`) of the base rewards of all validators for one
+slot, if the vote names the right block and is in the next block. The proposer who includes it earns the same amount
+per ticket. So the weights add up to 4 + 4 + 2 × (24 + 3) = 62. The payment for finality votes falls with each slot of
+delay and reaches zero after 16 slots (`FG_REWARD_WINDOW`). There are penalties: "At the end of the first inclusion
+slot, the attester and the proposer assigned to that slot each pay a fixed penalty per duty. A prompt target vote or
+finality pair pays each party twice its penalty, so a missed duty costs as much as a prompt one earns." A prompt
+timeout only balances the penalty. Builder payments settle when 256 distinct head voters have been credited
+(`HEAD_VOTE_PAYMENT_TARGET`).
 
 ### 31.3.3 What decoupling buys
 
@@ -293,8 +300,7 @@ The Cambridge slides say "under 4 minutes" and call this "a highly conservative 
 For this book the important gain is in the network. Look again at the three numbers of Section 31.1.
 
 - The critical path, where a late message changes the head of the chain, now carries at most about 512 votes per
-  slot (1,024 in the first texts) instead of about 24,600. They travel on one global topic and need no aggregation
-  before they are used.
+  slot instead of about 24,600. They travel on one global topic and need no aggregation before they are used.
 - The finality votes are four times more numerous per slot than today (one eighth of the validators instead of one
   thirty-second). But no decision about the head waits for them. As the rationale of the EIP says, they can "use
   bandwidth throughout the voting round". They can be aggregated in several steps, by whoever has the hardware.
@@ -457,13 +463,13 @@ committee; the message may be up to about 1 MiB.
 
 **Gossip of aggregates: the superset rule, and fewer aggregates sent.** With proofs of hundreds of kilobytes, the
 network cannot afford to pass on four overlapping aggregates per committee as it does today with BLS. The topic uses
-today's superset rule: a node ignores an aggregate only if one already seen contains all of its attesters. The limit
+today's two rules: a node ignores an aggregate if one already seen contains all of its attesters, and it forwards only
+one aggregate per aggregator and epoch. The limit
 is at the sender. The four aggregators of a committee take turns. The aggregator at position p stops collecting votes
 at 40 % of the slot plus 5 % per position (4.8, 5.4, 6.0 or 6.6 s). It broadcasts 2.4 s later (7.2 to 9.0 s). Three
 constants set this schedule: `AGGREGATION_CUTOFF_BPS = 4000`, `AGGREGATE_DUE_BPS_PQ = 6000` and `AGGREGATOR_DELAY_BPS
 = 500`. An aggregator that has already received an aggregate containing all of its attesters does not broadcast. So a
-committee sends between one and four aggregates. A stricter rule at the receiver, "only the best", was tried for a day
-in November and dropped, because it stopped aggregates that held different votes (Chapter 28, Section 28.8.1).
+committee sends between one and four aggregates.
 
 **Inclusion two slots later.** A block includes attestations only from at least two slots before it
 (`MIN_ATTESTATION_INCLUSION_DELAY_PQ = 2`). The votes of slot N enter the chain at the earliest in block N+2, whose
@@ -531,8 +537,9 @@ post-quantum key before the fork are exited.
 
 ### 31.4.5 The load of PQ-Gasper, step by step
 
-We now compute the three numbers of Section 31.1 for PQ-Gasper. The inputs are the constants of the draft and
-today's validator count. The arithmetic is ours; the draft does not state it.
+We now compute the three numbers of Section 31.1 for PQ-Gasper. The inputs are the constants of the draft and the
+786,795 validators of 18 November 2026. On 23 December there were 679,424, and with them all votes would be 51.1 MB
+instead of 59.2 MB. The arithmetic is ours; the draft does not state it.
 
 **Step 1: the burst.** One unaggregated attestation is 16 bytes of indices, 128 bytes of vote data and a 2,264-byte
 signature: 2,408 bytes, ten times the 240 bytes of today. There are about 24,600 per slot.
@@ -621,9 +628,10 @@ cut-off and its broadcast, so the proving bar covers all four positions, from 4.
 runs from its start (12 s) to the votes of its attesters (15 s), the time in which the fork choice of slot N+1 counts
 the votes of slot N. Block N+2, at 24 s, carries one merged proof for slot N (at least 358 KiB; limit 1 MiB).
 
-How much does Bob upload in the whole slot? With four copies, the votes of his subnet are 14.8 MB and the block is
-1.5 MB. The aggregates are between 16.7 MB (one per committee) and 66.7 MB (all four). The sum is 33.0 to 83.0 MB, or
-22 to 55 Mbit/s on average, on a line of 20 (Chapter 28, Table 28.3). He also receives a lot. Csaba Kiraly counted
+How much does Bob upload in the whole slot? With four copies, the votes of his subnet are 14.8 MB and the block is 1.5
+MB. An aggregate is a proof of 252 KiB and about 2.6 kB of signature and vote data. Four copies of all aggregates are
+between 16.7 MB (one per committee) and 66.7 MB (all four). The sum is 33.0 to 83.0 MB, or 22 to 55 Mbit/s on average,
+on a line of 20 (Chapter 28, Table 28.3). He also receives a lot. Csaba Kiraly counted
 what a node with 8 data columns must receive at least, if every message arrives only once. His result is 9.47 MB per
 slot for PQ-Gasper with one aggregate per committee, against 2.1 MB for today's rules with the same payload ("What a
 node must receive in a post-quantum slot", 23 December 2026; 736,480 validators, a median payload scaled to a gas
@@ -816,7 +824,8 @@ Here the two designs must be compared with care. PQ-DC does not send fewer bytes
 the deadline away from most of them. Its claim is that bytes without a deadline are cheap and bytes with a
 3-second deadline are expensive. Without a deadline, finality votes can be collected by nodes with good
 connections, aggregated in several steps and over several slots, and included in a block whenever a proof is ready.
-A validator whose vote has been counted can stay silent until the height changes. Potuz puts it this way:
+A validator that has voted for the target of a height sends nothing more until the target changes. Potuz puts it this
+way:
 "Decoupled consensus solves both compute and bandwidth by simply moving the big broadcast out of the hot path. Weak
 validators do not need to include and aggregate finality attestations right away, and we can get a stable chain by
 broadcasting 512 votes instead of the current 30K."
@@ -927,8 +936,8 @@ common. If the set of voters changes quickly, the common part shrinks, and two c
 without anybody being slashed (Chapter 15). The specification therefore limits how fast the core can change. It has
 five rules.
 
-1. **A member stays as long as it is active.** A slashed member stays until its exit epoch. A member that leaves frees
-   its seat.
+1. **A member stays as long as it is active** and no entrant displaces it (rule 3). A slashed member can stay until
+   its exit epoch. A member that is no longer active frees its seat.
 2. **The target** is the list of the 7,168 best ranks among the members and the candidates that are not already
    exiting. A validator on this list that is not yet a member is an **entrant**. Entrants are served in the order of
    their rank.
@@ -939,7 +948,8 @@ five rules.
 4. **The budget** grows in each epoch by the exit churn limit. This is the stake of the attesting set divided by
    32,768, but at least 128 ETH. The first entrant that cannot be paid stops the process, and the rest of the budget
    is kept for the next epoch. If nobody waits, the rest is lost. A departure adds nothing to the budget.
-5. **During an inactivity leak nobody enters** the core, unless it is empty.
+5. **During an inactivity leak nobody enters** the core, unless it is empty. The budget does not grow in these epochs;
+   what was saved before the leak stays.
 
 **The orbit.** All candidates that are not in the core go into the lottery. The specification shuffles them and takes
 the first 1,024. The effective balance plays no role here: a validator with 32 ETH has the same chance as one with
@@ -951,7 +961,8 @@ the first 1,024. The effective balance plays no role here: a validator with 32 E
 >
 > Now D receives stake from a consolidation and has 4,096 ETH. The three best ranks are A, B and D. So D is an
 > entrant, and C has the lowest rank. The price is 4,096 + 2 × 2,048 = 8,192 ETH. We take the budget from a realistic
-> network: with a core of 26.6 million ETH the churn limit is 814 ETH per epoch. After 10 epochs 8,140 ETH are saved,
+> network: with 26.6 million ETH in the core and 0.08 million in the orbit the churn limit is 814 ETH per epoch. After
+> 10 epochs 8,140 ETH are saved,
 > which is not enough. In epoch 11 the budget is 8,954 ETH. D enters, and C leaves the core. The remaining 762 ETH are
 > lost, because no other entrant waits. From then on C takes part in the lottery, with the same chance as E.
 >
@@ -980,10 +991,13 @@ Table 31.3 - What the votes of core and orbit are used for (`specs/izar/`, 22 De
 | Eligible for the payload timeliness committee of its slot | yes | yes |
 
 **Finality.** A checkpoint is justified when target votes of the core reach two thirds of the core's total balance.
-The stake outside the core does not appear in the calculation, neither above nor below the line.
+The votes are those of the core of the checkpoint's epoch; the total is always the balance of the core of the current
+epoch. A slashed member counts in the total, but its vote does not count. The stake outside the core does not appear
+in the calculation, neither above nor below the line.
 
 **Fork choice.** A node takes the core from the state of the justified checkpoint and counts the latest message of
-each member. The proposer boost stays at 40 % of the weight of one slot, but this weight is now that of the core.
+each member that is not slashed. This message can also be a vote that the member cast earlier as part of the orbit.
+The proposer boost stays at 40 % of the weight of one slot, but this weight is now that of the core.
 
 **Proposers** are not affected. The protocol draws them from all candidates by effective balance, as before. The EIP
 rests its argument about censorship on this: "Censorship resistance at the level of proposers depends on who proposes
@@ -1007,8 +1021,8 @@ proposer 8. As today, a missed head vote has no penalty.
 > base reward is 10⁹ × 64 / √(44.4 × 10¹⁵) ≈ 303 gwei per ETH and epoch. A validator with 32 ETH has a base reward of
 > 9,696 gwei. A complete vote brings (15 + 26 + 15) / 64 of it: 8,484 gwei.
 >
-> The factor of the orbit is 200,000 / 1,024 ≈ 195. So the validator is drawn once in about 195 epochs, 20.8 hours,
-> and each duty pays 195 × 8,484 gwei ≈ 0.00166 ETH. That is exactly what it would earn in 195 epochs with a vote in
+> The factor of the orbit is 200,000 / 1,024 ≈ 195.3. So the validator is drawn once in about 195 epochs, 20.8 hours,
+> and each duty pays 195.3 × 8,484 gwei ≈ 0.00166 ETH. That is exactly what it would earn in 195 epochs with a vote in
 > each. A member of the core with 2,048 ETH earns 0.106 ETH in the same time, which is 64 times as much for 64 times
 > the stake.
 >
@@ -1070,9 +1084,10 @@ gantt
 The votes are due at 3 s, as in every design here. Nothing has to be proved, so they can be used at once: every node
 sees all of them and counts those of the core. The next block, at 12 s, already carries their signatures.
 
-**Step 1: sign and send.** A voter signs its attestation at an unused leaf and publishes one `SingleAttestation`. The
-256 voters of a slot form two committees of 128, but both use the same topic, `beacon_attestation_0`
-(`ATTESTATION_SUBNET_COUNT_IZAR = 1`). Every node subscribes to it.
+**Step 1: sign and send.** The protocol shuffles the attesting set of an epoch, core and orbit together, into 64
+committees of 128, two for each slot. So the number of orbit votes in a slot varies around 32. A voter signs its
+attestation at an unused leaf and publishes one `SingleAttestation`. Both committees of a slot use the same topic,
+`beacon_attestation_0` (`ATTESTATION_SUBNET_COUNT_IZAR = 1`). Every node subscribes to it.
 
 **Step 2: check and forward.** A node accepts one valid vote per validator and target epoch, and forwards it. It
 checks the signature by itself. Nobody aggregates: the topic `beacon_aggregate_and_proof` is removed.
@@ -1095,6 +1110,9 @@ validator index. The block has four limits:
   Izar);
 - at most 128 votes of the orbit.
 
+Nodes check the limits on signatures already when they receive the block on gossip, and they reject a block that
+breaks one. The limit for the orbit needs the beacon state, so only block processing checks it.
+
 Normally the block carries the 256 votes of the slot before it. If all voters agree, they are one attestation.
 
 **Step 4: after missed slots.** When slot N+1 has no block, the votes of slot N wait for the next one. The limit of
@@ -1105,14 +1123,15 @@ slots. When not all votes fit, the validator guide gives an order:
 1. Attester slashings come first.
 2. Only votes that still earn something for their voter are included.
 3. The votes of the previous slot come first, because only they still earn the reward for the head. Then come votes
-   that are still in time for the source reward (at most 5 slots old), then the rest.
+   that are still in time for the source reward (at most 5 slots old), then the rest. In the rest, votes with a target
+   in the previous epoch come first.
 4. Within a slot, the attestation with more voters comes first.
 5. An orbit vote beyond the 128th is left out, and the next vote is taken.
 
 The limit of 128 leaves the rest of a full block to the core, "whose votes count toward justification" (comment in the
 preset file). It can hurt the orbit. If four slots of one epoch fall into one block, they have on average 128 orbit
-voters, so the limit is exceeded in about half of the cases: 48 % in Kiraly's calculation, with 4 votes left out on
-average.
+voters, so the limit is exceeded in about half of the cases: 48 % in Kiraly's calculation. Then about 8 orbit votes
+are left out, or 4 on average over all cases.
 
 **The load for the home node.** We use the same model as for the other designs: Bob uploads four copies of each
 message on a line of 20 Mbit/s. The arithmetic is ours.
@@ -1185,11 +1204,13 @@ registered root (Section 31.4.2). The new mix is a hash of the old mix and the s
 between secrets. As today, it can only stay silent and lose its block.
 
 **Payload timeliness.** The committee has 32 seats, drawn from the voters of the slot by effective balance. Its votes
-are no longer put into blocks, because each would cost 2,264 bytes. This opens a small gap: a dishonest member can send
-different votes to different nodes, and no block will show one common list. The fork choice therefore needs a margin
-before it uses these votes against a proposer that built on an empty payload. The votes in favour of the payload must
-exceed those against it by more than 40 % of the 32 seats, so by at least 13. The margin has a price too: a proposer
-that controls 10 of the seats can now remove a payload that was in time, "where it needed half before" (EIP-8558).
+are no longer put into blocks, because each would cost 2,264 bytes. This opens a small gap: a dishonest member can
+send different votes to different nodes, and no block will show one common list. The fork choice therefore needs a
+margin before it uses these votes against a proposer that built on an empty payload. As before, more than half of the
+32 seats must vote for the payload. In addition, the votes in favour must exceed those against it by more than 40 % of
+the 32 seats, so by at least 13. Both tests are made twice: for the votes on timeliness and for the votes on the
+availability of the blob data. The margin has a price too: a proposer that controls 10 of the seats can now remove a
+payload that was in time, "where it needed half before" (EIP-8558).
 
 **Removed messages.** Blocks no longer contain voluntary exits, a sync aggregate, changes of BLS withdrawal
 credentials or payload votes. The topics for aggregates, exits, credential changes and sync committees disappear, and
@@ -1241,8 +1262,8 @@ leaves out the vote of an orbit validator, that validator loses a day of rewards
 vote.
 
 **Fewer voters per slot.** With 224 core votes per slot, chance has more influence than with 24,600. A large staker
-sometimes has nearly all votes of one slot. Then it can replace a block without help. This limits how large a
-validator may become.
+sometimes has more than half of the votes of one slot. Then it can replace a block without help. This limits how large
+a validator may become.
 
 > **Design decision: a maximum effective balance of 8,192 ETH**
 >
@@ -1251,7 +1272,7 @@ validator may become.
 > - **The options.** (a) 2,048 ETH, as since Electra. (b) 8,192 ETH (EIP-8561). (c) 16,384 ETH or more.
 > - **The choice and the reason.** (b). With (a) the core can hold at most 7,168 × 2,048 = 14.7 million ETH, a third
 >   of the stake. With (b) the limit is 58.7 million ETH, more than all stake of today. Above (b), chance becomes
->   dangerous. Potuz computed how often one staker with a third of the stake controls the whole committee of a slot
+>   dangerous. Potuz computed how often one staker with a third of the stake has more than half of the votes of a slot
 >   (chat of ACDC #194, 01:05:47 and 01:06:02). With the 43.8 million ETH staked in October 2026 it is "effectively
 >   never" at 2,048 ETH, about 8 times per year at 8,192 ETH and about 88 times per day at 32,768 ETH. If the total
 >   stake fell to 18.4 million ETH, as in 2023, it would be about 8 times per day at 8,192 ETH. He concluded: "I think
@@ -1265,8 +1286,10 @@ validator may become.
 > - **Status.** Scheduled for Izar (EIP-8561, Draft). The higher maximum is voluntary: a validator keeps 2,048 ETH
 >   until its owner chooses more.
 
-**Slower exits.** Other limits of the protocol are computed from the voting stake too. In the low scenario only
-814 ETH may exit per epoch, against 1,354 ETH if all 44.4 million ETH counted (our arithmetic). And the weak
+**Slower exits.** Other limits of the protocol are computed from the voting stake too. In the low scenario only 814
+ETH may exit per epoch, against 1,354 ETH if all 44.4 million ETH counted (our arithmetic). The penalty for slashings
+that happen together (Chapter 15) is measured against the voting stake as well, so the same slashed stake costs more.
+And the weak
 subjectivity period (Chapter 15) now rests on the balance of the core and on the speed at which the core changes.
 
 **Light clients.** Izar removes the sync committee and puts nothing in its place. A proposal exists: a light client
@@ -1384,8 +1407,8 @@ opposed the decision itself. Section 31.6.6 describes these costs.
 
 ## 31.8 The designs side by side
 
-Table 31.5 puts all designs of this chapter and of Chapter 29 into one view. "Votes per slot" assumes today's
-validator count for the designs that could run on mainnet.
+Table 31.5 puts all designs of this chapter and of Chapter 29 into one view. "Votes per slot" assumes the 786,795
+validators of 18 November 2026 for the designs that could run on mainnet.
 
 Table 31.5 - Consensus designs compared by what they ask of the network (23 December 2026; post-quantum sizes with
 2,264-byte signatures)
@@ -1612,9 +1635,9 @@ were designed for such loads: ethp2p (Chapters 32 and 33), Waggle (Chapter 34) a
   votes from all validators once per round, as separate messages.
 - **Dynasty** - in EIP-8453 in the `pq` branch, the period between finalizations of blocks of the current dynasty;
   each new dynasty moves one head-vote seat index to the newer of two frozen balance snapshots.
-- **Fast lock, slow lock** - in Goldilocks, a mark on a block that recent head votes supported; the fork choice
-  starts from the latest live lock. In the `pq` branch a fast lock needs 327 tickets, and a slow lock is a common
-  ancestor of 32 slots of confirmations.
+- **Fast lock, slow lock** - in Goldilocks, a mark on a block that recent head votes supported; the fork choice starts
+  from the highest live lock. In the `pq` branch a fast lock needs 327 tickets, and a slow lock is a common ancestor
+  of 32 slots of confirmations.
 - **Finality gadget (FG)** - the part of a two-layer consensus protocol that marks blocks as final; in decoupled
   consensus it advances through heights using target, timeout and finality votes.
 - **Goldfish** - an available-chain protocol with vote expiry and view-merge, published in 2022.
@@ -1641,11 +1664,12 @@ were designed for such loads: ethp2p (Chapters 32 and 33), Waggle (Chapter 34) a
   `specs/_features/pq/` in the branch `pq` of the consensus specifications; not scheduled.
 - **PQ Orbit** - EIP-8558, the main feature of Izar: Gasper with hash-based signatures and at most 8,192 voters per
   epoch (core and orbit), without aggregation.
-- **Round** - in EIP-8453, 8 slots; every validator sends one finality-gadget attestation per round.
+- **Round** - in EIP-8453, 8 slots; every validator sends at most one finality-gadget attestation per round.
 - **Ticket** - in EIP-8453 in the `pq` branch, a balance-proportional share in the per-slot head-vote lottery,
   drawn privately from the validator's secret for the slot. A validator with at least one ticket casts one head
   vote, weighted by its tickets.
-- **Timeout vote** - a finality-gadget vote to leave the current height without justifying its target.
+- **Timeout vote** - a finality-gadget vote of a validator that has already voted for another target at the same
+  height. It helps to leave the height, but it does not help to justify the new target.
 - **View-merge** - a rule by which validators merge the set of votes listed by the proposer into their own view
   before computing the head.
 - **Vote expiry** - a fork-choice rule that counts only votes from the previous slot.
@@ -1673,7 +1697,7 @@ were designed for such loads: ethp2p (Chapters 32 and 33), Waggle (Chapter 34) a
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
   (types, constants), then `validator.md` (leaf counter, "Protection best practices") and
   `p2p-interface.md`. State described here: commit `4aa9b2e` of 15 December 2026.
-- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme of all
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme of all
   three designs, with its costs and its security claims; under audit.
 - EIP-8530, "Post-Quantum Consensus Signatures" (Draft, created 3 December 2026): `EIPS/eip-8530.md`; discussion
   <https://ethereum-magicians.org/t/30592>. The merged text still describes aggregation; EIPs pull request #13019

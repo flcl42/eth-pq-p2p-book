@@ -1071,7 +1071,7 @@ Primary sources:
 - Vyzovitis et al., GossipSub: Attack-Resilient Message Propagation in the Filecoin and ETH2.0 Networks (2020),
   https://arxiv.org/abs/2007.02754 - attack scenarios, degree sensitivity, baselines for flooding and square-root push.
 - Naumenko et al., Erlay (2019), https://arxiv.org/abs/1905.10518 - bandwidth and latency of reconciliation.
-- minisketch README, https://github.com/sipa/minisketch - PinSketch capacity and comparison with IBLT.
+- minisketch README, https://github.com/bitcoin-core/minisketch - PinSketch capacity and comparison with IBLT.
 
 Forum posts, documentation and measurements:
 

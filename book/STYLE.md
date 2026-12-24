@@ -135,6 +135,10 @@ A chapter normally has between three and ten decision boxes. They are the book's
   experiment exists; quote its measured output, do not invent output).
 - `> **Common mistake.**` - a misunderstanding that engineers really have, and the correction.
 - `> **History.**` - a short account of how something came to be, when it explains the present shape.
+
+The book describes the current state and the planned future state. It is not a change log. Do not tell how a text, a
+size or a constant moved from one draft to the next, and do not add a page about what changed in the book. Keep a past
+state only when the reader needs it to understand the present design, a decision or a measurement that used it.
 - `> **Status (November 2026).**` - for moving targets.
 
 ## 6. Diagrams, tables, code

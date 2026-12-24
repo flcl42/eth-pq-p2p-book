@@ -1287,7 +1287,7 @@ Primary sources:
 - EIP-7870, https://eips.ethereum.org/EIPS/eip-7870 - recommended bandwidth for nodes.
 - EIP-8142, Block-in-Blobs, https://eips.ethereum.org/EIPS/eip-8142; EIP-8025 feature specification,
   https://github.com/ethereum/consensus-specs/tree/031e521f0a82b0e475ecfc13f79dd251a6284fc2/specs/_features/eip8025.
-- MEV-Boost, https://github.com/flashbots/mev-boost - default timeouts and the timing-games mode.
+- MEV-Boost, https://github.com/PBS-Foundation/mev-boost - default timeouts and the timing-games mode.
 - Schwarz-Schilling et al., "Time is Money: Strategic Timing Games in PoS Protocols", https://arxiv.org/abs/2305.09032.
 
 Measurements and forum posts:

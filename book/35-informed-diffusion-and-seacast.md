@@ -2071,7 +2071,7 @@ Primary sources (specifications, data, EIPs):
   binding (Chapter 34).
 - The strawmap, https://strawmap.org (version of 14 December 2026) - for "fast payload broadcast" in J*.
 - Batch publishing in go-libp2p-pubsub, https://github.com/libp2p/go-libp2p-pubsub/pull/607
-- Quint, https://quint-lang.org/ and Veil, https://github.com/verse-lab/veil - the tools of the formal model.
+- Quint, https://quint.sh/ and Veil, https://github.com/verse-lab/veil - the tools of the formal model.
 
 Posts and notes, in order:
 

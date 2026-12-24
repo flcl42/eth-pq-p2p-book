@@ -340,27 +340,31 @@ repository, linked from topic 25642; prototype numbers, not EIP-8479 numbers)
 The same profile gives different times in different sweeps, because each sweep is a separate set of 100 runs. The
 profile `b2-c32-r14-w1` took 4.808 s in the blob-size sweep, 5.128 s in the cell-size sweep, 4.892 s in the
 row-count sweep and 5.498 s in the WHIR-rate sweep. So the WHIR rate 1/4 row (7.138 s) should be compared with
-5.498 s, not with 4.892 s. Runs of one profile differ by up to about 14 % in these tables, so smaller differences
+5.498 s, not with 4.892 s. Runs of one profile differ by up to about 21 % in these tables, so smaller differences
 between profiles from different sweeps do not mean much.
 
 Four facts follow from the table.
 
 1. **The proof is a few hundred kilobytes and almost flat.** From 1 row to 32 rows the payload grows 32 times and
-   the proof grows from 277 KB to at most 400 KB. This is the same behaviour as the aggregation proofs of Chapter 27,
+   the proof grows from 277 KB to at most 390 KB (421 KB with the precompile of the table's last row). This is the same
+   behaviour as the aggregation proofs of Chapter 27,
    for the same reason: the bytes are mostly WHIR openings, whose number grows only slowly with the statement.
 2. **Proving time grows with the data.** The best profiles prove about 0.9 MiB of payload per second ("roughly 0.9
-   MiB/s across the strongest measured profiles"; the best single value is 907.38 KiB/s for `b4-c64-r14-w1`). This
-   rate counts only the LeanVM proof. The authors' "full DAS throughput", which adds encoding, commitment, openings,
-   verification and modelled transfer at 50 Mbit/s, is lower: at best 620.61 KiB/s. A server CPU (AMD EPYC 9V74) had
-   about 30 % higher proving throughput (1,183.20 KiB/s for the same profile). The bottleneck is "Poseidon calls for
+   MiB/s across the strongest measured profiles"). Without the leanVM precompile the best value is 907.38 KiB/s, for
+   `b4-c64-r14-w1`; with it, 1,109.84 KiB/s, for `blob-ext-2x-c128-14`. These rates count only the LeanVM proof. The
+   authors' "full DAS throughput", which adds encoding, commitment, openings, verification and modelled transfer at
+   50 Mbit/s, is lower: at best 620.61 KiB/s without the precompile and 753.98 KiB/s with it. A server CPU (AMD EPYC
+   9V74) had about 30 % higher proving throughput (1,183.20 KiB/s for `b4-c64-r14-w1`). The bottleneck is "Poseidon
+   calls for
    cell/row/column commitments and extension-field operations for RS membership".
 3. **Verification is cheap.** 29-58 ms per proof on the desktop, whatever the payload.
 4. **There are cliffs.** Row counts that reach a power of two pay for padding inside the proof system: 32 rows took
    21.4 s against 12.1 s for 30 rows. The authors find that "row counts around n=12 to n=14 avoid the large
    proving-time cliffs".
 
-Now do the arithmetic for mainnet. Twenty-one blobs of 128 KiB are 21 × 128 = 2,688 KiB of payload. At the best
-measured rate of 907 KiB/s, proving takes 2,688 / 907 ≈ 3.0 s on the 16-core desktop; at the server's 1,183 KiB/s,
+Now do the arithmetic for mainnet. Twenty-one blobs of 128 KiB are 21 × 128 = 2,688 KiB of payload. At the best rate
+without the precompile, 907 KiB/s, proving takes 2,688 / 907 ≈ 3.0 s on the 16-core desktop (2.4 s with the precompile,
+at 1,110 KiB/s); at the server's 1,183 KiB/s,
 about 2.3 s. With the full pipeline rate of 620.61 KiB/s it is 2,688 / 620.61 ≈ 4.3 s. (The prototype's payload is
 measured in its extension-field encoding, so this is an order of magnitude, not a precise conversion.) For
 comparison, the Gloas mainnet config gives the builder until 6 s into the slot to reveal the payload
@@ -379,9 +383,7 @@ has its own Merkle tree, and a tree over the 32 row roots gives the commitment, 
 sibling hashes. Commitment and membership test differ from the LeanDA prototype's. The leanVM README benchmarks one
 commitment over 32 blobs (4 MiB of payload, WHIR rate 1/2) on an M4 Max laptop with 12 performance cores, CPU only. On
 23 December 2026 it reports a proof of 339.5 KiB, a proving time of 0.693 s (46.192 blobs/s, 5.774 MiB/s) and 8.24 ms
-for verification. Two weeks earlier the same run took 0.56 s and gave a proof of 288.6 KiB. The main reason for the
-change is security: on 13 December leanVM moved from a 128-bit to a 192-bit field in order to reach 128-bit soundness,
-so each field element in the proof became longer and each multiplication more expensive.
+for verification. leanVM works in a 192-bit field to reach 128-bit soundness.
 
 At 5.774 MiB/s, 21 blobs of 128 KiB (2.625 MiB) would take about 2.625 / 5.774 ≈ 0.45 s. Because the matrix is always
 padded to 32 rows, the measured 0.693 s for 32 blobs is the safer estimate (our arithmetic; the README reports no run
@@ -407,6 +409,9 @@ Table 40.3 - Three forms of LeanDA
 | One proof covers | the whole block | up to 32 blobs | a **blob batch**: any list of blobs, also of several transactions |
 | Who proves | the builder | not said | a "proof producer"; the proof is folded into the block's recursive STARK (EIP-8288) |
 | Who verifies the proof | every sampling node | a node that checks blobs | the execution layer, as part of the block's recursive STARK |
+
+The number of random points follows from the size of the field from which the point is drawn (our reading): about 2^155
+elements in the prototype and 2^192 in leanVM, where one point is enough, but only 2^128 in the draft.
 
 The choice of one tree per blob is a networking decision, and the draft explains it.
 
@@ -459,7 +464,12 @@ with different 4-byte prefixes, so that nobody can present an inner node as a ce
 
 **The proof.** One LeanDA proof covers a **blob batch**, a list of blobs that may come from several transactions. The
 prover takes the blobs as private input and shows two things: the tree roots of the batch were computed from these
-blobs, and every blob passes the membership test of Section 40.3.2 at two random points. Both points come from one
+blobs, and every blob passes a membership test at two random points. The test has the same purpose and the same error
+bound as the one in Section 40.3.2, but another form, because a binary field has no root of unity ω of even order. The
+extended blob is the list of values that one polynomial of degree below k takes at 2k = 16,384 fixed field elements,
+and the first half of the list is the data. For a random point r, the guest multiplies each symbol by a public weight
+computed from r and from the position of the symbol, and adds the products. The sum is 0 for every code word. For any
+other row it is 0 with probability at most (k − 1) / 2^128. Both points come from one
 Keccak-256 hash over the batch's list of commitments: the first 16 bytes are point 0, the last 16 bytes point 1.
 
 > **Example.** A blob has k = 8,192 = 2^13 data symbols, and the field has 2^128 elements. A row that is no code word
@@ -467,8 +477,8 @@ Keccak-256 hash over the batch's list of commitments: the first 16 bytes are poi
 > 2^-230 (our arithmetic, for one try, with the bound of Section 40.3.2). An attacker with 2^128 tries would beat one
 > point, but not two.
 
-**Blobs of other sizes.** The first draft of October also made the blob size variable. In November the authors moved
-this idea to a draft of its own, **EIP-8521**, "Variable-Size Blobs" (open pull request #12720). It builds on EIP-8479
+**Blobs of other sizes.** A draft of its own, **EIP-8521**, "Variable-Size Blobs" (open pull request #12720), makes the
+blob size variable. It builds on EIP-8479
 and does not change it. The reason is economic: a rollup with little data must today pay for a full blob or wait until
 it has filled one. In EIP-8521 a blob may have any extended size that is a power of two from 2,048 bytes to 1 MiB. The
 number of cells stays 128, so the cells have 16 to 8,192 bytes. The commitment then also contains the length, and a
@@ -813,7 +823,8 @@ For the beacon block there are now proposals that work like the columns do today
 block into chunks that a node can check one by one. A draft of 23 December, "Bitmap-Based Chunk Broadcast" (open pull
 request #13020), adds bitmaps, so that nodes ask only for the chunks they lack, as EIP-8136 does with cells. In
 Kiraly's simulations of 1,000 nodes, 99 % of them then had a block with 2.32 MB of signatures within 3 seconds, also
-from a home proposer. With the forwarding of EIP-8554 alone the limit was 1.16 MB (ethereum-magicians.org topic
+from a home proposer. With the forwarding of EIP-8554 alone the limit for a home proposer was 1.16 MB
+(ethereum-magicians.org topic
 30909).
 
 ## 40.6 Timing: why data availability can come later than signatures
@@ -838,11 +849,9 @@ expects leanVM to be ready at the end of July 2027, after a code freeze, a forma
 Devs call has placed EIP-8479 in a fork. In the chat of the PQAI community call on 15 December, Ansgar Dietrichs gave
 rollups a rough date: "DA will be fully PQ safe later next year as well" (01:44:46).
 
-Earlier plans had other orders. The strawmap put leanDA sampling into the same fork as the post-quantum votes: J* in its
-version of 2 November 2026, I* in the version of 14 December. The pqai27 proposal of November wanted it in I*, together
-with EIP-8288, one fork after post-quantum accounts and consensus. I* is the old name of Izar, and the choice of PQ
-Orbit on 22 December decided this question in practice: Orbit was chosen because it needs no leanVM, and EIP-8479 cannot
-work without leanVM.
+The strawmap, in its version of 14 December 2026, has another order: it puts leanDA sampling into the same fork as the
+post-quantum votes, I*. This is the old name of Izar. The choice of PQ Orbit on 22 December decided the question in
+practice: Orbit was chosen because it needs no leanVM, and EIP-8479 cannot work without leanVM.
 
 The reason is that urgency depends on three things besides the date of the break: the damage, the fallback, and the
 length of the migration. For data availability, all three point the same way.
@@ -899,7 +908,7 @@ the calldata fallback would carry the data at reduced capacity for as long as th
 >   (b) would take this advantage away. pqai27 describes the time in between: "Ethereum can keep running safely no
 >   matter what, at reduced capacity if necessary".
 > - **If we had chosen differently.** (a) would need a proof path without EIP-8288: each blob's proof in the block or
->   in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about 3 s
+>   in the sidecars, about 277-421 KB per proof in the prototype, or a builder proving on the critical path: about 3 s
 >   per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (23 December 2026). (b) would end
 >   the exposure of blobs together with that of the votes, but Izar would wait for the proving stack. The price of (c):
 >   if Q-day came before that later fork, rollups would live on calldata until then. In its favour, the draft's
@@ -974,7 +983,7 @@ place. In what order all these pieces can be changed on a running network is the
 - With a 128-bit hash, the machine-checked security bound of LeanDA says nothing beyond about 2^85.3 hash queries; a
   two-SNARK variant proposed on 24 November 2026 brings it close to 128 bits, at the price of a second proof whose
   cost has not been published.
-- In the prototype the proof is about 277-400 KB, takes seconds to compute (about 0.9 MiB of payload per second on a
+- In the prototype the proof is about 277-421 KB, takes seconds to compute (about 0.9 MiB of payload per second on a
   16-core desktop) and tens of milliseconds to verify. leanVM's own Keccak-256 circuit proved 32 blobs in about 0.69 s
   on a laptop (23 December 2026). Neither is exactly the draft's construction.
 - Draft EIP-8479 keeps blobs of 128 KiB, 128 columns, custody, subnets, sampling and recovery thresholds. It uses one

@@ -1607,8 +1607,8 @@ Primary sources:
   <https://github.com/leanEthereum/leanVM> - the lean consensus specification and the aggregation zkVM.
 - Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum",
   <https://eprint.iacr.org/2025/055.pdf> - the paper behind the validator signature scheme.
-- leanXMSS, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026), and leanSPHINCS,
-  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the normative specifications in Lean 4; the security
+- leanXMSS, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026), and leanSPHINCS,
+  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`) - the normative specifications in Lean 4; the security
   statements are in `formal/Statements/`. The Izar specification sets `XMSS_SIGNATURE_SIZE` to 2264.
 - Buterin, "Why 160 bits should be Ethereum's long-term security level" (14 December 2026),
   <https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775> - the reasons for

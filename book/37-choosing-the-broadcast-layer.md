@@ -1439,7 +1439,9 @@ every message of a slot, for PQ-Gasper and for PQ Orbit. Sections 36.8.10 and 36
 results. For this chapter four lines are enough:
 
 - PQ-Gasper: only SEACAST delivered everything in time to 50/25 links. EIP-8529 repaired the aggregates, but block and
-  payload on plain gossipsub still came late, because the downlink was full.
+  payload on plain gossipsub still came late, because the downlink was full. Gossipsub-Plus came close once its nodes
+  dropped the votes and aggregates of a slot at its end: every payload of 1 MiB was in time, and at least 98.7 % of the
+  votes inside the aggregates.
 - PQ Orbit with a payload of 1 MiB: gossipsub lost most 50/25 nodes from the second slot on. Gossipsub-Plus, which
   changes no message, kept up.
 - PQ Orbit with a payload of 5.6 MB, or with a payload of 1.68 MB from a home builder: only SEACAST kept up.
@@ -2259,7 +2261,7 @@ Specifications and proposals:
   `specs/03-broadcast/` describe the broadcast, `specs/06-adoption/04-execution-payloads.md` the proposal for payloads.
 - gossipsub v1.1: <https://github.com/libp2p/specs/blob/master/pubsub/gossipsub/gossipsub-v1.1.md>; all versions and
   extensions: <https://github.com/libp2p/specs/tree/master/pubsub/gossipsub>.
-- Waggle implementations: <https://github.com/sukunrt/go-waggle>, <https://github.com/sigp/waggle>; the payload
+- Waggle implementations: <https://github.com/sukunrt/go-waggle>, <https://github.com/sigp/waggle-rs>; the payload
   binding in Lighthouse: <https://github.com/dknopik/lighthouse/tree/waggle-eip-8411>; EIP-8334 in Prysm:
   <https://github.com/sukunrt/prysm/tree/eip-8334-waggle>.
 - The post-quantum consensus specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq>.

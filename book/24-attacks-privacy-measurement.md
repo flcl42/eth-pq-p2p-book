@@ -1135,7 +1135,7 @@ Forum posts, measurements and other material:
 - ethPandaOps, "Bimodal Aggregate Attestations",
   https://investigations.ethpandaops.io/2026-02/bimodal-aggregate-attestations/ (2026) - the IGNORE delay of section
   24.3.2.
-- Ethereum Foundation, public attack nets, https://github.com/ethresearch/public-attacknets (2020).
+- Ethereum Foundation, public attack nets, https://github.com/ethereum/public-attacknets (2020).
 - Discord transcripts: `sources/discord/archive/networking.md` (privacy, Tor, scoring), `attacknets.md`,
   `single-secret-leader-election.md`, `allcoredevs/2023.md` and `consensus-dev/2023.md` (May 2023 non-finality),
   `allcoredevs/2024.md` (September 2024 blob reorg), `discv5-focus.md` (May 2020 discovery spam).

@@ -1046,7 +1046,7 @@ Primary sources
 - EIP-8292, Post-Quantum Attestation Aggregators (Draft), https://eips.ethereum.org/EIPS/eip-8292 - the aggregator role
   and the proving benchmarks quoted in section 29.8.3.
 - leanEthereum/pm, https://github.com/leanEthereum/pm - devnet plans and interop-call notes.
-- leanXMSS, https://github.com/ethereum/lean-xmss (commit `d0c79c5`, 22 December 2026) - the signature that the
+- leanXMSS, https://github.com/ethereum/lean-xmss-specs (commit `d0c79c5`, 22 December 2026) - the signature that the
   beacon-chain specification took over from the lean track, in its present form.
 
 Forum posts, blogs and talks

@@ -211,8 +211,9 @@ Table 33.1 - What the engine asks of a scheme (`broadcast/scheme.go`, 23 Decembe
 >   to fix one scheme per topic, so the flexibility mostly serves research.
 > - **Status.** Implemented in the Go reference code (23 December 2026). Not part of any Ethereum specification.
 
-**What the first design looked like.** Until 7 December 2026 the session was visible on the wire. The origin opened a
-session stream to each peer with a **preamble**: the parameters of the code and a list with the hash of every chunk.
+**What the first design looked like.** Until 7 December 2026 the session was visible on the wire. For each object, the
+two nodes of a connection each opened a session stream to the other. It began with a **preamble**: the parameters of the
+code and a list with the hash of every chunk.
 Chunks travelled on streams of their own, and a receiver could not use a chunk before it had the preamble. The code
 object was called a *strategy*. Chapters 35 and 37 describe measurements of that version, under the name ECBroadcast.
 We return to it only where it explains a present choice.
@@ -358,8 +359,9 @@ not sent yet. Bob stops both senders with one datagram each.
 > - **The choice and the reason.** (c). A stream per piece lets the receiver cancel one piece after its head without
 >   touching the others: "Ephemeral streams are cheap in QUIC" (the first specification). The step from (b) to (c)
 >   followed 252 simulated runs. In cut-through mode the self-describing pieces met 393 of 414 deadlines, the older
->   form 384 of 414. The sum of all bytes was 22 % lower; most of that came from one case, and in the median case it
->   was 0.7 % lower. The report's verdict was to delete the older wire format.
+>   form 384 of 414. All nine extra deadlines, and more than half of the saved bytes, came from one case: an object of
+>   2 MiB whose origin has an uplink of 10 Mbit/s. The sum of all bytes was 22 % lower, but in the median case only
+>   0.7 %. The report's verdict was to delete the older wire format.
 > - **If we had chosen differently.** With (a), a lost packet delays all pieces behind it, and a piece that nobody
 >   needs must still be read. With (b), a piece carries neither root nor proof, so its head is smaller. But a
 >   piece that overtakes the opening message must be parked, and the hash list grows with the number of pieces. The
@@ -379,8 +381,9 @@ n − k are **parity shards**, computed from them. Any k of the n shards rebuild
 property for blob cells; `experiments/erasure-coding` (Part 1a) works a hand example over GF(17) in which three
 survivors out of six give back the data and two survivors give nothing at all.
 
-The number of shards is fixed for a topic, so the size of a shard grows with the object. Zeros fill the last shard
-when the length is not a multiple of k.
+The number of shards is fixed for a topic, so the size of a shard grows with the object. It is the length of the
+object divided by k and rounded up; above 256 shards it is also rounded up to a multiple of 64 bytes. Zeros fill the
+space after the end of the object: usually a part of the last shard, for a very short object more than one shard.
 
 ```text
 object      shard = object / 16    all 32 shards    one shard at 20 Mbit/s
@@ -406,9 +409,12 @@ a relay can forward nothing before it has one whole shard. The benchmarks of Oct
 2 MiB object had k = 128 and n = 256, a shard took 6.6 ms, and the list of hashes had 256 entries.
 
 One gap is important for client teams. The note "does not specify the parity construction, so an independent
-implementation cannot yet reproduce a root from it". The code uses the Go library `klauspost/reedsolomon` v1.12.5: one
-construction up to 256 shards, and another, named Leopard, above that. A second implementation would have to produce
-the same parity bytes, or its roots would differ. Issue #7 of the repository asks for such a text; it is open.
+implementation cannot yet reproduce a root from it". The code uses the Go library `klauspost/reedsolomon` v1.12.5. Up
+to 256 shards, each byte position is a code word of its own: the values of a polynomial of degree below k at the
+points 0 to n − 1, over GF(2⁸) with the field polynomial 0x11D (our reading of the library's source). This is the code
+of `experiments/erasure-coding`. Above 256 shards the library uses another construction, named Leopard, over GF(2¹⁶).
+A second implementation must produce the same parity bytes, or its roots differ. Issue #7 of the repository asks for
+such a text; it is open.
 
 ### 33.4.2 The manifest, which replaced the preamble
 
@@ -526,8 +532,8 @@ shards he has verified, and **`receiving`**, the numbers that are reserved now. 
 The report is one datagram, and it goes to every member of the topic. It always contains the full state, so a lost
 datagram does no lasting harm: the next one repeats everything. The epoch is a counter that rises with each new
 session of the node; it has nothing to do with the epochs of consensus. Together with the sequence number it lets a
-receiver ignore a report that is older than the last one. A report is also ignored if it sets a bit at n or above, or
-marks one shard in both bitmaps.
+receiver ignore a report that is older than the last one. Both counters start at 1, and a report with a 0 in one of
+them is invalid. A report is also ignored if it sets a bit at n or above, or marks one shard in both bitmaps.
 
 Bob sends a report when a reservation begins or ends. The note says "each time". The code is more careful: it waits
 8 ms per peer and sends only the newest report of each object.
@@ -584,16 +590,18 @@ flowchart TD
 ```
 
 The upper steps remove shards, the lower ones order what is left. "Bob has it" is true if his bitmap says so, if he
-sent the shard to Carol, or if he answered `Redundant`. The number of sendings of a shard is its **allocation count**.
-It rises when a sending starts and falls again if the sending does not succeed.
+sent the shard to Carol, if he answered `Redundant`, or if Carol has finished sending it to him (see "Two repairs"
+below). The number of sendings of a shard is its **allocation count**. It rises when a sending starts and falls again
+if the sending does not succeed.
 
 > **Example.** Carol, a relay, holds shards 0, 3 and 7. She has sent shard 0 once, the others never. She serves two
 > members, Bob and Dave. Bob's report says: have nothing, receiving 7. For Bob, 7 goes last, and shard 3 has a lower
 > count than shard 0, so he gets shard 3. Its count is now 1. Dave's report says: have 3, receiving nothing. Shard 3
 > is out, and shard 7 has count 0, so Dave gets shard 7.
 
-The random order is computed from a secret number of the node, the peer and the shard number. Two relays with the same
-shards therefore start with different ones, and one relay offers different shards to different peers. The code of
+The random order is computed from three values: a secret random number that the node draws for each object, the peer,
+and the shard number. Two relays with the same shards therefore usually start with different ones, and one relay offers
+different shards to different peers. The code of
 October had the first half of this idea: an **emit planner** kept the shards in a heap, least-sent first, with one
 random order per relay for all its peers.
 
@@ -713,7 +721,9 @@ The evidence must bind all fields that the engine then holds fixed: object ID, r
 > **Example.** Suppose the signature covers only the object ID. Mallory takes a genuine signature from a shard of
 > Alice, builds 32 garbage shards with a root of her own, and sends them to Bob first. `Admit` accepts, because the
 > signature is genuine. Now Mallory's root is the stored one. When Carol offers an honest shard, its root contradicts
-> the stored one, so Bob refuses it and reports *Carol*. (Our analysis of the code.)
+> the stored one, so Bob refuses it and reports *Carol*. If 16 of Mallory's shards arrive, Bob decodes garbage. His
+> application rejects it, and he then refuses Alice's object as well for at least 30 s, because it has the same ID
+> (Section 33.7.2). (Our analysis of the code.)
 
 ethp2p does not define any evidence, and no Ethereum rule for it exists. In the project's simulator the field is empty
 and `Admit` accepts everything. So none of the published numbers includes the cost of a signature check.
@@ -856,9 +866,9 @@ small. ethp2p's defaults were chunks of 16,384 bytes and 8 chunks per generation
 3. **Reports.** A node reports pairs of (generation, rank). Unlike an RS bitmap, this tells only how much a node
    holds, not which pieces, because any fresh combination is almost surely innovative while the receiver is below full
    rank.
-4. **Two limits.** Each accepted chunk allows four sendings in its generation. And a relay sends a peer no more chunks
-   of a generation than its own rank, counting the chunks it received from that peer. Beyond that, a combination would
-   lie in what both already know.
+4. **Two limits.** Each accepted chunk allows four sendings in its generation. This limit ends when the relay has
+   decoded the whole message. And a relay sends a peer no more chunks of a generation than its own rank, counting the
+   chunks it received from that peer. Beyond that, a combination would lie in what both already know.
 5. **Decoding.** A node reduces each arriving chunk against those it has. A chunk that reduces to zero is not
    innovative and is dropped. At full rank the node solves the rest.
 
@@ -942,30 +952,32 @@ still lack them.
 ### 33.7.2 How long an object lives
 
 An object is worth sending only for a part of a slot. Each session therefore has an end time, the **serve window**.
-The application can set it when it publishes or admits the object. Without a value it is the deadline of the
-publisher's span, or 30 s. When the window ends, the node resets its transfers with `Closing` and drops the shards.
+The application can set it when it publishes or admits the object. Without a value, the publisher uses the deadline of
+its span, or 30 s if it has no span; a relay always uses 30 s. When the window ends, the node resets its transfers with
+`Closing` and drops the shards.
 
 The application can end a session earlier: it **retires** the object. The node then keeps only a mark with the object
 ID, for at least 30 s, and answers every late shard with `Redundant` and `ENOUGH`. Without the mark, the next late
-shard would look like a new object and open a new session. A topic keeps at most 4,096 marks.
+shard would look like a new object and open a new session. A topic keeps at most 4,096 marks. The answers *Reject* and
+*Ignore* leave the same mark. So after a rejected object the node refuses every object with that ID until the mark
+ends, also an honest one.
 
 This is ethp2p's answer to the leak of old traffic into the next slot, which its authors criticise in gossipsub
-(Chapter 32, Section 32.2). In the first design a session lived for 5 minutes, or 25 slots, and its end was an open
-question.
+(Chapter 32, Section 32.2).
 
 ### 33.7.3 Limits, and what is left for an attacker
 
 A node must not store or read without bound for strangers. The defaults:
 
 - an object has at most 16 MiB, a head at most 32 KiB, and the evidence at most 16 KiB;
-- per topic, at most 32 objects and 64 MiB wait to be completed or accepted, and at most 256 objects are active;
+- per topic, at most 32 objects and 64 MiB wait to be completed or to be fetched by the application, and at most 256
+  objects are active;
 - one member can have at most 4 objects open for which no shard has been verified yet, with together at most half of
   the 64 MiB; a peer that has not subscribed can have one;
 - one peer has at most 16 piece streams handled at once, and is sent at most 8 at once;
 - a head must arrive within 5 s, a body within 10 s.
 
-What does not fit is refused with `Refused`. In the first design, a decoded object was dropped without a word to the
-peers when the application was too slow to take it.
+What does not fit is refused with `Refused`.
 
 > **Example.** Can Mallory keep Bob from getting shards? She sends the heads of 16 different shards and then just
 > enough bytes to satisfy the lease, about 105 kbit/s for each: 1.7 Mbit/s together. She holds 16 of the 32 numbers for
@@ -1036,20 +1048,24 @@ What does the table show?
 - **The byte advantage over gossipsub is not stable.** On the first object gossipsub sent 2.1 times as much, on the
   second 1.07 times. The note does not explain the difference.
 
-**The smaller runs.** They use simnet with 8 to 20 nodes and answer narrower questions.
+**The smaller runs.** They use simnet with 8 to 20 nodes and answer narrower questions. The first two items come from
+prototypes that did not have the bitmaps and reservations of Section 33.4.4 yet. The steered code is faster in the same
+kind of networks: for 2 MiB the note gives a 99th percentile of 2.1 s in the mesh of 20 nodes, and of 2.7 s in the
+network with the slow origin.
 
 - *Cut-through or after validation?* With 2 MiB and a deadline of 4 s, the after-validation mode reached between 0 and
   71 % of the nodes, depending on the network. Cut-through reached all of them in the three networks without loss, with
   99th percentiles of 1.4 to 3.0 s.
 - *Coding or whole objects, after validation?* Both met 292 of 414 deadlines. At 64 KiB whole objects cost fewer bytes;
-  at 256 KiB RS was 12 to 20 % faster at the 99th percentile in three of four networks. So the authors recommend whole
+  at 256 KiB RS was 8 to 20 % faster at the 99th percentile in three of four networks. So the authors recommend whole
   objects up to 64 KiB and RS from 256 KiB.
 - *Priorities.* With incremental streams, all 33 deliveries of one 2 MiB case missed the deadline; without, none did.
 - *Loss.* With 2 % packet loss and two lost neighbours, objects of 64 and 256 KiB always arrived, but 2 MiB met its
   deadline in 6 of 27 cases. The authors suspect the congestion control of the QUIC library (Chapter 32, Section
   32.4.2).
-- *Attackers.* In a mesh of 20 nodes, three sent slowly, sent false shards or sent false datagrams. 256 KiB arrived in
-  45 of 45 cases, 2 MiB in 44 of 45, and no node ended with a corrupted object.
+- *Attackers.* In a mesh of 20 nodes, three sent slowly, sent false shards or sent false datagrams. In addition 0.5 %
+  of the packets were lost, and one honest relay left. 256 KiB arrived in 45 of 45 cases, 2 MiB in 44 of 45, and no
+  node ended with a corrupted object.
 
 **What limits these results.** They come from the authors of the design. The main run has one topology and one random
 seed. The baseline program cannot be selected any more: "No option in this tree selects the `RS baseline` arm, so the
@@ -1059,7 +1075,7 @@ travels at a time.
 
 **The earlier published numbers.** Chapters 35 and 37 cite an older table, from pull request #27 of 16 October 2026. It
 used the first design in a ring of nodes with degree 4. Gossipsub took 2.6 times as long at the median for three objects
-of 100 KiB, and 4.2 times for one of 2 MiB. With 250 and 500 nodes, such a ring is up to 62 and 125 hops deep (our
+of 100 KiB, and 4.2 times for one of 2 MiB. With 250 and 500 nodes, such a ring is up to 63 and 125 hops deep (our
 arithmetic), so only the ratios carried information. The December run replaces it. A second claim of that time, that RS
 comes "within ~10% of RLNC's p90 latency", was never published with data and is gone from the repository.
 
@@ -1400,9 +1416,9 @@ broadcast next to the other candidates and asks all of them the same questions.
 checked with a hash. A quantum computer speeds up the search for hash preimages only quadratically (Grover's algorithm,
 Chapter 25), so Merkle proofs keep their purpose. ethp2p's notes foresee a **PQAI regime** (Chapter 32, Section 32.13)
 in which the tree uses Keccak-256 instead of SHA-256. The parameters then have a fifth byte, `01`, and the head of our
-example grows from 246 to 247 bytes. Nodes of the two regimes refuse each other's pieces, and no note says how a topic
-would move from one to the other. The change is not needed for security; the authors want the hash that fits their
-post-quantum profile.
+example grows from 246 to 247 bytes. Nodes of the two regimes refuse each other's pieces. How a topic would move from
+one to the other is open. The roadmap note names two ways: a version in the topic name, or a scheme number of its own.
+The change is not needed for security; the authors want the hash that fits their post-quantum profile.
 
 **The evidence is where the size goes.** The signature over the root must become post-quantum. A leanXMSS signature has
 2,264 bytes (Chapter 26; under audit), and ethp2p repeats the evidence in the head of every shard. The arithmetic is
@@ -1618,8 +1634,6 @@ Research posts:
   column propagation with cell-centric erasure network coding",
   https://ethresear.ch/t/improving-column-propagation-with-cell-centric-erasure-network-coding/22298 - coding and
   columns.
-- "Number of duplicate messages in Ethereum's gossipsub network",
-  https://ethresear.ch/t/number-duplicate-messages-in-ethereums-gossipsub-network/19921 - the duplicate measurement.
 - Solana Turbine, https://docs.anza.xyz/consensus/turbine-block-propagation, and Monad RaptorCast,
   https://docs.monad.xyz/monad-arch/consensus/raptorcast - coded broadcast with stake-weighted relays.
 

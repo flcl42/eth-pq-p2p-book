@@ -631,7 +631,7 @@ Table D.22 - leanSPHINCS, for accounts. Stateless: the signer keeps no counter, 
 | Message digest | Keccak-256(`R` \|\| `P` \|\| root \|\| `FRAME` \|\| `m`) | 120 bytes of input | bytes 0 to 21 give the 17 FORS indices, bytes 22 to 26 the 30-bit index of the FORS key | same | 26 |
 | Verification | 920 | permutations | digest 1, FORS 190, three WOTS+C keys 3 × 233 = 699, paths 30; 900 Keccak-256 calls | `lean-sphincs/formal/Statements/Costs.lean` | 26, 27 |
 | Key generation | 628,748; 643,825,664 | permutations | standard; automated | same | 26 |
-| Signing | about 84,884 and 83,861 on average; at most 355,857 and 365,904 | permutations | standard; automated | same; the averages are our arithmetic | 26 |
+| Signing | about 84,883 and 83,860 on average; at most 355,857 and 365,904 | permutations | standard; automated | same; the averages are our arithmetic | 26 |
 | Signer's cache | 41,140; 41,943,020 | bytes | kept nodes of the top tree (2^(b+1) - 1 of 20 bytes), and 10 surrogates in the standard profile: about 40 KiB; about 40 MiB | our arithmetic | 26 |
 | Security, one user | 159 | bits | strong unforgeability in the random permutation model, for both profiles up to the limit | `lean-sphincs/README.md`, `formal/README.md` | 26 |
 | EVM verifier | about 80,800; 7,108 | gas; bytes of calldata | reference verifier in Geas, warm call | `lean-sphincs/README.md`, `evm/README.md` | 26, 39 |

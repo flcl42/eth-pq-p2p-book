@@ -520,8 +520,9 @@ December.
 - **More reorganisations after Glamsterdam.** After the fork of the Hoodi test network, about 3.6 % of the first slots
   of an epoch were reorganised, against 1.1 % before (chat of ACDT #108, 21 December, 00:18:24). This is a first look,
   and the cause is open.
-- **Repacking votes after a reorganisation.** With BLS, an aggregate can be split into its votes again by keeping
-  them; a proof cannot. PQ Orbit does not have the problem, because its blocks carry the votes one by one. A design
+- **Repacking votes after a reorganisation.** Nobody can take a signature out of an aggregate proof. In leanVM a new
+  proof can publish chosen votes of an old one, but this costs a recursion step, and no draft says who does it. PQ
+  Orbit does not have the problem, because its blocks carry the votes one by one. A design
   with proofs has it again (Chapter 27, Section 27.8).
 - **Slot length.** Quick slots (EIP-8198, 10 s) were declined for Hegotá on 12 November 2026. The transcript records
   Potuz's reason: "Gasper and PQ would not work with 10 seconds". The strawmap places them in K*.
@@ -1265,7 +1266,7 @@ Table 43.4 - Where the specifications live (23 December 2026)
 | `github.com/ethereum/consensus-specs` | beacon chain, p2p interface, fork choice | default branch: `specs/gloas/`, `specs/heze/` and, since 22 December 2026, **`specs/izar/`** with PQ Orbit; `specs/_features/` for features without a fork (e.g. `eip7805`, FOCIL; `eip8198`; `eip8025`); branch `pq` with PQ-Gasper and EIP-8453, the reference for a later aggregation step; pull requests #6040 (key rotation), #6054 and #6055 (light clients) |
 | `github.com/ethereum/network-specs` | the network protocols of both layers; until December 2026 `ethereum/devp2p` | `execution/eth.md`, `execution/snap.md`, `transport/rlpx.md`, `transport/libp2p.md`, `discovery/`, `broadcast/waggle.md`, `consensus/beacon.md`; pull requests #340 (QUIC between nodes), #341 (snap/3), #338 (topic discovery), #343 (WOOF), #322-#324 (`eth/74` to `eth/76`) |
 | `github.com/ethereum/EIPs` | all EIPs, including fork meta EIPs | EIP-8558 (PQ Orbit), EIP-8530, EIP-8483 (all Draft); open pull requests #12989 (scope of Hegotá), #12998 (zero fee), #13019 (EIP-8530 without aggregation), #13007 (light clients), #12890 and #13020 (block in chunks), #12604 (EIP-8479), #12792 (WOOF) |
-| `github.com/ethereum/lean-xmss` and `github.com/ethereum/lean-sphincs` | the two signature schemes (since 14 December 2026) | `formal/Scheme/Spec.lean`, the normative specification; `formal/Statements` for costs and security; the README for the state of the audit |
+| `github.com/ethereum/lean-xmss-specs` and `github.com/ethereum/lean-sphincs-specs` | the two signature schemes (since 14 December 2026) | `formal/Scheme/Spec.lean`, the normative specification; `formal/Statements` for costs and security; the README for the state of the audit |
 | `github.com/leanEthereum/leanVM` | the proving system | the README's benchmarks; `doc/leanvm` for the proof system, `formal/` for its security statement |
 | `github.com/ethereum/execution-apis` | Engine API, JSON-RPC | Engine API files per fork (e.g. Amsterdam) |
 | `github.com/ethereum/execution-specs` | executable execution-layer specification | `devnets/<upgrade>/<version>` branches |
@@ -1587,8 +1588,8 @@ Aggregation and decoupled consensus
 
 Signatures and keys
 
-- https://github.com/ethereum/lean-xmss (commit `85ea0cc`, 23 December 2026) and
-  https://github.com/ethereum/lean-sphincs (commit `395169f`, 22 December 2026) - the normative specifications, the
+- https://github.com/ethereum/lean-xmss-specs (commit `85ea0cc`, 23 December 2026) and
+  https://github.com/ethereum/lean-sphincs-specs (commit `395169f`, 22 December 2026) - the normative specifications, the
   security theorems and the audit notes.
 - https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 - the reasons for
   the level.

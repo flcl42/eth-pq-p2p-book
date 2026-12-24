@@ -220,8 +220,8 @@ authorisation. The protocol then only needs a way to run that code before it acc
 
 **EIP-8141, "Frame Transaction"** (created 2026-01-29) is the account-abstraction design that Ethereum scheduled. A
 **frame transaction** (`FRAME_TX_TYPE = 0x06`) is a list of calls, called frames, that run in order. We follow the
-Draft text as it stands on 23 December 2026 (EIPs commit `3c628d5`); the History box below lists what changed in that
-month. The payload of the transaction is the RLP serialisation of:
+Draft text as it stands on 23 December 2026 (EIPs commit `3c628d5`). The payload of the transaction is the RLP
+serialisation of:
 
 ```text
 [chain_id, nonce_keys, nonce, sender, frames, fees, blob_versioned_hashes]
@@ -283,7 +283,8 @@ Beyond its verification, a proof frame for a protocol verifier costs 475 gas per
 computes it in three steps:
 
 1. It writes the whole transaction, with every frame, but it leaves the proofs out. The data of each proof frame
-   becomes the claim followed by the length of the missing proof (4 bytes), and the frame gets the mark `ELIDED_FLAG`.
+   becomes the claim followed by the length of the missing proof (4 bytes, most significant byte first), and the
+   frame's `flags` become `0x40` (`ELIDED_FLAG`).
    A signature cannot sign itself, so its bytes must be left out; its length stays in, so nobody can lengthen a proof
    later and make Alice pay for the bytes.
 2. It hashes the type byte `0x06` and the RLP of this shortened transaction with **SHAKE256** and takes 40 bytes of
@@ -372,20 +373,8 @@ unused frame modes and flags, and raise the limit of 64 frames. Two of these poi
 wallet that inspects the frames before it approves "should reject any mode or flag bit it does not recognize". And a
 wallet that looks only at the first 64 frames "could then approve `SENDER` frames it never looked at".
 
-> **History.** In November 2026, and until 4 December, EIP-8141 carried signatures in a separate list, `signatures =
-> [[scheme, signer, msg, signature], ...]`, between `frames` and `fees`. Each entry named a scheme by number: `0x0`
-> `ARBITRARY` (any bytes, 100 gas), `0x1` `SECP256K1` (2,800 gas) and `0x2` `P256` (6,700 gas). For `ARBITRARY` the
-> protocol checked nothing: the account's `VERIFY` frame read the bytes with the `SIGDATACOPY` instruction, and so
-> they "cannot be aggregated in the future". Pull request #12714 replaced the list by proof frames on 5 December.
-> Claims then had fixed 32-byte fields, leanSPHINCS cost 13,200 gas for 7,740 bytes, and a third protocol verifier
-> checked P-256 signatures. The next two weeks changed most details. On 7 December the optional digest of a proof was
-> removed. On 11 December the EIP followed the new `ethereum/lean-sphincs` repository, and the P-256 verifier was
-> dropped. On 17 December the signature hash grew to 40 bytes of SHAKE256. On 18 and 19 December the base cost fell
-> from 12,000 to 9,000 gas, proof bytes got their own floor price, and the transaction hash became the signature hash.
-> On 21 December came the 40-byte leanSPHINCS key and message, the keyed account, and the rule that public senders pay
-> for themselves. Pull requests #12616 and #12668, written for the old list, are still open. Two more, #13011 and
-> #13013 of 22 December, would move the scheme and its verifier out of EIP-8141 into EIPs of their own, with the same
-> address, size and price.
+Two open pull requests of 22 December, #13011 and #13013, would move the scheme and its verifier out of EIP-8141 into
+EIPs of their own, with the same address, size and price.
 
 Here is Alice's transfer as a frame transaction with a leanSPHINCS signature, field by field. The sizes are the exact
 RLP sizes of a transfer of 1 ETH by our count, with the fee and nonce fields of the EIP's own size example.
@@ -429,6 +418,12 @@ plain fields   type, chain ID, nonce, sender, fees, prefixes          49 B
 whole transaction                                                  6,988 B
 ```
 
+The small fields follow fixed rules. In a proof frame, `flags`, `value` and the state limit are 0. Its execution limit
+must cover the verifier and the access, 23,500 + 100 = 23,600 gas, and the sender pays the whole limit. The `VERIFY`
+frame has `flags = 0x3`, which permits it to approve both execution and payment. Its target is empty, and an empty
+target means the sender; with Alice's address written out the frame would have 31 bytes instead of 11. `max_fee` is
+the most that Alice pays for the whole transaction, in wei. It is not a price per gas.
+
 Throughout the chapter we write the non-signature part of a transaction as about 200 bytes (265 bytes on average
 today, minus the 65-byte ECDSA signature). A leanSPHINCS transfer is then 200 + 40 + 6,772 = **7,012 bytes**. This
 working estimate differs from the exact 6,988 bytes by less than 1 %. It is the size we use below. LambdaClass
@@ -452,9 +447,9 @@ approval, the **validation prefix**, must be, in this order:
 
 After the prefix, the `SENDER` frames may do what they like. The gas limits of the prefix may add up to at most
 `MAX_VERIFY_GAS = 100_000` of execution gas and `MAX_VERIFY_STATE_GAS = 500_000` of state gas. The price of the
-transaction's bytes does not count toward these limits (since 18 December, pull request #12617); before, a
-post-quantum signature could exceed 100,000 gas "just from their size". A leanSPHINCS proof frame needs 23,600 gas, so
-a prefix has room for four of them (94,400 gas).
+transaction's bytes does not count toward these limits (pull request #12617). Otherwise "a large proof such as a
+post-quantum signature could be read as using up the limit by its size alone". A leanSPHINCS proof frame needs 23,600
+gas, so a prefix has room for four of them (94,400 gas).
 
 Here is what node A does with Alice's transaction from a keyed account:
 
@@ -529,12 +524,9 @@ need a private route.
 >   depend on private routes, which are less resistant to censorship.
 > - **Status.** Specified (EIP-8141 Draft since 21 December 2026).
 
-Until 5 December 2026 the choice of verifier appeared as two competing pull requests. PR #12616 made leanSPHINCS a
-protocol scheme, verified natively and aggregatable. PR #12668 showed that SPHINCS accounts already worked through
-`ARBITRARY` and `SIGDATACOPY`, at the price of an EVM verifier of 100,000 gas or more and bytes that could never be
-aggregated. The merged proof frames contain both roads in one design: the `LEANSPHINCS_VERIFIER`, or any contract
-verifier in the pure context, whose proof the EIP says "cannot leave while validators execute the contract". Other
-designs for the same job had been built and measured before the merge.
+Proof frames cover two cases in one design: the `LEANSPHINCS_VERIFIER`, whose proofs can be aggregated later, or any
+contract verifier in the pure context, whose proof the EIP says "cannot leave while validators execute the contract".
+Other designs for the same job had been built and measured before the merge.
 
 > **Design decision: how post-quantum signatures enter EIP-8141**
 >
@@ -738,9 +730,10 @@ Five observations follow from the table.
 **1. Pool memory grows, but the worst case does not.** A pool full of leanSPHINCS transactions holds about 36 MB
 instead of 1.4 MB, 26 times more. But Geth counts space in 32 KiB slots, and every row of the table fits in one slot.
 The pool's worst case, 5,120 transactions of 32 KiB each (160 MiB), was already planned for. The admission rules that
-exist for network reasons (price bump, per-account limits, nonce-gap handling, Chapter 11) work on counts, so they
-are unchanged. What changes is the average memory of a node, and the share of the worst case that honest traffic
-uses.
+exist for network reasons (price bump, per-account limits, nonce-gap handling, Chapter 11) work on counts, so the
+size of a signature does not change them. (The new transaction type does: a pool keeps one pending frame transaction
+per sender and accepts no nonce gap, Section 39.3.3.) What changes is the average memory of a node, and the share of
+the worst case that honest traffic uses.
 
 **2. Upload stays small at today's rate.** One copy of each leanSPHINCS transaction costs about 1.3 Mbit/s, which is
 6.5 % of the 20 Mbit/s upload of the home node in Lisbon. A simulation by Csaba Kiraly (ethresear.ch 26263,
@@ -837,7 +830,8 @@ So, for leanSPHINCS transfers:
 A measurement of an earlier state supports the method. LambdaClass built the proof-frame design into the ethrex client
 and filled 200M-gas blocks with single-signature transfers (ethresear.ch 26304, 2026-11-27). At that time the
 signature had 7,740 bytes, all bytes paid 64 gas, and the base cost was 12,000. The fullest block held 385 transfers
-at 519,009 gas each, 2.920 MiB (about 3.06 MB) in total. The formula with those constants gives the same 385. The
+at 519,009 gas each, 2.920 MiB (about 3.06 MB) in total. The formula with those constants gives 386:
+12,000 + (167 + 7,740) × 64 = 518,048 gas for each. The
 other three designs of Section 39.3.3 held 383 (A1, A3) and 270 (A4). The measurement comes from one client on one
 machine, with the provisional gas schedule of each design. Their baseline, the same transfer authorised by a secp256k1
 signature, cost 26,038 gas, so 7,677 transfers fitted in the block. Nobody has published a measurement with the
@@ -941,7 +935,9 @@ The three fields of 32 bytes make one dependency triple of 96 bytes. The last tw
 for each of the two schemes.
 
 A `data_hash` of 32 zero bytes means "this transaction's own signature hash", because a transaction cannot contain
-its own hash. A frame holds 1 to `MAX_DEPENDENCIES_PER_FRAME = 256` triples. The account's `VERIFY` frame can read
+its own hash. A frame holds 1 to `MAX_DEPENDENCIES_PER_FRAME = 256` triples. Its target is empty, its `flags`,
+`value` and state limit are 0, and its execution limit is exactly the sum of the prices of its triples (3,000 gas for
+a signature). The account's `VERIFY` frame can read
 the triples with `FRAMEDATACOPY` and check that the declared public key is the account's key. The signature itself
 is not in the transaction at all.
 
@@ -952,7 +948,8 @@ and gives each field 32 bytes. EIP-8141 says so itself: "its scheme identifier i
 32-byte fields cannot hold the 40-byte leanSPHINCS key and message". So EIP-8288 needs a new layout before it can work
 with today's signature. A layout with the full claim, for example, would take 20 + 82 = 102 bytes per signature
 instead of 96 (our example, not a proposal of the authors). An open pull request of 1 December (#12787) adapts
-EIP-8288 to proof frames, so that "blocks and mempool aggregates may strip those proofs to `[claim, proof_length]`".
+EIP-8288 to proof frames: "Blocks may strip eligible proofs to `[claim, proof_length]`". It still has the older sizes,
+a 64-byte claim and a 7,740-byte proof. The mempool side is in #12784.
 We keep the 96 bytes of the draft in the arithmetic below; a few bytes more change no conclusion.
 
 **2. One proof per block.** The block header gains two 32-byte fields: `dependency_proof_hash`, the Keccak-256 hash
@@ -993,6 +990,12 @@ limits "the worst-case mempool DoS vector of this scheme is equivalent to the si
 the clear". It also admits that "an increase in mempool DoS exposure still exists", because the objects are larger
 and costlier to verify than elliptic-curve ones.
 
+These limits contradict another sentence of the same draft: per interval, a node "broadcasts exactly one wrapper
+containing all currently active transactions". If a wrapper holds at most 16 leanSPHINCS dependencies, one node can
+forward at most 16 signature transactions per second, fewer than the 23.3 of today's mainnet. So the caps must change
+before the scheme can carry today's load (our conclusion). Kiraly's simulation (Section 39.6) runs without them: "We
+lift the per-wrapper caps in EIP-8288's text on master."
+
 Figure 39.1 follows Alice's transaction through the scheme.
 
 Figure 39.1 - One transaction through an EIP-8288 mempool
@@ -1024,8 +1027,9 @@ exactly the same task".
 ### 39.5.4 What the block gains
 
 Back to the block arithmetic of Section 39.4.3, now with EIP-8288. A transfer has a dependency frame of 96 bytes and
-pays 33,000 gas for it, instead of 325,056 gas for the bytes of the signature. The bytes left are so few that the
-floor (about 49,000 gas) no longer decides, and the standard cost counts:
+pays 33,000 gas for it, instead of 325,056 gas for the bytes of the signature. The 30,000 gas for the block proof also
+counts in the floor, but few bytes are left: 9,000 + 30,000 + (109 + 11 + 39) × 64 ≈ 49,200 gas. So the floor no longer
+decides, and the standard cost counts:
 
 ```text
 9,000 + 3 × 475 + 6,000 + 33,000 + 96 × 16   ≈ 51,000 gas
@@ -1067,14 +1071,16 @@ Privacy transactions would gain the most: a 256 KiB user STARK becomes a 96-byte
 ### 39.5.5 The wire protocol
 
 EIP-8288 describes wrappers and an algorithm, not messages. Two Draft EIPs add the messages, and open pull requests
-change EIP-8288 itself (Chapter 10 lists the versions in full). Until mid-November 2026 three drafts claimed the name
-`eth/73`; on 23 November 2026 the versions were chained, each extending the one before.
+change EIP-8288 itself (Chapter 10 lists the versions in full). Each `eth` version extends the one
+before.
 
 - **EIP-8437, "eth/75 - Proof Wrapper Propagation"** (PR #12423, opened 2026-10-05 as an `eth/73` draft, moved to
   `eth/75` and merged as a Draft on 2026-11-23): `NewProofWrapperHashes` announces wrappers with mode, length, hash
   and two digests of their coverage; `GetProofWrappers` and `ProofWrappers` fetch them, with a `compact` flag;
-  canonical wrappers are at most 2 MiB. Its message IDs are `0x18` to `0x1c`, and the EIP calls the version and the
-  IDs "provisional".
+  `GetProofWrapperManifests` and `ProofWrapperManifests` fetch only the metadata of their transactions. Canonical
+  wrappers are at most 2 MiB. A transaction with a dependency frame travels in wrappers only: a node must not send it
+  in `Transactions` or `PooledTransactions`. The five message IDs are `0x18` to `0x1c`, and the EIP calls the version
+  and the IDs "provisional".
 - **EIP-8512, "eth/74 - Dependency Proof Exchange"** (PR #12551, opened 2026-10-20 under the number EIP-8498, merged
   as EIP-8512 on 2026-11-23) adds `GetDependencyProofs` (`0x16`) and `DependencyProofs` (`0x17`) to fetch the
   block-level proof. It extends `eth/73`, which is EIP-8408's indexed cell requests.
@@ -1123,7 +1129,7 @@ change EIP-8288 itself (Chapter 10 lists the versions in full). Until mid-Novemb
 >   a `VERIFY` frame. (c) A static frame mode whose data lists the dependencies.
 > - **The choice and the reason.** (c). A pool node must know all dependencies of a transaction before it accepts it,
 >   and must be sure that later execution will not create new, unproven ones. With a static list it can check the
->   dependencies "in parallel with EVM execution" and needs no special case for a dependency created and then
+>   dependencies in parallel with EVM execution and needs no special case for a dependency created and then
 >   reverted (EIP-8288 rationale).
 > - **If we had chosen differently.** With (a), a node could accept a transaction and discover during execution that
 >   it depends on a proof nobody has: an easy way to fill pools with transactions that can never be included. Option
@@ -1199,9 +1205,10 @@ With fetching, upload follows demand: from 8 Mbit/s at 15 tx/s down to 2.4 Mbit/
 nodes aggregating, design 4 used 2.9-3.0 Mbit/s against 11.7-12.5 for the push designs. At 10,000 nodes the numbers
 were much the same. Kiraly's first recommendation: "EIP-8288 should specify a small number of peers to push proofs
 to", a degree for wrapper exchange separate from the transaction peer set, "as gossipsub does for its mesh", and
-EIP-8437 "should say when a node fetches a proof". The current EIP-8437 announcement carries two digests of
-coverage, which "can't tell a node how many new transactions an overlapping proof adds"; Kiraly proposed
-per-transaction coverage metadata in a pull request to the EIP-8437 authors' fork.
+EIP-8437 "should say when a node fetches a proof". The announcement of EIP-8437 carries two digests of coverage, which
+"can't tell a node how many new transactions an overlapping proof adds". For that the merged EIP has per-transaction
+metadata, which a peer can request for every announced wrapper before it downloads the proof. The rule when to fetch
+is still missing.
 
 > **Design decision: push proofs every interval, or announce coverage and fetch**
 >
@@ -1212,14 +1219,17 @@ per-transaction coverage metadata in a pull request to the EIP-8437 authors' for
 >   Announce per-transaction coverage and fetch only proofs that the next fold would use (Kiraly's design 4).
 > - **The choice and the reason.** None yet. The argument is the triangle of Chapter 5 again. Push minimises delay
 >   (7.0-7.4 s mean in Table 39.4) and pays a standing 11-17 Mbit/s. Coverage-based fetching cuts upload to
->   2.4-8 Mbit/s and pays 3-5 s of extra delay when raw transactions must travel to an aggregator.
+>   2.4-8 Mbit/s, with a mean delay of 10.3-12.5 s. The fetching of proofs is not the reason: design 3 pushes them
+>   and was at most 0.2 s faster. The delay comes from the way the raw transactions travel. When only a quarter of
+>   the nodes aggregates, design 4 adds 3.9-5.4 s to design 3.
 > - **If we had chosen differently.** If (a) is kept with 50 transaction peers, upload would be 50 × 256 KiB × 8 / 1 s
 >   ≈ 105 Mbit/s, impossible for any home node: so (a) cannot survive unchanged. With (d), honest nodes save
 >   bandwidth, but a node that skips fetching a raw transaction because someone announced a covering proof can be
 >   misled: Kiraly notes that "an announced proof that the node never requests can still hold back the raw fetch",
 >   and that the expiry and limits this needs are untested.
 > - **Status.** (c) is **Specified**: EIP-8437 was merged as a Draft on 2026-11-23 as `eth/75`, with Kiraly among
->   its authors; its announcement now also lists per-transaction metadata for wrappers of at most 17 transactions.
+>   its authors. Its announcement lists per-transaction metadata for mode 0 wrappers of at most 17 transactions. For
+>   every other wrapper, so for every aggregate, a peer requests this list with `GetProofWrapperManifests`.
 >   Design 4 is **Proposed** (a forum post and a pull request). Under debate.
 
 ### 39.6.2 Who proves, and how often
@@ -1269,8 +1279,8 @@ Not every node has to prove. On earlier proving prices, a tenth of the nodes agg
 transactions at the loads tried. But once only some nodes prove, a transaction that enters at a non-aggregating node
 must travel raw to one that does, and the transport design decides capacity: with a quarter of the nodes aggregating,
 privacy capacity ranged from 6 to at least 72 transactions per second depending on the design, against at least 72
-for every design when all nodes aggregate. The EIP does not say who aggregates or why: the model "leaves out
-incentives to aggregate".
+for every design when all nodes aggregate (on the small network of 100 nodes, push held only 36-54). The EIP does not
+say who aggregates or why: the model "leaves out incentives to aggregate".
 
 ### 39.6.3 What a node must still verify
 
@@ -1563,7 +1573,7 @@ is the HMAC key of the next step. Here is the computation with the public test p
    exactly as BIP-39 says. The result B has 64 bytes.
 2. **Root.** I = HMAC-SHA512(key = "leanSPHINCS seed", data = B). The first 32 bytes are k, the last 32 are c.
 3. **Five steps down.** For each number i of the path, I = HMAC-SHA512(key = c, data = one zero byte ‖ k ‖ (2^31 + i)
-   in 4 bytes). Again the halves are the new k and c.
+   in 4 bytes, most significant byte first). Again the halves are the new k and c.
 4. **The seed.** S is k after the fifth step.
 5. **The key.** Key generation turns S and the profile (Section 39.8.3) into the 40-byte public key.
 
@@ -2039,10 +2049,6 @@ deployed.
   transaction proved a given claim.
 - **Pure context** - the restricted execution of a contract verifier in a proof frame: it sees only its input and gas
   limit and may call only precompiles, so its result cannot change with state.
-- **Signature list** - the `[scheme, signer, msg, signature]` list of EIP-8141 before 5 December 2026, with numbered
-  schemes (`ARBITRARY`, `SECP256K1`, `P256`, proposed `LEANSPHINCS`); replaced by proof frames.
-- **`ARBITRARY` signature** - a signature-list entry of the pre-December EIP-8141 that the protocol did not check;
-  the account's code read it with `SIGDATACOPY`, so it could never be aggregated.
 - **Default code** - the protocol's built-in program for accounts without their own validation code; it approves a
   transaction that proves the account's key.
 - **Keyed account** - an account whose code is the marker `0xef0101 || DEFAULT_ACCOUNT`: its ECDSA key is off, and the
@@ -2093,7 +2099,7 @@ Primary sources:
   (commit `3c628d5`; in the EIPs clone: `git -C sources/_clones/EIPs show upd-1223:EIPS/eip-8141.md`). Older states: 7
   December 2026 in `sources/raw/update-2026-12/ecosystem/eip-8141-2026-12-07.md`, and the November text with the
   signature list in `sources/raw/pq-transport/eips/eip-8141.md`.
-- The leanSPHINCS repository - https://github.com/ethereum/lean-sphincs (commit `395169f`) - the scheme as a Lean
+- The leanSPHINCS repository - https://github.com/ethereum/lean-sphincs-specs (commit `395169f`) - the scheme as a Lean
   program, the security theorem, the two profiles; `audit/` on what the proof does not cover, and
   `wallet/key-derivation.md` for the path from the phrase to the key, with test vectors.
 - sphincs.art - https://sphincs.art/ and https://sphincs.art/data.json - the parameter page: costs per profile, speeds

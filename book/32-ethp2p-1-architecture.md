@@ -780,11 +780,11 @@ Table 32.8 - The seven notes marked `proposal` (23 December 2026)
 | Note | What it would add | Condition on which the authors would drop it |
 |---|---|---|
 | Discovery v5 | records found over a UDP socket of its own, fed into the peer book | if clients' existing discv5 can feed the book |
-| Two-dimensional Reed-Solomon | coding across pieces and across objects | - |
+| Two-dimensional Reed-Solomon | coding across pieces and across objects | if it improves neither the 99th percentile nor the bytes by at least 10 % |
 | Anonymous broadcast | a first hop through a relay, to hide which node published | if it cannot meet slot deadlines |
 | Prysm adapter | Prysm's sync over the facade and Reed-Solomon, with no change to its engine | above 900 lines of code |
 | Execution payloads over Reed-Solomon | the builder's signed bid commits to the Merkle root | if the bid does not bind the root |
-| Fuzzing and allocation budgets | continuous tests of every parser | - |
+| Fuzzing and allocation budgets | continuous tests of every parser | a single check is dropped if its environment causes repeated false failures |
 | PQAI roadmap | post-quantum identity and the moves it needs | if it breaks home-staker deadlines |
 
 **PQAI** is the authors' abbreviation for "Post-Quantum & AI" (Section 32.13). The privacy design of March, a two-hop

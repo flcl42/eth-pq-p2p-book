@@ -1651,21 +1651,21 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 - *Question.* How strong should an aggregate proof be when the signatures under it become stronger? Decided in leanVM on 13 December 2026 (commit `c2ca69cb`), during the move of the signatures from 128 to 160 bits.
 - *Choice.* (b). The post on the 160-bit level names leanVM as the first other component that must follow, "because the higher security level requires it to bump up to a larger field size".
-- *Otherwise.* (a) would have kept proofs about 18 % smaller and proving about 5 % faster. (c) would remove the difference to the signatures, but it would make every proof on the network up to 1.56 times larger, and it would need wider Merkle hashes.
+- *Otherwise.* (a) would have kept proofs about 15 % smaller and proving about 5 % faster. (c) would remove the difference to the signatures, but it would make every proof on the network up to 1.56 times larger, and it would need wider Merkle hashes.
 - *Status.* Implemented in leanVM main, not production ready. The same post sees 160 bits as the goal for all of Ethereum "over the next few years", so (c) may come later.
 
 **212. Recursion depth and who merges** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* How many levels of proofs between raw votes and the block, and which role proves each level? Worked out through the lean devnets (December 2025 to June 2026) and written down in EIP-8292 (June 2026).
 - *Choice.* (c). Each level adds one proving step (0.16-1.9 s in December 2026) and one gossip hop to the critical path, so the tree should be as shallow as the work allows.
-- *Otherwise.* (a) For the 20,800 signatures of the December website scenario (16 × 1,300), one AX42 at about 1,291 signatures per second would need about 16 s, longer than a slot. That one node would also have to receive 20,800 × 2,264 bytes ≈ 47.1 MB first.
+- *Otherwise.* (a) For the 20,800 signatures of the December website scenario (16 × 1,300), one AX42 at about 1,291 signatures per second would need about 16 s, longer than a slot. leanVM does not even allow it: one proof takes at most 12,500 raw signatures (section 27.5.1). That one node would also have to receive 20,800 × 2,264 bytes ≈ 47.1 MB first.
 - *Status.* Devnet (pq-devnet-5, generation 1); Specified as levels in EIP-8292 (Draft); the PQ-Gasper draft uses per-committee aggregates plus one `MergeProofs` by the proposer (Specified, in no fork). The aggregates of one committee ran in the devnets of 8 to 12 December (Section 27.8).
 
 **213. A dedicated proving role** ([Chapter 27](27-aggregation-without-bls.md))
 
 - *Question.* Who turns raw signatures into proofs? Debated from the first devnets; drafted in EIP-8292 (7 June 2026); answered differently by the PQ-Gasper draft (17 November 2026); avoided by PQ Orbit (22 December 2026).
 - *Choice.* (f) for Izar, because it can ship without a prover. For a chain in which everybody votes: (c) in the lean line, (d) in PQ-Gasper.
-- *Otherwise.* (a) A home node with 2 cores would need about 9.9 s for 1,000 generation-1 signatures (June 2026), far beyond any aggregation window; random duties would land on such machines and slots would miss. (b) The proposer would receive every raw signature (about 38 MB in slot N) and prove for tens of seconds; the devnet-2 plan called it a "good stepping stone", not a goal.
+- *Otherwise.* (a) A home node with 2 cores would need about 9.9 s for 1,000 generation-1 signatures (June 2026), far beyond any aggregation window; random duties would land on such machines and slots would miss. (b) The proposer would receive every raw signature (about 56 MB in slot N) and prove for tens of seconds; the devnet-2 plan called it a "good stepping stone", not a goal.
 - *Status.* Specified as a role in EIP-8292 (Draft); devnet (static flag); Specified in the PQ-Gasper draft, in no fork; open for head votes in EIP-8453. (f) is Scheduled for Izar. Incentives, selection details and failure handling are in Chapter 28.
 
 **214. Full-verifier recursion rather than folding** ([Chapter 27](27-aggregation-without-bls.md))
@@ -2264,7 +2264,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 **295. Rounds of 32 slots for the PQ-DC networking design** ([Chapter 36](36-pq-votes-on-the-wire.md))
 
 - *Question.* How many slots should one round of PQ-DC finality votes span, and should votes stay tied to the slot? Asked by Yann Vonlanthen's write-up of 3 December 2026.
-- *Choice.* (c), coupled to the slot, decided by Yann Vonlanthen on 3 December: "we're fine with 32-slot rounds, especially for the regular path", and "let's consider the version coupled to slot for now - add slot decoupling in future version". By the agents' figures the mean vote load per node is then about 7.0 Mbit/s, against 28.2 Mbit/s with 8-slot rounds.
+- *Choice.* (c), coupled to the slot, decided by Yann Vonlanthen on 3 December: "we're fine with 32-slot rounds, especially for the regular path", and "let's consider the version coupled to slot for now - add slot decoupling in future version". By the agents' figures the mean vote load per node is then about 7.0 Mbit/s at gossipsub's 4.5 copies, against 28.2 Mbit/s with 8-slot rounds.
 - *Otherwise.* (a) keeps finality near 4.4 minutes but puts four times the votes into each slot, which the study's numbers rule out for home nodes on gossipsub. (c) makes regular finality near two thirds participation slower than Gasper's today (1,047 against 954 s), so the design leans on a fast path, and reward and leak constants must be reviewed.
 - *Status.* Proposed: decided by Yann Vonlanthen for the networking design, not specified (`SLOTS_PER_ROUND` is 8 in EIP-8453 at `pq` `4aa9b2e`, 15 December 2026).
 
@@ -2485,7 +2485,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 - *Question.* How do aggregated proofs travel between mempool nodes? Open in November 2026; EIP-8288 describes push, EIP-8437 announce-and-fetch.
 - *Choice.* None yet. The argument is the triangle of Chapter 5 again.
 - *Otherwise.* If (a) is kept with 50 transaction peers, upload would be 50 × 256 KiB × 8 / 1 s ≈ 105 Mbit/s, impossible for any home node: so (a) cannot survive unchanged. With (d), honest nodes save bandwidth, but a node that skips fetching a raw transaction because someone announced a covering proof can be misled: Kiraly notes that "an announced proof that the node never requests can still hold back the raw fetch", and that the ...
-- *Status.* (c) is **Specified**: EIP-8437 was merged as a Draft on 2026-11-23 as `eth/75`, with Kiraly among its authors; its announcement now also lists per-transaction metadata for wrappers of at most 17 transactions. Design 4 is **Proposed** (a forum post and a pull request). Under debate.
+- *Status.* (c) is **Specified**: EIP-8437 was merged as a Draft on 2026-11-23 as `eth/75`, with Kiraly among its authors. Its announcement lists per-transaction metadata for mode 0 wrappers of at most 17 transactions. For every other wrapper, so for every aggregate, a peer requests this list with `GetProofWrapperManifests`. Design 4 is **Proposed** (a forum post and a pull request). Under debate.
 
 **326. Where the signature is verified** ([Chapter 39](39-pq-transactions.md))
 
@@ -2557,7 +2557,7 @@ could keep votes off the chain (Chapter 28). Entries like that one carry the sta
 
 - *Question.* In which fork should post-quantum data availability replace KZG? Discussed since autumn 2026 (strawmap, pqai27 proposal, EIP-8479 draft, plan of the EF's post-quantum team).
 - *Choice.* No call has decided it, but the work follows (c). The replacement depends on EIP-8288 and leanVM, and calldata is a safe, if expensive, fallback.
-- *Otherwise.* (a) would need a proof path without EIP-8288: each blob's proof in the block or in the sidecars, about 277-400 KB per proof in the prototype, or a builder proving on the critical path: about 3 s per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (23 December 2026). (b) would end the exposure of blobs together with that of the votes, but Izar would wait for the proving stack.
+- *Otherwise.* (a) would need a proof path without EIP-8288: each blob's proof in the block or in the sidecars, about 277-421 KB per proof in the prototype, or a builder proving on the critical path: about 3 s per 21 blobs in the prototype, about 0.69 s per 32 blobs in leanVM's own circuit (23 December 2026). (b) would end the exposure of blobs together with that of the votes, but Izar would wait for the proving stack.
 - *Status.* Proposed; no fork includes EIP-8479 on 23 December 2026.
 
 

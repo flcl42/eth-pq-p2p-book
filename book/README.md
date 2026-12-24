@@ -48,27 +48,27 @@ November 2026, checked again on 7 and 23 December 2026.
 ## Part V - The post-quantum era
 
 - [Chapter 25. The quantum threat and Ethereum's exposure](25-the-quantum-threat.md) - 22,439 words
-- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 72,913 words
-- [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 18,238 words
-- [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,620 words
+- [Chapter 26. Hash-based signatures, from zero to leanSig](26-hash-based-signatures.md) - 72,920 words
+- [Chapter 27. Aggregation without BLS: proofs of many signatures](27-aggregation-without-bls.md) - 18,412 words
+- [Chapter 28. The attestation pipeline, redesigned](28-the-pq-attestation-pipeline.md) - 22,659 words
 - [Chapter 29. Lean consensus: 3SF-mini and the lean chain](29-lean-consensus.md) - 13,236 words
 - [Chapter 30. Lean networking: specification and devnets](30-lean-networking.md) - 13,774 words
-- [Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and PQ Orbit](31-roads-to-pq-finality.md) - 23,143 words
-- [Chapter 32. ethp2p I: a network stack built for Ethereum](32-ethp2p-1-architecture.md) - 11,557 words
-- [Chapter 33. ethp2p II: erasure-coded broadcast](33-ethp2p-2-coded-broadcast.md) - 20,173 words
+- [Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and PQ Orbit](31-roads-to-pq-finality.md) - 23,522 words
+- [Chapter 32. ethp2p I: a network stack built for Ethereum](32-ethp2p-1-architecture.md) - 11,582 words
+- [Chapter 33. ethp2p II: erasure-coded broadcast](33-ethp2p-2-coded-broadcast.md) - 20,452 words
 - [Chapter 34. Waggle: a pubsub for objects made of pieces](34-waggle.md) - 35,981 words
 - [Chapter 35. Informed diffusion and SEACAST: push a little, ask for the rest](35-informed-diffusion-and-seacast.md) - 28,958 words
-- [Chapter 36. Post-quantum votes on the wire: what the simulations found](36-pq-votes-on-the-wire.md) - 37,532 words
-- [Chapter 37. Choosing the broadcast layer](37-choosing-the-broadcast-layer.md) - 35,265 words
-- [Chapter 38. Secure channels and node identity after elliptic curves](38-pq-channels-and-identity.md) - 18,013 words
-- [Chapter 39. Post-quantum transactions and the execution-layer network](39-pq-transactions.md) - 27,915 words
-- [Chapter 40. Data availability after KZG](40-pq-data-availability.md) - 14,417 words
+- [Chapter 36. Post-quantum votes on the wire: what the simulations found](36-pq-votes-on-the-wire.md) - 37,926 words
+- [Chapter 37. Choosing the broadcast layer](37-choosing-the-broadcast-layer.md) - 35,301 words
+- [Chapter 38. Secure channels and node identity after elliptic curves](38-pq-channels-and-identity.md) - 18,103 words
+- [Chapter 39. Post-quantum transactions and the execution-layer network](39-pq-transactions.md) - 27,964 words
+- [Chapter 40. Data availability after KZG](40-pq-data-availability.md) - 14,523 words
 - [Chapter 41. Migration: changing the engine in flight](41-migration.md) - 21,116 words
 
 ## Part VI - Synthesis
 
-- [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 60,700 words
-- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 20,785 words
+- [Chapter 42. The decision catalogue](42-decision-catalogue.md) - 60,735 words
+- [Chapter 43. Open problems and how to follow the research](43-open-problems.md) - 20,804 words
 - [Chapter 44. Laboratory: experiments you can run](44-laboratory.md) - 19,221 words
 
 ## Part VII - Deep dives
@@ -86,5 +86,5 @@ November 2026, checked again on 7 and 23 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 47. Words in chapters: 973,574. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 47. Words in chapters: 975,206. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

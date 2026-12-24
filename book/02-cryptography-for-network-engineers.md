@@ -1090,7 +1090,7 @@ Specifications
 - EIP-7594: https://eips.ethereum.org/EIPS/eip-7594. PeerDAS and sender-computed cell proofs.
 - PeerDAS core: https://github.com/ethereum/consensus-specs/blob/master/specs/fulu/das-core.md. Cells,
   columns and the extended blob.
-- KZG functions now live in https://github.com/ethereum/cryptography-specs (moved from consensus-specs in July 2026).
+- KZG functions now live in https://github.com/ethereum/EthLib (moved from consensus-specs in July 2026).
 - EIP-8479 draft (post-quantum PeerDAS): https://github.com/ethereum/EIPs/pull/12604. Merkle commitments plus a proof
   of correct encoding.
 
@@ -1104,7 +1104,7 @@ Papers, forum posts and sites
 - "Exploring the Design Space for a Post-Quantum Public Key Registry" (ethresear.ch, 2026):
   https://ethresear.ch/t/25040. Proof of possession for post-quantum keys; why hash functions are being reconsidered.
 - leanXMSS and leanSPHINCS, specifications in Lean, sizes and security claims:
-  https://github.com/ethereum/lean-xmss (commit `d0c79c5`) and https://github.com/ethereum/lean-sphincs (commit
+  https://github.com/ethereum/lean-xmss-specs (commit `d0c79c5`) and https://github.com/ethereum/lean-sphincs-specs (commit
   `c0a5af0`), both of 22 December 2026.
 - "Why 160 bits should be Ethereum's long-term security level" (Vitalik Buterin, 14 December 2026):
   https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775. The argument for

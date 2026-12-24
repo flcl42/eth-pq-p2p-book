@@ -158,20 +158,19 @@ of 26 November. Three later changes matter for the load. A node joins **one** at
 (`SUBNETS_PER_NODE_PQ = 1`, commit `780d3d1` of 7 December). The payload timeliness committee has 32 members
 (`PTC_SIZE_PQ`, the same day). And `XMSS_SIGNATURE_SIZE` is 2,264. Chapter 28 describes the pipeline in full: the
 staggered schedule with the specification's own timing table in Section 28.5.1, and the rules for forwarding and
-skipping aggregates in Section 28.8.1. Table 36.2 is only a recap of the four changes of November that matter here.
+skipping aggregates in Section 28.8.1. Table 36.2 is only a recap of the four rules that matter here.
 
-Table 36.2 - Rules of the vote and aggregate stages of the `pq` branch, with the commits of November 2026 that brought
-them (recap of Chapter 28)
+Table 36.2 - Rules of the vote and aggregate stages of the `pq` branch (recap of Chapter 28)
 
-| Change | Commit, date | What it means for this chapter |
-|---|---|---|
-| Superset rule for aggregates again | `98814e4`, 18 November | gossip ignores an aggregate only if one already seen covers all of its attesters |
-| Votes included two slots later | `ec4e216`, 18 November | `MIN_ATTESTATION_INCLUSION_DELAY_PQ = 2`: the votes of slot N go into block N+2 at the earliest, 24 s after the start of slot N |
-| Staggered aggregators | `4595f0f`, 19 November | the aggregator at position p (0 to 3) stops collecting at 4.8 + 0.6 × p s and broadcasts at 7.2 + 0.6 × p s (`AGGREGATION_CUTOFF_BPS = 4000`, `AGGREGATOR_DELAY_BPS = 500`, `AGGREGATE_DUE_BPS_PQ = 6000`) |
-| Skip redundant aggregates | `4595f0f`, 19 November | an aggregator does not broadcast if an aggregate it has received already includes all of its attesters |
+| Rule | What it means for this chapter |
+|---|---|
+| Superset rule for aggregates | gossip ignores an aggregate only if one already seen covers all of its attesters |
+| Votes included two slots later | `MIN_ATTESTATION_INCLUSION_DELAY_PQ = 2`: the votes of slot N go into block N+2 at the earliest, 24 s after the start of slot N |
+| Staggered aggregators | the aggregator at position p (0 to 3) stops collecting at 4.8 + 0.6 × p s and broadcasts at 7.2 + 0.6 × p s (`AGGREGATION_CUTOFF_BPS = 4000`, `AGGREGATOR_DELAY_BPS = 500`, `AGGREGATE_DUE_BPS_PQ = 6000`) |
+| Skip redundant aggregates | an aggregator does not broadcast if an aggregate it has received already includes all of its attesters |
 
-Two things did not change: votes are still due at 3 s (`ATTESTATION_DUE_BPS_GLOAS = 2500`), and each committee still
-has exactly 4 aggregators (`AGGREGATORS_PER_COMMITTEE`). So the first aggregator of a committee collects votes for
+Votes are due at 3 s (`ATTESTATION_DUE_BPS_GLOAS = 2500`), and each committee has exactly 4 aggregators
+(`AGGREGATORS_PER_COMMITTEE`). So the first aggregator of a committee collects votes for
 1.8 s after the deadline, the last for 3.6 s.
 
 The study does not use this schedule. Its votes go out at 4.0-4.5 seconds and must be everywhere at 8.0 seconds.
@@ -280,20 +279,16 @@ The study of PQ-Gasper is the work of Yann Vonlanthen, who merged it as pull req
 Meeting summaries in the repository are machine-made by the video-call software. Where the chapter quotes a call, it
 uses the transcript, not the summary, unless it says otherwise.
 
-The repository did not stop at the study. By 30 November 2026 it had moved to commit `2736814`. It added a folder
-`properties/` with the properties that an attestation broadcast and an aggregation broadcast should have, partly
-written as a formal model in Lean, and a workstream `research/pq-aggregation/`. Everything in that workstream is
-marked "provenance: agent", and its index says that Yann "has not reviewed it line by line". It contains arithmetic
-on carrying aggregates in blobs and a protocol draft named **Weave** (draft v0, 30 November), in which aggregates
-travel on the gossip topics `attestation_aggregate_{subnet_id}` and `attestation_aggregate`. Weave's own header says
-that it "is a first draft to react to" and that "nothing in it is decided beyond what is marked as his". The commit
-adds no new broadcast simulation runs, so nothing in this chapter's account of the study changes.
+Besides the study, the repository (commit `fe45a63`, 7 December 2026) holds four things that this chapter uses:
 
-By 7 December 2026 (commit `fe45a63`) the repository had taken the upstream `pq` branch as its reference
-specification (1 December) and added three things this chapter uses: agent-written studies of how aggregators should
-cover the subnets (Section 36.8.1), Sukun Tarachandani's runs of Pollinate (Section 36.8.10), and the PQ-DC strawman
-with its Shadow runs (Sections 36.8.10 and 36.9). On 7 December commit `1e2d46a` removed the agent notes from four
-posts and two results; the text of those files is still agent-written, and this chapter says so.
+- agent-written studies of how aggregators should cover the subnets (Section 36.8.1);
+- Sukun Tarachandani's runs of Pollinate (Section 36.8.10);
+- the PQ-DC strawman with its Shadow runs (Sections 36.8.10 and 36.9);
+- **Weave** (draft v0), an agent-written protocol draft in which aggregates travel on the gossip topics
+  `attestation_aggregate_{subnet_id}` and `attestation_aggregate`. Its header says that it "is a first draft to react
+  to" and that "nothing in it is decided beyond what is marked as his" (Yann's).
+
+Some of the agent-written files no longer carry the agent mark. This chapter names the origin wherever it uses one.
 
 ### 36.3.2 The simulator and the node
 
@@ -440,7 +435,9 @@ the whole subnet, k copies: k × 1.54 s
 The same arithmetic for the study's classes gives 2.05 s per copy on a 15 Mbit/s uplink and 1.23 s on 25 Mbit/s. How
 many copies does a gossipsub node really forward? The study measured that a node *received* each needed message 4.2 to
 4.6 times at this load. In a network where every copy is sent by someone, the average node also sends about as many
-as it receives. So Bob would need roughly four times 1.54 s, about 6 seconds of uplink, in a window of 4 seconds. And
+as it receives. So Bob would need roughly four times 1.54 s, about 6 seconds of uplink, in a window of 4 seconds. (Fast
+nodes send more than the average: 36 % of the nodes sent about half of the traffic. Bob's share is then nearer 3.4
+copies or 5.3 s, still more than the window.) And
 the votes do not arrive evenly over the window: most of them arrive in the first second.
 
 > **Example.** Repeat the arithmetic at 300 signatures per subnet, the highest load at which every class passed:
@@ -1197,10 +1194,10 @@ every speed tested; a bandwidth recommendation does not change a line's loss.
 ### 36.8.6 Fewer bytes, fewer messages, a better transport
 
 **Smaller signatures.** A 1.2 kB signature would halve the bytes. The 800-signature proxy of Section
-36.5.2 already failed both home classes, and the real option would send more messages. The draft has moved in the other
-direction. Its signature of 15 December 2026 has 2,264 bytes, because its hash values have 160 bits for a higher
-security level (Chapter 26, Section 26.8.4). A smaller signature is still possible in principle, but it costs security
-or proving time. It would help, and it would not rescue the 1,600-vote subnet on its own.
+36.5.2 already failed both home classes, and the real option would send more messages. The draft uses 2,264 bytes,
+because its hash values have 160 bits for a higher security level (Chapter 26, Section 26.8.4). A smaller signature is
+possible in principle, but it costs security or proving time. It would help, and it would not rescue the 1,600-vote
+subnet on its own.
 
 The size was also argued over in terms of network packets. A **maximum transmission unit (MTU)** is the largest packet a
 path carries without splitting it, 1,500 bytes on most of the Internet. On the post-quantum consensus-layer breakout
@@ -1258,18 +1255,11 @@ window sized to the node's uplink. Its author does not claim it for votes (Secti
 
 What does the vote study say about these as ways out? Three things.
 
-*First, until 2 December nothing was measured.* The dc-networking study simulated no Waggle or SEACAST votes. The
-only numbers were oral. (The first vote runs of announce and request came on 3 to 5 December; Section 36.8.10 tells
-them.) Kamil Salakhiev said on the call of 24 November that "with Waggle and chunking approach, we receive 1.7
-duplicates per message. Comparing to gossip-sub, we receive approximately 7 of them", from simulations "with around
-4,000 peers and 32K validators". A write-up does exist: the report of his simulator, leansim, has been on GitHub
-Pages since 24 November 2026. It concerns the aggregate proofs, not single votes. Pieces of the proof on Waggle (the
-design now called WOOF) sent 1.76 to 1.86 times the bytes of one copy of every proof, and the whole proof on gossipsub
-6.3 to 6.8 times. The report measures bytes sent per host, not duplicates received per message, so its numbers and
-the oral ones cannot be matched one to one. Section 36.8.9 tells the comparison in full. On 18 November he said of his
-duplicate-reduction rule: "I did not run tests with Waggle here". Csaba Kiraly, the author of SEACAST, said on the
-call of 20 November: "We just know that gossip sub is definitely slower in these large messages than anything else
-which we develop ... But I didn't learn whether it's enough or not."
+*First, the evidence is young.* The dc-networking study simulated no Waggle or SEACAST votes. The first vote runs of
+announce and request are from December 2026 (Section 36.8.10). For the aggregate proofs there is more. In Kamil
+Salakhiev's simulator leansim, pieces of the proof on Waggle (WOOF) sent 1.76 to 1.86 times the bytes of one copy of
+every proof, and the whole proof on gossipsub 6.3 to 6.8 times (Section 36.8.9). Proofs are few and large, and votes are
+many and small, so these factors do not carry over to votes.
 
 *Second, a protocol helps only if it changes a mechanism.* The study's list is short: per-hop forwarding volume on the
 home uplink, and control messages and ACKs waiting behind data. The EIP-8334 binding as written pushes each new vote
@@ -1471,7 +1461,9 @@ less than the average. Still, three things follow, by our arithmetic:
 - The proofs leave at 7.2 to 9.0 s of slot N, and the votes of slot N+1 are due at 3 s of that slot, 15 s on slot N's
   clock. That leaves Bob about 7.8 s of uplink between the first proof and the next burst of votes, a burst that alone
   already overfills his uplink on gossipsub (Section 36.4). Announce and pull (5.2 s) fits in that gap on average; WOOF
-  with four proofs per committee (9.5 s) does not; WOOF with one proof per committee (2.3 s) does. On the call of 2
+  with four proofs per committee (9.5 s) does not; WOOF with one proof per committee (2.3 s) does. But the block and the
+  payload of slot N+1 leave in the same gap. Four copies of 0.37 MB and of 1.06 MB take another 2.3 s, so announce and
+  pull fits with almost nothing to spare (7.5 of 7.8 s). On the call of 2
   December Sukun Tarachandani made the same point about the simulated hosts: "22MB in 4s is pretty much full bw
   utilisation of that node which will interfere with other messages."
 - One copy of 64 proofs is already 5.1 s of Bob's uplink. As for the votes (Section 36.8.7), only a design in which
@@ -1578,13 +1570,16 @@ in seconds from the committee's first broadcast; supernodes / large / small node
 | Committees per slot | pq-devnet-2, gossipsub | pq-devnet-3, WOOF with push | pq-devnet-4, WOOF with announce and pull |
 |---|---|---|---|
 | 1 | 0.5 / 1.0 / 1.7 | 0.8 / 1.0 / 1.5 | 0.9 / 1.1 / 1.5 |
+| 2 | 0.4 / 0.9 / 1.6 | 1.0 / 1.2 / 2.1 | 0.9 / 1.1 / 1.6 |
 | 4 | 0.4 / 1.0 / 2.2 | 1.5 / 1.9 / 8.5 | 0.9 / 1.2 / 1.9 |
 | 8 | 0.5 / 1.2 / 3.9 | 4.7 / 4.5 / >24 | 1.1 / 1.4 / 2.7 |
 | 16 | 0.5 / 1.9 / 12.3 | 6.2 / 8.1 / >24 | 2.9 / 4.3 / 6.9 |
 
 At 16 committees the uplink of a small node was full in 51 % of the seconds with gossipsub, 63 % with the pushing WOOF
-and 49 % with announce and pull. The report concludes that announce and pull "is the safest for the network as a
-whole", that "GossipSub is the fastest among supernodes", and that WOOF with the push phase "is the least safe". So the
+and 49 % with announce and pull. With one committee it was already full in 23 to 25 % of the seconds, whatever carried
+the proof: the rest of a slot, with its 2,048 votes on gossipsub, loads a 15 Mbit/s line too. The report concludes that
+announce and pull "is the safest for the network as a whole", that "GossipSub is the fastest among supernodes", and that
+WOOF with the push phase "is the least safe". So the
 devnets agree with the simulations on the main point: with many proofs, a slow node is better served by pulling
 pieces. They disagree on the push phase, which looked good in the first leansim runs and failed on real clients.
 
@@ -1653,7 +1648,8 @@ spec in pollinate.md is human reviewed and can be implemented. The implementatio
 written by an AI agent, and "not fit for production use".
 
 His run of 3 December (human, in dc-networking `personal/sukun/`) used 100 nodes, 20 of them supernodes and 80 home
-nodes, QUIC, and 2,000 votes of 2,404 bytes released in one burst. On home links of 50/25 Mbit/s (down/up) the last
+nodes, QUIC, and 2,000 votes with signatures of 2,404 bytes, released in one burst. On home links of 50/25 Mbit/s
+(down/up) the last
 vote arrived after 2.15 s with Pollinate, after 15.10 s with gossipsub at mesh degree 8 and after 9.31 s at degree 2.
 Pollinate sent 1.3 to 1.5 times the minimum bytes, gossipsub 4.6 to 8.5 times. On 4 December his agent ran full slots
 with Pollinate for votes and WOOF for proofs on 100 and 200 nodes (`pollinate-woof-sims`, marked "Not reviewed by a
@@ -1684,13 +1680,12 @@ PQ-Gasper subnet of 1,537. Third, the same agents then ran the whole slot, votes
 every vote at 12 s, and with the leaf proofs carried by 1 Gbit nodes only, 48.1, 89.2 and 99.1 %. Under full load
 every class failed the pass rule. Votes alone pass; the slot as a whole does not, yet.
 
-**Batch IWANT.** An agent study of 26 November (committed 1 December; its agent note was removed on 7 December, but
-the text is still agent-written) kept gossipsub and changed its rules: ask one announcer at a time for a missing
-message (disciplined IWANT), send a node's own messages round-robin (batch publishing), and, in a third variant, hold
-a node's own votes until its last one of the slot. With these, 50/15 nodes pass 400 votes per subnet, and 50/25 nodes
-pass 600 with the hold; 1,600 still fails.
+**Batch IWANT.** An agent-written study of 26 November kept gossipsub and changed its rules: ask one announcer at a
+time for a missing message (disciplined IWANT), send a node's own messages round-robin (batch publishing), and, in a
+third variant, hold a node's own votes until its last one of the slot. With these, 50/15 nodes pass 400 votes per
+subnet, and 50/25 nodes pass 600 with the hold; 1,600 still fails.
 
-**Kiraly's full slot, four arms.** The first simulation of a whole slot comes from Csaba Kiraly, the author of SEACAST
+**Kiraly's full slot, four arms.** The widest comparison over a whole slot comes from Csaba Kiraly, author of SEACAST
 ("Efficient networking for a post-quantum slot", 22 December 2026, updated on 23 December; the full tables are in his
 note "Gossipsub and SEACAST over a full post-quantum slot"). 1,000 nodes run go-libp2p over QUIC in virtual time: 100
 staking operators at 10 Gbit/s, 600 rented servers at 500/500 Mbit/s, and 100 home nodes each at 200/100, 100/50 and
@@ -1706,7 +1701,7 @@ He compares four set-ups, which he calls arms:
 - **SEACAST** for everything (Chapter 35).
 
 Table 36.18 - A PQ-Gasper slot in four arms: the least share delivered in time over four slots and three seeds
-(1,000 nodes, payload of 1 MiB, signatures of 2,404 B; Kiraly, 22 December 2026)
+(1,000 nodes, payload of 1 MiB, signatures of 2,404 B, no arm drops old messages; Kiraly, 22 December 2026)
 
 | Message and deadline | Home tier | Gossipsub | Gossipsub-Plus | EIP-8529 + gossipsub | SEACAST |
 |---|---|---:|---:|---:|---:|
@@ -1719,20 +1714,33 @@ Table 36.18 - A PQ-Gasper slot in four arms: the least share delivered in time o
 | Received per slot, median node | 50/25 | 67-75 MB | 42-75 MB | 67-75 MB | 19-21 MB |
 
 The last row explains the others. A downlink of 50 Mbit/s carries 75 MB in 12 s, so under plain gossipsub it is full,
-and the traffic of one slot runs into the next. The table has two uses for this chapter. It confirms the study of
-Section 36.3 with other software, another transport and a whole slot: gossipsub as configured today does not carry
-PQ-Gasper to slow home nodes. And it shows that replacing the broadcast of one kind of message is not enough. With the
-proofs on EIP-8529 the votes inside them arrive, and the block and the payload on the same link still do not.
+and the traffic of one slot runs into the next. The table confirms the study of Section 36.3 with other software,
+another transport and a whole slot: gossipsub as configured today does not carry PQ-Gasper to slow home nodes. It also
+shows that a new broadcast for one kind of message does not repair the others. With the proofs on EIP-8529 the votes
+inside them arrive, and the block and the payload on plain gossipsub still do not.
 
-Read it with its limits. The author of one arm ran all four. The run holds 2 of the 16 vote subnets, 3,906 votes; the
-50/25 tier joins no vote subnet and the 100/50 tier has only 12 members in one, so it does not test home nodes that
-relay votes. All nodes are honest, signatures and chunks are not checked, and coding costs no time. The code of the
+No arm of the table forgets old messages, and that rule changes the result. Kiraly ran Gossipsub-Plus again with a
+**12 s drop**: at the end of the slot a node stops sending and accepting the slot's votes, aggregates and payload
+timeliness votes, and deletes the queued copies. Then every 50/25 node had every block and every payload in time, and
+at least 98.7 % of the votes inside the aggregates. A second repair needs no drop. With the aggregates on EIP-8529 and
+everything else on Gossipsub-Plus, 93 to 100 % of the 50/25 nodes had the payload in time. So in this model gossipsub
+with its present message format can carry the slot to 50/25 homes, if nodes request with care and forget old messages.
+Two limits remain. The runs do not count the late votes that a proposer loses through the drop. And with a payload of
+5.6 MB only SEACAST delivered everything.
+
+Read it with its limits. The author of two of the arms ran all four. The run follows the draft of 26 November, with 512
+payload timeliness votes (1.26 MB) instead of 32 and two subnets per node instead of one, so its load is heavier than
+that of the current draft. It holds 2 of the 16 vote subnets, 3,906 votes; runs with all 16 changed little. The 50/25
+tier joins no vote subnet and the 100/50 tier has 12 members in all, six in each, so it hardly tests home nodes that
+relay votes. All nodes are honest. Checking a vote costs time, but proofs, chunks and coding cost none. The code of the
 runs is public (tag `pq-slot-code` of `cskiraly/eth-networking-studies`), and version 0.4.0 of his simulator
 **Wavetank** repeats a part of them, without Gossipsub-Plus. We found no rerun by others.
 
 What these runs show together, by our reading: on one topic of a few hundred to two thousand votes, a pull-based
-protocol delivers about one copy per vote where gossipsub delivers four to eight, and home nodes then keep up. None
-of them shows a home node relaying a full 1,537-vote subnet with everything else of a slot on the same uplink.
+protocol sends 1.0 to 1.5 times the minimum bytes where gossipsub sends four to eight times, and home nodes then keep
+up. Only the agent-written run of 4 December lets home nodes relay a full subnet beside the rest of a slot: 200 nodes,
+164 of them at home, and 2,000 votes in each of two subnets. On 50/25 links the votes came in time, but other objects
+did not. In slot 3 the block took 2.2 s at the median and 6.7 s at the 95th percentile, although votes are due at 3 s.
 
 > **Design decision: votes by announce and request**
 >
@@ -1861,7 +1869,8 @@ slots and 16 subnets.
 > - **The choice and the reason.** (c), coupled to the slot, decided by Yann Vonlanthen on 3 December: "we're fine with
 >   32-slot rounds, especially for the regular path", and "let's consider the version coupled to slot for now - add
 >   slot decoupling in future version". By the agents' figures the mean vote load per node is then about
->   7.0 Mbit/s, against 28.2 Mbit/s with 8-slot rounds. Inclusion at s+3 is the agents' proposal.
+>   7.0 Mbit/s at gossipsub's 4.5 copies, against 28.2 Mbit/s with 8-slot rounds. Inclusion at s+3 is the agents'
+>   proposal.
 > - **If we had chosen differently.** (a) keeps finality near 4.4 minutes but puts four times the votes into each
 >   slot, which the study's numbers rule out for home nodes on gossipsub. (c) makes regular finality near two thirds
 >   participation slower than Gasper's today (1,047 against 954 s), so the design leans on a fast path, and reward
@@ -1984,9 +1993,9 @@ simulation, assumes 2 copies of each signature per node; the dc-networking post 
 
 December added more models, not fewer (Section 36.8.10): Sukun Tarachandani's runs on 100 and
 200 nodes with QUIC and Pollinate, the strawman's Shadow runs on 2,048 and 512 nodes written up by agents, and Csaba
-Kiraly's Wavetank on 1,000 nodes in five tiers. Each uses its own link classes, vote counts and vote sizes (2,404,
-2,509 and 2,548 bytes), so the same caution applies: compare each with its own baseline, as each author does, and not
-across studies.
+Kiraly's Wavetank on 1,000 nodes in five tiers. All three use signatures of 2,404 bytes, but each has its own link
+classes, vote counts and size of a whole vote (2,509 bytes in the strawman, 2,548 in Wavetank). So the same caution
+applies: compare each with its own baseline, as each author does, and not across studies.
 
 ### 36.10.3 Simulations or devnets
 
@@ -2012,8 +2021,8 @@ specification, so gossip and Waggle are measured the same way.
 
 The comparison is a good example of what each tool can do. The simulator leansim had run WOOF with a push phase as one
 of the best designs for one proof per committee. On the devnets it was the slowest of the three as soon as a slot had
-four or more committees. The devnets also showed differences between client implementations, which no simulator has.
-In return, the simulations ran 3,712 hosts and the worst case of 64 proofs, which the devnets did not reach.
+two or more committees. The devnets also showed differences between client implementations, which no simulator has.
+In return, the simulations ran 3,713 hosts and the worst case of 64 proofs, which the devnets did not reach.
 
 Two devnets come next, both without a date on 23 December. **pq-devnet-5** runs PQ-Gasper with WOOF as in pq-devnet-4.
 It starts with BLS and changes to post-quantum signatures at epoch 5. **orb-devnet-1** runs PQ Orbit (Section 36.11.5).
@@ -2072,15 +2081,34 @@ PQ Orbit's floor also does not grow with the validator count. Once the attesting
 wait longer for their turn. If the attesting set itself grew to 16,384, the limit of its type, the floor would be
 3.9 MB.
 
+The floor counts what a node receives. The scarce direction is the uplink, and no source gives its load, so here is our
+arithmetic. A node that forwards four copies of each message, as in the rest of this chapter, sends:
+
+```text
+all messages of a slot:   4 × 2.70 MB = 10.8 MB ≈ 7.2 Mbit/s on average
+  share of the uplink:    50/15: 48 %   100/20: 36 %   50/25: 29 %
+due by 6 s (no timeliness votes): 4 × 2.62 MB = 10.5 MB
+  time on the uplink:     50/15: 5.6 s  100/20: 4.2 s  50/25: 3.4 s
+```
+
+The average fits. But almost all of the traffic belongs to the first half of the slot, and there it fills the uplink of
+a 50/15 node almost completely. The payload is the largest part, not the votes.
+
 ### 36.11.2 The votes: below the line
 
 The whole network now has one vote subnet, and it carries 256 × 2,408 = 616,448 bytes per slot. That is a sixth of one
 PQ-Gasper subnet (3.70 MB), and 6.7 times one of today's subnets (92 kB).
 
 Compare it with Table 36.4. Every link class passed at 300 signatures or 0.72 MB per subnet, and 50/15 nodes began to
-fail at 400. Orbit's 256 votes lie below that line. This is our extrapolation, and it has a weak point: the study put
-today's traffic into the background, not a block of 0.59 MB. Kiraly's simulation has that block, but it does not report
-the delivery of Orbit's votes under gossipsub separately.
+fail at 400. Orbit's 256 votes lie below that line. This is our extrapolation, and it has two weak points. First, the
+study put today's traffic into the background, not a block of 0.59 MB. Second, the study's 300 signatures travelled in
+115 bundles, and Orbit sends 256 single messages. At the study's own 2.8 to 3.7 kB of extra traffic per message
+(Section 36.8.6), the 141 additional messages cost a node 0.4 to 0.5 MB. That is more than the 0.1 MB by which Orbit's
+votes are smaller.
+
+Kiraly's simulation has the block and the single messages. It does not report Orbit's votes under plain gossipsub. With
+Gossipsub-Plus (one seed, no 12 s drop) and with SEACAST every deadline was met in every tier, the 5 s of the votes
+included.
 
 The other load, checking the signatures, is small. At our estimate of 22 µs for one leanXMSS signature (Section
 28.3.3), 256 of them take about 6 ms of one core.
@@ -2098,7 +2126,9 @@ block. It also arrives at the worst time. The block must reach the voters before
 missed slots still wait. The limit is 1,024 signatures, the votes of four slots (Section 31.6.4). Potuz explained on
 ACDC #194 why the limit cannot be one slot. The chain should be able to finalise even "with, like, 23% of the
 blocks", and "then you need at least 3 attestations, even in the best case"; that is "1.5 megabytes, in the worst case,
-with 3" (01:19:39 and 01:20:21). With today's sizes three slots of votes are 1.74 MB.
+with 3" (01:19:39 and 01:20:21). The arithmetic: finality needs the votes of two thirds of the slots. If only 23 % of
+the slots have a block and each block carries the votes of three slots, 3 × 23 % = 69 % of the votes get in. With
+today's sizes three slots of votes are 1.74 MB.
 
 Table 36.23 - Upload time of one Orbit block (our arithmetic: size × copies × 8 / uplink)
 
@@ -2106,7 +2136,7 @@ Table 36.23 - Upload time of one Orbit block (our arithmetic: size × copies × 
 |---|---:|---:|---:|---:|---:|
 | one slot (256) | 0.59 MB | 0.23 s | 2.5 s | 1.9 s | 1.5 s |
 | two slots (512) | 1.17 MB | 0.47 s | 5.0 s | 3.7 s | 3.0 s |
-| three slots (768) | 1.75 MB | 0.70 s | 7.4 s | 5.6 s | 4.5 s |
+| three slots (768) | 1.75 MB | 0.70 s | 7.5 s | 5.6 s | 4.5 s |
 | four slots (1,024) | 2.33 MB | 0.93 s | 9.9 s | 7.4 s | 6.0 s |
 
 Why eight copies? A gossipsub node sends a new message whole to each of its about eight mesh peers. If the uplink
@@ -2119,9 +2149,9 @@ This is a problem of sending whole objects, not of capacity. One copy of the lar
 let Bob send different parts to different peers, and each peer can forward a part before it has the rest (Section 34.1).
 
 **The payload has the same shape.** Its median at 200 million gas is 1.06 MB. Kiraly estimates that somebody who pays
-for it can fill one with about 5.6 MB that compression cannot shrink. "No EIP states it", he notes about this number. It
-needs no post-quantum signature, so every design faces it. With the largest payload the Orbit floor is 7.2 MB, and with
-the largest block as well 9.0 MB, more than three times the usual slot.
+for it can fill one with about 5.6 MB that compression cannot shrink. This is his own estimate, and "no EIP states it".
+It needs no post-quantum signature, so every design faces it. With the largest payload the Orbit floor is 7.2 MB, and
+with the largest block as well 9.0 MB, more than three times the usual slot.
 
 ### 36.11.4 What the simulations found
 
@@ -2144,8 +2174,9 @@ The first line is the important one. The design has no aggregates and few votes,
 slowest home nodes from the second slot on. The last line says why. The floor is 2.7 MB, and gossipsub brings about 70:
 nodes request the same large message from every peer that announces it. The copies fill the downlink, and the
 leftovers of one slot delay the next. **Gossipsub-Plus** changes no message. It asks one announcer at a time and
-spreads its announcements. That is enough for the usual slot. In these runs its nodes also dropped votes older than
-12 s; one run without this rule met every deadline too.
+spreads its announcements. That is enough for the usual slot. In these runs its nodes also used the 12 s drop of
+Section 36.8.10: at the end of the slot they stop sending and accepting its votes and payload timeliness votes. One run
+without this rule (one seed, payload of 1 MiB) met every deadline too.
 
 **The block after missed slots** has its own simulations, by the same author. His draft EIP-8554, "Fast Beacon Block
 Broadcast" (open pull request EIPs #12890, 10 December 2026), cuts the block into chunks of 16 KiB that travel on the
@@ -2185,7 +2216,8 @@ His text lists the limits openly:
 - **No misbehaviour.** "No simulated node misbehaved" (EIP-8554). Nobody withholds a chunk or lies about it.
 - **No mixture.** All nodes run the same software: "We did not test a mix of upgraded and unmodified clients". An
   optional improvement will meet exactly that mixture.
-- **No CPU time.** Checking signatures and chunks and coding cost nothing.
+- **Almost no CPU time.** Table 36.24 charges time only for checking votes and payload timeliness votes. Checking the
+  block's signatures and the chunks, and coding, cost nothing.
 - **One strong publisher.** In Table 36.24 a node with 10 Gbit/s publishes the block. The home builder was
   tested only for the payload.
 - **No consequences.** The model does not say how validators vote when half of the home nodes lack the block.
@@ -2247,8 +2279,8 @@ agreement" (01:25:22). The maximum size of a block was left for later.
 Our reading: the choice fits the evidence for the votes and is a bet for the block. The simulations say that gossipsub
 with its present request rules leaves the slowest home nodes behind in a *usual* slot. The cheapest answer, (b), needs
 no fork and no agreement, so it can come as soon as a devnet shows the problem. The open question is the block after
-missed slots. No published run with whole blocks on gossipsub delivered one in time, and a calm devnet will not
-show the problem. Somebody must stop proposers on purpose and measure the next block.
+missed slots. No published run with whole blocks on gossipsub brought one to 99 % of the nodes in time, and a calm
+devnet will not show the problem. Somebody must stop proposers on purpose and measure the next block.
 
 ## 36.12 What is decided and what is open
 
@@ -2289,7 +2321,8 @@ Open:
 5. **Whether a new broadcast is enough for the votes of all validators.** The first vote runs of Pollinate, the
    paced pull and SEACAST (Section 36.8.10) have 100 to 2,048 nodes and are partly written by agents.
    Under full slot load the strawman's runs failed for every class. SEACAST carried a whole slot, in runs by its own
-   author.
+   author. So did, almost, Gossipsub-Plus with a rule that drops old messages, but almost no home node relayed votes in
+   those runs.
 6. **The block of PQ Orbit after missed slots**: how many signatures a block may hold, and how a block of 1.2 to 2.3 MB
    leaves a home line (Section 36.11.3).
 7. **Aggregation and proofs at mainnet's size.** The devnets had 65,536 validators, at most 34 proofs in a slot instead
@@ -2563,11 +2596,10 @@ and node identity after elliptic curves) then asks what replaces those keys.
   <https://github.com/ethereum/dc-networking/blob/2736814/research/pq-aggregation/weave/draft-v0.md>. Copies:
   `sources/raw/broadcast-choice/dc-networking-2736814-*.md`.
 - PQ-Gasper specification: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - state described
-  here: commit `b73c695` of 26 November 2026; `validator.md`, section "Construct aggregate", has the staggered timing
-  table; `p2p-interface.md` has the subnet and aggregate rules. Copies in `sources/raw/dc-networking/specs/`. The
-  sizes and constants given in this chapter (signatures, keys, VRF proofs, one subnet per node, 32 seats in the payload
-  timeliness committee) are those of the branch head `4aa9b2e` (15 December 2026); `eip8453/` there holds the
-  current PQ-DC text (512 expected head-vote tickets).
+  here: the branch head `4aa9b2e` of 15 December 2026; `validator.md`, section "Construct aggregate", has the staggered
+  timing table; `p2p-interface.md` has the subnet and aggregate rules; `eip8453/` holds the current PQ-DC text (512
+  expected head-vote tickets). The copies in `sources/raw/dc-networking/specs/` are older (`b73c695`, 26 November), with
+  the same timing.
 - PQ-DC specification: <https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq> - commit
   `bde2349`, unchanged from 17 November to 2 December 2026; head votes and the aggregation topics still to be
   specified.
@@ -2644,7 +2676,7 @@ Added for the update of 7 December 2026:
 - Post-quantum consensus-layer breakout #7 (4 December 2026): chat, transcript and machine summary in the ethereum/pm
   repository, folder `pqcl/2026-12-04_007/`. Quote the raw transcript for WOOF: the corrected transcript and the
   summary turn "Woolf" into "Waggle".
-- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
   the 2,264 bytes, under audit; explained in Chapter 26, Section 26.8.4.
 
 For PQ Orbit on the wire and the devnets (read on 23 December 2026):

@@ -19,6 +19,9 @@ first one, and `BOOK.md` gets the same list inside every chapter. Each section h
 `<div id="sec-...">` anchor, because the ids that the site computes for headings are not stable enough to link to.
 The sources in `book/` are not changed.
 
+Chapters were renumbered twice after the first publication. For every address in OLD_PAGES the export writes a small
+page that sends the visitor, and a link to a section in it, to the chapter's present address.
+
 Markdown files that an earlier export left in the target directory are deleted first.
 """
 from __future__ import annotations
@@ -41,6 +44,31 @@ MERMAID_BLOCK = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 SECTION_NUMBER = re.compile(r"^([0-9]+|[A-G])\.([0-9]+)\b")
 CHAPTER_HEADING = re.compile(r"^(?:Chapter ([0-9]+)|Appendix ([A-G]))\.")
 REPO_PATHS = re.compile(r"^Experiments: `\.\./experiments/`\..*$", re.M)
+
+# Addresses that chapters had before they were renumbered (27 November and 3 December 2026). The name after the number
+# finds the present chapter. When a chapter gets a new number again, add its old address here.
+OLD_PAGES = """
+34-pq-channels-and-identity 35-pq-transactions 36-pq-data-availability 37-migration 38-decision-catalogue
+39-open-problems 40-laboratory
+37-pq-channels-and-identity 38-pq-transactions 39-pq-data-availability 40-migration 41-decision-catalogue
+42-open-problems 43-laboratory
+""".split()
+
+MOVED = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{title}</title>
+<script>location.replace("../{new}/" + location.hash.replace(/^#sec-{old_number}-/, "#sec-{new_number}-"));</script>
+<noscript><meta http-equiv="refresh" content="0; url=../{new}/"></noscript>
+</head>
+<body>
+<p>This chapter has moved: <a href="../{new}/">{title}</a></p>
+</body>
+</html>
+"""
 
 INDEX = """<!doctype html>
 <html lang="en">
@@ -225,6 +253,21 @@ def book_with_sections(text: str) -> str:
     return "\n".join(parts)
 
 
+def write_moved(target: Path, pages: list[Path]) -> None:
+    """Write a page at every old address that leads to the chapter's present address."""
+    present = {path.stem.split("-", 1)[1]: path for path in pages}
+    current = {path.stem for path in pages}
+    for old in OLD_PAGES:
+        number, name = old.split("-", 1)
+        if name not in present or old in current:
+            sys.exit(f"OLD_PAGES: {old} has no present chapter, or is a present chapter itself")
+        new = present[name]
+        (target / old).mkdir(exist_ok=True)
+        (target / old / "index.html").write_text(
+            MOVED.format(title=html.escape(title_of(new)), new=new.stem, old_number=number,
+                         new_number=new.stem.split("-", 1)[0]), encoding="utf-8", newline="\n")
+
+
 def write(path: Path, text: str) -> None:
     path.write_text(with_diagrams(text).rstrip() + "\n", encoding="utf-8", newline="\n")
 
@@ -254,6 +297,7 @@ def main() -> None:
     write(target / "BOOK.md", f"{contents}\n\n" + book_with_sections(
         for_site((BOOK / "BOOK.md").read_text(encoding="utf-8"))))
     write(target / "index.html", INDEX.format(title=title_of(BOOK / "README.md")))
+    write_moved(target, pages)
     (target / "figures").mkdir(exist_ok=True)
     for figure in sorted((BOOK / "figures").glob("*.svg")):
         shutil.copyfile(figure, target / "figures" / figure.name)

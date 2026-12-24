@@ -66,8 +66,8 @@ or with a counter; road 2 (Sections 26.10 and 26.11) removes it. Section 26.12 c
 with lattice signatures.
 
 > **Status (22 December 2026).** The numbers of leanXMSS and leanSPHINCS in this chapter are those of their
-> specifications in two repositories of their own: https://github.com/ethereum/lean-xmss at commit `d0c79c5` and
-> https://github.com/ethereum/lean-sphincs at commit `c0a5af0`, both of 22 December 2026. Both schemes use 20-byte
+> specifications in two repositories of their own: https://github.com/ethereum/lean-xmss-specs at commit `d0c79c5` and
+> https://github.com/ethereum/lean-sphincs-specs at commit `c0a5af0`, both of 22 December 2026. Both schemes use 20-byte
 > hash values and claim 159 bits of security. A leanXMSS signature is 2,264 bytes and takes 126 Keccak permutations to
 > verify; a leanSPHINCS signature is 6,772 bytes and takes 920. The normative text of each scheme is Lean code,
 > `formal/Scheme/Spec.lean`. **Both schemes are under audit and are not final.** Both READMEs say: "The scheme is
@@ -260,14 +260,14 @@ leanSpec calls the number of positions `BASE`. The leanXMSS and leanSPHINCS spec
 leanSPHINCS w = 16 (4 bits). In this chapter we say **base** for the number of positions in a chain and give the
 bits when it helps.
 
-A note on the sources. leanSpec is the Python specification of lean consensus. Its repository was archived on
-29 November 2026 (commit `657c740`), and its README now says: "The Lean Ethereum specifications continue in EthLib,
-the Lean 4 specification library of Ethereum." This chapter cites leanSpec in its last state for leanSig. leanXMSS
-and leanSPHINCS moved twice. Until 7 December 2026 they were specified in documents of the leanVM repository. Since
-7 and 8 December 2026 each has a repository of its own, ethereum/lean-xmss and ethereum/lean-sphincs, and there the
-normative text is a Lean 4 file, `formal/Scheme/Spec.lean` (a stub text specification was removed on 11 December,
-leanXMSS commit `64eb0f6`, "formal/Scheme/Spec.lean is normative"). The two specifications spell the word
-"randomizer"; this chapter writes "randomiser", in British spelling, for the same thing.
+A note on the sources. leanSpec is the Python specification of lean consensus. Its repository was archived on 29
+November 2026 (commit `657c740`), and its README now says: "The Lean Ethereum specifications continue in EthLib, the
+Lean 4 specification library of Ethereum." This chapter cites leanSpec in its last state for leanSig. leanXMSS and
+leanSPHINCS moved twice. Until 7 December 2026 they were specified in documents of the leanVM repository. Since 7 and 8
+December 2026 each has a repository of its own, ethereum/lean-xmss and ethereum/lean-sphincs, and there the normative
+text is a Lean 4 file, `formal/Scheme/Spec.lean`. (On GitHub the two repositories are now called `lean-xmss-specs` and
+`lean-sphincs-specs`. This book keeps the short names; the old addresses still work.) The two specifications spell the
+word "randomizer"; this chapter writes "randomiser", in British spelling, for the same thing.
 
 ### 26.3.2 The forward-walking attack
 
@@ -5268,11 +5268,11 @@ Specifications and EIPs
   `formal/Statements/` (security, quantum security, costs, correctness), `formal/Tests/Spec.lean` (the official
   test vectors), the README and the commit history used in the History box of Section 26.8.4. The quantum security
   statements are those of commit `85ea0cc` (23 December 2026).
-  https://github.com/ethereum/lean-xmss
+  https://github.com/ethereum/lean-xmss-specs
 - ethereum/lean-sphincs at commit `c0a5af0` (22 December 2026): the same files for leanSPHINCS, with
   `Statements/SeedRecovery.lean` and the wallet document `wallet/key-derivation.md` (outside the audit). The quantum
   security statements are those of commit `395169f` (22 December 2026).
-  https://github.com/ethereum/lean-sphincs
+  https://github.com/ethereum/lean-sphincs-specs
 - The page sphincs.art and its data file (last changed on 14 December 2026): hardware-wallet rates and the estimated
   128-bit points beyond the limits. https://sphincs.art/ and https://sphincs.art/data.json
 - Kudinov, Wagner, Wambsgans, "The Exact Bit Security of Hash-Based Signatures" (ePrint 2026/2626): Definition 5, the

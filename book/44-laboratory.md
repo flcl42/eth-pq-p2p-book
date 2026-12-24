@@ -1724,8 +1724,8 @@ The experiments themselves are the primary sources for this chapter:
 
 Real tools and measurements:
 
-- lean-xmss, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`), and lean-sphincs,
-  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`) - the specifications (`formal/Scheme/Spec.lean`) and test
+- lean-xmss, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`), and lean-sphincs,
+  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`) - the specifications (`formal/Scheme/Spec.lean`) and test
   vectors behind `lean160.py` (22 December 2026; both schemes under audit).
 - consensus-specs, `specs/izar/`, <https://github.com/ethereum/consensus-specs> - the constants of the `pq-orbit`
   preset (as of 22 December 2026).

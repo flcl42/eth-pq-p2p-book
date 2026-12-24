@@ -76,8 +76,9 @@ attacker: it does not prevent decryption, it only makes Mallory pay one Shor run
 
 ### 38.1.3 discv5: the session key from one packet
 
-The discv5 handshake (Chapter 8) is cheaper to break. Node A sends its ephemeral public key in clear in the handshake
-packet (`eph-pubkey`, 33 bytes), and derives the session keys from the ECDH of that ephemeral key with B's static key:
+The discv5 handshake (Chapter 8) is cheaper to break. Node A sends its ephemeral public key in the handshake packet
+(`eph-pubkey`, 33 bytes), behind a mask that anyone who knows B's node ID can remove. A derives the session keys from
+the ECDH of that ephemeral key with B's static key:
 
 ```text
 secret   = ecdh(dest-pubkey, ephemeral-key)
@@ -86,7 +87,8 @@ key-data = HKDF-Expand(prk,
              "discovery v5 key agreement" || node-id-A || node-id-B)
 ```
 
-One Shor run on the ephemeral key, or one on B's static key, gives `secret`; everything else is in the recording.
+One Shor run on the ephemeral key, or one on B's static key, gives `secret`. Mallory also needs B's node ID and static
+public key, which are in B's public ENR; everything else is in the recording.
 The discv5 rationale already says that "the handshake is not forward-secure": B's static key alone opens every past
 session with B. What Mallory learns is which node looked up which distances, which records were returned, and any
 `TALKREQ` content. Chapter 46 (Section 46.6) traces this key derivation byte by byte with the specification's test
@@ -96,11 +98,12 @@ vectors.
 
 libp2p's Noise XX (Chapter 17) starts with `-> e`: the initiator's 32-byte X25519 ephemeral key in clear. The
 responder answers with its own ephemeral key and then sends its static key and identity payload encrypted. One Shor
-run on either ephemeral key gives the `ee` secret, which opens the responder's encrypted static key, which gives the
-`es` secret, and so on through the whole handshake. Mallory learns both peer IDs (Noise hides them from a passive
-observer today) and all gossip on the connection.
+run on the initiator's ephemeral key gives the `ee` and `es` secrets, which open the responder's static key and
+identity. The last secret, `se`, protects the initiator's identity and enters the transport keys. It needs a second
+run, on the responder's ephemeral key. So two Shor runs per session open the whole handshake. Mallory learns both peer
+IDs (Noise hides them from a passive observer today) and all gossip on the connection.
 
-TLS 1.3 on QUIC works the same way. The `key_share` values are sent in clear: 32 bytes each for X25519. One Shor run on
+TLS 1.3 on QUIC needs only one run. The `key_share` values are sent in clear: 32 bytes each for X25519. One Shor run on
 either share gives the handshake and traffic secrets. There is one exception, and it matters: if the two peers
 negotiated a hybrid group such as X25519MLKEM768 (Section 38.2.2), Mallory must also break a lattice problem that Shor
 does not solve.
@@ -325,8 +328,8 @@ Table 38.3 - Signature sizes against today's secp256k1 (bytes)
 | ML-DSA-44 | 1,312 | 2,420 | 3,732 | libp2p/specs PR #710, EIP-8355 |
 | ML-DSA-65 | 1,952 | 3,309 | 5,261 | same |
 | ML-DSA-87 | 2,592 | 4,627 | 7,219 | same |
-| leanXMSS (consensus drafts, Chapter 26) | 40 | 2,264 | 2,304 | `ethereum/lean-xmss`, state of 22 December 2026 (a 1,556-byte signature until 9 December, 2,404 bytes in the November drafts) |
-| leanSPHINCS (EIP-8141, Chapter 39) | 40 | 6,772 | 6,812 | EIP-8141 Draft, `LEANSPHINCS_VERIFIER`, state of 22 December 2026 (a 7,740-byte signature until 9 December) |
+| leanXMSS (consensus drafts, Chapter 26) | 40 | 2,264 | 2,304 | `ethereum/lean-xmss`, state of 22 December 2026 |
+| leanSPHINCS (EIP-8141, Chapter 39) | 40 | 6,772 | 6,812 | EIP-8141 Draft, `LEANSPHINCS_VERIFIER`, state of 22 December 2026 |
 
 Two facts stand out. First, the smallest post-quantum key plus signature, Falcon-512 at 1,563 bytes, is 16 times
 today's 98 bytes. Second, the hash-based schemes that Ethereum prefers for validators and accounts are poor candidates
@@ -594,7 +597,8 @@ The sizes follow from Table 38.3. Each side sends one key and two signatures, th
 the one over the handshake: 1,312 + 2 × 2,420 = 6,152 bytes. With both sides and the hybrid key shares of 2,336 bytes
 this makes 14,640 bytes. The user `MysticRyuujin` measured such handshakes with quic-go and Go 1.27 (issue #294, 7
 December 2026) on one machine, with certificates on both sides, 1,280-byte datagrams and 50 ms of added round-trip time.
-The bytes are UDP payload:
+The bytes are UDP payload, so certificate fields, QUIC headers and padding, and acknowledgements come on top of our
+14,640 bytes:
 
 | Configuration | Client to server | Server to client | Round trips until the client is done |
 |---|---|---|---|
@@ -655,7 +659,9 @@ X-Wing, no signature:  16 + 23 + 34 + 0 + 1,120 + 20 + 16      = 1,229 B
 X-Wing + Falcon sig:   1,229 + 666                           = 1,895 B > 1,280
 ```
 
-A KEM ciphertext in the place of the ephemeral key still fits, with 51 bytes to spare. That gives a session key that
+A KEM ciphertext in the place of the ephemeral key still fits the packet, with 51 bytes to spare. It does not fit the
+packet format: `sig-size` and `eph-key-size` are one byte each, so today's header can announce at most 255 bytes, and
+a post-quantum handshake needs a new packet version. The ciphertext gives a session key that
 only B can derive, so B is implicitly authenticated. But A is not authenticated at all: today's `id-signature` has no
 room. Authenticating A with a KEM would need B to encapsulate to A's key, and A's 1,216-byte key does not fit in the
 same packet either (1,229 + 1,216 = 2,445 bytes).
@@ -710,7 +716,7 @@ transport". Our field count gives about 1.6 KB. Neither fits.)
 > **Try it.** `experiments/wire-formats/enr.py` decodes real records and recomputes their size with post-quantum
 > identities. Its measured output (`results/enr.txt`): the EIP-778 test record grows from 134 B to 1,604 B with
 > Falcon-512 and to 3,773 B with ML-DSA-44; the synthetic full Fulu record grows from 234 B to 1,704 B and 3,873 B,
-> "three times the 1,280-byte discv5 packet". These agree with Table 38.5 within a few RLP length bytes.
+> three times the 1,280-byte discv5 packet. These agree with Table 38.5 within a few RLP length bytes.
 
 The ENR format foresaw a change of key type. The mandatory `id` key names the **identity scheme**, the set of rules
 for keys, signatures and node IDs, and new schemes "need implementation consensus" through an EIP (Chapter 8). Only
@@ -790,7 +796,7 @@ The discussion of the issue found four difficulties:
 
 - **Filtering before dialing.** A consensus client reads `eth2` and `attnets` in a record to choose whom to dial. In an
   unsigned record these entries are only hints, and a wrong hint costs a dial.
-- **Removal.** A widely used bootnode program removes and bans a node when a relayed record shows the wrong fork. With
+- **Removal.** The bootnode program bootnodoor removes and bans a node when a relayed record shows the wrong fork. With
   unsigned records, any relaying node could trigger this against a healthy node. The rule "updates only from
   source" must cover removals too.
 - **The transition.** Lange's first step keeps the signed "v4" record and adds the hash of the new key, 36 bytes. This
@@ -834,7 +840,7 @@ The discussion of the issue found four difficulties:
 Consensus clients that connect over TCP secure the connection with `Noise_XX_25519_ChaChaPoly_SHA256` (Chapter 17).
 The three messages carry X25519 keys, and the identity payload carries the secp256k1 identity key and its signature
 over `"noise-libp2p-static-key:" || noise_static_pubkey`. Table 17.2 counted 34 + 210 + 178 = 422 bytes with length
-prefixes. Section 38.1.4 showed what a CRQC does to a recording of it: one Shor run on an ephemeral key opens
+prefixes. Section 38.1.4 showed what a CRQC does to a recording of it: two Shor runs, one for each ephemeral key, open
 everything, including the encrypted identities.
 
 ### 38.5.2 Hybrid Noise: a second protocol, not a new `/noise`
@@ -862,8 +868,8 @@ packet, as the implementer noted. The computing cost is also small: the same imp
 handshake at 1.24 times the classical one in Rust, 1.13 in Nim and 1.51 in JavaScript (10.7 in Python).
 
 Getting there has taken care with details. The Noise protocol name is hashed into the handshake state, so two
-implementations that spell it differently cannot finish a handshake. The name was changed on 17 August 2026 from
-`Noise_XXhfs_25519+ML-KEM-768_ChaChaPoly_SHA256` to `Noise_XXhfs_25519+MLKEM768_ChaChaPoly_SHA256`, because the Noise
+implementations that spell it differently cannot finish a handshake. The name is
+`Noise_XXhfs_25519+MLKEM768_ChaChaPoly_SHA256`, without hyphens in `MLKEM768`, because the Noise
 naming rules allow only alphanumerics and `/`. By September 2026, four independent implementations (Rust, TypeScript,
 Python, Nim, with four different ML-KEM libraries) completed 48 of 48 cross-implementation runs; a Go prototype
 followed in December. The protocol id is still provisional: `/noise-mlkem768-hfs/0.1.0` in the draft, `0.2.0` in most
@@ -1017,7 +1023,8 @@ means for identities.
 A complete post-quantum version needs both keys to change. With ML-DSA-44 for both, each side sends two keys and three
 signatures: 2 × 1,312 + 3 × 2,420 = 9,884 bytes. Both sides and the hybrid 4 KB together make about 24 KB of TLS
 messages (our arithmetic). A server's first answer alone is then about 12 KB, far over QUIC's limit for unverified
-clients, so a second round trip follows unless the client brings a token from an earlier connection. ML-DSA in TLS 1.3
+clients, so a second round trip follows unless the client brings a token from an earlier connection or resumes a
+session. ML-DSA in TLS 1.3
 is not a standard yet; the draft `draft-ietf-tls-mldsa` is in the queue of the RFC editor (23 December 2026).
 
 Two proposals of December 2026 say how the identity should change:
@@ -1286,8 +1293,8 @@ object on the execution-layer network, the signed transaction.
 
 - A CRQC gives two attacks on the network: decryption of recorded sessions (passive, works on recordings made before
   the fix) and live impersonation (active, needs the identity private key at attack time).
-- Classical forward secrecy does not protect against Shor; it only forces one Shor run per recorded session instead
-  of one per node.
+- Classical forward secrecy does not protect against Shor; it only forces at least one Shor run per recorded session
+  (two for Noise XX) instead of one per node.
 - Identity keys are public for years in ENRs and peer IDs, so an attacker can break them slowly in advance; live
   impersonation does not need a fast quantum computer.
 - For a public chain, impersonation of specific nodes (bootnodes, DNS tree keys, trusted peers) does more damage than

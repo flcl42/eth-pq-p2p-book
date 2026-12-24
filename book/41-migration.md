@@ -1498,9 +1498,9 @@ Chapter 42 collects the decisions of this chapter with all the others, and Chapt
 - M. Silva, "Cutting in line: how much does EIP-8483's registration fee buy?" (21 December 2026):
   <https://ethresear.ch/t/26494> - the lead times with and without a fee.
 - EIP-8560 (attester slashings switched off from Glamsterdam to Izar): <https://eips.ethereum.org/EIPS/eip-8560>.
-- leanXMSS, <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the scheme that the
+- leanXMSS, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the scheme that the
   contract verifies, the rule of one key per seed, and pruned keys. leanSPHINCS:
-  <https://github.com/ethereum/lean-sphincs> (commit `c0a5af0`).
+  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`).
 - EIP-8394, "Post-Quantum-Ready Deposit Contract" (Draft): <https://ethereum-magicians.org/t/pq-deposit/30728>, with
   the open revision <https://github.com/ethereum/EIPs/pull/12968>. EIP-8559, "leanXMSS Signing Protection Interchange"
   (Draft): <https://ethereum-magicians.org/t/leanxmss-signing-protection-interchange/30778>. ERC-8570, "leanXMSS Leaf

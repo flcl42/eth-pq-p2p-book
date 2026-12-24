@@ -402,7 +402,8 @@ direct answer: it buys the proposer a whole extra slot (Section 28.5.1).
 >   | 4 | 6,147 | 14.8 MB | 16 | 3.9 MiB | 4.8 s |
 >
 >   With 64 subnets the votes are as light per subnet as the naive swap of Section 28.1, but the global topic would
->   carry four times more proofs and the proposer would merge 64 children instead of 16. With 4 subnets a single
+>   carry four times more proofs. The proposer would have to merge 64 proofs instead of 16. One leanVM proof takes at
+>   most 24 children (Section 27.5.1), so this needs a second level of merges. With 4 subnets a single
 >   subnet would carry about 10 Mbit/s of votes before gossip copies, 39 Mbit/s with four. Proving would take about
 >   4.8 s on a desktop, twice the 2.4 s that each aggregator has between its cut-off and its broadcast. The honest case
 >   for more subnets: per-subnet traffic is what decides whether home nodes can relay votes at all, and 3.7 MB per
@@ -952,7 +953,8 @@ talk asked whether the protocol needs a committee for exactly this question.
 >   proof to withhold; a proposer can leave out signatures, and the next proposer can include them.
 
 **After a reorg.** Today, when a block is reorged away, the next proposer re-includes its attestations from its pool
-(Chapter 21). A proof is all-or-nothing: a single vote cannot be taken out of it and repacked (Chapter 27). The lean
+(Chapter 21). A signature cannot be taken out of a proof. In leanVM a new proof can publish chosen votes of an old one,
+but this costs a recursion step, and no consensus draft specifies it (Section 27.5.1). The lean
 devnets accepted that block votes count for the head only when the same votes also arrived on gossip, and the
 repacking mechanism is still marked "TBD". For PQ-Gasper, a reorged block's votes can be recovered only if their
 committee aggregates are still at hand, so nodes must keep the most complete aggregate of each committee for some
@@ -1586,7 +1588,7 @@ votes were put on today's gossipsub.
   `sources/raw/pq-signatures-aggregation/eip-8292.md`.
 - leanSpec: <https://github.com/leanEthereum/leanSpec> - `timeline.py` for the five intervals, the aggregation
   containers and the gossip topics.
-- leanXMSS: <https://github.com/ethereum/lean-xmss> (commit `d0c79c5`, 22 December 2026) - the signature of the votes:
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature of the votes:
   specification, costs and the notice that it is under audit.
 - leanVM: <https://github.com/leanEthereum/leanVM> - README (22 December 2026) and `doc/site/benchmarks.json` (commit
   `f8e8dad18`, 15 December 2026) for the proof sizes and proving times of this chapter. leanBench:
