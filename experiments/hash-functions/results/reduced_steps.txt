@@ -1,0 +1,24 @@
+semi-free-start collision for 41-step SHA-256 (ePrint 2026/3565)
+  chaining value       415683e1 4e91fd28 3641f942 f396b8d5 5fb366d5 573df7d0 ac3cf496 e7425f98
+  differing block words: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 156 of 512 bits
+  differing schedule words W[16..40]: [16, 17, 26]
+  first differing schedule word after that: W[41]
+  after 41 steps:   0 of 256 output bits differ
+  after 42 steps:  31 of 256 output bits differ
+  after 43 steps:  63 of 256 output bits differ
+  after 45 steps: 150 of 256 output bits differ
+  after 64 steps: 132 of 256 output bits differ
+  common output after 41 steps: 2b987fa6 7633cfd1 4e023981 7d87939e 32abe028 3894bb59 7c2baadf b0f7e962
+
+semi-free-start collision for 42-step SHA-256 (ePrint 2026/3565)
+  chaining value       1082082a 94dfd4d6 3ced2da5 58cc2697 53e99c97 5381d613 72d5ec10 819f81a1
+  differing block words: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 130 of 512 bits
+  differing schedule words W[16..41]: [16, 17, 18, 27]
+  first differing schedule word after that: W[42]
+  after 42 steps:   0 of 256 output bits differ
+  after 43 steps:  33 of 256 output bits differ
+  after 44 steps:  62 of 256 output bits differ
+  after 46 steps: 125 of 256 output bits differ
+  after 64 steps: 124 of 256 output bits differ
+  common output after 42 steps: b1c7c550 a507494f 8f112902 bce76fb1 0b82e3ba 6ccf4205 edccfa12 00f641be
+

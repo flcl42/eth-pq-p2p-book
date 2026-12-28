@@ -73,7 +73,7 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Part VII - Deep dives
 
-- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 33,686 words
+- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 34,238 words
 - [Chapter 46. discv5 in full, and topic discovery](46-discv5-and-topic-discovery.md) - 28,557 words
 
 ## Appendices
@@ -86,5 +86,5 @@ November 2026, checked again on 7 and 23 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 47. Words in chapters: 985,285. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 47. Words in chapters: 985,837. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.

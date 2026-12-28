@@ -73,7 +73,7 @@ November 2026, checked again on 7 and 23 December 2026.
 
 ## Part VII - Deep dives
 
-- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 33,686 words
+- [Chapter 45. The hash functions in full: SHA-2, Keccak and SHA-3](45-hash-functions-in-full.md) - 34,238 words
 - [Chapter 46. discv5 in full, and topic discovery](46-discv5-and-topic-discovery.md) - 28,557 words
 
 ## Appendices
@@ -86,7 +86,7 @@ November 2026, checked again on 7 and 23 December 2026.
 - [Appendix F. Sources: forums, repositories, calls](F-sources.md)
 - [Appendix G. The Discord record](G-discord-record.md)
 
-Chapters: 47. Words in chapters: 985,285. The whole book in one file: [BOOK.md](BOOK.md).
+Chapters: 47. Words in chapters: 985,837. The whole book in one file: [BOOK.md](BOOK.md).
 Experiments: `../experiments/`. Sources and research notes: `../sources/`.
 
 
@@ -71456,7 +71456,7 @@ SHA-2 keeps the structure of the MD4 line with larger words or more of them, mor
 schedule. When the SHA-1 attacks appeared, NIST feared that SHA-2 might follow. That fear started the SHA-3
 competition. It did not come true: NIST's final report on the competition (NIST IR 7896, November 2012) says that
 "Contrary to the fears leading up to the SHA-3 Competition, SHA-2 has held up well in the face of continued
-cryptanalysis", and as of December 2026 no attack reaches more than 38 of the 64 rounds of SHA-256 for collisions
+cryptanalysis", and as of December 2026 no attack reaches more than 39 of the 64 rounds of SHA-256 for collisions
 (Section 45.13.3).
 
 ### 45.3.5 The SHA-3 competition and Keccak
@@ -71527,8 +71527,8 @@ Table 45.2 - The family at a glance (status as of December 2026)
 | MD5 | 1992 | Merkle-Damgård, 32-bit words | 128 bits | broken in practice (collisions in about a minute, RFC 6151); not for new designs |
 | SHA-0 | 1993 | Merkle-Damgård | 160 bits | withdrawn 1996; collisions with 2^36 work |
 | SHA-1 | 1995 | Merkle-Damgård | 160 bits | collisions in practice (2017), chosen-prefix (2020); NIST retires it by 2030 |
-| SHA-256, SHA-224 | 2002, change notice 2004 | Merkle-Damgård, 32-bit words, 64 rounds | 256, 224 bits | unbroken; collisions up to 38 of 64 steps (theoretical), 36 in practice |
-| SHA-512, SHA-384, SHA-512/t | 2002; SHA-512/t in FIPS 180-4 | Merkle-Damgård, 64-bit words, 80 rounds | 512, 384, 224, 256 bits | unbroken; collisions up to 39 of 80 steps (theoretical), 35 in practice |
+| SHA-256, SHA-224 | 2002, change notice 2004 | Merkle-Damgård, 32-bit words, 64 rounds | 256, 224 bits | unbroken; collisions up to 39 of 64 steps (theoretical), 38 in practice |
+| SHA-512, SHA-384, SHA-512/t | 2002; SHA-512/t in FIPS 180-4 | Merkle-Damgård, 64-bit words, 80 rounds | 512, 384, 224, 256 bits | unbroken; collisions up to 39 of 80 steps (theoretical), 38 in practice |
 | Keccak-256 (Ethereum) | submitted 2008, version 3 of 2011 | sponge, Keccak-f[1600], 24 rounds | 256 bits | unbroken; collisions up to 6 of 24 rounds (theoretical), 5 in practice |
 | SHA3-224 to SHA3-512, SHAKE | 2015 | sponge, Keccak-f[1600], 24 rounds | 224 to 512 bits, or any | unbroken; same analysis as Keccak |
 | TurboSHAKE, KangarooTwelve | RFC 9861, 2025 | sponge, Keccak-p[1600, 12] | any | unbroken; 12 rounds by design |
@@ -72076,7 +72076,7 @@ Table 45.5 - The parts of SHA-256 and what each one contributes (our summary; th
 | Σ0 and Σ1 | diffusion across bit positions | patterns aligned to a bit position would survive many rounds |
 | Addition modulo 2^32 | non-linearity across bit positions (carries) | the round would be nearly linear over XOR |
 | K[t] | makes each round different | self-similar rounds, open to slide-type attacks |
-| 64 rounds | security margin | the best collision attacks reach 36 steps in practice and 38 in theory (Section 45.13.3) |
+| 64 rounds | security margin | the best collision attacks reach 38 steps in practice and 39 in theory (Section 45.13.3) |
 | Feed-forward | makes the compression function one-way | free-start preimages by running the rounds backwards |
 
 ## 45.6 SHA-224, SHA-512, SHA-384 and SHA-512/t
@@ -73569,42 +73569,81 @@ Attacks come in kinds that must not be mixed:
 - A **distinguisher** shows a property that a random permutation would not have, without finding collisions or
   preimages.
 
-Table 45.13 - The best published attacks on SHA-2 and on Keccak / SHA-3, as of December 2026. The last column
-names the journal or conference where our sources name one; costs are as stated in the sources
+Table 45.13 - The best published attacks on SHA-2 and on Keccak / SHA-3, as of 28 December 2026. "Preprint" means
+that the source names no journal or conference; costs are as stated in the sources
 
 | Target (full rounds) | Attack | Rounds reached | Cost | Source, year |
 |---|---|---|---|---|
-| SHA-256 (64 steps) | collision | 31 | not stated in the source we read | Mendel et al., EUROCRYPT 2013 (as cited by ePrint 2026/232) |
-| SHA-256 | collision, practical | 35 | practical | ePrint 2026/1080, 2026 |
-| SHA-256 | collision, practical | 36 | 2^57, a colliding pair is shown | ePrint 2026/1120, 2026 |
-| SHA-256 | collision, theoretical | 37 | below the birthday bound | ePrint 2026/232, 2026 |
-| SHA-256 | collision, theoretical | 38 | 2^104.3 | ePrint 2026/1120, 2026 |
-| SHA-256 | semi-free-start collision, practical | 39 | practical | ePrint 2024/349, 2024 |
-| SHA-256 | preimage, theoretical | 47 | below 2^256 | ePrint 2026/353, 2026 (previous record 45) |
-| SHA-512 (80 steps) | collision, practical | 35 | practical | ePrint 2026/1080, 2026 (previously 29) |
-| SHA-512 | collision, theoretical | 39 | 2^178 | ePrint 2026/1120, 2026 |
-| SHA-512 | preimage, theoretical | 51 | below 2^512 | ePrint 2026/353, 2026 (previous record 50) |
+| SHA-256 (64 steps) | collision, practical | 35 | practical | Li et al., ePrint 2026/1080; Crypto 2026 |
+| SHA-256 | collision, theoretical | 37 | below the birthday bound | Zhang et al., ePrint 2026/232; Eurocrypt 2026 |
+| SHA-256 | collision, practical | 38 | 2^54.8 expected; a collision was found | Goldzweig, ePrint 2026/2913 (preprint) |
+| SHA-256 | collision, theoretical | 39 | 2^108.8 | Gong et al., ePrint 2026/2867 (preprint) |
+| SHA-256 | semi-free-start collision, practical | 45 | practical | Yuan et al., ePrint 2026/3586 (preprint) |
+| SHA-256 | preimage, theoretical | 47 | below 2^256 | Guo et al., ePrint 2026/353; Eurocrypt 2026 |
+| SHA-512 (80 steps) | collision, practical | 35 | practical | Li et al., ePrint 2026/1080; Crypto 2026 |
+| SHA-512 | collision, practical | 38 | 2^53.58; a collision was found | Yuan and Yu, ePrint 2026/3595 (preprint) |
+| SHA-512 | collision, theoretical | 39 | 2^93.01 | Yuan and Yu, ePrint 2026/3595 (preprint) |
+| SHA-512 | semi-free-start collision, practical | 44 | practical | Yuan et al., ePrint 2026/3586 (preprint) |
+| SHA-512 | preimage, theoretical | 51 | below 2^512 | Guo et al., ePrint 2026/353; Eurocrypt 2026 |
 | SHAKE128, SHA3-224, SHA3-256 (24 rounds) | collision, practical | 5 | practical | Guo et al., ePrint 2019/147; J. Cryptol. 2020 |
 | SHAKE128 | collision, theoretical | 6 | 2^123.5 | Guo, Liu, Song and Tu, ePrint 2022/184; Asiacrypt 2022 |
 | SHAKE256 | collision, theoretical | 6 | 2^232.29 | Zhang, Hou and Liu, ePrint 2024/1136; Crypto 2024 |
 | SHA3-384 | collision, theoretical | 5 | 2^164.11 | ePrint 2026/2090; SAC 2026 |
 | SHAKE128 truncated to 160 bits | collision, practical | 6 | about 2^47.8 | ePrint 2026/2107, 2026 (preprint) |
-| SHAKE128 to SHAKE256 | preimage, theoretical | 5 | 2^100.5 to 2^254.33 | Zhang, Hou and Liu, ePrint 2025/439; Eurocrypt 2025 |
+| SHAKE128, SHAKE256 | preimage, theoretical | 5 | 2^100.5, 2^254.33 | Zhang, Hou and Liu, ePrint 2025/439; Eurocrypt 2025 |
+| SHA3-224, SHA3-256, SHA3-384 | preimage, theoretical | 5 | 2^141.12, 2^161.49, 2^290.97 | Lin et al., ePrint 2026/3635 (preprint) |
 | Keccak-f[1600] | zero-sum distinguisher | 24 | about 2^1575 queries, later 2^1573 | Keccak reference 3.0; Yan et al., IET Inf. Secur. 2019 |
 
-Read the table as margins. For SHA-256, practical collisions reach 36 of 64 steps and theoretical ones 38: 26 steps,
-41 %, are untouched by any collision attack (our arithmetic). The record moved fast in 2026: 31 steps had stood since
-2013, and ePrint 2026/232 calls its 37-step attack "the first such advancement in 12 years". For Keccak, practical
-collisions reach 5 of 24 rounds on the standard instances and theoretical ones 6: 18 rounds, 75 %, are untouched. The
-practical 6-round collision of ePrint 2026/2107 applies to SHAKE128 cut to a 160-bit output, an instance in the style
-of the Keccak team's Crunchy Contest, not to a standard digest length. The zero-sum distinguisher on the full 24
-rounds has, in the Keccak team's words, "zero advantage below something like 2^1575 queries", far beyond the
-2^(c/2) that the sponge claim covers, and the team states that it does not imply "a distinguisher on KECCAK itself".
+Read the table as margins. For both SHA-2 functions, practical collisions reach 38 steps and theoretical ones 39. So
+25 of the 64 steps of SHA-256 (39 %) and 41 of the 80 steps of SHA-512 (51 %) are untouched by any collision attack
+(our arithmetic). Reviewed papers reach 35 steps in practice and 37 in theory; the steps beyond that come from
+preprints of November and December 2026. We read their abstracts and did not check the 38-step pairs ourselves. The
+record moved fast in 2026: for SHA-256, 31 steps had stood since 2013, and ePrint 2026/232 calls its 37-step attack
+"the first such advancement in 12 years".
 
-Two recent preprints claim more for SHA-256, and neither had passed peer review in the sources we read.
-ePrint 2026/2913 reports an actual colliding pair for 38-step SHA-256, found with an expected 2^54.8 compression calls
-and 52,300 vCPU-hours of precomputation. ePrint 2026/2867 estimates a 39-step collision below the birthday bound.
-If both hold, the margin of SHA-256 against collisions shrinks to 25 steps, 39 %; the full 64 steps remain far away.
+**What did the 38-step collision of SHA-256 cost?** The expected work is 2^54.8 calls of the reduced compression
+function, plus 2^57.5 table accesses that this count leaves out. Before the search, 52,300 vCPU-hours went into fixing
+the state words in the middle of the attack. The search itself was lucky: it took 53 GPU-hours, "about 10% of the
+expected work".
+
+**What does one more step cost?** For 39 steps the estimates jump. For SHA-256 they are 2^108.8 (ePrint 2026/2867) and
+2^87.7 in a later preprint, under conditions that its author names (arXiv 2612.11613). For SHA-512 the estimate is
+2^93.01. So the 39th step multiplies the work by 2^33 or more for SHA-256 and by 2^39 for SHA-512 (our arithmetic),
+and another 25 steps of SHA-256 come after it. Such estimates do fall: for 39 steps of SHA-512 the first one was 2^178
+(ePrint 2026/1120), also in 2026. No published collision attack reaches the full function.
+
+For Keccak, practical collisions reach 5 of 24 rounds on the standard instances and theoretical ones 6: 18 rounds, 75
+%, are untouched. The practical 6-round collision of ePrint 2026/2107 applies to SHAKE128 cut to a 160-bit output, an
+instance in the style of the Keccak team's Crunchy Contest, not to a standard digest length. Preimage attacks also
+reach 5 rounds, at costs that nobody can pay: 2^161.49 for SHA3-256 instead of the generic 2^256 (ePrint 2026/3635).
+The zero-sum distinguisher on the full 24 rounds has, in the Keccak team's words, "zero advantage below something like
+2^1575 queries", far beyond the 2^(c/2) that the sponge claim covers, and the team states that it does not imply "a
+distinguisher on KECCAK itself".
+
+**Semi-free-start collisions** moved even faster: SHA-256 stood at 39 steps from 2024 (ePrint 2024/349) and went to 45
+within December 2026. Here the attacker chooses the chaining value, so she has eight more words to play with. In the
+real hash the initial value is fixed, and so these results do not give a collision of the hash. You can check one of
+them yourself:
+
+> **Example: a semi-free-start collision for 42 steps.** Tianhao Wang, Liyuan Tang and Xiaoyang Dong published this
+> chaining value and two blocks (ePrint 2026/3565). Words 0 to 4 of the blocks are equal, and words 5 to 15 differ:
+>
+> ```text
+> chaining value  1082082a 94dfd4d6 3ced2da5 58cc2697 53e99c97 5381d613 72d5ec10 819f81a1
+> block 1         8e8fd953 cc882c0b 2827e05c f661a435 be58592a 0e21fc60 383d4833 5ae2fa23
+>                 7c69591d bad76362 cf20b75e d10a318e b8fa4b1b 9ef91474 37ad1dea 91b6fb42
+> block 2         8e8fd953 cc882c0b 2827e05c f661a435 be58592a 2e449f8f caef791f a54ee57e
+>                 2a402dc6 2d79c782 ac20d75c 730a719e b8fac31a 9efd1474 5275d4ea a1a92e28
+> output of both  b1c7c550 a507494f 8f112902 bce76fb1 0b82e3ba 6ccf4205 edccfa12 00f641be
+> ```
+>
+> We ran both blocks through the SHA-256 of the experiment, cut to 42 steps: the outputs are equal. Why does it stop
+> at 42? Look at the expanded words. From W[16] to W[41] only four of them differ between the two blocks: W[16],
+> W[17], W[18] and W[27]. The attack is built so that all differences cancel in the state after W[27]. The next word
+> that differs is W[42], and only a 43rd step would use it. After 43 steps, 33 of the 256 output bits differ, after 46
+> steps 125, and after all 64 steps 124, about the half that two unrelated outputs would show. To go one step further,
+> an attack must push that next difference one word back. In the same authors' 41-step pair it is W[41]
+> (`experiments/hash-functions/reduced_steps.py`).
 
 The Keccak team runs a public contest on reduced instances with a 160-bit capacity, the **Crunchy Contest**. Its page
 reports that "The best preimage solution was on 5 rounds" (October 2025) and the best collision on 6 rounds. NIST
@@ -73612,7 +73651,7 @@ wrote in 2012, at the selection, that "only five out of its 24 rounds has been b
 The Keccak team's 2010 note claims "about twice as many rounds as strictly required". After 14 years of further
 work the published attacks support both statements.
 
-> **Common mistake.** "SHA-256 is broken up to 38 rounds, so it has 26 rounds of safety, and Keccak only 18." The
+> **Common mistake.** "SHA-256 is broken up to 39 rounds, so it has 25 rounds of safety, and Keccak only 18." The
 > two step counts do not compare. A SHA-256 step updates two of eight words; a Keccak round mixes the whole 1,600-bit
 > state. Compare fractions of the full function, and compare attacks of the same kind. Neither function has a known
 > attack on its full number of rounds that is better than the generic bounds.
@@ -74001,7 +74040,7 @@ issues and pull requests of the consensus specifications (then called eth2.0-spe
 > - **Status.** Mainnet since the beacon chain's genesis on 1 December 2020; called `sha256` in the specification
 >   since August 2026. The planned migration to a "STARK-friendly hash" took another path: Section 45.16.
 
-Seven years later, both predictions of 2019 can be checked. SHA-256 survived: the best collision attack covers 38 of
+Seven years later, both predictions of 2019 can be checked. SHA-256 survived: the best collision attack covers 39 of
 its 64 steps (Section 45.13.3). And the "STARK-friendly hash" turned out, in Ethereum's post-quantum designs of 2026,
 to be Keccak proved over binary fields rather than a new algebraic hash (Section 26.9).
 
@@ -74056,7 +74095,7 @@ changes is their role and their volume.
   confusion has renamed an opcode and a Solidity function.
 - A sponge hides its capacity, so it has no length extension; its generic security is c/2 bits, or less if the
   output is short; this is why the 2013 dispute over SHA-3 was about c.
-- Best attacks as of December 2026: SHA-256 collisions on 36 of 64 steps in practice and 38 in theory; Keccak
+- Best attacks as of December 2026: SHA-256 collisions on 38 of 64 steps in practice and 39 in theory; Keccak
   collisions on 5 of 24 rounds in practice and 6 in theory. Quantum computers halve preimage exponents and leave
   256-bit hashes secure.
 - Cost: a 64-byte input takes two SHA-256 compressions or one Keccak permutation. Per byte in software, SHA-256
@@ -74088,7 +74127,7 @@ changes is their role and their volume.
 14. SHA3-256("") and Keccak-256("") share no byte. Explain in two sentences why, and name one consequence for an
     Ethereum developer.
 15. What collision and preimage strength does SHAKE128 with a 224-bit output have, according to FIPS 202?
-16. Practical collision attacks reach 35 of the 80 steps of SHA-512, theoretical ones 39. What share of the steps
+16. Practical collision attacks reach 38 of the 80 steps of SHA-512, theoretical ones 39. What share of the steps
     has no collision attack?
 17. What does the `KECCAK256` opcode cost for a 200-byte input, what does the SHA256 precompile cost for the same
     input, and how many permutations or compressions do they run?
@@ -74133,7 +74172,7 @@ changes is their role and their volume.
     hashes for Ethereum; use a function that is explicitly Keccak-256.
 15. Collision min(224/2, 128) = 112 bits; preimage at least min(224, 128) = 128 bits. FIPS 202 gives this example and
     notes that SHAKE256 with the same output would have 224 bits of preimage resistance.
-16. No practical attack: 45 of 80 steps, 56 %. No attack at all: 41 of 80, 51 % (our arithmetic).
+16. No practical attack: 42 of 80 steps, 52.5 %. No attack at all: 41 of 80, 51 % (our arithmetic).
 17. 200 bytes are ⌈200 / 32⌉ = 7 words. KECCAK256: 30 + 6 × 7 = 72 gas, and ⌊200 / 136⌋ + 1 = 2 permutations. SHA256
     precompile: 60 + 12 × 7 = 144 gas, and ⌈(200 + 9) / 64⌉ = 4 compressions.
 18. 2^16 − 1 = 65,535 node hashes of 64 bytes: 131,070 SHA-256 compressions or 65,535 Keccak-256 permutations.
@@ -74270,11 +74309,16 @@ Cryptanalysis
   Shambles, ePrint 2020/014 https://eprint.iacr.org/2020/014
 - SHA-2: ePrint 2011/286 (bicliques) https://eprint.iacr.org/2011/286; 2024/349 https://eprint.iacr.org/2024/349;
   2026/232 https://eprint.iacr.org/2026/232; 2026/353 https://eprint.iacr.org/2026/353; 2026/1080
-  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the unreviewed preprints
-  2026/2867 https://eprint.iacr.org/2026/2867 and 2026/2913 https://eprint.iacr.org/2026/2913
+  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the preprints
+  2026/2867 https://eprint.iacr.org/2026/2867, 2026/2913 https://eprint.iacr.org/2026/2913, 2026/3565
+  https://eprint.iacr.org/2026/3565, 2026/3586 https://eprint.iacr.org/2026/3586 and 2026/3595
+  https://eprint.iacr.org/2026/3595 (abstracts read on 28 December 2026); the 41- and 42-step pairs of 2026/3565:
+  https://github.com/whycreeper/sha256-sfs-collisions; the 39-step estimate of S. R. Wain: arXiv 2612.11613
+  https://arxiv.org/abs/2612.11613
 - SHA-3: ePrint 2019/147 https://eprint.iacr.org/2019/147; 2022/184 https://eprint.iacr.org/2022/184; 2024/1136
   https://eprint.iacr.org/2024/1136; 2025/439 https://eprint.iacr.org/2025/439; 2026/2090
-  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107
+  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107; 2026/3635
+  https://eprint.iacr.org/2026/3635
 - Handbook of Applied Cryptography, Chapter 9, 1996: the classical treatment of iterated hashes and MACs.
   https://cacr.uwaterloo.ca/hac/about/chap9.pdf
 
@@ -82672,11 +82716,16 @@ Cryptanalysis
   Shambles, ePrint 2020/014 https://eprint.iacr.org/2020/014
 - SHA-2: ePrint 2011/286 (bicliques) https://eprint.iacr.org/2011/286; 2024/349 https://eprint.iacr.org/2024/349;
   2026/232 https://eprint.iacr.org/2026/232; 2026/353 https://eprint.iacr.org/2026/353; 2026/1080
-  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the unreviewed preprints
-  2026/2867 https://eprint.iacr.org/2026/2867 and 2026/2913 https://eprint.iacr.org/2026/2913
+  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the preprints
+  2026/2867 https://eprint.iacr.org/2026/2867, 2026/2913 https://eprint.iacr.org/2026/2913, 2026/3565
+  https://eprint.iacr.org/2026/3565, 2026/3586 https://eprint.iacr.org/2026/3586 and 2026/3595
+  https://eprint.iacr.org/2026/3595 (abstracts read on 28 December 2026); the 41- and 42-step pairs of 2026/3565:
+  https://github.com/whycreeper/sha256-sfs-collisions; the 39-step estimate of S. R. Wain: arXiv 2612.11613
+  https://arxiv.org/abs/2612.11613
 - SHA-3: ePrint 2019/147 https://eprint.iacr.org/2019/147; 2022/184 https://eprint.iacr.org/2022/184; 2024/1136
   https://eprint.iacr.org/2024/1136; 2025/439 https://eprint.iacr.org/2025/439; 2026/2090
-  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107
+  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107; 2026/3635
+  https://eprint.iacr.org/2026/3635
 - Handbook of Applied Cryptography, Chapter 9, 1996: the classical treatment of iterated hashes and MACs.
   https://cacr.uwaterloo.ca/hac/about/chap9.pdf
 

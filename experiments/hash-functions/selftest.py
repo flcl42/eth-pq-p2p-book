@@ -36,6 +36,7 @@ import constants
 import hmac_hkdf
 import keccak
 import length_extension as le
+import reduced_steps
 import sha2
 
 HASHLIB_SHA2 = {"SHA-224": "sha224", "SHA-256": "sha256", "SHA-384": "sha384", "SHA-512": "sha512",
@@ -126,6 +127,9 @@ def main() -> None:
     m2, t2 = le.forge(sha2.SHA512, tag, len(le.KEY), le.M, le.EXTRA)
     assert hashlib.sha512(le.KEY + m2).digest() == t2
     out("length extension forges SHA-256(k||m) and SHA-512(k||m) without k: OK")
+
+    reduced_steps.check()
+    out("published semi-free-start collisions for 41 and 42 steps of SHA-256 (ePrint 2026/3565): OK")
 
     for n in list(range(0, 300)) + [1056, 1556]:
         for alg in (sha2.SHA256, sha2.SHA512):

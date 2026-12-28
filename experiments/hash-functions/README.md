@@ -21,6 +21,8 @@ Standard-library Python 3, no dependencies. The code is a teaching tool: slow, a
   naive bit-level reference permutation.
 - `hmac_hkdf.py`: HMAC (RFC 2104) and HKDF (RFC 5869) over the SHA-2 functions.
 - `length_extension.py`: the length-extension forgery against SHA-256(k || m), and a table of constructions.
+- `reduced_steps.py`: two published semi-free-start collisions of SHA-256 with 41 and 42 of its 64 steps (data from
+  ePrint 2026/3565), checked with `sha2.py` cut to that many steps.
 - `call_counts.py`: compressions and permutations per input size, the SHAKE256 reads of the secrets, the leanXMSS and
   leanSPHINCS verification counts (160 bits, state of 22 December 2026), Merkle trees.
 - `speed.py`: pure-Python and `hashlib` timings on the local machine.
@@ -37,6 +39,7 @@ python sha2.py               # SHA-256 and SHA-512 traces, padding, 0.1 s
 python keccak.py             # Keccak-256 traces, padding, widths, 0.1 s
 python hmac_hkdf.py          # HMAC trace, RFC 5869 test case 1, 0.1 s
 python length_extension.py   # the forgery, 0.1 s
+python reduced_steps.py      # two published collisions of reduced SHA-256, 0.1 s
 python call_counts.py        # call-count tables, 0.2 s
 python speed.py              # timings, about 2 s; machine-dependent
 ```
@@ -61,6 +64,8 @@ Each script prints its output and saves it under `results/`.
 - `keccak_widths.txt`: the seven widths b = 25 to 1600 with their rounds, round constants and rho offsets, and
   Keccak-f[200] and Keccak-f[1600] on the zero state.
 - `hmac.txt`, `length_extension.txt`: the HMAC trace; the forged tag `e131036e...` accepted by Bob.
+- `reduced_steps.txt`: both pairs collide after 41 and 42 steps and differ one step later; after 64 steps 132 and 124
+  of 256 output bits differ.
 - `call_counts.txt`: e.g. 64 bytes take 2 SHA-256 compressions and 1 Keccak permutation; a leanXMSS verification
   takes 126 permutations in 114 Keccak-256 calls (253 compressions with SHA-256), a leanSPHINCS verification 920
   permutations in 900 calls (1,842 compressions); one-time keys read 1,600 bytes (leanXMSS, 12 permutations) or 800

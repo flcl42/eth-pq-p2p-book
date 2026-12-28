@@ -6,6 +6,7 @@ lane-level Keccak-p equals the bit-level FIPS 202 formulas, all 7 widths: OK
 chi is a bijection on 5-bit rows; cSHAKE(N='', S='') = SHAKE: OK
 HMAC = Python's hmac (SHA-256/384/512, 8 key lengths); HKDF RFC 5869 TC1: OK
 length extension forges SHA-256(k||m) and SHA-512(k||m) without k: OK
+published semi-free-start collisions for 41 and 42 steps of SHA-256 (ePrint 2026/3565): OK
 call-count formulas equal counted calls (0..299, 1,056 and 1,556 bytes): OK
 lean160.py: Keccak-256 and SHAKE256 = this folder's; official leanXMSS and leanSPHINCS signatures verify
 at 126 and 920 permutations, the totals of call_counts.py: OK

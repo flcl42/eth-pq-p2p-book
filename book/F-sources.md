@@ -2823,11 +2823,16 @@ Cryptanalysis
   Shambles, ePrint 2020/014 https://eprint.iacr.org/2020/014
 - SHA-2: ePrint 2011/286 (bicliques) https://eprint.iacr.org/2011/286; 2024/349 https://eprint.iacr.org/2024/349;
   2026/232 https://eprint.iacr.org/2026/232; 2026/353 https://eprint.iacr.org/2026/353; 2026/1080
-  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the unreviewed preprints
-  2026/2867 https://eprint.iacr.org/2026/2867 and 2026/2913 https://eprint.iacr.org/2026/2913
+  https://eprint.iacr.org/2026/1080; 2026/1120 https://eprint.iacr.org/2026/1120; the preprints
+  2026/2867 https://eprint.iacr.org/2026/2867, 2026/2913 https://eprint.iacr.org/2026/2913, 2026/3565
+  https://eprint.iacr.org/2026/3565, 2026/3586 https://eprint.iacr.org/2026/3586 and 2026/3595
+  https://eprint.iacr.org/2026/3595 (abstracts read on 28 December 2026); the 41- and 42-step pairs of 2026/3565:
+  https://github.com/whycreeper/sha256-sfs-collisions; the 39-step estimate of S. R. Wain: arXiv 2612.11613
+  https://arxiv.org/abs/2612.11613
 - SHA-3: ePrint 2019/147 https://eprint.iacr.org/2019/147; 2022/184 https://eprint.iacr.org/2022/184; 2024/1136
   https://eprint.iacr.org/2024/1136; 2025/439 https://eprint.iacr.org/2025/439; 2026/2090
-  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107
+  https://eprint.iacr.org/2026/2090; 2026/2107 https://eprint.iacr.org/2026/2107; 2026/3635
+  https://eprint.iacr.org/2026/3635
 - Handbook of Applied Cryptography, Chapter 9, 1996: the classical treatment of iterated hashes and MACs.
   https://cacr.uwaterloo.ca/hac/about/chap9.pdf
 
