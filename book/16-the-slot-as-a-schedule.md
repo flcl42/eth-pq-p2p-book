@@ -61,7 +61,7 @@ def get_slot_component_duration_ms(basis_points):
 
 With `ATTESTATION_DUE_BPS: 3333` this gives (3333 × 12000 + 5000) // 10000 = 40,001,000 // 10,000 = 4000 ms. With
 `AGGREGATE_DUE_BPS: 6667` it gives 8000 ms. Table 16.1 lists all deadline constants of the mainnet configuration
-(`configs/mainnet.yaml`, consensus-specs commit `b0ed6f5`, 22 December 2026).
+(`configs/mainnet.yaml`, consensus-specs commit `b756863`, 25 December 2026).
 
 Table 16.1 - Deadline constants, in basis points and in milliseconds at 12 s
 
@@ -511,8 +511,9 @@ The "at most" sizes in Tables 16.2 and 16.3 follow from the SSZ types. In Gloas 
 `AggregationBits` accepts 2,048 × 64 = 131,072 bits, and `BlobKZGCommitments` accepts 4,096 commitments. A node checks
 the limit while it decodes the message, before it reserves memory for the list.
 
-One kind of evidence stops travelling. From Glamsterdam until Izar, attester slashings are switched off: a block that
-contains one is invalid, and nodes ignore the gossip topic (EIP-8560). Section 15.3.3 explains why.
+One kind of evidence stops travelling. From 7 January 2027, shortly before Glamsterdam, until Izar, attester slashings
+are switched off: a block that contains one is invalid, and nodes ignore the gossip topic (EIP-8560). Section 15.3.3
+explains why.
 
 > **Example.** How much does the PTC cost the network? 512 messages × about 146 bytes = 74,752 bytes, about 73 KiB
 > per slot, on one global topic that every node receives. Compare with the attestations of the same slot: about
@@ -1265,13 +1266,13 @@ Primary sources:
 - Consensus specifications, https://github.com/ethereum/consensus-specs - `configs/mainnet.yaml` (all `*_DUE_BPS`
   constants), `specs/phase0/fork-choice.md` and `validator.md` (timeliness, proposer boost, attesting rule),
   `specs/gloas/` (ePBS containers, topics, fork choice), `specs/izar/` (PQ Orbit), `specs/_features/eip7805/` (FOCIL,
-  "built upon Heze") and `specs/_features/eip8198/`; all at commit `b0ed6f5` of 22 December 2026. PQ-Gasper is on the
+  "built upon Heze") and `specs/_features/eip8198/`; all at commit `b756863` of 25 December 2026. PQ-Gasper is on the
   branch `pq`, `specs/_features/pq/`, at commit `4aa9b2e` of 15 December 2026.
 - Engine API, https://github.com/ethereum/execution-apis - `src/engine/` for method versions and timeouts per fork.
 - EIP-7732, ePBS, https://eips.ethereum.org/EIPS/eip-7732 - Motivation and Rationale ("Delayed validation").
 - EIP-7928, block-level access lists, https://eips.ethereum.org/EIPS/eip-7928 - with the size analysis at 60M gas.
 - EIP-8261, gas limit schedule, https://eips.ethereum.org/EIPS/eip-8261 - what an entry of the schedule means.
-- EIP-8560, https://eips.ethereum.org/EIPS/eip-8560 - no attester slashings between Glamsterdam and Izar.
+- EIP-8560, https://eips.ethereum.org/EIPS/eip-8560 - no attester slashings from 7 January 2027 to Izar.
 - EIP-8558, PQ Orbit, https://eips.ethereum.org/EIPS/eip-8558 - the design scheduled for Izar.
 - EIP-7805, FOCIL, https://eips.ethereum.org/EIPS/eip-7805 - the timing on ePBS (rebased on 28 November 2026,
   EIPs commit `fbc43ec`), the byte check of 2 December 2026 (`fa75b0d`) and the bandwidth argument.

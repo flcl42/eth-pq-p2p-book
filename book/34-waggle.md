@@ -22,7 +22,8 @@ Chapter 43 (Open problems).
 >   11 December 2026. It ran on two post-quantum devnets in December. No fork contains it.
 > - **Its three Ethereum bindings are open pull requests**, in no fork: EIP-8411 over Waggle (payload chunks, #12671),
 >   EIP-8334 (bundled votes, #11905) and EIP-8529, called WOOF (aggregate proofs, #12792). EIP-8411 and EIP-8334 were
->   declined for the fork Hegotá on 10 December.
+>   declined for the fork Hegotá on 10 December. A newer draft, EIP-8577 (#13020), would carry the chunks of the beacon
+>   block and prefers Waggle.
 > - **The first post-quantum fork, Izar, does not need Waggle.** Its design, PQ Orbit, has no aggregate proofs, and its
 >   votes and blocks stay on gossipsub (Chapter 36, Section 36.11). Waggle is the likely carrier for a later fork that
 >   aggregates.
@@ -1335,8 +1336,9 @@ The EIP is titled "Fast leanVM Proof Broadcast" and headed "WOOF: **W**aggle Pr*
 Salakhiev and Daniel Knopik, its status is Draft, and it requires EIP-8450 (the post-quantum consensus key registry).
 It is an open pull request to the EIPs repository (#12792, opened on 2 December 2026). On 22 December Kamil opened the
 same protocol as a networking specification, `consensus/woof.md` in `ethereum/network-specs` (pull request #343, also
-open). The two texts have the same containers, rules and parameters, as far as we compared them. The name came from
-the chat of the PQ-CL breakout of 27 November, where one participant wrote "Woof - Waggle Proof" and Kamil answered
+open). The containers, the chunking, the parameters, the rule for the header and the dissemination rules are the same
+in both texts. A few validation rules differ; Section 34.6.4 lists them and says which text to follow. The name came
+from the chat of the PQ-CL breakout of 27 November, where one participant wrote "Woof - Waggle Proof" and Kamil answered
 "love it. Lets call it woof".
 
 The first draft of 23 November differed in one point that matters. Its relays pushed new chunks for 250 ms and waited
@@ -1566,7 +1568,7 @@ These figures are still those of the November signature. The EIP derives 6,683 b
 `SignedAggregateAndProof` at that time, 1,055,231 bytes. The `pq` branch no longer names such a bound: on 8 December
 2026 the limits moved into the SSZ list types (consensus-specs pull request #5642). The largest message still follows
 from the types, and with the 2,264-byte signature it is 140 bytes smaller, 1,055,091 bytes. The same derivation then
-gives these values (our arithmetic; EIP-8529 at `d8b7046` still says 6,683 and 23,276):
+gives these values (our arithmetic; EIP-8529 at `2d8a596` still says 6,683 and 23,276):
 
 ```text
 header bound         = 1,055,091 - (1,048,576 + 4) + 32   =  6,543 B
@@ -1603,8 +1605,8 @@ Waggle message limit = 27,024 + 1,024                      = 28,048 B
 
 "There is no gossipsub validation on Waggle topics." The draft writes its own rules, with EIP-8411's meanings:
 "_[IGNORE]_ means the node drops the message. _[REJECT]_ means the node drops the message and SHOULD penalize the
-sender." Table 34.11 lists them in the draft's order. `state` is the state that the PQ fork's aggregate validation
-used.
+sender." Table 34.11 lists them in the EIP's order. The EIP reads the committees from the state of the head block. The
+networking specification `consensus/woof.md` differs in a few rules, which the text after the table lists.
 
 Table 34.11 - Validation rules of WOOF (EIP-8529 at `2d8a596`, 11 December 2026)
 
@@ -1613,7 +1615,7 @@ Table 34.11 - Validation rules of WOOF (EIP-8529 at `2d8a596`, 11 December 2026)
 | every message | REJECT | well-formed: within the size limits, `objectID` deserialises as an `AggregateID`, metadata deserialises, `pieces` decompresses and deserialises |
 | every message | IGNORE | `aggregate_id.slot` is not in the future (with the clock allowance) and the tracking window has not ended |
 | every message | IGNORE | it arrived on the topic of the fork digest of the slot's epoch |
-| every message | REJECT | the aggregator index is in the aggregation committee of one of the slot's committees (`get_aggregation_committee`) |
+| every message | REJECT (IGNORE in `consensus/woof.md`) | the aggregator index is in the aggregation committee of one of the slot's committees (`get_aggregation_committee`) |
 | every message | REJECT | the sender has not used another `AggregateID` with the same slot and aggregator before (new on 4 December) |
 | every message | IGNORE | the node does not hold the header of another aggregate with the same slot and aggregator |
 | a header, if the node holds none yet | REJECT | `hash_tree_root(signed_header.message)` equals `aggregate_id.header_root` |
@@ -1631,6 +1633,26 @@ runs once per aggregate and node, not once per piece. A chunk costs one SHA-256 
 As in EIP-8411, a chunk with a valid branch may be used "even if the message is dropped for its
 `ProofChunkMetadata`, as the inclusion proof makes the chunk valid whoever sent it".
 
+**Where the two texts differ.** `consensus/woof.md` is eleven days newer than the EIP's last commit and has the same
+first author. It changes these rules:
+
+- **Which state.** The EIP reads committees and keys from the state of the head block. The newer text uses that state
+  only for the `AggregateID`. It checks the header in the state of the block that the aggregate votes for, as the `pq`
+  branch has done since 3 December.
+- **A wrong aggregator index in the `AggregateID`** is a REJECT in the EIP and an IGNORE in the newer text. The block
+  voted for can lie on another fork with other committees, "so a sender is not penalized".
+- **A voted block that the node has not seen.** Under the EIP this check comes only when the proof is complete (our
+  reading). In the newer text it is a check of the header: IGNORE while the block is missing, REJECT if it is invalid.
+  The node SHOULD hold the piece until the block arrives, because a peer sends each chunk only once. It holds at most
+  one piece per peer and aggregate, bounds the total, and does not use, announce or forward it before the checks pass.
+- **A complete proof** that the remaining rules only ignore, for example because a larger aggregate is known, is still
+  served to other nodes. The EIP does not say this.
+
+Follow `consensus/woof.md` for the rules, because it fits the present `pq` branch (our reading; neither text mentions
+the other). It gives no sizes in bytes, and those of the EIP belong to the November signature, so compute them with
+2,264 bytes as in Section 34.6.3. The reasons for the design stand only in the EIP. The devnets of December ran before
+the newer text existed.
+
 What a relay can check before it forwards a chunk is therefore this: the header is signed by an aggregator of the
 committee for this slot, and the chunk belongs to the proof that the header commits to. What it cannot check is the
 proof. Only a node that holds all 64 chunks rebuilds the proof, compares its root, and runs the PQ fork's checks,
@@ -1647,8 +1669,9 @@ EIP and the `pq` branch. The EIP still takes the aggregator's leaf from the slot
 `pq` branch stopped checking leaves on 4 December and replaced the slot-derived layout by a counter in the validator
 client on 5 December (Chapter 26, Section 26.6). Under the counter, two headers for one slot are signed at two
 different leaves and expose neither. The rule that keeps the first header per slot and aggregator then guards
-against an aggregator that equivocates, not against a leaked leaf (our reading; the EIP has not been updated). And a
-peer can announce an
+against an aggregator that equivocates, not against a leaked leaf. `consensus/woof.md` gives this reason and names no
+leaf: a second header "splits the nodes between two sets of chunks that do not complete each other". The EIP still
+speaks of the leaf. And a peer can announce an
 aggregate that does not exist, under the index of an eligible aggregator; the node loses one request and a bounded
 amount of state, and penalises the peer if it serves a chunk with a wrong header.
 
@@ -2033,6 +2056,7 @@ Table 34.14 - What WOOF leaves open (EIP-8529 at `2d8a596`, 23 December 2026)
 | Other proofs | "The same scheme applies to other leanVM proofs that are broadcast with a signature of their producer" | Open questions |
 | Pushes per peer | a node "MAY limit how many chunks of an aggregate it pushes to one peer"; no number | Dissemination |
 | Invalid proofs | "The aggregator is not penalized for it." | Security Considerations |
+| Restart of a peer | only in `consensus/woof.md`: a peer that restarts with the same peer ID has lost its chunks, the others may not send them again, and it is penalized if it announces fewer chunks than before | Open questions of that text |
 | Stream order and direction | "Leaving out the header relies on the stream delivering messages in order"; the merged Waggle text fixes framing and which end writes (Section 34.2) | Security Considerations |
 | Scoring | REJECT "SHOULD penalize the sender"; no score function | Validation |
 
@@ -2082,11 +2106,12 @@ Table 34.15 - Policies that run on Waggle (23 December 2026)
 | EIP-8411, PR #12674 (Wildcomb) | recommended: each new chunk until 2 relation peers hold it; "a node MAY choose differently" | holdings at once to the relation peers; offers to at least 6 others every 700 ms | rarest first, 1 per peer; another peer after 200 ms | a relation of about 8, formed with `Graft` and `Prune` | draft EIP text (Section 34.4.7) |
 | SEACAST's Waggle binding | SEACAST's rules (Chapter 35) | SEACAST's holdings | SEACAST's asks | its own GRAFT and PRUNE; a mesh of about 8 | `seacast-bindings.md` §3 |
 | EIP-8334 | new votes to 8 random peers every 20 ms | index lists to 2 random peers every 100 ms | `requests` list; no timeout given | random peers | EIP text (Section 34.5) |
+| EIP-8577 (chunks of the beacon block) | example schedule: each new chunk until 4 relation peers hold it (6 with an uplink of 500 Mbit/s or more); the proposer 2 copies of each | a holding to every peer when the header is accepted, then one to the sender of each chunk; offers at once to relation peers that get no push, and every 700 ms to at least 6 others | rarest first, 1 per peer; another peer after 200 ms | a relation of about 8, formed with `Graft` and `Prune` | draft EIP, open pull request #13020 (Section 36.11.7) |
 | WOOF, EIP-8529 (proofs) | only the aggregator: each chunk to 2 peers not known to hold it, fewest pending messages first; the first chunk to a peer carries the signed root | `have` bitmap to 6 peers per round, a round every 50 ms, until every peer knows | `request` bitmap, rarest chunk first, 1 per peer and aggregate, at once; again after 500 ms + 16 µs per byte | every peer on the topic | EIP-8529, open pull request #12792 (Section 34.6) |
 | WOOF's first draft (KW1; `leansim` and pq-devnet-3) | each piece to at most 2 peers with the shortest send queues, for 250 ms (producer: always) | inventory every 50 ms | rarest first, 1 open request per peer and proof, from 100 ms; another peer after 550 ms | about 33 connections per host | `src/node/subnet_proof_waggle.rs` |
 
-All seven run on the same two messages, and a new proposal joins them: EIPs pull request #13020 (23 December) cuts a
-large beacon block into chunks and names Waggle as its preferred transport (Chapter 36, Section 36.11.4). SEACAST's
+All eight run on the same two messages. EIP-8577 is written for any transport with a few properties, and names Waggle as
+the preferred one (Chapter 36, Section 36.11.7). SEACAST's
 binding states the relation directly. It calls Waggle "a transport", maps every SEACAST message into one
 `ObjectPieces` (the 35-byte group ID as object ID, SEACAST's encoded message as metadata, the compressed chunk body as
 pieces), and says: "SEACAST's rules take the place of the draft's dissemination prose" (it means the August draft of
@@ -2202,6 +2227,8 @@ August). One ethp2p author, Raúl Kripalani, co-authors EIP-8334, whose text now
 >   Hegotá on 10 December. Prototype: a Prysm branch that differs from the EIP on the metadata container.
 > - **WOOF** (EIP-8529, ethereum/EIPs #12792 and network-specs #343, both open): **Devnet**, on pq-devnet-3 and 4, and
 >   planned for pq-devnet-5. In no fork.
+> - **EIP-8577** (chunks of the beacon block, ethereum/EIPs #13020): **Proposed**, an open draft pull request; simulated
+>   over Waggle by its author (Chapter 36, Section 36.11.7).
 > - **Nothing about Waggle runs on mainnet or on a public testnet, and no fork contains it.** The consensus
 >   specifications use gossipsub everywhere, for Izar too.
 

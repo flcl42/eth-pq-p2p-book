@@ -1515,7 +1515,7 @@ candidate for deployment", and the project has since removed it. Gossipsub has a
 flood publishing. The only faults are silent nodes.
 
 The `choice` arms have limits of their own. Each follows the text of its draft, not an implementation, and the
-drafts change: SEACAST's unreleased changes on its main branch, its Waggle binding and its tier 3, the coded
+drafts change: the rules that only `seacast.md` has (Section 35.9.5), SEACAST's Waggle binding and tier 3, the coded
 descriptor of pull request #12674 and leansim's case of 64 proofs at once are not modelled. Free control messages
 flatter the arms that send many of them (`waggle-8411` announces every 50 ms). The model's `seacast-lite` is 29 to
 44 % slower than the published SEACAST runs, its `rs-chunks` keeps one chunk in flight per peer and is therefore not
@@ -1620,10 +1620,10 @@ notes, with the URL given there. It does not describe installation; follow each 
 
 - **SEACAST's toy** (the `toy/` folder of <https://github.com/cskiraly/seacast-spec>, renamed from
   `informed-diffusion-spec` on 18 November 2026) - pure Python with only the standard library. It extracts every
-  `python` block of the SEACAST Lite specification and runs that code once per simulated node, so the document is
-  the program (Chapter 35, Section 35.12). Its README says that "It is not a measurement", and that its numbers are not
-  to be quoted in place of the research harness's. Chapter 35 quotes these commands, all from the README except the
-  last, which uses the `--setting` option of `run.py` (release v0.12.0):
+  `python` block of `seacast-lite.md`, or of `seacast.md` with `--doc seacast`, and runs that code once per simulated
+  node, so the document is the program (Chapter 35, Section 35.12). Its README says that "It is not a measurement",
+  and that its numbers are not to be quoted in place of the research harness's. Chapter 35 quotes these commands, all
+  from the README except the last, which uses the `--setting` option of `run.py` (release v0.13.0):
 
 ```text
 cd toy

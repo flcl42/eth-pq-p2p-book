@@ -443,7 +443,8 @@ approval, the **validation prefix**, must be, in this order:
 
 1. any number of `PROOF` frames, each for one of the two protocol verifiers;
 2. optionally one frame that sets an expiry time;
-3. one `VERIFY` frame for the sender's own account, which approves both the execution and the payment.
+3. optionally, for a new account, one **deploy frame** that creates the sender's own code (see below);
+4. one `VERIFY` frame for the sender's own account, which approves both the execution and the payment.
 
 After the prefix, the `SENDER` frames may do what they like. The gas limits of the prefix may add up to at most
 `MAX_VERIFY_GAS = 100_000` of execution gas and `MAX_VERIFY_STATE_GAS = 500_000` of state gas. The price of the
@@ -478,12 +479,23 @@ once, after every node has validated, stored and relayed them. If each sender pa
 transaction, one balance check per transaction is enough. The consequences for wallets are direct:
 
 - a sponsored transaction (fees paid in a token, for example) must go to a builder or relayer by a private route;
-- an account whose first transaction also deploys its code cannot use the public pool for that transaction;
+- a new account may create its own code in its first transaction, but only in one narrow form (next paragraph); a
+  deployment paid by somebody else needs a private route;
 - a wallet that uses its own signature scheme through a contract verifier, or that is a proxy with a `DELEGATECALL`
   during validation, is not relayed publicly either.
 
-So a frame transaction in the public network carries secp256k1 or leanSPHINCS signatures for its validation, and
-nothing else. An open pull request (#12644) wants `MAX_VERIFY_GAS` at 300,000, because hash-based verifiers written in
+**The first transaction of a new account.** Alice can create an address that never had an ECDSA key. The address is a
+hash of the code that installs her leanSPHINCS key, so it can receive ETH before any code exists there. Since 24
+December 2026 the public pool accepts the transaction that wakes such an account up (EIPs #13028, merged). The deploy
+frame calls one fixed contract, the factory of EIP-7997, with a salt and the creation code. A node computes the
+resulting address from the frame alone and checks that it is the sender. The nonce must be 0, the account must have no
+code yet, and the creation code must follow the rules of a `VERIFY` frame, so nobody can make the result change later.
+The prefix with a leanSPHINCS key needs about 64,000 of the 100,000 execution gas and 231,030 of the 500,000 state gas.
+Mallory can copy the deploy frame and create the account first. That makes Alice's pending transaction invalid but does
+her no harm: the account is hers, and she sends the transaction again without the frame.
+
+So a frame transaction in the public network carries secp256k1 or leanSPHINCS signatures for its validation, and nothing
+else. An open pull request (#12644) wants `MAX_VERIFY_GAS` at 300,000, because hash-based verifiers written in
 EVM code need 101,000-223,000 gas (SPHINCS- variants 101,000-112,000; SLH-DSA-SHA2-128-24 145,000-155,000; plain
 SPHINCS+ with 2^20 signatures 209,000-223,000). A higher limit would not help them as long as contract verifiers are
 excluded. The execution-layer call on post-quantum topics of 8 December wants worst-case benchmarks before any
@@ -635,13 +647,15 @@ the same transaction, so a relayer cannot submit such a permit alone. The keyed 
 contract code that could answer ERC-1271 calls or accept an ERC-721 token by its receiver function. The client teams
 asked for ERC-1271 support in it (ACDE #251), and the text of 21 December does not have it yet.
 
-**Other designs.** Three posts of December 2026 argue for different roads. Babel and Camenisch propose to store the
-keys in one protocol **keystore** and to leave the account without code (ethresear.ch 26508). A new account would take
-its address from a hash of verifier and key, EIP-7702 delegations would keep working, and `ecRecover` itself would
-look for a proven claim. bernalli simulated a migration at the same address that installs two replacement keys and
-checks four SLH-DSA signatures. The estimate is 4,112,212 gas before refunds: 4,078,112 measured on a local machine
-plus the fixed transaction costs. The code is unaudited, and there is no result from a test network (ethresear.ch
-26490). E-SHRINCS replaces most signatures by small one-time signatures (Section 39.8.4).
+**Other designs.** Three posts of December 2026 argue for different roads. Babel and Camenisch propose to store the keys
+in one protocol **keystore** and to leave the account without code (ethresear.ch 26508). A new account would take its
+address from a hash of verifier and key, EIP-7702 delegations would keep working, and `ecRecover` itself would look for
+a proven claim. bernalli simulated a migration at the same address that installs two replacement keys and checks four
+SLH-DSA signatures. The estimate is 4,112,212 gas before refunds: 4,078,112 measured on a local machine plus the fixed
+transaction costs. The code is unaudited, and there is no result from a test network (ethresear.ch 26490). E-SHRINCS
+replaces most signatures by small one-time signatures (Section 39.8.4). A related Draft, EIP-8571 ("Minimal Ethereum
+Keystore", merged into the EIP repository on 23 December), keeps the keys of all accounts as rows in one shared
+contract, so that an account can change its key or its wallet code and keep its address. It is in no fork.
 
 Chapter 41 treats the migration of accounts in full. For the network, all of these converge on one fact: post-quantum
 transactions arrive as frame transactions, type `0x06`, with proof frames that the pool must parse and, for protocol

@@ -310,7 +310,7 @@ Table 24.3 - Denial-of-service guards by message type
 | any gossip message | decompression bomb | the Snappy header gives the uncompressed size, checked against `MAX_PAYLOAD_SIZE` (10 MiB) before inflating | p2p-interface rationale |
 | `beacon_attestation_{subnet_id}` | old votes that force loading old states | slot window with `MAXIMUM_GOSSIP_CLOCK_DISPARITY`; old votes are not validated because they need old states, "a higher resource burden and could serve as a DoS vector" | p2p-interface rationale |
 | `beacon_aggregate_and_proof` | anybody floods the global topic with valid-looking aggregates | selection proof; first valid aggregate per aggregator and target epoch only | rationale: otherwise "the global channel can trivially be spammed" |
-| `attester_slashing` | the same evidence sent again and again; from Glamsterdam also forged evidence | at least one listed validator must be new to the topic; from Glamsterdam until Izar every message is IGNOREd, and a block with an attester slashing is REJECTed | phase0 p2p-interface; EIP-8560 (section 24.4.6) |
+| `attester_slashing` | the same evidence sent again and again; with a broken BLS key also forged evidence | at least one listed validator must be new to the topic; from 7 January 2027 until Izar every message is IGNOREd, and a block with an attester slashing is REJECTed | phase0 p2p-interface; EIP-8560 (section 24.4.6) |
 | request/response | request floods | at most `MAX_CONCURRENT_REQUESTS` = 2 per protocol ID; the responder withholds chunks until the requester is within quota | phase0 p2p-interface |
 | `BeaconBlocksByRoot` | random lookups that miss every cache and hit the disk | at most `MAX_REQUEST_BLOCKS_DENEB` = 128 roots per request; for blocks older than the serving window the peer may answer `ResourceUnavailable` | phase0 and deneb p2p-interface |
 | discv5 packets | amplification; random node IDs that force hashing | discv5.1 (deployed before beacon chain genesis): the handshake needs the destination node ID; sessions are tied to IP and port | discv5 specification; networking call of 2020-09-09 |
@@ -431,14 +431,14 @@ a proof does not grow with the number of validators it slashes."
 > the two numbers). Slashed validators stop counting for justification at once, but their stake still counts in the
 > total. If more than one third is slashed, the chain stops finalising.
 
-EIP-8560 removes the weapon by refusing the evidence. From the Glamsterdam fork until the Izar fork a node `REJECT`s a
-block that contains an attester slashing, and it `IGNORE`s the `attester_slashing` topic. IGNORE is right here because
-an honest slashing detector that does not know the rule may still send evidence.
+EIP-8560 removes the weapon by refusing the evidence. From epoch 501,248 (7 January 2027) until the Izar fork a node
+`REJECT`s a block that contains an attester slashing, and it `IGNORE`s the `attester_slashing` topic. IGNORE is right
+here because an honest slashing detector that does not know the rule may still send evidence.
 
-Section 15.3.3 has the decision box, with the options that were rejected and the price: until Izar the protocol does
-not punish conflicting votes by itself. For the network one more condition matters. A node with the rule rejects a
-block that a node without the rule accepts. So the rule is safe only if nodes with a majority of the stake enforce it,
-and the client releases for Glamsterdam switch it on by default.
+Section 15.3.3 has the decision box, with the options that were rejected and the price: until Izar the protocol does not
+punish conflicting votes by itself. For the network one more condition matters. A node with the rule rejects a block
+that a node without the rule accepts. So the rule is safe only if nodes with a majority of the stake enforce it, and
+clients must switch it on by default.
 
 EIP-8560 lists what it does not solve. If keys become *cheap* to recover, proposer slashings are enough: slashings for
 those 7,464 validators fit into 467 blocks, at 16 per block, which is a little more than an hour and a half. And other
@@ -980,8 +980,8 @@ asks what happens when those keys break, starting with Chapter 25.
 - An IGNORE costs the attacker as much bandwidth as it costs the victim, while an expensive invalid message is
   acceptable only because REJECT lowers the sender's score quickly.
 - Attester slashings are checked against one aggregate key, so one recovered key could slash a third of the stake;
-  EIP-8560 makes nodes refuse them from Glamsterdam (26 January 2027) until Izar, and in that time conflicting votes
-  carry no automatic penalty.
+  EIP-8560 makes nodes refuse them from 7 January 2027 until Izar, and in that time conflicting votes carry no automatic
+  penalty.
 - The per-node backbone rule lets a listener recognise a node's own votes on subnets outside its backbone; four
   nodes over three days located more than 15 % of validators in May 2024.
 - Whisk, the single secret leader election, was specified and benchmarked, then left Stagnant and removed from the

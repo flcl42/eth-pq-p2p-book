@@ -1,11 +1,11 @@
 # Appendix D. Parameters and constants
 
-Every value is copied from a specification file. All rows were checked again on **23 December 2026**, against these
-commits: `consensus-specs` b0ed6f5 (master, 22 December), `ethereum/network-specs` 42ceb27 (22 December), the branch
-`pq` of `consensus-specs` at 4aa9b2e (15 December), `libp2p-specs` d017f46 (14 December), `ethereum/EIPs` 255a0b1 (22
-December) and `leanSpec` 657c740 (29 November, when its repository was archived). The ethp2p rows were read at `ethp2p`
-22d4397 (17 December). Where a caption or a row
-names another commit, the value is historical or was read there.
+Every value is copied from a specification file. All rows were checked on **23 December 2026**, and the rows whose
+sources changed after that on **28 December 2026**, against these commits: `consensus-specs` b756863 (master, 25
+December), `ethereum/network-specs` 42ceb27 (22 December), the branch `pq` of `consensus-specs` at 4aa9b2e (15
+December), `libp2p-specs` d017f46 (14 December), `ethereum/EIPs` 7107043 (26 December) and `leanSpec` 657c740 (29
+November, when its repository was archived). The ethp2p rows were read at `ethp2p` 22d4397 (17 December). Where a
+caption or a row names another commit, the value is historical or was read there.
 
 `network-specs` is the renamed `ethereum/devp2p`. Its files moved on 4 December 2026: `discv4.md`, `enr.md` and
 `discv5/` are now in `discovery/`, `caps/eth.md` and `caps/snap.md` in `execution/`, and `rlpx.md` in `transport/`.
@@ -113,6 +113,12 @@ gives no value ("currently under investigation"). The default is the libp2p defa
 The libp2p defaults of v1.0 are `D` 6, `D_low` 4, `D_high` 12, `heartbeat_interval` 1 second, `fanout_ttl` 60 seconds,
 `mcache_len` 5, `mcache_gossip` 3 and `seen_ttl` 2 minutes (`gossipsub-v1.0.md`).
 
+Two open drafts of 26 December 2026 add parameters of their own (Proposed; Chapter 20, Sections 20.7.6 and 20.7.7).
+Gossipsub-Plus (network-specs #345): the request window `W`, 800 ms under heavy load or 200 ms at today's sizes;
+`OfferTTL`, 30 seconds in the simulations; `MaxOffersPerPeer`, at least 256; `OwnGossipWait`, 10 heartbeats.
+Gossipsub-PushPull (network-specs #346): `R` = 2 pushes per forwarded message, and `MaxIHaveMessages` of at least 512
+instead of 10.
+
 ## D.3 Size limits
 
 Table D.6 - size limits (bytes unless stated).
@@ -180,7 +186,8 @@ Table D.7 - attestation, committee and subnet constants (Mainnet unless the fork
 | `MAX_ATTESTATIONS` | 128 | attestations | per block, Phase 0 to Deneb | `presets/mainnet/phase0.yaml` | 21 |
 | `MAX_ATTESTATIONS_ELECTRA` | 8 | attestations | per block since Electra | `presets/mainnet/electra.yaml` | 21 |
 | `MAX_ATTESTER_SLASHINGS` | 2 | slashings | per block, Phase 0 to Deneb | `presets/mainnet/phase0.yaml` | 21 |
-| `MAX_ATTESTER_SLASHINGS_ELECTRA` | 1 | slashings | per block since Electra; from Gloas until Izar a block with one is rejected (EIP-8560) | `presets/mainnet/electra.yaml`, `gloas/p2p-interface.md` | 21 |
+| `MAX_ATTESTER_SLASHINGS_ELECTRA` | 1 | slashings | per block since Electra; from epoch 501,248 until Izar a block with one is rejected (EIP-8560) | `presets/mainnet/electra.yaml`, `fulu/p2p-interface.md` | 21 |
+| `ATTESTER_SLASHINGS_DISABLED_EPOCH` | 501,248 | epoch | 7 January 2027, 06:27:35 UTC; Sepolia 373,880, Hoodi 148,672; from here to Izar no attester slashings (EIP-8560) | `configs/mainnet.yaml`, `fulu/fork-choice.md` | 15 |
 | `SYNC_COMMITTEE_SIZE` | 512 | validators | sync committee | `presets/mainnet/altair.yaml` | 21 |
 | `SYNC_COMMITTEE_SUBNET_COUNT` | `Uint64(2**2)` = 4 | subnets | sync-committee subnets | `specs/altair/validator.md` | 21 |
 | `TARGET_AGGREGATORS_PER_SYNC_SUBCOMMITTEE` | `Uint64(2**4)` = 16 | validators | expected aggregators per sync subcommittee | `specs/altair/validator.md` | 21 |
@@ -358,11 +365,11 @@ change.
 | `VRF_TREE_DEPTH` | `Uint64(32)` | levels | depth of the tree whose leaf for a slot commits to the validator's secret for that slot. The RANDAO reveal is a `VRFProof`: the secret followed by the leaf's branch, `VRF_TREE_DEPTH + 1` = 33 values of 40 bytes, 1,320 bytes in all | `pq`, `pq/beacon-chain.md` | 31 |
 | `VRFRoot` | `Bytes40` | bytes | root of that tree, stored in the validator record; the tree hashes with SHAKE256, read to 40 bytes | `pq`, `pq/beacon-chain.md` | 31 |
 | `VRF_LEAF_DOMAIN`, `XMSS_DEPOSIT_PREFIX` | `b"VRF_LEAF"`, `Bytes8()` | bytes | domain of a leaf of that tree; 8 zero bytes that turn a 40-byte key into the 48-byte `pubkey` field of a deposit | `pq`, `pq/beacon-chain.md` | 31, 41 |
-| `VALIDATOR_PREREGISTRATION_REQUEST_TYPE`, `BUILDER_PREREGISTRATION_REQUEST_TYPE`, `VOLUNTARY_EXIT_REQUEST_TYPE` | `0x07`, `0x08`, `0x09` | request type | execution-layer requests of the PQ-Gasper draft; Izar has no preregistration and uses `0x07` for exits and `0x08` for sweep thresholds (Section D.13) | `pq`, `pq/beacon-chain.md` | 28, 41 |
-| `MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | 64, 4, 16 | requests | per execution payload; Izar keeps only the last one | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
+| `VALIDATOR_PREREGISTRATION_REQUEST_TYPE`, `BUILDER_PREREGISTRATION_REQUEST_TYPE`, `VOLUNTARY_EXIT_REQUEST_TYPE` | `0x07`, `0x08`, `0x09` | request type | execution-layer requests of the PQ-Gasper draft; Izar has none of the three (Section D.13) | `pq`, `pq/beacon-chain.md` | 28, 41 |
+| `MAX_VALIDATOR_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PREREGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | 64, 4, 16 | requests | per execution payload; not in Izar | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
 | `PREREGISTRATIONS_LIMIT` | `Uint64(2**19)` = 524,288 | entries | preregistrations kept in the state | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
 | `PREREGISTRATION_EXPIRY_EPOCHS` | `Epoch(2**13)` = 8,192 | epochs | lifetime of a preregistration; derived: 8,192 × 384 s, about 36 days; replaces `PREREGISTRATION_EXPIRY_SLOTS` = `Slot(2**18)` of b73c695 (2026-11-26) | `pq`, `pq/beacon-chain.md`, `pq.yaml` | 41 |
-| `VALIDATOR_PQ_REGISTRATION_REQUEST_TYPE`, `BUILDER_PQ_REGISTRATION_REQUEST_TYPE` | `0x05`, `0x06` | request type | PQ key registration requests of EIP-8483, which consensus-specs master holds in Heze (the fee of a request is zero since 22 December 2026; the EIP text still says 0.0005 ETH); not the `pq` branch | Heze, `consensus-specs/specs/heze/beacon-chain.md` | 41 |
+| `VALIDATOR_PQ_REGISTRATION_REQUEST_TYPE`, `BUILDER_PQ_REGISTRATION_REQUEST_TYPE` | `0x05`, `0x06` | request type | PQ key registration requests of EIP-8483, which consensus-specs master holds in Heze (a request costs no fee, only gas); not the `pq` branch | Heze, `consensus-specs/specs/heze/beacon-chain.md` | 41 |
 | `MAX_VALIDATOR_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD`, `MAX_BUILDER_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD` | `Uint64(2**10)` = 1,024, `Uint64(2**10)` = 1,024 | requests | per execution payload | Heze, same, `presets/mainnet/heze.yaml` | 41 |
 | `UNREGISTERED_VALIDATOR_WITHDRAWABILITY_DELAY` | `Epoch(2**14)` = 16,384 | epochs | withdrawability delay of a validator without a PQ registration | `pq`, `pq/beacon-chain.md` | 41 |
 | `AGGREGATORS_PER_COMMITTEE` | `Uint64(2**2)` = 4 | validators | sampled aggregators per committee | `pq`, `pq/beacon-chain.md` | 27, 28 |
@@ -497,7 +504,8 @@ most 2 open requests per vote); they are implementation values, not specificatio
 
 Table D.18 - WOOF, EIP-8529 "Fast leanVM Proof Broadcast (WOOF)" (Draft, created 2026-11-23, requires EIP-8450;
 ethereum/EIPs PR #12792 at `2d8a596`, 2026-12-11;
-Proposed). A matching open pull request to `network-specs`, #343, was opened on 22 December. The dissemination values
+Proposed). The open pull request to `network-specs`, #343 (22 December), has the same chunk constants and dissemination
+values, but gives no sizes in bytes. The dissemination values
 are not part of consensus, and nodes SHOULD NOT use a lower `PUSH_PEERS` or `ANNOUNCE_PEERS`, nor a different
 `MAX_REQUESTS_PER_PEER`.
 
@@ -531,11 +539,11 @@ simulation values (Chapter 34, Section 34.6.7).
 ## D.11 SEACAST
 
 SEACAST is Proposed: it is specified only in its author's repository `cskiraly/seacast-spec`. The values below are from
-**release v0.12.0** (2026-11-22) of `seacast-lite.md`, §1, §2 and §8.3; the release candidate v0.13.0-rc.1 and `main`
-`de083e75` change no rule. The research implementation behind the measurements of Chapter 35 differs from the text in
+**release v0.13.0** (2026-12-27) of `seacast-lite.md`, §1, §2 and §8.3. That document is frozen at this release. The
+research implementation behind the measurements of Chapter 35 differs from the text in
 places (Chapter 35, Section 35.12.3).
 
-Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.12.0).
+Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.13.0).
 
 | Name | Value | Unit | Meaning | Chapter |
 |---|---|---|---|---|
@@ -567,7 +575,11 @@ Table D.19 - SEACAST Lite constants (`seacast-lite.md` v0.12.0).
 | `GROUP_TTL`, `LIVE_WINDOW`, `TOMBSTONE_TTL` | not fixed | - | bounded in the text, no value given | 35 |
 
 In `seacast.md` the ask window follows the uplink, `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s / uplink) (1 s at 10
-Mbit/s), and the window counts bytes over all object types (Chapter 35, Section 35.9.3). The message bounds of
+Mbit/s), and the window counts bytes over all object types (Chapter 35, Section 35.9.3). It also has parameters per
+object type that SEACAST Lite lacks. `SOURCE_OFFERS_TO` is `LINKS` for columns (a source offers each chunk to every
+link) and `POOL` for the payload and rows (only to its push relation). `REPAIR_BUDGET` is 0 for the payload (rebuilt
+chunks are offered, not pushed) and has no limit for columns. `START_DELAY` is 1 s for rows and 0 for the others. A
+source waits at most `WINDOW_TIMEOUT` = 500 ms for an acknowledgement (Section 35.9.5). The message bounds of
 `seacast-bindings.md` are in Appendix C, Table C.24.
 
 ## D.12 The signature schemes: leanXMSS and leanSPHINCS
@@ -641,8 +653,8 @@ Table D.22 - leanSPHINCS, for accounts. Stateless: the signer keeps no counter, 
 
 Izar is the fork after Hegotá. Its main feature is **PQ Orbit** (EIP-8558), scheduled on 22 December 2026: only a core
 of large validators and a rotating orbit of others vote in an epoch (Chapter 31, Section 31.6). The values are those of
-`consensus-specs` b0ed6f5. The specification says that they are configurable, so they may still change. The EIP text of
-15 December has older values.
+`consensus-specs` b756863 (25 December). The specification says that they are configurable, so they may still change.
+The EIP text of 15 December has older values.
 
 Table D.23 - every constant of `presets/mainnet/izar.yaml` and of the Izar part of `configs/mainnet.yaml`. "Replaces"
 names what plays the role today or in Gloas; "new" means that nothing does.
@@ -657,9 +669,7 @@ names what plays the role today or in Gloas; "new" means that nothing does.
 | `MAX_ATTESTATION_SIGNATURES_PER_BLOCK` | `Uint64(2**10)` = 1,024 | signatures | signatures of attestations and attester slashings together; 1,024 × 2,264 = 2,318,336 B (our arithmetic) | new | `presets/mainnet/izar.yaml` | 31 |
 | `MAX_ATTESTER_SLASHING_SIGNATURES_PER_BLOCK` | `Uint64(2**7)` = 128 | signatures | the part of the above that attester slashings may use | new | `presets/mainnet/izar.yaml` | 31 |
 | `MAX_ORBIT_ATTESTATION_SIGNATURES_PER_BLOCK` | `Uint64(2**7)` = 128 | signatures | orbit signatures in the attestations of a block | new | `presets/mainnet/izar.yaml` | 31 |
-| `MAX_ATTESTER_SLASHINGS_IZAR` | `Uint64(2**6)` = 64 | slashings | per block; slashings are enabled again | `MAX_ATTESTER_SLASHINGS_ELECTRA` 1 (none accepted from Gloas) | `presets/mainnet/izar.yaml` | 31 |
-| `MAX_VOLUNTARY_EXIT_REQUESTS_PER_PAYLOAD` | `Uint64(2**4)` = 16 | requests | exits as execution-layer requests (EIP-8531) | `MAX_VOLUNTARY_EXITS` 16 operations in the block body | `presets/mainnet/izar.yaml` | 41 |
-| `MAX_SET_SWEEP_THRESHOLD_REQUESTS_PER_PAYLOAD` | `Uint64(2**4)` = 16 | requests | requests that set a validator's sweep threshold (EIP-8148) | new | `presets/mainnet/izar.yaml` | 41 |
+| `MAX_ATTESTER_SLASHINGS_IZAR` | `Uint64(2**6)` = 64 | slashings | per block; slashings are enabled again | `MAX_ATTESTER_SLASHINGS_ELECTRA` 1 (none accepted from epoch 501,248) | `presets/mainnet/izar.yaml` | 31 |
 | `CORE_SIZE` | `Uint64(7 * 2**10)` = 7,168 | validators | seats of the core, ranked by effective balance | new: today every active validator votes once an epoch | `configs/mainnet.yaml` | 31 |
 | `ORBIT_SIZE` | `Uint64(1 * 2**10)` = 1,024 | validators | others drawn anew each epoch | new | `configs/mainnet.yaml` | 31 |
 | `ATTESTATION_SUBNET_COUNT_IZAR` | `Uint64(1)` | subnets | one subnet, `beacon_attestation_0` | `ATTESTATION_SUBNET_COUNT` 64 | `configs/mainnet.yaml` | 28, 31 |
@@ -677,7 +687,6 @@ Table D.24 - constants that `specs/izar/beacon-chain.md` itself adds (not preset
 | `XMSS_SIGNATURE_SIZE` | `Uint64(2264)` | bytes of one signature; replaces a 96-byte BLS signature | 26, 31 |
 | `VRF_TREE_DEPTH` | `Uint64(32)` | depth of the tree behind the RANDAO reveal; a `VRFProof` is 1,320 bytes | 31 |
 | `VRF_LEAF_DOMAIN`, `XMSS_DEPOSIT_PREFIX` | `b"VRF_LEAF"`, `Bytes8()` | leaf domain; 8 zero bytes before a 40-byte key in a deposit | 31, 41 |
-| `VOLUNTARY_EXIT_REQUEST_TYPE`, `SWEEP_THRESHOLD_REQUEST_TYPE` | `0x07`, `0x08` | execution-layer request types | 41 |
 
 The weights still add to `WEIGHT_DENOMINATOR` = 64: source 15, target 26, head 15, proposer 8. The 2 of the sync
 committee went to the source and head flags. With these constants, by our arithmetic:

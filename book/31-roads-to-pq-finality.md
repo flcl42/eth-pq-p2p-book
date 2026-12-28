@@ -362,11 +362,11 @@ the Heze fork, which contains EIP-8483: validators register a post-quantum publi
 Four EIPs belong to the design. EIP-8530, "Post-Quantum Consensus Signatures" (Draft, 3 December 2026; authors Justin
 Traglia, Mikhail Kalinin, Kevaundray Wedderburn and Potuz), replaces the signatures. EIP-8390 removes the sync
 committees. EIP-8531 turns voluntary exits into requests from the execution layer; its text is an open pull request
-(EIPs #12807). EIP-8205 protects deposits with a preregistration. Izar takes the first three and leaves out the fourth.
+(EIPs #12807). EIP-8205 protects deposits with a preregistration. Izar takes the first two and leaves out the other two.
 
 A reader of EIP-8530 needs a warning. Its merged text still describes the aggregation of PQ-Gasper: aggregation
 committees, a proof in each block, a later inclusion of votes. An open pull request (EIPs #13019, "align with the Izar
-specification", state of 23 December) removes all of this. It leaves in the EIP only what Izar needs: keys, signatures,
+specification", state of 27 December) removes all of this. It leaves in the EIP only what Izar needs: keys, signatures,
 RANDAO and the migration. When it is merged, the branch `pq` will be the only full text of PQ-Gasper. The sentences of
 EIP-8530 that this section quotes are from the merged text of 3 December.
 
@@ -860,19 +860,19 @@ design as an attempt "to remove that dependency on LeanVM", the proof system of 
 The rest of the protocol is Gasper. Slots have 12 seconds and epochs have 32 slots. The vote still names a head, a
 source and a target. The deadlines are those of Gloas (Chapter 16).
 
-> **Status (23 December 2026).** **Scheduled** for the fork **Izar**. The consensus-layer developers chose PQ Orbit as
-> its main feature on 22 December 2026 (ACDC #194). Ben Edgington, who chaired the call, said: "PQ orbit, we're going
-> to adopt it as Izar. headliner, we will SFI it today" (01:05:54; SFI means Scheduled for Inclusion). He added: "It
-> doesn't mean that it's necessarily in its final form." The specification was merged on the same day, in
-> `specs/izar/` of the consensus specifications. Izar has no date. It comes after Hegotá, which has no date either.
+> **Status (28 December 2026).** **Scheduled** for the fork **Izar**. The consensus-layer developers chose PQ Orbit as
+> its main feature on 22 December 2026 (ACDC #194). Ben Edgington, who chaired the call, said: "PQ orbit, we're going to
+> adopt it as Izar. headliner, we will SFI it today" (01:05:54; SFI means Scheduled for Inclusion). He added: "It
+> doesn't mean that it's necessarily in its final form." The specification was merged on the same day, in `specs/izar/`
+> of the consensus specifications. Izar has no date. It comes after Hegotá, which has no date either.
 
-Izar consists of six EIPs. EIP-8558 is PQ Orbit itself. EIP-8530 changes the signatures and the RANDAO. EIP-8561
-raises the maximum effective balance to 8,192 ETH. EIP-8390 removes the sync committees. EIP-8531 makes exits a
-request of the execution layer. EIP-8148 lets a validator choose the balance above which rewards are paid out. This
-section describes the specification at commit `b0ed6f5e` of 22 December 2026. The text of EIP-8558 is a week older and
-has other numbers: a core of 6,144, an orbit of 2,048 and a smaller signature. It also has another budget for entering
-the core, and no separate limit for orbit votes in a block. A pull request that updates it is open (EIPs #12933).
-Where the two differ, the specification counts.
+Izar consists of five EIPs. EIP-8558 is PQ Orbit itself. EIP-8530 changes the signatures and the RANDAO. EIP-8561 raises
+the maximum effective balance to 8,192 ETH. EIP-8390 removes the sync committees. EIP-8148 gives each validator its own
+balance above which rewards are paid out, the sweep threshold. It is set by the registration of the key or by the
+deposit, and it cannot be changed later. This section describes the specification at commit `b756863` of 25 December
+2026. The text of EIP-8558 is a week older and has other numbers: a core of 6,144, an orbit of 2,048 and a smaller
+signature. It also has another budget for entering the core, and no separate limit for orbit votes in a block. A pull
+request that updates it is open (EIPs #12933). Where the two differ, the specification counts.
 
 > **Design decision: PQ Orbit instead of PQ-Gasper for the first post-quantum fork**
 >
@@ -1106,12 +1106,14 @@ validator index. The block has four limits:
 
 - at most 16 attestations (`MAX_ATTESTATIONS_IZAR`);
 - at most 1,024 signatures in attestations and attester slashings together (`MAX_ATTESTATION_SIGNATURES_PER_BLOCK`);
-- at most 128 of them in attester slashings, which Izar allows again (EIP-8560 switches them off from Glamsterdam to
+- at most 128 of them in attester slashings, which Izar allows again (EIP-8560 switches them off from 7 January 2027 to
   Izar);
 - at most 128 votes of the orbit.
 
-Nodes check the limits on signatures already when they receive the block on gossip, and they reject a block that
-breaks one. The limit for the orbit needs the beacon state, so only block processing checks it.
+Nodes check the limits on signatures already when they receive the block on gossip, and they reject a block that breaks
+one. The limits count voters, not signatures, so nodes also check that each attestation and each slashing carries
+exactly one signature per voter. Otherwise Mallory could fill a block with signatures that nobody counts. The limit for
+the orbit needs the beacon state, so only block processing checks it.
 
 Normally the block carries the 256 votes of the slot before it. If all voters agree, they are one attestation.
 
@@ -1158,10 +1160,10 @@ today's rules with the same payload and 9.47 MB for PQ-Gasper. With the largest 
 payload under a gas limit of 200 million is added, it is 9.0 MB.
 
 The same author simulated a slot of PQ Orbit with 1,000 nodes, a block of 587,029 bytes and a payload of 1 MiB. Plain
-gossipsub was not good enough for the slowest home nodes, those with 50 Mbit/s down and 25 Mbit/s up. In the first
-slot 87 to 93 of 100 such nodes had the block at 3 s, in the fourth slot only 7 to 10. The nodes were still busy with
-copies of older messages. Two improved protocols delivered everything in time: Gossipsub-Plus, in which a node asks
-one peer at a time for a large message, and SEACAST (Chapter 35).
+gossipsub was not good enough for the slowest home nodes, those with 50 Mbit/s down and 25 Mbit/s up. In the first slot
+87 to 93 of 100 such nodes had the block at 3 s, in the fourth slot only 7 to 10. The nodes were still busy with copies
+of older messages. Two improved protocols delivered everything in time: Gossipsub-Plus, in which a node asks one peer at
+a time for a large message (Chapter 20, Section 20.7.6), and SEACAST (Chapter 35).
 
 **The first devnet.** orb-devnet-0 has run PQ Orbit since its genesis on 17 December 2026. Its public explorer shows the
 mechanism with real clients. We read it on 23 December at 14:40 UTC, in epoch 1,486 (the maximum balance of a validator
@@ -1195,9 +1197,9 @@ was left for later.
 
 **Keys.** Each validator has one leanXMSS key with 2³² leaves: 40 bytes for the public key and 2,264 for a signature.
 The rules are those of Section 31.4.2. The verifier accepts any leaf, and the signer must never use a leaf for two
-different messages. The validator client keeps a counter, records a leaf before it releases the signature, and moves
-the counter together with the key. After the fork a validator cannot change its key. An open draft pull request
-proposes one change by a request from the execution layer (consensus-specs #6040).
+different messages. The validator client keeps a counter, records a leaf before it releases the signature, and moves the
+counter together with the key. After the fork a validator cannot change its key. A draft for the fork after Izar,
+EIP-8581, would allow it by a request from the withdrawal address (EIPs #13024, open; Section 43.2.6).
 
 **Randomness.** The RANDAO reveal is a `VRFProof` of 1,320 bytes: the secret of the slot and its path to the
 registered root (Section 31.4.2). The new mix is a hash of the old mix and the secret. The proposer cannot choose
@@ -1212,10 +1214,12 @@ the 32 seats, so by at least 13. Both tests are made twice: for the votes on tim
 availability of the blob data. The margin has a price too: a proposer that controls 10 of the seats can now remove a
 payload that was in time, "where it needed half before" (EIP-8558).
 
-**Removed messages.** Blocks no longer contain voluntary exits, a sync aggregate, changes of BLS withdrawal
-credentials or payload votes. The topics for aggregates, exits, credential changes and sync committees disappear, and
-so do the light-client protocol and the field `syncnets` in the metadata and the node record. Appendix C, Section
-C.13, lists every message.
+**Removed messages.** Blocks no longer contain voluntary exits, a sync aggregate, changes of BLS withdrawal credentials
+or payload votes. The topics for aggregates, exits, credential changes and sync committees disappear, and so do the
+light-client protocol and the field `syncnets` in the metadata and the node record. A validator leaves with a withdrawal
+request for its full balance, sent from its withdrawal address (EIP-7002). The validator key alone can no longer start
+an exit; the specification plans an exit request signed with that key for later. Appendix C, Section C.13, lists every
+message.
 
 **The fork.** Validators register their key before Izar, by EIP-8483 in Hegotá (Section 41.4). At the first slot of
 Izar every registered validator changes from its BLS key to its leanXMSS key. The others are exited at once. They get
@@ -1294,7 +1298,7 @@ subjectivity period (Chapter 15) now rests on the balance of the core and on the
 
 **Light clients.** Izar removes the sync committee and puts nothing in its place. A proposal exists: a light client
 stores the 7,168 keys of the core and checks the votes of a slot directly. It accepts a block when two thirds of the
-core weight of that slot have signed it (EIP-8576, open pull request EIPs #13007; consensus-specs #6054 and #6055 are
+core weight of that slot have signed it (EIP-8576, open pull request EIPs #13007; consensus-specs #6101 and #6102 are
 open too). Until something like this is adopted, light clients that rely on sync committees stop at the fork.
 
 **Is it temporary?** The authors say yes. The EIP calls it an "interim design", and Mark (ethDreamer) called it "a
@@ -1480,7 +1484,7 @@ Open for Izar:
    for the whole block, better gossip protocols and a separate path for the signatures were postponed until there are
    measurements (Section 31.6.4).
 3. **How much stake the core will hold.** This depends on how many operators consolidate before the fork.
-4. **Change of a key** after the fork (consensus-specs #6040, a draft).
+4. **Change of a key** after the fork (EIP-8581, a draft).
 5. **Light clients.** A replacement is proposed (EIP-8576), not scheduled.
 
 Open for the time after Izar:
@@ -1677,7 +1681,7 @@ were designed for such loads: ethp2p (Chapters 32 and 33), Waggle (Chapter 34) a
 ## Sources and further reading
 
 - PQ Orbit, the specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (state described
-  here: commit `b0ed6f5e`, 22 December 2026) - read `beacon-chain.md` first (attesting sets, core entry, rewards,
+  here: commit `b756863`, 25 December 2026) - read `beacon-chain.md` first (attesting sets, core entry, rewards,
   limits), then `fork-choice.md`, `validator.md` (order of packing) and `p2p-interface.md`. The constants with their
   reasons are in `presets/mainnet/izar.yaml`.
 - EIP-8558, "Post-Quantum Orbit Consensus" (Draft, 15 December 2026; Francesco D'Amato, Terence): `EIPS/eip-8558.md` -
@@ -1693,11 +1697,12 @@ were designed for such loads: ethp2p (Chapters 32 and 33), Waggle (Chapter 34) a
   <https://notes.ethereum.org/@cskiraly/pq-slot-bytes> - the smallest possible load of all designs. His simulation of a
   whole slot: <https://ethresear.ch/t/26514>.
 - Light clients after Izar (Simon Jentzsch and Steffen Kux, 22 December 2026): <https://ethresear.ch/t/26515>, with
-  consensus-specs pull requests #6054 and #6055 (open).
+  consensus-specs pull requests #6101 and #6102 (open).
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
   (types, constants), then `validator.md` (leaf counter, "Protection best practices") and
   `p2p-interface.md`. State described here: commit `4aa9b2e` of 15 December 2026.
-- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme of all
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme of
+  all
   three designs, with its costs and its security claims; under audit.
 - EIP-8530, "Post-Quantum Consensus Signatures" (Draft, created 3 December 2026): `EIPS/eip-8530.md`; discussion
   <https://ethereum-magicians.org/t/30592>. The merged text still describes aggregation; EIPs pull request #13019

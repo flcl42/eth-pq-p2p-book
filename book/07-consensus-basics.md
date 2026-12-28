@@ -547,11 +547,10 @@ violation: part or all of the validator's stake is destroyed, and the validator 
 network, two signed votes from one validator travel as one `AttesterSlashing` object on the global gossip topic
 `attester_slashing`, and a proposer puts it into a block.
 
-From the Glamsterdam fork (26 January 2027) until the Izar fork, slashing for votes is switched off: a block with an
-`AttesterSlashing` is invalid (EIP-8560, Scheduled). The reason is the quantum threat. The proof is checked against
-one aggregate of many public keys, so one recovered secret key could slash up to 131,072 honest validators. In that
-time conflicting votes can still be proven, but the protocol does not punish them. Chapter 15 gives the rule and its
-price.
+From epoch 501,248 (7 January 2027, 06:27:35 UTC) until the Izar fork, slashing for votes is switched off: a block with
+an `AttesterSlashing` is invalid (EIP-8560, Scheduled). The reason is the quantum threat. The proof is checked against
+one aggregate of many public keys, so one recovered secret key could slash up to 131,072 honest validators. In that time
+conflicting votes can still be proven, but the protocol does not punish them. Chapter 15 gives the rule and its price.
 
 So the guarantee that Bob gets from finality is not "two thirds are honest". It is: **reverting a final block costs
 at least one third of all stake**. Ben Edgington's figure for that third was "almost 13 million ETH" (May 2026).
@@ -824,7 +823,7 @@ the role of Δ stay exactly the same after the transition. What changes is the c
 
 ## Sources and further reading
 
-- Consensus specifications (commit `b0ed6f5`, 22 December 2026), `weak-subjectivity.md` in `specs/phase0`,
+- Consensus specifications (commit `b756863`, 25 December 2026), `weak-subjectivity.md` in `specs/phase0`,
   `specs/electra` and `specs/gloas`; `specs/phase0/validator.md` and `p2p-interface.md`; `specs/izar`,
   https://github.com/ethereum/consensus-specs - weak subjectivity periods, slot deadlines, `attester_slashing`.
 - EIP-8560, "Temporarily Disable Attester Slashings", https://eips.ethereum.org/EIPS/eip-8560, and EIP-8061, "Increase
@@ -861,7 +860,8 @@ the role of Δ stay exactly the same after the transition. What changes is the c
   https://ethresear.ch/t/lmd-ghost-with-256-validators-and-a-fast-following-finality-gadget/22856 - the aggregation
   time rule and the δ reading of the slot.
 - Vitalik Buterin, "Sticking to 8192 signatures per slot post-SSF" (ethresear.ch, end of 2023),
-  https://ethresear.ch/t/sticking-to-8192-signatures-per-slot-post-ssf-how-and-why/17989 - committees and accountability, the validator-count trade-off.
+  https://ethresear.ch/t/sticking-to-8192-signatures-per-slot-post-ssf-how-and-why/17989 - committees and
+  accountability, the validator-count trade-off.
 - Ben Edgington, "Upgrading Finality 1: Decoupling Consensus" (EF blog, May 2026),
   https://consensus.ethereum.foundation/blog/upgrading-finality-edition-1 - the two finality guarantees, the
   unfinalised tail, the plan.

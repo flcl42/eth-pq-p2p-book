@@ -164,7 +164,7 @@ Table 19.1 - Gossip topics on mainnet (Fulu) and after the next forks (specifica
 | `voluntary_exit` | 112 B | unchanged | removed |
 | `bls_to_execution_change` | 172 B | unchanged | removed |
 | `proposer_slashing` | rare, 416 B | unchanged | new signatures |
-| `attester_slashing` | rare, up to about 2 MiB | ignored | used again |
+| `attester_slashing` | rare, up to about 2 MiB; ignored from 7 January 2027 | ignored | used again |
 | `data_column_sidecar_{subnet_id}` (128 topics) | `DataColumnSidecar`, variable | modified | as Gloas |
 | `execution_payload` | the block's transactions and data | new | new signatures |
 | `execution_payload_bid` | a builder's offer for a slot | new | new signatures |
@@ -173,9 +173,10 @@ Table 19.1 - Gossip topics on mainnet (Fulu) and after the next forks (specifica
 
 Heze, the consensus half of Hegotá, adds no topic; it changes the types on `beacon_block` and `execution_payload`.
 
-- **Attester slashings are off in Gloas** (EIP-8560). A node answers IGNORE on the `attester_slashing` topic and
-  REJECT to a block that contains an attester slashing. The reason is that forging one with a quantum computer, or
-  another attack on elliptic curves, would cost the same however many validators it names. Izar turns them on again.
+- **Attester slashings are off from 7 January 2027 until Izar** (EIP-8560), first under Fulu and then in Gloas and Heze.
+  A node answers IGNORE on the `attester_slashing` topic and REJECT to a block that contains an attester slashing. The
+  reason is that forging one with a quantum computer, or another attack on elliptic curves, would cost the same however
+  many validators it names. Izar turns them on again.
 - **Izar has one attestation subnet.** `ATTESTATION_SUBNET_COUNT_IZAR` = 1, and every node subscribes to
   `beacon_attestation_0`. There are no sync committees, no `syncnets`, and `MetaData` moves to version 4 (Chapter 18).
   The light-client topics go too. With 8,192 voting validators per epoch a slot has 256 votes of 2,408 bytes, which is

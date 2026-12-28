@@ -338,10 +338,10 @@ without a large, identifiable, punished group behind the reversal.
 > everything that is not yet final: the head of the chain, and whether finality makes progress at all. The rest of
 > this chapter is about that weaker part.
 
-### 15.3.3 From Glamsterdam to Izar: evidence without a penalty
+### 15.3.3 From January 2027 to Izar: evidence without a penalty
 
-One mechanism collects the price of the last section: the attester slashing. From the Glamsterdam fork (mainnet on
-26 January 2027) until the Izar fork this mechanism is switched off (EIP-8560).
+One mechanism collects the price of the last section: the attester slashing. From epoch 501,248 (7 January 2027,
+06:27:35 UTC on mainnet) until the Izar fork this mechanism is switched off (EIP-8560).
 
 **Why.** An attester slashing holds two votes, each with a list of validators and *one* aggregate signature. The
 signature is checked against the sum of the public keys on the list. Suppose Mallory recovers a single secret key, the
@@ -355,6 +355,15 @@ So a forged proof against more than one third of the stake would stop finality a
 `attester_slashing` topic ignores every message, and nodes no longer run `on_attester_slashing`. Proposer slashings
 stay, because each of them is checked against the key of one validator.
 
+**A soft fork with a date of its own.** The rule changes no data structure and no state transition. It only makes some
+blocks invalid that were valid before, and such a change is called a **soft fork**: a node without the rule still
+follows the chain of the nodes that have it, as long as those hold a majority of the stake. So the rule does not have to
+wait for Glamsterdam on 26 January. It starts 19 days earlier, still under Fulu, at an epoch that each network sets
+(`ATTESTER_SLASHINGS_DISABLED_EPOCH`). The danger lies in the other case. If the nodes with the rule were a minority,
+one block with an attester slashing would split them from the rest, and any proposer can make such a block with evidence
+against a validator of its own. Nobody can measure before the date how many nodes have the rule. Clients therefore
+switch it on by default, and they must offer an option that switches it off.
+
 **What it means for accountable safety.** The counting argument does not change. Two conflicting finalized checkpoints
 still prove that one third of the stake broke a rule, and the votes in the blocks still name the validators. What is
 missing is the automatic cost. Punishing them would take an irregular state change, a fork in which the community
@@ -362,29 +371,34 @@ changes the balances by hand. Izar accepts attester slashings again, but not for
 in this window Bob's promise is weaker. The guilty can be named, and people must decide that they pay. The weak
 subjectivity period (Section 15.4.3) "rests on that cost as well", as the EIP says.
 
-> **Common mistake.** "Between Glamsterdam and Izar I can run the same key on two machines." The slashing conditions
-> are unchanged, "and validators are expected to keep their slashing protection enabled" (EIP-8560). Two blocks for
-> one slot are still slashed, and conflicting votes stay visible on the chain.
+> **Common mistake.** "Until Izar I can run the same key on two machines." The slashing conditions are unchanged, "and
+> validators are expected to keep their slashing protection enabled" (EIP-8560). Two blocks for one slot are still
+> slashed, and conflicting votes stay visible on the chain.
 
-> **Design decision: no attester slashings between Glamsterdam and Izar**
+> **Design decision: no attester slashings until Izar**
 >
-> - **The question.** How should the protocol treat evidence against voters while BLS signatures may become
->   forgeable? Agreed in principle at ACDC #193 (10 December 2026) and scheduled at ACDC #194 (22 December 2026).
+> - **The question.** How should the protocol treat evidence against voters while BLS signatures may become forgeable?
+>   Agreed in principle at ACDC #193 (10 December 2026) and scheduled at ACDC #194 (22 December 2026); the date was set
+>   the day after.
 > - **The options.** (a) Change nothing. (b) Accept evidence against only one validator at a time, so that each proof is
 >   checked against one key. (c) Reject all attester slashings until the post-quantum signatures arrive, and keep
->   proposer slashings. (d) Reject both.
+>   proposer slashings. (d) Reject both. And for the start: at the Glamsterdam fork, or at an earlier epoch as a soft
+>   fork.
 > - **The choice and the reason.** Option (c). It is one check on the length of a list, and no recovered BLS key can
->   slash a set of voters. Option (b) would keep the penalty after an operator mistake, but a deliberate attacker
->   avoids it, because an aggregate of several votes does not prove the vote of one validator alone. Option (d) is not
->   needed: a proposer slashing uses the key of a single validator, so it gives a forger no such leverage.
+>   slash a set of voters. Option (b) would keep the penalty after an operator mistake, but a deliberate attacker avoids
+>   it, because an aggregate of several votes does not prove the vote of one validator alone. Option (d) is not needed:
+>   a proposer slashing uses the key of a single validator, so it gives a forger no such leverage. The rule starts
+>   before Glamsterdam, so that it "can take effect before Gloas, as soon as client releases that enforce it are widely
+>   deployed" (EIP-8560).
 > - **If we had chosen differently.** With (a) an attack on finality would keep its automatic price, which is better as
 >   long as nobody can recover a BLS key. With (b) most mistakes would still be punished: for 98 of 110 validators
 >   slashed in this way on mainnet (slots 12,523,627 to 15,038,051), both conflicting votes had been seen one by one.
 >   With (d) a proposer could publish a second block for its slot at no risk, for example after a builder has revealed
 >   its payload.
 >   The cost of (c) is a period in which conflicting votes are free unless the community acts.
-> - **Status.** Scheduled: in the Gloas specification since 22 December 2026, on mainnet from 26 January 2027. It ends
->   at the Izar fork, which has no date.
+> - **Status.** Scheduled: part of the Fulu specification since v1.7.3 (24 December 2026), on mainnet from epoch
+>   501,248, 7 January 2027, and within five minutes on Sepolia and Hoodi. The EIP is in Last Call until 6 January. The
+>   rule ends at the Izar fork, which has no date.
 
 ## 15.4 When finality stops: the inactivity leak and weak subjectivity
 
@@ -753,7 +767,7 @@ already slashed in the state of the justified checkpoint.
 nodes that have seen both votes as a slashing. Until that happens, the split views exist. The specification therefore
 asks clients to keep the set of equivocators from at least the latest finalized checkpoint, also while syncing.
 
-**A pause.** From Glamsterdam to Izar nodes do not process this evidence (Section 15.3.3). EIP-8560 names the
+**A pause.** From 7 January 2027 to Izar nodes do not process this evidence (Section 15.3.3). EIP-8560 names the
 consequence: a validator that sends different votes to different nodes "keeps its weight in the fork choice of each".
 
 ### 15.7.6 When the fork choice and the state disagree (2023): unrealized justification
@@ -855,7 +869,7 @@ specification change)
 | Balancing attack (Sep-Oct 2020) | equivocating proposal plus targeted release of withheld votes keeps honest validators split | proposer boost, 70 % (Nov 2021) | honest block reaches almost all nodes before the 4 s deadline |
 | Ex-ante re-org (Feb and Oct 2021) | withholds own block and votes, releases them to orphan the next honest block | proposer boost | same as above |
 | Boost misuse, ex-post re-org (2022) | uses its own boosted block to orphan a weak previous block | boost lowered to 40 % (May 2022) | same as above |
-| LMD balancing; avalanche (Jan 2022) | equivocating votes delivered in a different order to each half | equivocation discounting (Mar 2022; widened Mar 2023; paused from Glamsterdam to Izar) | slashing evidence spreads to all nodes quickly |
+| LMD balancing; avalanche (Jan 2022) | equivocating votes delivered in a different order to each half | equivocation discounting (Mar 2022; widened Mar 2023; paused from 7 January 2027 to Izar) | slashing evidence spreads to all nodes quickly |
 | FFG and fork choice out of step (2019-2022) | exploits justification that is on chain but not yet processed | unrealized justification, pull-up tips (Mar 2023) | votes reach blocks within the epoch |
 | Late blocks (2023) | none; honest proposers clean up blocks that missed the deadline | `get_proposer_head` (Nov 2023, optional) | the re-orging proposer acts in the first 2 s |
 | Withheld votes as a lever (root cause) | stores votes, releases them later | view-merge, vote expiry: never shipped in Gasper | (Chapter 31) |
@@ -882,7 +896,7 @@ Table 15.2 - Timeliness assumptions of Gasper (mainnet, Fulu; Gloas values where
 | Proposer boost | the block, at almost every node | 4 s (Gloas: 3 s), judged on each node's clock | nodes disagree about the boost; balancing and ex-ante re-orgs reopen |
 | Aggregation (Chapter 21) | single attestations at aggregators, aggregates at the next proposer | 8 s (Gloas: 6 s), then the next block | votes reach blocks later; head weight lags |
 | Late-block re-org | the re-orging proposer's block | 2 s into its slot | the re-org may fail and leave a fork |
-| Equivocation discounting (paused from Glamsterdam to Izar) | `AttesterSlashing` evidence, at all nodes | as fast as possible | split views from equivocating votes persist |
+| Equivocation discounting (paused from 7 January 2027 to Izar) | `AttesterSlashing` evidence, at all nodes | as fast as possible | split views from equivocating votes persist |
 | Unrealized justification | votes inside blocks | within the epoch | the fork choice acts on old justification |
 | FFG justification | votes inside blocks | end of the following epoch | finality is delayed; after 4 epochs the leak starts |
 | Fast Confirmation Rule | honest attestations of slot N, at the confirming node | end of slot N | the rule declines to confirm and Bob waits for finality |
@@ -966,12 +980,12 @@ different vote for the same target. Chapter 26, Section 26.6, explains which lea
 
 ## 15.10 Back to Bob
 
-Bob asked when he may stop worrying about Alice's deposit. He now has an exact answer. When the checkpoint that
-follows the deposit block is finalized, about 13 to 16 minutes later, reverting the deposit would require validators
-with at least one third of the stake to sign slashable votes and lose that stake (from Glamsterdam to Izar the loss is
-not automatic, Section 15.3.3). That promise holds even if the network splits. If Bob wants an answer in seconds, he
-can run the Fast Confirmation Rule and accept that it relies on a timely network and on an attacker with at most a
-quarter of the stake.
+Bob asked when he may stop worrying about Alice's deposit. He now has an exact answer. When the checkpoint that follows
+the deposit block is finalized, about 13 to 16 minutes later, reverting the deposit would require validators with at
+least one third of the stake to sign slashable votes and lose that stake (from 7 January 2027 to Izar the loss is not
+automatic, Section 15.3.3). That promise holds even if the network splits. If Bob wants an answer in seconds, he can run
+the Fast Confirmation Rule and accept that it relies on a timely network and on an attacker with at most a quarter of
+the stake.
 
 Three problems remain, and they are the subject of the rest of the book's consensus thread. First, 13 minutes is
 long, and it is long *because* every validator votes once per epoch over a network that can carry only so many votes
@@ -1010,7 +1024,7 @@ PQ-DC separates the two votes that this chapter showed riding in one message. Th
   each add a timeliness assumption, mostly "the block reaches nearly everyone before the attestation deadline".
 - Finality needs only that votes reach blocks within an epoch or two; the head of the chain needs sub-second spread,
   and that is where network quality becomes a security property.
-- From Glamsterdam to Izar conflicting votes are provable but not slashed (EIP-8560), because one recovered BLS key
+- From 7 January 2027 to Izar conflicting votes are provable but not slashed (EIP-8560), because one recovered BLS key
   could forge evidence against up to 131,072 validators.
 - PQ Orbit, scheduled for Izar, keeps these rules but counts the stake of a core of up to 7,168 validators, so
   one third of a smaller stake stands behind finality.
@@ -1123,7 +1137,7 @@ Specifications
   inactivity quotient.
 - `specs/altair/beacon-chain.md` and `specs/bellatrix/beacon-chain.md` - inactivity scores and today's penalty
   quotients; `specs/electra/beacon-chain.md` for today's slashing quotients; `specs/deneb/beacon-chain.md` for the
-  EIP-7045 inclusion window. All read at commit `b0ed6f5` (22 December 2026).
+  EIP-7045 inclusion window. All read at commit `b756863` (25 December 2026).
 - `specs/phase0/fork-choice.md` - `get_head`, `filter_node_tree`, proposer boost, `equivocating_indices`,
   `compute_pulled_up_tip`, `get_proposer_head`.
 - `weak-subjectivity.md` in `specs/electra`, `specs/gloas` and `specs/izar` - the weak subjectivity period and its
@@ -1171,7 +1185,8 @@ Forum and blog posts
   step by step, with the attacker's three capabilities.
 - Neu, Tas, Tse, "Balancing Attack: LMD Edition", https://ethresear.ch/t/balancing-attack-lmd-edition/11853, and
   "Avalanche Attack on Proof-of-Stake GHOST", https://ethresear.ch/t/avalanche-attack-on-proof-of-stake-ghost/11854.
-- D'Amato, "View-merge to replace proposer boost", https://ethresear.ch/t/view-merge-as-a-replacement-for-proposer-boost/13739.
+- D'Amato, "View-merge to replace proposer boost",
+  https://ethresear.ch/t/view-merge-as-a-replacement-for-proposer-boost/13739.
 - Edgington, "Upgrading Finality 1: Decoupling Consensus" (May 2026),
   https://consensus.ethereum.foundation/blog/upgrading-finality-edition-1 - time to finality, and the "Skeletons in
   the Closet" section on the LMD-GHOST/FFG interface.

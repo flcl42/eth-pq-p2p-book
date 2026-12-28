@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BOOK = ROOT / "book"
 EIPS = ROOT / "sources" / "_clones" / "EIPs" / "EIPS"
-EIPS_DATE = "2026-12-23"  # the day the clone was last refreshed; change it when you refresh the clone
+EIPS_DATE = "2026-12-28"  # the day the clone was last refreshed; change it when you refresh the clone
 
 PARTS = [
     ("Orientation", range(0, 2)),

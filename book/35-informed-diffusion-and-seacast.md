@@ -15,18 +15,22 @@ erasure-coded broadcast). **You will meet again:** Chapter 34 (Waggle and the Wa
 (Post-quantum votes on the wire), Chapter 37 (Choosing the broadcast layer), Chapter 40 (Data availability after
 KZG), Chapter 42 (The decision catalogue), Chapter 43 (Open problems), Chapter 44 (Laboratory).
 
-> **Status (23 December 2026).** SEACAST is a **Proposed** design in the book's terms. It has a detailed specification,
+> **Status (28 December 2026).** SEACAST is a **Proposed** design in the book's terms. It has a detailed specification,
 > but only in its author's own repository. No Ethereum or libp2p specification has merged it, no fork has adopted it,
 > and no devnet has published a result with it. The first post-quantum fork, Izar, does not need it: gossipsub as
 > today is the base case there (Chapter 36, Section 36.11). EIP-8411, which carries a small part of SEACAST in its
 > merged text, is **Specified** (Draft EIP) and was declined for Hegotá on 10 December 2026 (ACDC #193). An open draft
 > of a change to that EIP, pull request #12674, now carries SEACAST's messages and schedule (Section 35.13.2).
 >
-> Every constant below is taken from **release v0.12.0** of `seacast-lite.md` (22 November), unless the text names
-> another version. The newest release, v0.13.0-rc.1, changes no rule. The `main` branch, last changed on 30 November
-> (`cda2a27`), adds two rules that are not released yet and rewrites the text on the push degree (Section 35.14); by its
-> changelog, no value used below changes. A branch, `pq-block-type`, drafts an object type for the post-quantum
-> block's proof (Section 35.15).
+> The specification's newest release is **v0.13.0** (27 December 2026). It has two main documents. `seacast.md`
+> defines SEACAST, the general protocol, and states every rule of it, except those that hold on some bindings only
+> (`seacast-bindings.md`). `seacast-lite.md` defines SEACAST Lite, the payload protocol that was measured and proved.
+> It is frozen at v0.13.0 and takes corrections only.
+>
+> Sections 35.3 to 35.8 follow SEACAST Lite, because the measurements belong to it. Every constant there is from
+> `seacast-lite.md` at v0.13.0, unless the text names another version. Section 35.9 describes SEACAST and where it
+> differs. A branch, `pq-block-type`, drafts an object type for the post-quantum block's proof (Section 35.15). It is
+> not part of the release.
 
 ## 35.1 The problem: a megabyte from a home uplink in three seconds
 
@@ -107,13 +111,13 @@ archetypes, mostly with 500 nodes.
 
 **Three things share one name.** Keep them apart in everything that follows:
 
-Table 35.1 - What "SEACAST" can mean (27 November 2026)
+Table 35.1 - What "SEACAST" can mean (28 December 2026)
 
 | Name | What it is | Run or checked by | Measured? |
 |---|---|---|---|
 | The research implementation | Prysm plus a go-libp2p-pubsub fork; all measurements | the research harness; earlier tiers and later SEACAST also under Shadow | yes |
-| **SEACAST Lite** (`seacast-lite.md`) | the specified payload protocol over gossipsub; "the protocol that was measured and proved" | the specification's small simulator; formal models of its rules | through the research implementation, which differs in details (Section 35.12) |
-| **SEACAST** (`seacast.md`) | the specified general protocol: object types, interest and duty, bindings onto several transports | the specification's small simulator only; two messages model-checked | no, except a column stand-in |
+| **SEACAST Lite** (`seacast-lite.md`) | the specified payload protocol over gossipsub; "the protocol that was measured and proved"; frozen at v0.13.0, corrections only | the specification's small simulator; formal models of its rules | through the research implementation, which differs in details (Section 35.12) |
+| **SEACAST** (`seacast.md`) | the specified general protocol: object types, interest and duty, bindings onto several transports; it contains SEACAST Lite as one setting, with some rules changed (Section 35.9.5) | the specification's small simulator, whose traces a transcription in Lean replays; two messages model-checked | only in part, by its author: a column stand-in, single rules (Section 35.9.5) and the slot study of Section 35.13.4 |
 
 The posts and the living text "call SEACAST Lite simply SEACAST wherever [they] report a measurement". This chapter
 says "SEACAST" for a measured result only when the source does, and names the object each time it matters.
@@ -196,7 +200,7 @@ the whole compressed payload. Different chunks travel on different paths at the 
 work in parallel. Kiraly: "This is pipelining, and it is most of the latency gain in the whole post."
 
 **What a chunk must carry.** A relay forwards a chunk before anyone has checked the payload, so the chunk must be
-checkable on its own. In SEACAST Lite (v0.12.0, `seacast-lite.md` §1) the builder describes the set of chunks, called
+checkable on its own. In SEACAST Lite (v0.13.0, `seacast-lite.md` §1) the builder describes the set of chunks, called
 a **group**, in a descriptor:
 
 ```python
@@ -222,12 +226,12 @@ def group_key(gid: Bytes32, slot: Slot) -> Bytes32:
 ```
 
 The bid gains one field: the group ID (design A, in which every chunk also carries the descriptor) or the descriptor
-itself (design B). Which of the two is "not made" in v0.12.0. The **authentication chain** is "installed block → bid →
+itself (design B). Which of the two is open in v0.13.0. The **authentication chain** is "installed block → bid →
 descriptor → Merkle proof → chunk". The Merkle tree uses domain-separated hashes: leaves `sha256(0x00 ‖ chunk data)`,
 inner nodes `sha256(0x01 ‖ left ‖ right)`, padded to a power of two. A chunk on the wire is an SSZ container, snappy-
 compressed as every gossipsub message is:
 
-| Field of `Chunk` (SEACAST Lite v0.12.0, design A), in order | Type or meaning | Bytes |
+| Field of `Chunk` (SEACAST Lite v0.13.0, design A), in order | Type or meaning | Bytes |
 |---|---|---|
 | `slot` | | 8 |
 | `beacon_block_root` | the block whose bid commits it | 32 |
@@ -337,7 +341,7 @@ announces a missing message. "The duplicates we eliminated by not pushing return
 fix, asking only the first announcer, has two flaws, in Kiraly's words: "in networking nothing works without a
 timeout", and waiting on one node is "an ideal surface for a capture attack".
 
-**Card 5, disciplined pulls,** solves both with an offer table, two timers and a penalty. We give the rules as v0.12.0
+**Card 5, disciplined pulls,** solves both with an offer table, two timers and a penalty. We give the rules as v0.13.0
 of SEACAST Lite states them (§6.1, §8.3):
 
 - **Offers.** A node remembers who announced each chunk it lacks: the first 16 announcers of a chunk, in order. An
@@ -412,7 +416,7 @@ or the attacked path.
 > - **If we had chosen differently.** (c) with k = 2 cuts the exposure to withholders and costs duplicates; the
 >   September post names "two requests allowed in parallel, or a lower move-on timeout" as tuning knobs. A fixed
 >   200 ms window is too short on thin links: "on a thin link a slow answer is asked for again and both arrive". The
->   main SEACAST draft therefore scales the window with the uplink (Section 35.11).
+>   main SEACAST document therefore scales the window with the uplink (Section 35.11).
 > - **Status.** SEACAST Lite default (Proposed). The Waggle version of EIP-8411 has one outstanding request per peer
 >   with a timeout of 500 ms plus 16 µs per byte (Chapter 34).
 
@@ -427,7 +431,7 @@ the codes of Chapters 23 and 33.
 chunks are high-entropy bytes and do not. If the builder codes the raw payload and snappy compresses each chunk
 afterwards, data chunks shrink and parity chunks do not, so chunk sizes on the wire become uneven and the parity
 carries the uncompressed size. So the builder compresses the whole payload first and codes the compressed bytes:
-"every segment has the same wire size, none of them compressible further". In `build_group` (v0.12.0, §1):
+"every segment has the same wire size, none of them compressible further". In `build_group` (v0.13.0, §1):
 
 ```python
 K = ceil(len(body) / UNIT)               # data chunks: 64 at 1 MiB
@@ -464,7 +468,7 @@ every node can check the whole code: decode, re-encode the parity, rebuild the M
 "Here all nodes need K segments, so any node can verify the honesty of the builder, and refuse anything inconsistent
 ... so segment-level code consistency proofs are not needed."
 
-This check gives SEACAST Lite three **validation levels** (v0.12.0, §3), and each one gates different actions:
+This check gives SEACAST Lite three **validation levels** (v0.13.0, §3), and each one gates different actions:
 
 Table 35.3 - The three validation levels of SEACAST Lite
 
@@ -472,7 +476,18 @@ Table 35.3 - The three validation levels of SEACAST Lite
 |---|---|---|---|---|
 | 1, per chunk | block installed; slot; descriptor gives this group key and is valid; index < count; exact length; Merkle proof | on arrival | the peer that sent the chunk (penalised) | holding, claiming, forwarding, serving and counting the chunk |
 | 2, per group | decode from any K, re-encode parity, rebuild the tree, require the root | after K chunks, off the chunk path | only the builder, and then at every node | delivery, and every rebuilt chunk |
-| 3, the application | builder signature, payload against bid, execution | after level 2 | the builder | nothing in diffusion: "forwarding never waits for it" |
+| 3, the application | builder signature, payload against bid, execution | after level 2 | the builder; a bad signature can come from anyone | nothing in diffusion: "forwarding never waits for it" |
+
+**After a failure.** A chunk that fails level 1 is dropped, and the peer that sent it is penalised. When level 2
+fails, the node drops the whole group. It stops forwarding, answering and pushing the group, and takes back no claim.
+At level 3 the application drops the group only if the payload is invalid for every block that can commit it, for
+example when its slot is not the group's. A failure that depends on one block excludes the payload for that block
+only. No failure at level 2 or 3 counts against a peer that forwarded chunks which passed level 1.
+
+The builder's signature is a special case. It travels in a message of its own, and anyone can send a bad one. If a bad
+signature dropped the group, one forged message could stop a valid payload. Hence the rule: "The builder's signature
+never decides about the group". A bad signature is rejected together with its message. Until a signature that matches
+arrives, the payload does not count as revealed, but the node goes on forwarding and serving its chunks.
 
 The table also tells you what the measurements leave out. The research implementation ran **none** of these levels:
 "Chunks were accepted, claimed and forwarded on arrival, with no proof check and no block gate". It never decoded:
@@ -538,7 +553,7 @@ class WantIndex(Container):   # MAGIC b"WANT", VERSION 1; an ask by index
     index: uint32                            # little-endian
 ```
 
-Table 35.4 - The three meanings of a bitmap (SEACAST Lite v0.12.0, §2)
+Table 35.4 - The three meanings of a bitmap (SEACAST Lite v0.13.0, §2)
 
 | Carried in | Means | Sent when |
 |---|---|---|
@@ -550,10 +565,11 @@ The difference between a holding and an offer matters. A holding is the node's c
 pushes to that node and counts the node as a holder. An offer only says who can serve: "An IHAVE bitmap tells the node
 who can serve, not who holds", so it feeds the offer table and nothing else. A node keeps, per peer and group, the OR
 of that peer's holdings, `peer_has[p][g]`, "the one view of what each peer holds". It lives `HAVE_TTL` = 3 heartbeats
-after the peer's last holding for the group, the expiry of stock `IDONTWANT`.
+after the peer's last holding for the group, the expiry of stock `IDONTWANT`. In SEACAST, a peer's claim of the whole
+group lasts longer (Section 35.9.5).
 
 The size saving is large. For a coded 1 MiB payload (N = 128), a full bitmap is 128 / 8 = 16 bytes, so the string is
-about 4 (magic) + 1 (version) + 32 (group) + 16 = 53 bytes. (This is our count: v0.12.0 fixes the fields, and leaves
+about 4 (magic) + 1 (version) + 32 (group) + 16 = 53 bytes. (This is our count: v0.13.0 fixes the fields, and leaves
 "byte-exact layouts" to "a second phase".) Saying the same with per-chunk IDs takes 128 × 56 = 7,168 bytes.
 Measured, "control traffic falls by more than half".
 
@@ -563,11 +579,14 @@ stock IDONTWANT does." The reason is an attack. If a forged chunk for index i ma
 pushing i to it and count it as a holder, and bitmaps cannot take a claim back. Forged chunks for more than N − K
 indices would leave the node unable to complete.
 
-**The claim wins.** Since a holding is reliable, SEACAST Lite can punish its contradiction: "An ask for a chunk the
-asker claimed is dropped: the claim wins", and it counts against the asker. Is that safe for honest nodes? An honest
-node drops its own queued asks for chunks it already holds, and a node handles a frame in a fixed order (chunks,
-`IHAVE`s, `IWANT`s, `GRAFT`/`PRUNE`, then the `IDONTWANT` entries), so "an honest ask always arrives before the claim
-it would contradict". Section 35.12 shows that this property was proved for any number of nodes.
+**The claim wins.** Nothing takes a holding back, so it wins over an ask that contradicts it: "An ask for a chunk the
+asker claimed is dropped: the claim wins". The ask does not count against the asker, "since an honest peer's ask can
+arrive after its claim". How can that happen? An honest node drops its own queued asks for chunks it already holds,
+and a node handles a frame in a fixed order (chunks, `IHAVE`s, `IWANT`s, `GRAFT`/`PRUNE`, then the `IDONTWANT`
+entries). But a gossipsub client may send an `IDONTWANT` ahead of an `IWANT` that it was handed first, as stock
+rust-libp2p does. Then the claim overtakes the ask. Where the messages of a peer arrive in the order written, an
+honest ask never comes after the claim, and this was proved for any number of nodes (Section 35.12). On such carriers
+SEACAST does count the ask against the asker (Section 35.9.3).
 
 **The new problem: everyone must speak it.** "A stock peer would misread the bitmaps." A stock gossipsub node that
 gets a bitmap in an `IHAVE` would ask for it as if it were a message ID, get no answer, and might score a broken
@@ -594,7 +613,7 @@ here".
 >   on the topic must run it. And a holding string whose bitmap is 19 bytes long (4 + 1 + 32 + 19 = 56 bytes) is as long
 >   as a chunk's 56-byte ID, so only the 5-byte magic word and version tell them apart. The formal work notes this for
 >   the byte-exact phase; in tier 4 no full chunk ID travels in a control field, so nothing reaches the ambiguity.
-> - **Status.** SEACAST Lite (Proposed). In the main SEACAST draft, holdings and offers are a first-class `Have`
+> - **Status.** SEACAST Lite (Proposed). In SEACAST itself, holdings and offers are a first-class `Have`
 >   message with an `offer` flag. The Waggle version of EIP-8411 carries `have` and `request` bitmaps (Chapter 34).
 
 ### 35.7.2 Using the picture: cancel, rarest, claim, two pushes, projection
@@ -614,22 +633,23 @@ the last moment. On a clean network "it rarely reorders anything"; under withhol
 once, before decoding: it sends its mesh a holding with all N bits set. Its neighbours' writers then cancel everything
 still queued toward it, and its own open asks close. After the level-2 check passes, the node **repairs**: it pushes
 rebuilt chunks to each mesh peer whose holding shows it short of K, at most that peer's shortfall, picked at random.
-A rebuilt chunk is the source's chunk byte for byte, with the same ID and proof. Note the measurement gap: the measured
-runs claimed at K and never decoded, so "they did not repair"; repair was measured separately.
+A rebuilt chunk is the source's chunk byte for byte, with the same ID and proof. SEACAST offers rebuilt payload chunks
+instead of pushing them, because nearly all of these pushes were duplicates (Section 35.9.5). Note the measurement
+gap: the measured runs claimed at K and never decoded, so "they did not repair"; repair was measured separately.
 
 **Card 11, a push budget of two.** A coded receiver needs any K of 2K, so extra eager copies are more often duplicates.
 With the code, R = 2 instead of 3. With the phase of card 4, this means one further push per received chunk. The
-measurements used other budgets at other sizes: 4 at 256 KiB and below, 3 at 512 KiB, 2 from 1 MiB. Release v0.12.0
-leaves this open: "R is 2 at 1 MiB. The rule should be keyed on K rather than on the uncompressed size, and is not yet
-fixed." The unreleased text on `main` (commit `3ec1ecd`, 26 November 2026) drops the hint about K: "Each node sets
-`R` within its bound (above); the reference value, 2, is the one measured at 1 MiB. This document gives no degree by
-size and no key for one. Whether a later version does, and by what key, is not decided."
+measurements used other budgets at other sizes: 4 at 256 KiB and below, 3 at 512 KiB, 2 from 1 MiB. The specification
+makes no rule of them. "Each node sets `R` within its bound (above); the reference value, 2, is the one measured at 1
+MiB. This document gives no degree by size and no key for one. Whether a later version does, and by what key, is not
+decided." The number of chunks alone cannot be the key: in the measured settings, K = 16 and K = 32 each take two
+different budgets (§8.3).
 
 **Card 12, projection.** A push to a peer that will reach K without it is a duplicate in all but name. At the moment of
 sending an unasked push, the writer projects the peer's progress:
 
 ```python
-def projected(p, g):                   # SEACAST Lite v0.12.0, §7.2
+def projected(p, g):                   # SEACAST Lite v0.13.0, §7.2
     has, sent = peer_has[p][g].bits, sent_to[p][g]
     return (popcount(has) + FAN_IN * popcount(sent & ~has)
             >= K(desc[g]))             # FAN_IN = 2
@@ -682,14 +702,14 @@ a 1 Gbit/s node:
   125,000,000 B/s × 0.132 s = 16,500,000 B; / 12,000 B        -> W = 1,375
 ```
 
-The rules (v0.12.0, §7.1): a chunk sent on the normal lane, push or answer, takes a slot. The slot comes back when that
+The rules (v0.13.0, §7.1): a chunk sent on the normal lane, push or answer, takes a slot. The slot comes back when that
 peer's holding newly covers the chunk (from anyone's copy), or `WINDOW_TIMEOUT` = 500 ms after sending, or when the
 queue closes. Urgent control (holdings, acknowledgements, decode claims) never waits for a slot. "The slot is taken
 before the chunk is chosen, so the window never decides which chunk": cards 8, 9 and 12 do. Writers that wait for a
 slot form one first-come-first-served line. The acknowledgement costs nothing new: it is the ordinary holding, sent "to
 the chunk's sender" as well as to the mesh (Table 35.4).
 
-The window needs one thing from the layer below, written into the specification in v0.9 (§7.3): "A writer should hand a
+The window needs one thing from the layer below, written into the specification (§7.3): "A writer should hand a
 chunk to the transport only while the connection has less than one chunk unsent." quic-go keeps this rule. Over TCP it
 needs `TCP_NOTSENT_LOWAT` at about `CHUNK_BYTES` and a multiplexer whose write waits. The specification also notes that
 a deep first-in-first-out queue in a home router holds "hundreds of milliseconds to a second of a slow uplink". An
@@ -709,10 +729,10 @@ joined the ladder it "cut the source's answers in the all-home network by a thir
 and card 16 do most of that job, and it stays for about 3 % of bytes.
 
 **One privacy rule, [P4].** The source's holding names only chunks already acknowledged, because "a HAVE naming every
-chunk before any has left could only come from the source". Since v0.9 the source also offers each chunk to the mesh
-peers it did not push it to only at the chunk's acknowledgement (`SOURCE_OFFERS = ACK`); offers made at publish "drew
-asks for chunks whose pushes were still queued". The research implementation offers at publish, which v0.10.3 permits
-again as `SOURCE_OFFERS = PUBLISH`.
+chunk before any has left could only come from the source". The source also offers each chunk to the mesh peers it did
+not push it to only at the chunk's acknowledgement (`SOURCE_OFFERS = ACK`); offers made at publish "drew asks for
+chunks whose pushes were still queued". A source may choose `SOURCE_OFFERS = PUBLISH`, and the research implementation
+offers at publish. SEACAST Lite sets no limit to the wait for an acknowledgement. SEACAST does (Section 35.9.5).
 
 > **Design decision: one window per node, instead of sending on every connection**
 >
@@ -732,9 +752,10 @@ again as `SOURCE_OFFERS = PUBLISH`.
 >   without a sender-side window let duplicates fill the links. The window has its own costs: a peer that never
 >   acknowledges holds slots until they time out, and late-installing peers hold the source's slots. In the toy's
 >   `late-block` cell, 18 of 60 nodes installing blocks 400 ms late moved the median from 427 to 635 ms (toy README).
->   Whether normal-lane control (`IHAVE`, `IWANT`, `GRAFT`, `PRUNE`) should bypass the window is open.
-> - **Status.** SEACAST Lite default (Proposed); the main SEACAST draft counts its window in bytes over all object
->   types. Not in EIP-8411 or its Waggle version.
+>   SEACAST Lite leaves open whether normal-lane control (`IHAVE`, `IWANT`, `GRAFT`, `PRUNE`) should bypass the
+>   window. In SEACAST, control takes no room in it.
+> - **Status.** SEACAST Lite default (Proposed); SEACAST counts its window in bytes over all object types. Not in
+>   EIP-8411 or its Waggle version.
 
 ### 35.7.4 Aiming the pushes
 
@@ -743,7 +764,7 @@ pushes? Those that hold the fewest chunks of the group, counting the pushes alre
 least likely to be a duplicate, and they would otherwise have to ask. But this rule "trusts what each peer says about
 itself". A withholder that reports only what each pusher sent it always looks furthest behind, draws most of the
 pushes, and passes none on; "against it the plain rule does worse than having no rule". So SEACAST Lite uses a **safer
-form** (v0.12.0, §5.3):
+form** (v0.13.0, §5.3):
 
 ```python
 def choose_push(f, cands, budget, at_source):
@@ -767,7 +788,9 @@ def choose_push(f, cands, budget, at_source):
 
 A forwarding node draws its targets at random among the peers at or below the median count. The **guard**
 (`guard_fails`) moves to the back a peer that has been pushed at least `R_NODE` chunks of the group, the first more than
-`GUARD_GRACE` = 200 ms ago, and has sent no holding at all for it. The source keeps the plain ranking, which is also
+`GUARD_GRACE` = 200 ms ago, and has sent no holding at all for it. `tiebreak` is a hash that orders equal candidates.
+In SEACAST Lite all nodes share this order; in SEACAST each node has its own (Section 35.9.5). The source keeps the
+plain ranking, which is also
 what spreads card 13's stripes evenly. Measured: removing card 16 lengthens the tail by 6 % (all-home) and 8 %
 (data-centre builder); the safer form costs "a few percent on a clean network", and against the tailored
 under-reporter tier 4 then "loses about what an ordinary withholder costs".
@@ -841,7 +864,7 @@ else is a decision a node makes on its own." A client can adopt the local cards 
 ## 35.8 One chunk through Lisbon, message by message
 
 Now we follow two chunks through the book's home node in Lisbon, with the rules and constants of SEACAST Lite
-**v0.12.0**. The times are illustrative: we chose the delays and the state of the queues to show each rule once. They
+**v0.13.0**. The times are illustrative: we chose the delays and the state of the queues to show each rule once. They
 are not output of any simulator.
 
 **The set-up.** Slot N, Gloas. The builder publishes a coded 1 MiB payload: K = 64, N = 128, chunks of 11,661 bytes,
@@ -911,7 +934,7 @@ acknowledgement that frees the window slot her copy holds. The bitmap now has 10
 17 // 8 = 2, so after trailing zero bytes are dropped it is 3 bytes long and the whole string is about 4 + 1 + 32 + 3 =
 40 bytes (our count, as in Section 35.7.1).
 
-**Still t = 2.012 s, the forwarding decision** (`forward`, v0.12.0 §5.2). The mesh peers known to hold chunk 17 are
+**Still t = 2.012 s, the forwarding decision** (`forward`, v0.13.0 §5.2). The mesh peers known to hold chunk 17 are
 Carol alone. The candidates are the other seven mesh peers. The budget is max(0, R_NODE − holders) = max(0, 2 − 1) = 1.
 Since 1 < 7, `choose_push` ranks the candidates by what they are known to hold plus what the node has chosen to push
 them. Suppose the counts are 4 (Bob), 6, 7, 9, 11, 12 and 15. The median is the fourth value, 9, so the pool is the four
@@ -985,8 +1008,8 @@ protocol in which the payload of tiers 1-4, PeerDAS columns and RowDAS rows are 
 
 ### 35.9.2 What a gossipsub topic bundles
 
-The main specification, `seacast.md`, starts from an observation about gossipsub: "Gossipsub bundles its notions: a
-topic is the namespace, the unit of subscription, the unit of the mesh, the scope of scoring and the rendezvous". One
+The main specification, `seacast.md`, starts from an observation about gossipsub: "In gossipsub, a *topic* is at once
+the namespace, the unit of subscription, the unit of the mesh, the scope of scoring and the rendezvous". One
 subscription means "everything here", is announced to every peer, and invites `GRAFT`s. For a broadcast that is fine.
 For sampling it is not: a node that wants 8 of 128 columns must join 8 topics, and its subscriptions tell every peer
 which columns it samples. `seacast.md` "unbundles" five things, each with its own parameter:
@@ -995,19 +1018,20 @@ which columns it samples. `seacast.md` "unbundles" five things, each with its ow
   the custody count, "so a custodian never has to say what it wants"), or `DECLARED` (told per group in a `WANT`; "a
   sample is declared this way").
 - **Duty**: what a node does for others. `FORWARD` (it holds push and announce relations and forwards into others'
-  interest) or `NONE` (it only receives). "Serving is independent of duty: any node answers asks for what it holds,
+  interest) or `NONE` (it only receives). "Serving does not depend on duty: any node answers asks for what it holds,
   within the serving limit."
 - **The push relation**: whom a node pushes to, per object type, family and colour. It is negotiated by `GRAFT` and
-  `PRUNE` with a direction (out, in, both), and is "not necessarily symmetric: a node's uplink sizes its out-relations
-  (card 17), and its need sizes its in-relations".
+  `PRUNE` with a direction (out, in, both), and it need not be symmetric: "A node's uplink sizes its out-relations
+  (card 17), and its need sizes its in-relations."
 - **The announce relation**: whom it tells what it holds.
 - **Rendezvous**: where it finds peers (in the decisions of 13 November 2026: gossipsub topics per family, with the
   Ethereum Node Record (ENR) beside them).
 
-Roles follow from these. "A sampler joins as `(DECLARED, NONE)`; a custodian joins as `(DERIVED, FORWARD)`; every node
-on the payload joins as `(ALL, FORWARD)`." A **colour** partitions a group's indices, `colour_of(g, i) = i % M`. With
-M = 1 every link carries every index, which is SEACAST Lite's single mesh; with M = N "each index has its own pusher
-set", which is variant C. "Variant C of the posts ... and `seacast-lite.md` ... are two settings of the same protocol."
+Roles follow from these. "A sampler joins as `(DECLARED, NONE)`, and a custodian joins as `(DERIVED, FORWARD)`. Every
+node on the payload joins as `(ALL, FORWARD)`." A **colour** partitions a group's indices, `colour_of(g, i) = i % M`.
+With M = 1 every link carries every index, which is SEACAST Lite's single mesh. With M = N "each index has its own set
+of pushers", which is variant C. Of variant C and SEACAST Lite the text says: "Both are settings of the same
+protocol".
 
 ### 35.9.3 Object types
 
@@ -1016,7 +1040,7 @@ that gives the number of indices N, the threshold K, how a chunk is verified (ac
 header is known), how a group is decoded, and which (group, index) pairs a chunk fills. Three are written out (for
 RowDAS, a draft EIP that no fork includes, see Chapter 23, Section 23.10.3):
 
-Table 35.7 - The three object types of `seacast.md` (v0.12.0, §1.1)
+Table 35.7 - The three object types of `seacast.md` (v0.13.0, §1.1)
 
 | | payload (SEACAST Lite) | column (PeerDAS) | row (RowDAS, EIP-8371) |
 |---|---|---|---|
@@ -1037,30 +1061,40 @@ arrive, a request routed one step towards a custodian, and a probe that verifies
 reserved `Evidence`. A sampler asks every sample at block arrival as a standing `WANT`, so "a sampler needs no offer
 and no promise timer, and the peer learns nothing about the sampler's other samples".
 
-**Two scheduling rules differ from SEACAST Lite.** The window counts bytes over all object types, not chunks. And the
-ask window follows the uplink: `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s / uplink), "200 ms at 50 Mbps and above, 1 s
-at 10 Mbps", which answers the double-fetching on thin links of Section 35.5. The promise stays 400 ms.
+**The window and the ask window differ from SEACAST Lite.** The window counts bytes over all object types, not chunks,
+and control messages take no room in it. The ask window follows the uplink: `IWANT_WINDOW` = 200 ms × max(1, 50 Mbit/s
+/ uplink), "200 ms at 50 Mbps and above, 1 s at 10 Mbps". Its aim is "not to ask again before the first answer could
+have arrived". This answers the double-fetching on thin links of Section 35.5. The promise stays 400 ms, and that has
+a cost: below 25 Mbit/s the ask window is longer than the promise (200 ms × 50 / 25 = 400 ms), so a slow honest peer
+can be parked before the node has asked anyone else. Section 35.9.5 lists the other differences.
 
-**Bindings.** A **binding** maps SEACAST's messages onto a transport. In v0.12.0 `seacast-bindings.md` has four, plus a
-draft. The first is a **libp2p stream** of its own, protocol ID `/seacast/2.0.0`. The second is **Waggle** (Chapter 34),
-used as a transport, with "SEACAST's rules [taking] the place of the draft's dissemination prose"; it uses one topic per
-object type, never per family, because a per-family topic would disclose a sampler's samples. The third is **gossipsub's
-wire**, as SEACAST Lite uses it. The fourth is gossipsub with the **partial-messages extension**, which "keeps the
-rollout inside existing topics", but gives up interest without subscription (except a sampler's) and the push
-relation's floor and direction. The draft is a **native QUIC** binding with one stream per
+**Bindings.** A **binding** maps SEACAST's messages onto a transport. In v0.13.0 `seacast-bindings.md` has four, plus
+a draft. The first is a **libp2p stream** of its own, protocol ID `/seacast/2.0.0`. The second is **Waggle** (Chapter
+34), used as a transport, with "SEACAST's rules [taking] the place of the draft's dissemination prose". It uses one
+topic per object type, never per family, because a per-family topic would disclose a sampler's samples. On Waggle, a
+node writes to a peer on the stream that the peer opened for the topic; on SEACAST's own stream it is the other way
+round. The third is **gossipsub's wire**, as SEACAST Lite uses it. The fourth is gossipsub with the **partial-messages
+extension**. It "uses only gossipsub's existing topics", but gives up interest without subscription (except a
+sampler's) and the push relation's floor and direction. The draft is a **native QUIC** binding with one stream per
 chunk, so that a written chunk can be cancelled by resetting its stream.
 
-**Status, exactly.** `seacast.md` says of itself: "This document defines SEACAST, and its decisions are taken ... It is
-not model-checked, except that §4.1's JOIN and answered GRAFT ... were checked exhaustively for one link and one
-relation in small bounds." `seacast-decisions.md` records twelve marked decisions, [D1] to [D12]. Six of them ([D1],
-[D4], [D6], [D9], [D10], [D11]) were taken on 13 November 2026; [D12] on 3 November; the others were confirmed as the
-toy runs them.
-It runs in the specification's small simulator. The only measurement of the general protocol's ideas in the research
+The bindings also differ in the order of messages. On the first, second and fourth, what a node writes to a peer
+arrives in the order written, at least for each object type. A gossipsub client may send a holding ahead of an older
+ask (Section 35.7.1). So an ask for a chunk that the asker has claimed is dropped on every binding, but it counts
+against the asker only where the order is kept (`ASKS_IN_ORDER`, §7).
+
+**Status, exactly.** `seacast.md` says of itself: "This document defines SEACAST. All of its design decisions are
+taken". And: "This document is not model-checked, with one exception: the JOIN and the answered GRAFT of §4.1 ... were
+checked exhaustively for one link and one relation, within small bounds." `seacast-decisions.md` records twelve marked
+decisions, [D1] to [D12]. Six of them ([D1], [D4], [D6], [D9], [D10], [D11]) were taken on 13 November 2026; [D12] on
+3 November; the others were confirmed as the toy runs them. On 27 December [D4] got its value for the payload: rebuilt
+chunks are offered, not pushed (Section 35.9.5). `seacast.md` runs alone in the specification's small simulator,
+without the code of SEACAST Lite.
 harness is a **column stand-in**: "a block of 32 blobs as 128 columns of 32 cells, each node taking the eight columns
 its custody assigns", 500 nodes, a 1 Gbit/s source and all other nodes at home. There, 99 % of the nodes hold their
 columns about 0.7 s after publication, and the median node receives about 1.3 copies of its columns' data. The post
-itself warns: "This is a proxy in our simulator, with checking a cell taken as free, not PeerDAS." And: "No client or
-full simulation runs it yet."
+itself warns: "This is a proxy in our simulator, with checking a cell taken as free, not PeerDAS." For single rules,
+the specification's repository also reports simulations of a Go implementation on up to 1,000 nodes (Section 35.9.5).
 
 > **Design decision: one protocol for broadcast and for sampling**
 >
@@ -1076,10 +1110,11 @@ full simulation runs it yet."
 > - **If we had chosen differently.** (a) and (b) keep every node's interest equal to its subscriptions, so a sampler
 >   joins topics it does not forward on, and duty cannot be separated from interest. (c) can be adopted inside
 >   today's topics, which is why it remains one of the bindings. (d)'s cost: it is a new protocol that every client
->   must implement, it needs bindings, "a mixed network needs a bridge between a binding and the stock path", and none
->   of its sampling behaviour has been measured outside the toy and the column stand-in.
+>   must implement, it needs bindings, "a mixed network needs a bridge between a binding and the stock path", and all
+>   published measurements of its sampling behaviour are its author's: the toy, the column stand-in and simulations of
+>   single rules.
 > - **Status.** Proposed: specified in detail, but only in the author's own repository, with no EIP and no merged
->   Ethereum or libp2p specification (27 November 2026); not implemented in any client; colours between 1 and N left
+>   Ethereum or libp2p specification (28 December 2026); not implemented in any client; colours between 1 and N left
 >   "for later study" (decision [D10]: measured at M = 1 and M = N only).
 
 ### 35.9.4 Where the mechanisms come from
@@ -1109,6 +1144,90 @@ For four rules the post found "no earlier source": "a push budget of two; projec
 set by the node's uplink" (cards 11, 12, 15, 17). "What is new above all is the combination, fitted to Ethereum's
 constraints: one source, often at home; a deadline within the slot; nodes that may lie or withhold; a proof on every
 chunk; and sampling."
+
+### 35.9.5 Where SEACAST departs from SEACAST Lite
+
+SEACAST Lite is frozen, so new rules enter only `seacast.md`. With its tier 4 setting, SEACAST spreads a payload as
+SEACAST Lite does, apart from the differences that §6.1 of `seacast.md` lists. This section explains those that change
+what a node sends. The measurements of Sections 35.10 and 35.11 ran an implementation of SEACAST Lite, so they do not
+cover these rules. The figures below come from the specification's repository: from the toy, and from simulations of a
+Go and a Rust implementation that `seacast-rationale.md` reports.
+
+**The source stops waiting** (`origin_due`, §4.7). By default a source offers a chunk only once it is acknowledged
+(Section 35.7.3). What if the two peers chosen for a chunk have stopped reading? Then no copy leaves, no
+acknowledgement comes, and no other peer hears of the chunk. SEACAST bounds the wait: `WINDOW_TIMEOUT` = 500 ms after
+the publish, every chunk without an acknowledgement counts as acknowledged. It joins the source's holding and is
+offered. In a simulation with 500 nodes, four fifths of them faulty, 1,228 to 1,861 of the 2,688 cells of a block
+stayed with the source without the bound, and none with it. The cost falls on slow sources. A source that needs more
+than 500 ms for its pushes then names chunks that no other node can have, so it shows itself sooner; nobody has
+measured by how much. In a toy network with 20 Mbit/s uplinks and a tenth of the chunks refused, the slowest nodes
+finished 1.3 % later.
+
+**A push that is not made becomes an offer** (`unpush`, §4.7). A full queue can refuse a push, and projection can skip
+it. SEACAST Lite then owes the chosen peer an offer only if that peer is in the mesh. But a striping source also
+chooses peers outside its mesh, and it forgot those. In SEACAST the source owes the offer to every peer it chose. A Go
+implementation was simulated with 1,000 nodes at three seeds, twice without the rule and once with it. Without it,
+columns missed members at one seed in each set of runs; with it, no column did. The other four runs without the rule
+lost nothing either, so these runs alone do not prove it.
+
+**Rebuilt payload chunks are offered, not pushed** (`REPAIR_BUDGET`, §4.6). Neighbours reach K at about the same time,
+and then each of them has the same chunks to give. In the toy, 98 % of the pushes of rebuilt chunks were duplicates
+with all nodes at home, and 96 % with a fifth of the nodes in data centres. Offering them saved 0.28 and 0.21 copies
+per node. The p99 did not clearly change in the first network and was 3 % shorter in the second. The cost is time for
+a peer that does need the chunk: a push takes one trip, an offer three (offer, ask, answer). `REPAIR_BUDGET` is the
+number of peers to which a node pushes each rebuilt chunk. It is 0 for the payload. For a column it has no limit,
+because a custodian cannot rebuild a cell from its column. Cells of rows are never pushed.
+
+**Cells from a node's own mempool** (`supply`, §4.2). A node often has some of a block's blobs in its mempool, and it
+can compute their cells itself (Chapter 23). Once the block's header is validated, it holds these cells like any
+others. It tells its links what it holds, offers each link the cells which that link wants, and pushes none. Why the
+offers? A holding is not an offer, and nobody asks on a holding. In a toy network where 70 % of the nodes had every
+blob and 20 % all but one, two to four of 59 nodes never completed their columns without the offers. Why no pushes? At
+that moment the node cannot know who lacks what. Pushing as well brought about four times as many copies. With 8
+columns per node, the pushes made the nodes that lacked one blob 52 ms faster at the median, which is the price of the
+rule. With 64 columns per node, the pushes had to queue, and the same nodes finished later.
+
+**Claims last as long as the group** (§3, §4.6). A holding can carry two claims: `claim_all` ("I hold or can produce
+every chunk") and `complete` ("I have all that I want"). The bits of a holding expire after `HAVE_TTL` = 3 heartbeats,
+and the two claims do not, once the block's header is validated. A peer that has claimed everything sends no more
+holdings, so with an expiry its neighbours would forget the claim and send again. In two simulated runs, a builder on
+a 25 Mbit/s uplink sent 78 of its 277 answers, and 56 of its 177, to peers that had claimed every chunk. That took
+about 0.42 and 0.30 s of its uplink. The cost is two flags per peer and group. `claim_all` stops every queued copy
+except the answer to a probe; `complete` stops pushes, not answers.
+
+**Each node breaks ties in its own order** (`tiebreak`, §4.4). Card 16 ranks peers by what they hold, and many are
+equal. If all nodes order equal peers alike, they favour the same ones. In SEACAST each node ranks them by a hash with
+a secret key of its own. In simulations without card 16 this brought the p99 forward by 6 to 9 ms; with card 16, the
+toy showed no clear difference.
+
+**The first ask for a row's cell waits for two things** (`first_ask`, §4.3): the row's start delay of 1 s, and the
+validated header of the block. Rows are the second way to a cell, so the columns get a head start, and no node asks
+for what it cannot check yet. No measurement shows what earlier asks would cost.
+
+**Some choices are free.** Where the text says *local choice*, "a node MAY choose differently from the code. The rest
+of the rule still applies." An example is the order of the peers in repair. A node MAY also hold asks back, so that it
+has no more open than it expects to arrive before it would ask again. An implementer can thus see which parts of the
+code bind and which do not.
+
+> **Design decision: whom a source offers its chunks to**
+>
+> - **The question.** A source pushes each chunk to two peers. Which of its other peers does it offer the chunk to?
+>   Decided for the payload on 5 December 2026 and for the columns on 23 December (`SOURCE_OFFERS_TO`, §4.7).
+> - **The options.** (a) `POOL`: the peers in the source's push relation, as SEACAST Lite's source offers to its mesh.
+>   (b) `LINKS`: every link of the object type that wants the chunk. (c) The pool, and the other links by heartbeat
+>   gossip.
+> - **The choice and the reason.** (b) for columns, (a) for the payload and for rows. A column leaves its source
+>   through few peers. If all of them announce chunks and never serve them, the column is lost. In a simulation, a
+>   fast source published 128 columns to 1,000 nodes, four fifths of them withholding: `POOL` lost 46 whole columns
+>   over three seeds, and `LINKS` none. For a payload, the extra asks hurt a home builder. With 25 Mbit/s up and 512
+>   nodes, the median node had the payload after 2,261 and 2,360 ms with `LINKS`, against 1,040 and 821 ms with `POOL`
+>   (two seeds).
+> - **If we had chosen differently.** With (a) for columns, a source surrounded by withholders loses columns. With (b)
+>   for the payload, a home builder is slower and names itself to every link. (b) has its price for columns too: under
+>   withholding the source sent 1.2 to 1.6 times as many bytes. (c) also lost no whole column, but its p99 was 0.2 to
+>   0.3 s longer with four fifths withholding.
+> - **Status.** Default values of `seacast.md` v0.13.0 (Proposed). A source may set either value for any type, because
+>   no other node depends on it. A column source on a home uplink was not measured.
 
 ## 35.10 The measurements against gossipsub, ECBroadcast and FullDAS
 
@@ -1322,7 +1441,7 @@ gossipsub's grow from 4.2 to 5.5 MiB.
 **The window does it, and the ask window does not yet.** "A node keeps in flight only as many chunks as its uplink sends
 in about 130 ms." Without the window, at about 70 connections, the tail was 12 % longer at 50 Mbit/s and "nearly half
 again as long at 10". But SEACAST's bytes "do not yet fall with the link": the fixed 200 ms ask window makes a node ask
-again for a slow answer on a thin link, and both copies arrive. The main SEACAST draft's ask window that follows the
+again for a slow answer on a thin link, and both copies arrive. SEACAST's own ask window that follows the
 uplink (Section 35.9.3) was tried in the research implementation at about 70 connections. At 10 Mbit/s up "the tail was
 about 5 % shorter and the reduction was 0.2 data copies per node"; at 25 Mbit/s it changed little. It is not in SEACAST
 Lite.
@@ -1340,9 +1459,10 @@ does the text run as the protocol."
 
 SEACAST Lite is written as the consensus specifications are: rules as Python-like code, wire fields and constants
 beside them. "Where a rule has code, the code is the specification, and the prose says what it does and why." Then a
-small simulator runs the document itself: "`extract.py` takes every `python` block of the document, in order, and the
+small simulator runs the document itself. Its `extract.py` takes every `python` block of the document, in order. "The
 toy executes that code once per simulated node, with each node's state in its own namespace. The document stays the
-source of truth: change it, and the next run executes the change."
+source of truth: change it, and the next run executes the change." `seacast.md` is written in the same way, and the
+toy runs it too.
 
 Why does this matter for a networking protocol? Three reasons, all visible in this project's history.
 
@@ -1375,8 +1495,8 @@ slowed") and processing time. Chunks carry no bytes, proofs always check, and a 
 installs at publication, nothing expires and no connection closes, unless an option says otherwise.
 
 **How to run it.** The commands below are from the toy's README, except the last, which uses the `--setting` option of
-`run.py` (v0.12.0). We did not run them for this book, so we show no
-output of our own.
+`run.py` (v0.13.0). The toy runs SEACAST Lite by default and SEACAST with `--doc seacast`. We did not run the commands
+for this book, so we show no output of our own.
 
 ```text
 cd toy
@@ -1402,6 +1522,7 @@ other options inject withholders or silent nodes (`--fault`), data loss (`--loss
 K-th distinct chunk) and the bytes each node received, in copies of the compressed payload, chunks and control apart.
 "A 500-node cell takes about five minutes on one core and about 250 MB." `check.py` runs fifteen cells of 60 nodes and
 three payloads and compares each cell's digest of every event with `golden.txt`.
+With `--doc seacast` there is a sixteenth cell, in which most nodes have the blobs of a block in their own mempools.
 
 The README records what some cells show, useful as illustrations of rules, not as measurements. With stock
 gossipsub's limit of 10 `IHAVE`-bearing frames per peer and heartbeat, "26 799 asks are held back. The warm median goes
@@ -1415,10 +1536,9 @@ from the `push` cell's 427 ms to 512 ms", which is why SEACAST Lite sets referen
 
 ### 35.12.3 Where the measured implementation differs from the text
 
-Section 9 of SEACAST Lite (§9 of `seacast-lite.md` at v0.12.0; on `main` it moved to `seacast-lite-rationale.md` on
-26 November, not yet in a release) lists where the research implementation,
-on which every number of Sections 35.3 to 35.11 ran, does something the text does not specify. The items that matter
-most when you quote a number:
+Section 9 of `seacast-lite-rationale.md` lists where the research implementation, on which every number of Sections
+35.3 to 35.11 ran, does something that the text of SEACAST Lite does not specify. The items that matter most when you
+quote a number:
 
 - **No validation and no blocks.** "Chunks were accepted, claimed and forwarded on arrival, with no proof check and no
   block gate ... the simulated slot has no blocks." Block propagation, gated forwarding and proof checks are not in the
@@ -1438,15 +1558,16 @@ most when you quote a number:
 The `formal/` directory has four layers. Keep them apart, because each checks something different.
 
 **1. A Quint model, checked on small instances.** Quint is a specification language that can be translated to TLA+
-and checked with the TLC model checker. The model covers §4 to §7 of the payload protocol for **one group**, "written by
-hand at v0.4's rules with v0.5's as switches", and "stays at v0.5's rules and is not ported further". Time is free:
-"Links are FIFO and deliver at any time; a timer fires at any time after it is armed", so every interleaving is a
-schedule the checker may pick. The adversary can forge chunks, withhold them, equivocate (a second block committing the
-same group) or send an inconsistent code. The instances are tiny: "Three or four nodes, one group of K = 1 or 2 data
-chunks out of at most N = 4."
+and checked with the TLC model checker. The model covers §4 to §7 of the payload protocol for **one group**. It "is
+written by hand at v0.4's rules, with v0.5's as switches", and "stays at v0.5's rules and is not ported further". Time
+is free: "Links are FIFO and deliver at any time. A timer fires at any time after it is armed", so every interleaving
+is a schedule the checker may pick. The adversary can forge chunks, withhold them, equivocate (a second block
+committing the same group) or send an inconsistent code. The instances are tiny: "three or four nodes and one group of
+K = 1 or 2 data chunks out of at most N = 4".
 
 - TLC explored **every** reachable state of the smallest instance, a triangle with one data chunk: "3,283,843 distinct
-  states, depth 36; under ten minutes on six workers", with no violation, and eventual completion under weak fairness.
+  states, depth 36, in under ten minutes on six workers", with no violation, and eventual completion under weak
+  fairness.
   But the README warns: "**Nobody asks on this instance**": every node completes on the first chunk it gets, so the
   asking, promise and park rules hold there trivially.
 - With two data chunks TLC checked "every state within depth 29 (168 M distinct states)" and stopped at its eight-hour
@@ -1464,11 +1585,13 @@ The model does **not** include heartbeat gossip and pacing, card 17, the offer t
 the solver's answers are rebuilt as proofs that Lean's kernel checks. These proofs hold for any number of nodes, groups
 and chunks, and for every interleaving. They are proofs about state machines written by hand that model
 **v0.8's rules with four later changes**, and "that each model matches the text is checked by inspection". What is
-proved (v0.12.0, `formal/veil/`):
+proved (v0.13.0, `formal/veil/`):
 
-- **A1 everywhere.** An honest node is never penalised at any of the four places where the rules penalise a peer: an
+- **A1 everywhere.** An honest node is never penalised at any of the four places where the models penalise a peer: an
   ask for a chunk the peer has claimed, a chunk that fails level 1, a malformed holding, a malformed `IHAVE` bitmap.
-  The first case needed the live window introduced in v0.7. The solver also showed which rules are necessary: without
+  The proof of the first case assumes that messages arrive in the order written. A gossipsub client need not keep that
+  order, so SEACAST Lite no longer penalises such an ask (Section 35.7.1). The first case also needs the live window.
+  The solver also showed which rules are necessary: without
   the writer's filter on queued asks, with `IDONTWANT` handled before `IWANT`, or with frames handled out of order, it
   finds a run in which an honest node is penalised. (These counterexample runs are the solver's own; Lean's kernel
   does not check them.)
@@ -1483,23 +1606,23 @@ proved (v0.12.0, `formal/veil/`):
   assumptions ... an MDS code and a binding hash among them" (MDS, maximum distance separable: any K chunks determine
   the rest).
 
-**3. A Lean twin.** Since v0.10.7 the Python code of `seacast-lite.md` is transcribed function by function into
-executable Lean, and `check.sh` replays recorded toy runs through it. At v0.12.0 the twin does not cover `seacast.md`'s
-own functions; the release candidate v0.13.0-rc.1 extends it to them. The README is exact about its value: "it checks
-the copying, not the rules".
+**3. A Lean twin.** The Python code of both documents is transcribed function by function into executable Lean, and
+`check.sh` replays recorded toy runs through it. The published record of such a run is older than the present text: it
+was made at v0.11.1 and does not cover the functions of `seacast.md`. The README is exact about the value of the twin:
+"the replay checks the copying, not the rules".
 
 **4. Refinement, a first piece.** It relates the twin's asking path at one node and one chunk to one Veil model; "The
 piece is not a proof that the twin satisfies the model's properties."
 
 The repository's own summary of the whole stack: "none of them yet proves that `seacast-lite.md`'s code has the
 properties proved of the models. Even with a whole refinement, the last link, from the twin to the code, stays replay."
-And nothing formal touches the research implementation that produced the numbers, or the main SEACAST protocol beyond
-one bounded check of its join messages.
+And no model or proof covers the research implementation that produced the numbers. For the main SEACAST protocol
+there is only one bounded check of its join messages, and the replay through the twin.
 
 **What the model found.** The formal work earned its place by finding gaps. Checking v0.4 found ten (F1-F10) in
 delivery, promise handling and expiry; "Version 0.5 fixes eight of the ten." Table 35.12 lists them with later ones.
 
-Table 35.12 - Gaps found by the formal work, and their status in the specification of 30 November 2026
+Table 35.12 - Gaps found by the formal work, and their status in release v0.13.0 (27 December 2026)
 
 | Gap | What went wrong | Found by | Status |
 |---|---|---|---|
@@ -1529,11 +1652,11 @@ v0.5's fixes; with them "the time stays within the spread between runs, the byte
 > - **If we had chosen differently.** With (a) or (b), F1 (a triangle that never completes) would have been a bug to
 >   find in a devnet, and the implementation bugs would have shaped published figures without anyone knowing. (d) has
 >   costs that the repository admits: the models are written by hand at older rules (Quint at v0.5, Veil at v0.8 plus
->   four changes), they can drift from the code, and no proof yet reaches the code itself. A Python document of
->   several thousand lines is also hard to review; on 26 November the rules and their reasons were split into separate
->   files for that reason.
-> - **Status.** In the specification repository since v0.3 (October 2026); the Quint model frozen at v0.5; Veil proofs
->   at v0.8 plus four later rules; Lean twin since v0.10.7.
+>   four changes), they can drift from the code, and no proof yet reaches the code itself. Python documents of
+>   thousands of lines are also hard to review (`seacast.md` has 4,389), so the reasons behind the rules are in
+>   separate rationale files.
+> - **Status.** In the specification repository since v0.3 (October 2026); the Quint model stays at v0.5's rules; Veil
+>   proofs at v0.8 plus four later rules; the Lean twin covers the code of both documents.
 
 ## 35.13 SEACAST and EIP-8411
 
@@ -1549,7 +1672,7 @@ forwarding of a chunk "immediately, without waiting for the remaining chunks or 
 The SEACAST post states the relation in one sentence: SEACAST is not "EIP-8411 at `41ba25cc`, which specifies a
 smaller protocol, close to SEACAST's first tier". Table 35.13 lines them up.
 
-Table 35.13 - EIP-8411 (base text) against SEACAST Lite (v0.12.0)
+Table 35.13 - EIP-8411 (base text) against SEACAST Lite (v0.13.0)
 
 | | EIP-8411 at `41ba25cc` | SEACAST Lite |
 |---|---|---|
@@ -1643,7 +1766,7 @@ message encoding are made". Chapter 34 (Section 34.4.7) has the simulations and 
 >   request rules on a Waggle topic. (c) #12674: messages and their meanings are required; SEACAST's schedule is a
 >   recommendation; reserved bytes let later mechanisms appear without a new topic version.
 > - **The choice and the reason.** Not decided. The argument for (c) is the same as SEACAST Lite's split between
->   normative meanings and local scheduling: "A client may schedule differently without breaking interoperability,
+>   normative meanings and local scheduling: "A client MAY schedule differently without breaking interoperability,
 >   provided those meanings hold" (`seacast-lite.md` §0). #12674 says the same in its own words: "a node MAY choose
 >   differently". Most of SEACAST's gains come from local cards that a client can adopt one at a time.
 > - **If we had chosen differently.** With (b) as a fixed rule, every improvement needs an EIP change and a coordinated
@@ -1741,20 +1864,21 @@ copies in place in time is still open". Striping makes things worse: it "makes s
 successful than against today's gossip". The [P4] rule removes only "one certain sign of which node is the source".
 Chapter 24 explains why the location of a validator's node matters.
 
-**Timers and limits.** The fixed 200 ms ask window double-fetches on thin links (the main draft scales it, SEACAST Lite
-does not). A promise per peer was permitted as local policy on 13 November 2026 but not made the default, which "would
-first call for runs in the research harness at ten seeds". The push budget against payload size: release v0.12.0 says
-it "should be keyed on K ... and is not yet fixed"; the unreleased `main` no longer names a key: "This document gives
-no degree by size and no key for one. Whether a later version does, and by what key, is not decided." Above 2 MiB at
-the default `UNIT` a payload travels uncoded. A stock gossipsub peer would
-misread the bitmaps, so a mixed network "needs more than is written here".
+**Timers and limits.** The fixed 200 ms ask window double-fetches on thin links (SEACAST scales it, SEACAST Lite does
+not). A promise per peer was permitted as local policy on 13 November 2026 but not made the default, which "would
+first call for runs in the research harness at ten seeds". The push budget has no rule for other payload sizes: "This
+document gives no degree by size and no key for one. Whether a later version does, and by what key, is not decided."
+For cells, both the push budget of fast nodes and a longer promise are open. Above 2 MiB at the default `UNIT` a
+payload travels uncoded. A stock gossipsub peer would misread the bitmaps, so a mixed network "needs more than is
+written here".
 
 **Open rules in the text.** Where the descriptor travels, and whether the compressed bytes must be canonical. What
 evidence that a peer holds the block should precede a push ("The push selectors of section 5 do not apply this rule:
-they are the measured policy"). Relabelled copies (F12) and the never-parked announcer (F14). A chunk that is never
-acknowledged when the source offers at acknowledgement. Whether normal-lane control should bypass the window. The main
-draft adds its own list, from colours between 1 and N to a bridge between its bindings and stock gossipsub. And the gap
-of two to three times the lower bound is itself open.
+they are the measured policy"). Relabelled copies (F12) and the never-parked announcer (F14). Two questions are open
+only in the frozen SEACAST Lite, because SEACAST answers them: a chunk that is never acknowledged (SEACAST bounds the
+wait, Section 35.9.5), and whether normal-lane control should bypass the window (in SEACAST it does). SEACAST adds its
+own list: colours between 1 and N, offers on the partial-messages binding, the order of chunks on native QUIC, and a
+bridge between its bindings and stock gossipsub. And the gap of two to three times the lower bound is itself open.
 
 **Realism.** No proof checks, no block wait, no decoding, no CPU, two network archetypes, 500 nodes in most runs, and
 no faulty nodes in the size sweep. Kiraly himself was candid on the P2P call of 21 October about adversarial testing:
@@ -1806,8 +1930,9 @@ had it from the start.
 **The block of Izar is a large object.** PQ Orbit has no aggregates, so its beacon block carries the signatures
 themselves: 0.59 MB in a usual slot and up to 2.33 MB after missed slots (Chapter 36, Section 36.11). In Kiraly's runs
 SEACAST carried the usual block in time at every tier. The plan for Izar is gossipsub as today, with improvements as an
-option. The drafts that would cut this block into chunks, EIP-8554 and EIPs #13020, are Kiraly's too. They use ideas
-that SEACAST also has: a small push budget and an optional Reed-Solomon code in the first, bitmaps in the second.
+option. The drafts that would cut this block into chunks, EIP-8554 and EIP-8577, are Kiraly's too (Section 36.11.7).
+They use ideas that SEACAST also has: a small push budget and an optional Reed-Solomon code in the first, bitmaps and
+push relations in the second.
 
 **Other large objects.** The October post lists what else the mechanisms could carry: block access lists,
 "consensus blocks with post-quantum (PQ) signatures, payloads carrying SNARK proofs of their transactions'
@@ -1820,7 +1945,8 @@ aggregation for transactions (EIP-8288, ethresear.ch 26263, 18 November 2026) ap
 layer; Chapter 39 covers it.
 
 **An object type for a block with a proof.** Kiraly's branch `pq-block-type` (commit `aa302e0` of 30 November 2026,
-not merged into `main`) has a new Section 1.7, "The post-quantum block's proof". It begins: "*This object type is a
+not merged into `main` and not in release v0.13.0) has a new Section 1.7, "The post-quantum block's proof". It begins:
+"*This object type is a
 draft for devnets*" of the `pq` branch, the design with aggregation, where the block body ends with a proof
 (`AttestationProof`), "a byte list under a size limit". It does not fit PQ Orbit, whose block has no proof. The block
 travels as a header, which is the signed block with an empty proof plus the proof's data root and length, followed by
@@ -1887,20 +2013,23 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   0.63 s and 1.7 copies, and only the bitmap and the ask by index change the wire.
 - SEACAST generalises this to object types (payloads, PeerDAS columns, RowDAS rows) by separating interest, duty, push
   and announce relations and rendezvous, with bindings onto a libp2p stream, Waggle, gossipsub and partial messages.
-  This general protocol has a written specification in its author's repository (Proposed, in the book's labels) but
-  is not measured beyond a column stand-in.
+  Its rules also differ from SEACAST Lite in places: a source offers its columns to every link and waits at most 500
+  ms for an acknowledgement, and a node offers rebuilt payload chunks instead of pushing them. This general protocol
+  has a written specification in its author's repository (Proposed, in the book's labels). All published measurements
+  of it are its author's: a column stand-in, single rules, and a full slot.
 - In one simulator with 16 connections per node, the measured SEACAST beat gossipsub (4.5 s) and an untuned
   ECBroadcast (ethp2p's engine of October 2026, since replaced; 0.97 s) at 0.64 s with a third of their bytes, and
   stayed within 2.6-3.2 times a lower bound as uplinks fell to 10 Mbit/s. The author's caveats (no coding time,
   untuned ECBroadcast at twice its usual connections, no Shadow run of ECBroadcast) limit what the comparison proves.
-- SEACAST Lite is an executable specification run by a small simulator, with Quint/TLC checks on three or four nodes,
-  Veil proofs at any size of models of v0.8's rules, and gaps F12 and F14 still open. Nothing yet proves that the code
-  has the properties proved of the models.
+- SEACAST Lite and SEACAST are executable specifications run by a small simulator. For SEACAST Lite there are
+  Quint/TLC checks on three or four nodes and Veil proofs at any size of models of v0.8's rules; gaps F12 and F14 are
+  still open. Nothing yet proves that the code has the properties proved of the models.
 - EIP-8411's base text is close to tier 1 only, and it was declined for Hegotá. Pull request #12674 proposes a
   chunking descriptor, a Reed-Solomon scheme over the uncompressed envelope (with compress-first as an open option),
   and SEACAST's messages and schedule, the schedule as a recommendation.
-- On 23 December 2026 SEACAST is Proposed: the newest release is v0.13.0-rc.1, a Go library (seacast-go) is research
-  code, and no devnet has published a result with it. Izar is planned on gossipsub.
+- On 28 December 2026 SEACAST is Proposed: the newest release is v0.13.0 (27 December), in which `seacast.md` stands
+  alone and SEACAST Lite is frozen. A Go library (seacast-go) is research code, and no devnet has published a result
+  with it. Izar is planned on gossipsub.
 - Nobody has reproduced the 1 MiB results. One independent implementation ran on 200 kB proofs in leansim, untuned and
   simplified, trailed WOOF, and was removed from those runs on 1 December (Chapter 36, Section 36.8.9).
 - In Kiraly's own runs in leansim, the SW-Pull+2 profile was level with WOOF's devnet settings and took 34 to 62 %
@@ -1939,7 +2068,7 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
    and sends its own holding to the mesh and to Carol (the acknowledgement).
 3. A holding cannot be taken back. A forged chunk that made a node claim index i would stop its peers from pushing i
    and count it as a holder; forged chunks for more than N − K indices would leave it unable to complete. Claiming
-   after level 1 also makes "the claim wins" safe to enforce.
+   after level 1 also makes it safe for peers to drop an ask that contradicts a claim.
 4. On home uplinks bytes are time: tier 1's duplicates queue on scarce uplinks ahead of useful chunks. Removing them
    frees the uplink faster than the extra round trips cost; the measured result was "a third of the bytes off ... and
    no slower" for card 3 alone.
@@ -1973,8 +2102,8 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   what its peers hold and sends accordingly.
 - **SEACAST** - "Segmented, Encoded, Availability-sampled broadCAST": the general protocol of `seacast.md`, with object
   types, interest and duty, and bindings onto several transports.
-- **SEACAST Lite** - the payload protocol over gossipsub specified in `seacast-lite.md`; the protocol that was measured
-  (through a research implementation) and proved (through models).
+- **SEACAST Lite** - the payload protocol over gossipsub specified in `seacast-lite.md`; the protocol that was
+  measured (through a research implementation) and proved (through models). It is frozen at v0.13.0.
 - **research harness** - the simulator behind SEACAST's measurements: real Prysm and a go-libp2p-pubsub fork on a
   simulated network with a virtual clock.
 - **card** - one numbered mechanism (0 to 17) of the design, measured on its own.
@@ -2001,9 +2130,11 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
   level 3 is the application's checks; only level 1 gates forwarding.
 - **holding (HAVE bitmap)** - a node's claim of the chunks it holds, verified, carried in `IDONTWANT`; also the
   acknowledgement that frees window slots.
-- **the claim wins** - an ask for a chunk the asker has itself claimed is dropped and counts against the asker.
+- **the claim wins** - an ask for a chunk the asker has itself claimed is dropped; it counts against the asker only on
+  carriers that keep a peer's messages in order, and never in SEACAST Lite.
 - **decode claim** - at its K-th chunk a node claims all N chunks at once, before decoding.
-- **repair** - a decoded node pushes rebuilt chunks to mesh peers short of K.
+- **repair** - a decoded node sends rebuilt chunks to mesh peers short of K: SEACAST Lite pushes them, SEACAST offers
+  them.
 - **cancel at dispatch** - dropping a queued chunk at the moment of sending if the peer now claims it.
 - **rarest at pop** - sending first the queued chunk that the fewest neighbours hold.
 - **projection** - skipping a push to a peer whose holdings plus twice the unconfirmed chunks sent to it reach K.
@@ -2019,6 +2150,9 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 - **standing request** - in SEACAST, a `WANT` that is answered whenever the chunks arrive; samplers use it, so they need
   no offer and no promise timer.
 - **colour** - in SEACAST, a partition of a group's indices (`i % M`); each colour can have its own pushers.
+- **offer pool** - in SEACAST, the peers to which a source offers a chunk that it did not push to them: its push
+  relation (`POOL`) or every link of the object type (`LINKS`).
+- **local choice** - a mark in `seacast.md` for a step that a node may do in its own way.
 
 - **executable specification** - a specification whose code blocks are the protocol and are run as written by a
   simulator.
@@ -2035,12 +2169,11 @@ broadcast. Chapter 36 shows what the simulations found when hash-based votes wer
 
 Primary sources (specifications, data, EIPs):
 
-- SEACAST specification repository (Csaba Kiraly), https://github.com/cskiraly/seacast-spec - `seacast-lite.md`,
-  `seacast.md`, `seacast-bindings.md`, `seacast-decisions.md`, `formal/`, `toy/`; read release v0.12.0 for constants,
-  the CHANGELOG for what each version changed. Release v0.12.0: https://github.com/cskiraly/seacast-spec/tree/v0.12.0
-- The CHANGELOG on `main` at commit `cda2a27` (30 November 2026), section "After v0.13.0-rc.1 — not yet released",
-  https://github.com/cskiraly/seacast-spec/blob/cda2a27/CHANGELOG.md - the unreleased rule changes and the new text on
-  the push degree (commit `3ec1ecd`, 26 November).
+- SEACAST specification repository (Csaba Kiraly), https://github.com/cskiraly/seacast-spec - read at release v0.13.0
+  (27 December 2026), https://github.com/cskiraly/seacast-spec/tree/v0.13.0: `seacast.md`, `seacast-lite.md`,
+  `seacast-bindings.md`, `seacast-decisions.md`, `formal/`, `toy/`, and the CHANGELOG for what each version changed.
+- `seacast-rationale.md`, `seacast-lite-rationale.md` and `seacast-figures.md` in the same release - the reasons
+  behind the rules and the conditions of the figures in Section 35.9.5.
 - Branch `pq-block-type` at commit `aa302e0` (30 November 2026),
   https://github.com/cskiraly/seacast-spec/tree/pq-block-type - Section 1.7, "The post-quantum block's proof".
 - seacast-go, https://github.com/cskiraly/seacast-go - the Go library (README read at v0.9.0, 23 December 2026).

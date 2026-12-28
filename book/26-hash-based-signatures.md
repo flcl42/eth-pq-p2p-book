@@ -1254,12 +1254,12 @@ weeks later, has the result. Three commits on the `pq` branch of consensus-specs
 
 On 7 December 2026 the draft read (`specs/_features/pq/beacon-chain.md` at commit `67c1688`): "XMSS is a stateful
 scheme. A key covers a fixed number of one-time leaves, and signing two different messages at the same leaf breaks the
-key. Each signature carries its leaf index, and verification accepts a signature at any leaf. An honest signer picks
-its leaves so that it never reuses one". That overview left the introduction on 8 December (commit `8b43456`). The
-rule now stands in the validator guide of Izar (`specs/izar/validator.md`, read at commit `b0ed6f5`, 22 December
-2026): "Each signing function takes the leaf to sign at, `leaf_index`, which the validator chooses so that it never
-signs at the same leaf twice". The verifier, `xmss_verify`, returns true "only if ``signature`` is a signature of
-``message`` by ``pubkey`` at the leaf that ``signature`` carries".
+key. Each signature carries its leaf index, and verification accepts a signature at any leaf. An honest signer picks its
+leaves so that it never reuses one". That overview left the introduction on 8 December (commit `8b43456`). The rule now
+stands in the validator guide of Izar (`specs/izar/validator.md`, read at commit `b756863`, 25 December 2026): "Each
+signing function takes the leaf to sign at, `leaf_index`, which the validator chooses so that it never signs at the same
+leaf twice". The verifier, `xmss_verify`, returns true "only if ``signature`` is a signature of ``message`` by
+``pubkey`` at the leaf that ``signature`` carries".
 
 The guide shows the smallest possible signer state, a **leaf counter**: one number that names the next unused leaf.
 The code is the guide's. `XMSS_KEY_LEAVES` is the guide's constant `Uint64(2**32)`, the number of leaves of a key; the
@@ -1281,11 +1281,12 @@ def get_next_xmss_leaf_index(counter: XMSSLeafCounter) -> Uint64:
     return leaf_index
 ```
 
-The guide warns at once: "This function is a minimal example of leaf management. Validator clients must make sure a
-leaf is never used twice, even across restarts, crashes, concurrent signing requests, and migrations between
-clients." A second note says: "Once all `XMSS_KEY_LEAVES` leaves are used, the validator must rotate its key." Its
-section on protection adds the order of the steps: a client should "record that the leaf is used before releasing
-the signature".
+The guide warns at once: "This function is a minimal example of leaf management. Validator clients must make sure a leaf
+is never used twice, even across restarts, crashes, concurrent signing requests, and migrations between clients." A
+second note says that a validator whose leaves are all used "needs a new key". Izar has no request that replaces a key,
+so today the validator must exit and start again with a new key, or consolidate into another validator; EIP-8581
+(**Proposed**) would add a rotation. The section on protection adds the order of the steps: a client should "record that
+the leaf is used before releasing the signature".
 
 ```mermaid
 sequenceDiagram
@@ -1357,11 +1358,11 @@ remove it."
   that, feature". The author of leanVM called the check "kind of a security countermeasure". Under the new text, a
   leaf that has signed two messages can sign forged messages for any slot and any duty.
 - **The state returns to the signer.** The counter must survive every event in the guide's list: restarts, crashes,
-  concurrent requests and migrations. This is the defect of Section 26.5.5. The slashing-protection database still
-  stops double votes, but it no longer protects the key alone. An attestation and a voluntary exit at the same leaf
-  are not a slashable pair, and they break the leaf all the same. The guide says of the new record: "Like the slashing
-  protection database, this record must survive restarts and move with the key. It covers every message the key
-  signs." That includes the proof of possession, which is signed long before the key has any duty (our remark).
+  concurrent requests and migrations. This is the defect of Section 26.5.5. The slashing-protection database still stops
+  double votes, but it no longer protects the key alone. An attestation and a voluntary exit at the same leaf are not a
+  slashable pair, and they break the leaf all the same. The guide says of the new record: "Like the slashing protection
+  database, this record must survive restarts and move with the key. It covers every message the key signs." The guide
+  names the proof of possession explicitly: it is signed long before the key has any duty.
 - **A verifier learns nothing from the leaf.** In November a verifier could reject a signature at the wrong leaf
   before it did any other work. Now every leaf index below 2^32 is acceptable.
 
@@ -1544,12 +1545,12 @@ and epoch times, generating one distributed-validator key for three years "takes
 estimate, at 50 Mbit/s per link, was: "if you want to attest for 3 years, you need 15 days of key gen". The
 transcript does not make clear how many keys the second number covers, and neither number is a measurement.
 
-Two items stay open in Obol's list. The first is a cheap way to move to a new key. In Izar, as in the drafts before
-it, a new key means a new validator and a consolidation. An open draft would allow one change of the key by a request
-of the execution layer (consensus-specs #6040). On the call the distributed-validator developer put the cost at a new
-deposit through the activation queue and about 27 hours of lost rewards on the rest of the stake, and added that "it's
-not like life or death for us, to go one layer". The second is leaf-protection rules that fit threshold signers
-(consensus-specs #5964 and #5951). These are statements of one company, and we did not check its numbers.
+Two items stay open in Obol's list. The first is a cheap way to move to a new key. In Izar, as in the drafts before it,
+a new key means a new validator and a consolidation. EIP-8581 (**Proposed**) would let the withdrawal address replace
+the key (Section 43.2.6). On the call the distributed-validator developer put the cost at a new deposit through the
+activation queue and about 27 hours of lost rewards on the rest of the stake, and added that "it's not like life or
+death for us, to go one layer". The second is leaf-protection rules that fit threshold signers (consensus-specs #5964
+and #5951). These are statements of one company, and we did not check its numbers.
 
 ### 26.7.3 Lifetime and exhaustion
 
@@ -2056,11 +2057,10 @@ leanXMSS signature:  4 + 20 + 1,600 + 640 = 2,264 bytes
 leanXMSS public key: P (20 B) || root (20 B) = 40 bytes
 ```
 
-Value y_i lies at bytes 24 + 20i to 43 + 20i, and π_z at bytes 1,624 + 20z to 1,643 + 20z. The public key puts P
-first, as FIPS 205 puts its public seed before the root (commit `6d8ef7f`, 16 December 2026; until then the key was
-root ‖ P). One trap for implementers: the specification of Izar still describes `XMSSPubkey` as "the Merkle root
-followed by the public parameter" (`specs/izar/beacon-chain.md` at `b0ed6f5`), which is the old order. EIP-8483, which
-registers the keys, puts P first; the specification, P first, is normative.
+Value y_i lies at bytes 24 + 20i to 43 + 20i, and π_z at bytes 1,624 + 20z to 1,643 + 20z. The public key puts P first,
+as FIPS 205 puts its public seed before the root (commit `6d8ef7f`, 16 December 2026; until then the key was root ‖ P).
+EIP-8483, which registers the keys, and the specification of Izar use the same order. One trap for implementers: the
+`pq` branch of the consensus specifications still describes the old one.
 
 **Who holds what.** The private key is the 32-byte seed S and nothing else. From it Alice computes P and the
 randomiser's secret prf in one SHAKE256 call, then the tree. She publishes P ‖ root. Her cache holds public nodes
@@ -4853,7 +4853,7 @@ questions as of 23 December 2026.
 6. Distributed validators. Obol's analysis of 7 December 2026 finds that threshold signing works without changes to
    verifiers, and that key generation needs a multi-party computation for every one-time key. Izar gives distributed
    validators leaves of their own choice and pruned keys. Two requests stay open: a cheap way to move to a new key
-   (consensus-specs #6040 is a draft for it), and leaf-protection rules that fit threshold signers (Section 26.7.2).
+   (EIP-8581 is a draft for it), and leaf-protection rules that fit threshold signers (Section 26.7.2).
 7. Whether the whole family survives a better idea: the lead researchers say so openly (Section 26.12, the status of
    the decision box).
 8. The stateless side. Does leanSPHINCS keep 17 FORS trees and the layers 20 + 5 + 5, or move to 18 trees and
@@ -5288,7 +5288,7 @@ Specifications and EIPs
 - leanSpec, `src/lean_spec/spec/crypto/xmss/constants.py` (commit 0b7d33ec, 2026-09-02): the leanSig production
   parameters and the signature-length formula. https://github.com/leanEthereum/leanSpec. The repository was archived
   on 29 November 2026 (commit `657c740`); its README points to EthLib, https://github.com/ethereum/EthLib
-- consensus-specs, `specs/izar/beacon-chain.md` and `validator.md` on `master`, read at commit `b0ed6f5` (22 December
+- consensus-specs, `specs/izar/beacon-chain.md` and `validator.md` on `master`, read at commit `b756863` (25 December
   2026): `XMSS_SIGNATURE_SIZE`, `XMSSPubkey`, the leaf counter and the "Protection best practices" rules.
   https://github.com/ethereum/consensus-specs/tree/master/specs/izar
 - consensus-specs branch `pq`, `specs/_features/pq/beacon-chain.md`, `validator.md` and `builder.md`, read at commit

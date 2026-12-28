@@ -172,12 +172,14 @@ largest blocks come when the network already has a problem. Gossipsub forwards a
 completely, and it sends it to about eight peers. A home uplink of 25 Mbit/s needs 0.74 s for one copy of the largest
 block and 5.9 s for eight copies (our arithmetic). A home node may also be the proposer.
 
-**What is known.** All results come from models and simulations by Csaba Kiraly, with honest nodes only.
+**What is known.** All results come from models and simulations by Csaba Kiraly, almost all with honest nodes only.
 
 - In a normal PQ Orbit slot with a payload of 1 MiB, plain gossipsub failed on the slowest links (50 Mbit/s down,
   25 Mbit/s up). From the second slot on, most of these nodes missed the 3 s deadline (ethresear.ch 26514).
-- Two changes of the rules met every deadline in the same test, one run of four slots: Gossipsub-Plus, which requests
-  an object from one peer at a time and paces its announcements, and SEACAST (Chapter 35).
+- Two changes of the rules met every deadline in the same test, one run of four slots: Gossipsub-Plus, which requests an
+  object from one peer at a time and paces its announcements, and SEACAST (Chapter 35).
+- With a home proposer on 50/25 Mbit/s, 41 % of the votes were for its block with plain gossipsub, and 98 % with
+  Gossipsub-Plus (network-specs #345).
 - Kiraly computed what a node must receive at least, without any duplicates: 2.70 MB per slot in the normal case and
   9.0 MB with the largest block and the largest payload at 200M gas (ethresear.ch 26527). Today it is 1.26 MB.
 - For the block alone, he asked which size reaches 99 % of 1,000 nodes within 3 s in nine slots. Whole blocks with
@@ -191,9 +193,10 @@ block and 5.9 s for eight copies (our arithmetic). A home node may also be the p
   agreed. In the chat he estimated about 1.5 MB for 8,000 validators and threefold redundancy, and added: "We don't
   have the full slot, only 3s" (01:20:55).
 - *Improve the broadcast.* EIP-8554, "Fast Beacon Block Broadcast" (**Proposed**, open pull request #12890), cuts the
-  block into chunks, and the proposer commits to them in the block body. It needs a fork. A companion draft of
-  23 December, "Bitmap-Based Chunk Broadcast" (**Proposed**, #13020), sends the same chunks over Waggle. Its rules
-  delivered 2.32 MB in time from all proposers, in a simulation over gossipsub's connections.
+  block into chunks, and the proposer commits to them in the block body. It needs a fork. A companion draft, EIP-8577,
+  "Bitmap-Based Chunk Broadcast" (**Proposed**, #13020), sends the same chunks over Waggle. Its rules delivered 2.32 MB
+  in time from all proposers in simulation, if the nodes also spread their gossip of the slot's other messages (Section
+  36.11.7).
 - *Leave the signatures out.* Every node subscribes to the one attestation subnet, so most nodes have already seen the
   256 votes. References of about 2 KB could replace the 0.58 MB of signatures (ethresear.ch 26525; **Idea**).
 - *Measure first.* Mark (ethDreamer) wants to see devnet results before the group adopts anything (01:23:07).
@@ -298,12 +301,11 @@ transaction per validator, many of them through pools with their own contracts a
   (Section 41.5.1). ACDC #194 chose this extra fork over a rule in Hegotá. Mikhail Kalinin found that the fork "seems
   really an overkill" for a small problem (01:12:39). Ben Edgington sees the risk in communication: operators must be
   ready 4 days earlier than the date of Izar says (01:11:22).
-- *Spam against the queue.* The registration costs no fee, only gas (decided on ACDC #194; the text of EIP-8483 still
-  has 0.0005 ETH, and pull request #12998 removes it). The analysis of Maria Silva (ethresear.ch 26494) had
-  recommended 0.003 ETH. In her model, with gas alone, an attacker who spends 10,000 to 100,000 ETH can delay honest
-  registrations by two weeks or more. The call accepted the risk, because the attack is visible early and the
-  consensus layer can be changed to process more requests per block. A small fee "doesn't actually buy us very much"
-  (Ben Edgington, 00:21:59).
+- *Spam against the queue.* The registration costs no fee, only gas (decided on ACDC #194). The analysis of Maria Silva
+  (ethresear.ch 26494) had recommended 0.003 ETH. In her model, with gas alone, an attacker who spends 10,000 to 100,000
+  ETH can delay honest registrations by two weeks or more. The call accepted the risk, because the attack is visible
+  early and the consensus layer can be changed to process more requests per block. A small fee "doesn't actually buy us
+  very much" (Ben Edgington, 00:21:59).
 - *What happens if too few register.* The specification of Izar has no lower limit. EIP-8530 leaves the matter to
   people: "Registration levels should be checked before the fork is scheduled." Which level is enough has not been
   said.
@@ -321,18 +323,23 @@ one key avoid using the same leaf twice?
 
 **Why it is hard.** leanXMSS is stateful. Each leaf may sign one message only, and two signatures at one leaf can give
 the key away (Section 26.7). Izar accepts a signature at any leaf, and the validator client counts. That made the
-protocol simpler and moved the whole risk to operators: a restored backup, a second machine or a deposit tool can use
-a leaf again. After such an accident the key should be replaced. Izar has no way to do that. The only remedy is to exit
-and enter with a new validator. The other half of the registered data, the root for the RANDAO reveals, can never
-change.
+protocol simpler and moved the whole risk to operators: a restored backup, a second machine or a deposit tool can use a
+leaf again. After such an accident the key should be replaced. Izar has no way to do that. The only remedy is to move
+the stake to a validator with another key, by an exit and a new deposit or by a consolidation. The other half of the
+registered data, the root for the RANDAO reveals, can never change.
 
 **The positions.**
 
-- *One rotation, sent from the withdrawal address.* Pull request #6040 to `consensus-specs` (by terencechain, open) adds
-  a request type `0x0b`. The new key becomes active a few epochs later, and the old one stays slashable for 256 epochs.
-  Its text leaves three points open: how a slashing finds the right key on a chain that never saw the change, whether
-  the new key needs a proof of possession, and whether rotations count against the exit churn.
+- *Rotation through the registry.* EIP-8581, "Post-Quantum Validator Key Rotation" (by Satyajit Das and Terence,
+**Proposed**, EIPs pull request #13024), keeps the contract of EIP-8483 in use after Izar. The withdrawal address sends
+a registration that names the validator's present key and proves possession of the new one. It replaces the root for the
+RANDAO reveals too. The change waits until the request is finalized and until a limit per epoch, equal to the limit for
+consolidations, has room. The validator keeps its index, its balance and its duties. Votes signed with the old key stay
+slashable for 4,096 epochs, about 18 days. The authors mean it for the fork after Izar, or for Izar itself. An earlier
+draft for a single rotation (`consensus-specs` #6040) was closed on 24 December.
 - *No rotation in the first fork.* Potuz argued for this earlier in December. The merged specification follows him.
+  EIP-8588, which would close the registration contracts at a fixed time, points the same way; a later fork could open
+  them again.
 - *A common record of used leaves.* EIP-8559 (**Specified**, Draft of 14 December) extends the slashing-protection file
   of EIP-3076, so that a validator can move between clients. Lido's signer may derive leaves from timestamps, which
   leaves gaps, and the format allows ranges for this reason (PQ-CL breakout #11, 18 December, machine-made summary).
@@ -342,9 +349,10 @@ change.
   (Section 41.4.5). Obol's analysis (`ObolNetwork/pqdv`, 7 December 2026) lists key rotation and leaf rules for
   threshold signers as open.
 
-**What would settle it.** A decision on #6040 before the specification of Izar is final. The specification's own text
-needs it: its validator guide says that a validator "must rotate its key" when all leaves are used, but it defines no
-rotation. With 2^32 leaves that case is far away; a stolen or doubtful key is not.
+**What would settle it.** A decision on EIP-8581 before the specification of Izar is final, or a decision to leave it to
+the next fork, as its authors suggest. Izar has no rotation. Its validator guide says that a validator whose leaves are
+all used "needs a new key", and names two ways to get one today: exit and create a new validator, or consolidate into
+another validator with a different key. With 2^32 leaves that case is far away; a stolen or doubtful key is not.
 
 **Background.** Chapter 26, Sections 26.6.4 and 26.7; Chapter 31, Section 31.6.5; Chapter 41, Section 41.4.5.
 
@@ -362,9 +370,11 @@ change: which 224 of the 7,168 core members vote in a slot depends on the shuffl
 
 - *Verify the votes of the core.* EIP-8576, "PQ Light Client Verification" (**Proposed**, pull request #13007; its post
   on ethresear.ch, 26515, still uses the number 8566), lets a client keep the list of core members, about 400 KB once
-  and a few KB of changes per epoch. The client accepts a head when two thirds of the core weight that is on duty in
-  one slot have signed it. That is a confirmation of the head, not finality. It needs one new field in the state,
-  `core_root` (`consensus-specs` pull requests #6054 and #6055, open).
+  and a few KB of changes per epoch. The client accepts a head when two thirds of the core weight that is on duty in one
+  slot have signed it. That is a confirmation of the head, not finality. It needs one new field in the state,
+  `core_root` (`consensus-specs` pull request #6101, open), which Francesco D'Amato supported on 27 December as "a
+  fairly light way for the protocol to keep some light client support". The protocol itself is a separate optional
+  feature (#6102, open) and needs no fork.
 - *Is it sound?* In the chat of ACDC #194 Francesco D'Amato expected it to work, and Potuz questioned it.
 - *Not needed for the fork.* Izar's specification offers no replacement. EIP-8530 points to optional execution proofs
   instead, but the authors of EIP-8576 object: such proofs "show that a payload is valid, not that its block is
@@ -514,9 +524,9 @@ December.
   audit or an attack forces a change is not specified (Section 41.4.4).
 - **Validators with `0x00` credentials.** Their stake is locked for good at Izar if they do not change their
   credentials before. How many owners can still be reached is unknown (Section 41.5).
-- **Slashing between Glamsterdam and Izar.** Attester slashings are switched off from Glamsterdam to Izar (EIP-8560),
-  because a forger of BLS signatures could slash honest validators with them. In this window a double vote costs
-  nothing automatically. Proposer slashings stay (Chapter 21).
+- **Slashing before Izar.** Attester slashings are switched off from 7 January 2027 to Izar (EIP-8560), because a forger
+  of BLS signatures could slash honest validators with them. In this window a double vote costs nothing automatically.
+  Proposer slashings stay (Chapter 21).
 - **More reorganisations after Glamsterdam.** After the fork of the Hoodi test network, about 3.6 % of the first slots
   of an epoch were reorganised, against 1.1 % before (chat of ACDT #108, 21 December, 00:18:24). This is a first look,
   and the cause is open.
@@ -557,12 +567,14 @@ paths.
 
 **The positions.**
 
-- *Extend gossipsub.* This is what the network does in practice: gossipsub v1.3 extensions, partial messages for
-  columns (on by default on mainnet in Lighthouse since October 2026, according to the call summary), batch
-  publishing. Several further libp2p proposals are open: Waggle (#732), Topic Streams (#729), choke (#681), v2.0 lazy
-  push (#653), PREAMBLE (#654, #706, #720). For Izar, ACDC #194 kept gossipsub and requires no new protocol. The
-  smallest step on this road is Gossipsub-Plus, Kiraly's "stopgap": the same messages, one request at a time, paced
-  announcements. It carried a normal PQ Orbit slot in his simulation, but not a payload of 5.6 MB (Section 43.2.3).
+- *Extend gossipsub.* This is what the network does in practice: gossipsub v1.3 extensions, partial messages for columns
+  (on by default on mainnet in Lighthouse since October 2026, according to the call summary), batch publishing. Several
+  further libp2p proposals are open: Waggle (#732), Topic Streams (#729), choke (#681), v2.0 lazy push (#653), PREAMBLE
+  (#654, #706, #720). For Izar, ACDC #194 kept gossipsub and requires no new protocol. The smallest step on this road is
+  Kiraly's Gossipsub-Plus: the same messages, one request at a time, paced announcements. It carried a normal PQ Orbit
+  slot in his simulation, but not a payload of 5.6 MB (Section 43.2.3). The next step is his Gossipsub-PushPull: two
+  pushes, then announcements. Both have been open drafts in `ethereum/network-specs` since 26 December (#345 and #346;
+  Chapter 20, Sections 20.7.6 and 20.7.7).
 - *Move away from gossipsub.* Age Manning (2025-11-26) spoke of "moving more towards custom implementations ... and
   shifting from gossipsub".
 - *Coded broadcast beside gossipsub.* ethp2p's shared QUIC connection lets its streams run beside libp2p; its first
@@ -1160,7 +1172,7 @@ Table 43.1 - Twelve open problems that block the most (23 December 2026)
 | 4 | The largest block of PQ Orbit on home links | whether home nodes can follow the chain after missed slots | a devnet with home links and failing proposers; a decision on the block limit | 43.2.3 |
 | 5 | The classical security of the elliptic curves | the order of the whole migration, both layers | publication of the claimed attack | 43.6.5 |
 | 6 | What follows PQ Orbit, and when | whether all validators vote again; slot length | the state of leanVM; four measurements; a review date | 43.2.1 |
-| 7 | Changing a key after the fork, and leaf rules | how an operator repairs an accident | a decision on key rotation (`consensus-specs` #6040) | 43.2.6 |
+| 7 | Changing a key after the fork, and leaf rules | how an operator repairs an accident | a decision on EIP-8581 (key rotation) | 43.2.6 |
 | 8 | Light clients after the sync committee | phones and bridges after Izar | a review of EIP-8576 before the freeze | 43.2.7 |
 | 9 | Aggregation: who proves, for what reward, in which time | every design with all validators voting; aggregated transactions | benchmarks on named hardware; a reward rule; an attack analysis | 43.2.8, 43.2.9 |
 | 10 | Broadcast layer for large objects | larger blocks and payloads; proofs; columns | copy factors on gossipsub; independent runs of SEACAST and the Waggle bindings | 43.3.1-43.3.4 |
@@ -1259,20 +1271,20 @@ describes how to export a channel.
 
 ### 43.10.4 The specification repositories and their branches
 
-Table 43.4 - Where the specifications live (23 December 2026)
+Table 43.4 - Where the specifications live (28 December 2026)
 
 | Repository | What it holds | Branches and folders to watch |
 |---|---|---|
-| `github.com/ethereum/consensus-specs` | beacon chain, p2p interface, fork choice | default branch: `specs/gloas/`, `specs/heze/` and, since 22 December 2026, **`specs/izar/`** with PQ Orbit; `specs/_features/` for features without a fork (e.g. `eip7805`, FOCIL; `eip8198`; `eip8025`); branch `pq` with PQ-Gasper and EIP-8453, the reference for a later aggregation step; pull requests #6040 (key rotation), #6054 and #6055 (light clients) |
-| `github.com/ethereum/network-specs` | the network protocols of both layers; until December 2026 `ethereum/devp2p` | `execution/eth.md`, `execution/snap.md`, `transport/rlpx.md`, `transport/libp2p.md`, `discovery/`, `broadcast/waggle.md`, `consensus/beacon.md`; pull requests #340 (QUIC between nodes), #341 (snap/3), #338 (topic discovery), #343 (WOOF), #322-#324 (`eth/74` to `eth/76`) |
-| `github.com/ethereum/EIPs` | all EIPs, including fork meta EIPs | EIP-8558 (PQ Orbit), EIP-8530, EIP-8483 (all Draft); open pull requests #12989 (scope of Hegotá), #12998 (zero fee), #13019 (EIP-8530 without aggregation), #13007 (light clients), #12890 and #13020 (block in chunks), #12604 (EIP-8479), #12792 (WOOF) |
+| `github.com/ethereum/consensus-specs` | beacon chain, p2p interface, fork choice | default branch: `specs/gloas/`, `specs/heze/` and, since 22 December 2026, **`specs/izar/`** with PQ Orbit; `specs/_features/` for features without a fork (e.g. `eip7805`, FOCIL; `eip8198`; `eip8025`); branch `pq` with PQ-Gasper and EIP-8453, the reference for a later aggregation step; pull requests #6104 (late registration, no deposits), #6101 and #6102 (light clients) |
+| `github.com/ethereum/network-specs` | the network protocols of both layers; until December 2026 `ethereum/devp2p` | `execution/eth.md`, `execution/snap.md`, `transport/rlpx.md`, `transport/libp2p.md`, `discovery/`, `broadcast/waggle.md`, `consensus/beacon.md`; pull requests #340 (QUIC between nodes), #341 (snap/3), #338 (topic discovery), #343 (WOOF), #345 and #346 (Gossipsub-Plus and Gossipsub-PushPull), #322-#324 (`eth/74` to `eth/76`) |
+| `github.com/ethereum/EIPs` | all EIPs, including fork meta EIPs | EIP-8558 (PQ Orbit), EIP-8530, EIP-8483 (all Draft); open pull requests #12989 (scope of Hegotá), #13044 (closing the registry), #13024 (key rotation), #13019 (EIP-8530 without aggregation), #13007 (light clients), #12890 and #13020 (EIP-8554 and EIP-8577, block in chunks), #12604 (EIP-8479), #12792 (WOOF) |
 | `github.com/ethereum/lean-xmss-specs` and `github.com/ethereum/lean-sphincs-specs` | the two signature schemes (since 14 December 2026) | `formal/Scheme/Spec.lean`, the normative specification; `formal/Statements` for costs and security; the README for the state of the audit |
 | `github.com/leanEthereum/leanVM` | the proving system | the README's benchmarks; `doc/leanvm` for the proof system, `formal/` for its security statement |
 | `github.com/ethereum/execution-apis` | Engine API, JSON-RPC | Engine API files per fork (e.g. Amsterdam) |
 | `github.com/ethereum/execution-specs` | executable execution-layer specification | `devnets/<upgrade>/<version>` branches |
 | `github.com/libp2p/specs` | gossipsub, Noise, TLS, QUIC | open PRs #653-#737 (gossipsub extensions, Waggle #732, hybrid Noise, ML-DSA peer IDs) |
 | `github.com/cskiraly/eth-networking-studies` | Csaba Kiraly's studies with data tags | tags `bytes-a-slot-6`, `pq-slot-four-arms`, `pq-slot-code` and `pre-distribution` (December 2026) |
-| `github.com/cskiraly/seacast-spec` | SEACAST: executable specification, bindings, formal models, toy simulator | releases and the CHANGELOG; no change since 1 December |
+| `github.com/cskiraly/seacast-spec` | SEACAST: executable specification, bindings, formal models, toy simulator | releases and the CHANGELOG; newest release v0.13.0 (27 December 2026) |
 | `github.com/ethereum/dc-networking` | the decoupled-consensus networking group: reports and simulations of post-quantum votes | `posts/`, `research/` (some reports marked "provenance: agent"); no change since 7 December |
 | `github.com/ethp2p/ethp2p` | ethp2p specification and Go reference | adoption drafts and open issues (#7, #12, #19) |
 | `github.com/leanEthereum/leanSpec` | lean consensus (`lstar`) | archived on 2026-11-29; the frozen text remains the record of the lean devnets. Its README points to `ethereum/EthLib` as the successor |
@@ -1443,12 +1455,12 @@ call, the client repositories and the specification repositories, not the meta E
 ### 43.12.3 Changes that need a large plan
 
 The post-quantum migration does not fit one EIP. It moves through a sequence of forks (Hegotá with the registration and
-the accounts, a small fork that stops the registration, Izar with the new signatures), through working groups (the
-PQ-CL and PQ-EL breakouts), and through several EIPs per fork. Izar alone combines EIP-8530 (signatures), 8558 (core and
-orbit), 8390 (no sync committees), 8531 (exits as execution requests), 8148 (sweep threshold) and 8561 (larger
-validators). The written EIPs lag behind the specification: a pull request to bring EIP-8530 into line with Izar is
-still open. Chapter 41 shows how these pieces depend on each other. When you follow the migration, read `specs/izar/`
-and the agendas of the breakouts; the meta EIPs show the result last.
+the accounts, a small fork that stops the registration, Izar with the new signatures), through working groups (the PQ-CL
+and PQ-EL breakouts), and through several EIPs per fork. Izar alone combines EIP-8530 (signatures), 8558 (core and
+orbit), 8390 (no sync committees), 8148 (sweep threshold) and 8561 (larger validators). The written EIPs lag behind the
+specification: a pull request to bring EIP-8530 into line with Izar is still open. Chapter 41 shows how these pieces
+depend on each other. When you follow the migration, read `specs/izar/` and the agendas of the breakouts; the meta EIPs
+show the result last.
 
 ## 43.13 How an engineer can contribute
 
@@ -1558,14 +1570,14 @@ PQ Orbit and Izar
 - https://ethresear.ch/t/26514 - Kiraly, "Efficient networking for a post-quantum slot": four set-ups, 1,000 nodes.
 - https://ethresear.ch/t/26527 - "Post-quantum blocks and payloads: how large can they get, and can home nodes keep up?"
 - https://notes.ethereum.org/@cskiraly/pq-slot-bytes - the least that a node must receive per slot, design by design.
-- https://ethereum-magicians.org/t/30908 (EIP-8554) and https://ethereum-magicians.org/t/30909 (chunks over Waggle) -
+- https://ethereum-magicians.org/t/30908 (EIP-8554) and https://ethereum-magicians.org/t/30909 (EIP-8577) -
   the beacon block in pieces; https://ethresear.ch/t/26525 - rebuilding blocks from data that a node already holds.
 - https://ethresear.ch/t/26494 - Maria Silva on the registration fee and the lead time of an honest validator.
 - https://ethresear.ch/t/26515 and https://github.com/ethereum/EIPs/pull/13007 - light clients that verify the votes of
   the core (EIP-8576, first called EIP-8566).
-- https://github.com/ethereum/consensus-specs/pull/6040 - one key rotation after the fork (open).
-- EIP-8483, post-quantum material registration: `EIPS/eip-8483.md`; discussion
-  https://ethereum-magicians.org/t/30186; the zero fee is https://github.com/ethereum/EIPs/pull/12998 (open).
+- https://github.com/ethereum/EIPs/pull/13024 - EIP-8581, key rotation after the fork (open).
+- EIP-8483, post-quantum material registration: `EIPS/eip-8483.md`; discussion https://ethereum-magicians.org/t/30186;
+  the zero fee came with https://github.com/ethereum/EIPs/pull/12998.
 - EIP-8394, the new deposit contract: https://ethereum-magicians.org/t/pq-deposit/30728. EIP-8559, the file of used
   leaves: https://ethereum-magicians.org/t/leanxmss-signing-protection-interchange/30778.
 
@@ -1589,7 +1601,8 @@ Aggregation and decoupled consensus
 Signatures and keys
 
 - https://github.com/ethereum/lean-xmss-specs (commit `85ea0cc`, 23 December 2026) and
-  https://github.com/ethereum/lean-sphincs-specs (commit `395169f`, 22 December 2026) - the normative specifications, the
+  https://github.com/ethereum/lean-sphincs-specs (commit `395169f`, 22 December 2026) - the normative specifications,
+  the
   security theorems and the audit notes.
 - https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 - the reasons for
   the level.

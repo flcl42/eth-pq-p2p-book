@@ -393,11 +393,14 @@ this size." The reason given is that "records are relayed frequently and may be 
 protocols such as DNS. A record containing a IPv4 address, when signed using the 'v4' scheme occupies roughly 120
 bytes, leaving plenty of room for additional metadata."
 
-The 300 bytes interact with the 1,280-byte packet. A discv5 NODES answer carries up to 16 records; at 300 bytes each
-that is up to 16 × 300 = 4,800 bytes of records, so the answer must be split into several packets (Section 8.9.3). The
-experiment's synthetic record of a Fulu consensus node, with every current consensus field (`eth2`, `attnets`,
-`syncnets`, `cgc`, `nfd`, `quic`), is 234 bytes: 66 bytes of room left. Consensus-layer developers already shortened
-field names "because there is a max size limit of 300 bytes" (a PeerDAS developer, August 2024).
+An open pull request of 24 December 2026 (`ethereum/network-specs` #344) adds test vectors for such rules: one valid
+record of exactly 300 bytes, and eight records that a client must reject. Among them are a record of 301 bytes, unsorted
+keys, a key that appears twice, and a signature of 65 bytes instead of 64. The 300 bytes interact with the 1,280-byte
+packet. A discv5 NODES answer carries up to 16 records; at 300 bytes each that is up to 16 × 300 = 4,800 bytes of
+records, so the answer must be split into several packets (Section 8.9.3). The experiment's synthetic record of a Fulu
+consensus node, with every current consensus field (`eth2`, `attnets`, `syncnets`, `cgc`, `nfd`, `quic`), is 234 bytes:
+66 bytes of room left. Consensus-layer developers already shortened field names "because there is a max size limit of
+300 bytes" (a PeerDAS developer, August 2024).
 
 > **Design decision: the ENR as a signed, versioned, size-limited, extensible record**
 >

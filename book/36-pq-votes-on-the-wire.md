@@ -1527,7 +1527,8 @@ announce-and-pull protocol." The EIP does not give the reason. On the breakout o
 the devnets and called the EIP "not, like, some final thing". The head of the pull request, still open on 23 December,
 is `2d8a596` of 11 December. It adds `ANNOUNCE_PEERS` = 6: a node announces an aggregate to at most six peers in a
 round, 50 ms apart, and not to all peers at once. On 22 December Kamil opened the same protocol as a second text,
-`consensus/woof.md`, in `ethereum/network-specs` (pull request #343, open). Two changes proposed by Csaba Kiraly are
+`consensus/woof.md`, in `ethereum/network-specs` (pull request #343, open). It has the same parameters and a few
+different validation rules (Chapter 34, Section 34.6.4). Two changes to the EIP proposed by Csaba Kiraly are
 also open: Reed-Solomon coding, so that any 32 of the 64 chunks rebuild the proof, and up to two spare requests per
 aggregate. The EIP still uses `XMSS_SIGNATURE_SIZE` 2404, a 2,843-byte header for a committee of 2,048 and "77%" for a
 signature in every chunk; with 2,264 bytes these become 2,703 bytes and 72 % (our arithmetic).
@@ -1695,8 +1696,8 @@ He compares four set-ups, which he calls arms:
 
 - **Gossipsub** as Prysm configures it: mesh degree 8, a heartbeat of 700 ms, and a request to every peer that
   announces a missing message.
-- **Gossipsub-Plus**, his stopgap. The wire format stays. A node asks one announcer at a time and spreads its
-  announcements over the heartbeat, at most 16 `IHAVE` messages in each.
+- **Gossipsub-Plus**, his set of better request rules (Chapter 20, Section 20.7.6). The wire format stays. A node asks
+one announcer at a time and spreads its announcements over the heartbeat, at most 16 `IHAVE` messages in each.
 - **EIP-8529 for the aggregates**, plain gossipsub for everything else.
 - **SEACAST** for everything (Chapter 35).
 
@@ -1734,7 +1735,9 @@ that of the current draft. It holds 2 of the 16 vote subnets, 3,906 votes; runs 
 tier joins no vote subnet and the 100/50 tier has 12 members in all, six in each, so it hardly tests home nodes that
 relay votes. All nodes are honest. Checking a vote costs time, but proofs, chunks and coding cost none. The code of the
 runs is public (tag `pq-slot-code` of `cskiraly/eth-networking-studies`), and version 0.4.0 of his simulator
-**Wavetank** repeats a part of them, without Gossipsub-Plus. We found no rerun by others.
+**Wavetank** repeats a part of them, without Gossipsub-Plus. We found no rerun by others. Since 26 December
+Gossipsub-Plus also has a written specification, with rules that this run did not have yet: a publisher announces its
+own message late, and the window before a second request is 800 ms.
 
 What these runs show together, by our reading: on one topic of a few hundred to two thousand votes, a pull-based
 protocol sends 1.0 to 1.5 times the minimum bytes where gossipsub sends four to eight times, and home nodes then keep
@@ -2174,19 +2177,35 @@ The first line is the important one. The design has no aggregates and few votes,
 slowest home nodes from the second slot on. The last line says why. The floor is 2.7 MB, and gossipsub brings about 70:
 nodes request the same large message from every peer that announces it. The copies fill the downlink, and the
 leftovers of one slot delay the next. **Gossipsub-Plus** changes no message. It asks one announcer at a time and
-spreads its announcements. That is enough for the usual slot. In these runs its nodes also used the 12 s drop of
-Section 36.8.10: at the end of the slot they stop sending and accepting its votes and payload timeliness votes. One run
-without this rule (one seed, payload of 1 MiB) met every deadline too.
+spreads its announcements. That is enough for the usual slot. In these runs its nodes also used the 12 s drop of Section
+36.8.10: at the end of the slot they stop sending and accepting its votes and payload timeliness votes. One run without
+this rule (one seed, payload of 1 MiB) met every deadline too.
+
+**The specifications of 26 December.** Three days later Kiraly published the request rules as a specification,
+Gossipsub-Plus, and a second one, **Gossipsub-PushPull**, in which a node pushes a message to at most two mesh peers and
+announces it to the rest at once (network-specs #345 and #346, open; explained in Chapter 20, Sections 20.7.6 and
+20.7.7). Both texts report new runs of the same slot, with 128 columns, six random networks and no 12 s drop. One node
+in ten receives no pushes and depends on requests. Counted over the last three of four slots, 99 % of the 50/25 nodes
+had the block after 6.55 s with plain gossipsub, 2.73 s with Gossipsub-Plus and 2.42 s with push-pull for every message.
+The deadline is 3 s. The median node of this tier received 74.6, 25.0 and 4.8 MB per slot. The floor for these nodes is
+2.7 MB, so push-pull comes close to one copy of everything.
+
+The new runs also test what the first ones left out, a **home proposer**. When a 50/25 node publishes the block of 0.59
+MB, only 41 % of the votes are for it with plain gossipsub. With Gossipsub-Plus it is 98 %. Most of this gain comes from
+one small rule: the proposer does not announce its own block while it is still pushing it. Without the rule, requests
+for whole blocks come to the proposer and compete with its pushes, and only 5 % of the votes are for its block.
+Push-pull is a little worse here than Gossipsub-Plus (93.7 against 98.6 % of the votes in time), because the block
+reaches the fast voters one round trip per hop later.
 
 **The block after missed slots** has its own simulations, by the same author. His draft EIP-8554, "Fast Beacon Block
 Broadcast" (open pull request EIPs #12890, 10 December 2026), cuts the block into chunks of 16 KiB that travel on the
-existing gossipsub topic. A second draft, "Bitmap-Based Chunk Broadcast" (EIPs #13020, 23 December, still without a
-number), adds bitmaps, with which nodes tell each other which chunks they hold. It names Waggle (Chapter 34) as its
-preferred transport. The runs use the five tiers of Table 36.24 with three slots in a row, a payload of 1 MiB, 128
-columns and 256 votes beside the block. Table 36.25 has the results.
+existing gossipsub topic. A second draft, EIP-8577, "Bitmap-Based Chunk Broadcast" (EIPs #13020, 23 December), adds
+bitmaps, with which nodes tell each other which chunks they hold. It names Waggle (Chapter 34) as its preferred
+transport. Section 36.11.7 explains both. The runs use the five tiers of Table 36.24 with three slots in a row, a
+payload of 1 MiB, 128 columns and 256 votes beside the block. Table 36.25 has the results.
 
 Table 36.25 - Largest block that reached 99 % of 1,000 nodes within 3 s in all nine simulated slots, by proposer
-(tested: 0.58, 1.16, 1.74 and 2.32 MB of signatures; EIPs #12890 and #13020)
+(tested: 0.58, 1.16, 1.74 and 2.32 MB of signatures; EIP-8554 and EIP-8577)
 
 | Way to send the block | Home, 25 Mbit/s up | Server, 500 Mbit/s | Data centre, 10 Gbit/s |
 |---|---:|---:|---:|
@@ -2194,11 +2213,13 @@ Table 36.25 - Largest block that reached 99 % of 1,000 nodes within 3 s in all n
 | Whole, requested from one peer at a time | none | 0.58 MB | 0.58 MB |
 | Chunks to the whole mesh | 1.16 MB | 1.16 MB | 1.16 MB |
 | Chunks as EIP-8554 recommends: push to two peers, announce to the rest | 1.16 MB | 1.74 MB | 1.74 MB |
-| Chunks with bitmaps (EIPs #13020) | 2.32 MB | 2.32 MB | 2.32 MB |
+| Chunks with bitmaps (EIP-8577) | 2.32 MB | 2.32 MB | 2.32 MB |
 
 Read three things from it. Better requests alone make the usual block safe from a server, but not from a home
-proposer. Chunks on gossipsub carry the block after one missed slot from everybody, if nodes also accept more control
-messages: the draft asks for at least 512 per heartbeat, and gossipsub's default is 10 `IHAVE`s. Only the bitmaps
+proposer. (The simulation notes do not mention the later rule of Gossipsub-Plus for the proposer.) Chunks on gossipsub
+carry the block after one missed slot from everybody, if nodes also accept more control messages. The draft asks for
+four times the largest number of chunks per block, and at least 512 per heartbeat; gossipsub's default is 10 `IHAVE`s.
+Only the bitmaps
 carried the largest block from a home line, so, in the draft's words, "the need for this EIP depends on how many
 signatures a block may hold".
 
@@ -2208,12 +2229,15 @@ signatures a block may hold".
 
 ### 36.11.5 What nobody has tested
 
-The runs of Table 36.24 and Table 36.25 come from one author, with one simulator, who also wrote the winning designs.
-His text lists the limits openly:
+The runs of Table 36.24 and Table 36.25 come from one author, who also wrote the winning designs. The texts list the
+limits openly:
 
 - **No missed slots.** In the runs of Table 36.24 every block carried one slot of signatures. Those of Table 36.25 have
   larger blocks, but no slot is missed: every slot has a block of the same size, released on time.
-- **No misbehaviour.** "No simulated node misbehaved" (EIP-8554). Nobody withholds a chunk or lies about it.
+- **Little misbehaviour.** "No simulated node misbehaved" (EIP-8554). Only the bitmaps were tested with bad peers: a
+  fifth of the nodes offered chunks of the largest block and never sent any. From a home proposer, at least 792 of the
+  799 other nodes still had the block in time in eight of nine slots, and none had it in the ninth. No proposer held
+  chunks back.
 - **No mixture.** All nodes run the same software: "We did not test a mix of upgraded and unmodified clients". An
   optional improvement will meet exactly that mixture.
 - **Almost no CPU time.** Table 36.24 charges time only for checking votes and payload timeliness votes. Checking the
@@ -2221,7 +2245,13 @@ His text lists the limits openly:
 - **One strong publisher.** In Table 36.24 a node with 10 Gbit/s publishes the block. The home builder was
   tested only for the payload.
 - **No consequences.** The model does not say how validators vote when half of the home nodes lack the block.
-- **The bitmaps ran over gossipsub's connections**, not over Waggle.
+- **The rest of the slot was improved too.** In all rows of Table 36.25 but the first, nodes also spread their gossip
+  about the payload, the columns and the votes. With unchanged gossipsub for these messages, the bitmaps still brought
+  the largest block to every node in the first slot. In the two slots after it, only 894 to 991 of 999 nodes had the
+  block of a home proposer in time.
+- **Only the signatures were cut into chunks**, and checking and rebuilding took no time. The first runs of the bitmaps
+  used gossipsub's connections. Later runs over Waggle, with the rules as written, brought every block to every node
+  within 3 s.
 
 **The devnet that runs.** orb-devnet-0 started on 17 December 2026 with PQ Orbit active from its first slot. Its public
 explorer, read on 23 December at epoch 1,486, shows the design working:
@@ -2258,12 +2288,13 @@ agreement" (01:25:22). The maximum size of a block was left for later.
 >
 > - **The question.** The block of PQ Orbit is 0.59 MB in a usual slot and up to 2.33 MB after missed slots. Must the
 >   network layer change before Izar?
-> - **The options.** (a) No change: gossipsub, and block limits that it can carry. (b) Local changes without a new
->   message, as in Gossipsub-Plus: ask one peer at a time, spread announcements. Each client can ship them alone. (c)
->   Chunks on the existing topic (EIP-8554); its commitment to the chunks is a field of the block, so it needs a fork.
->   (d) Chunks with bitmaps, preferably on Waggle (EIPs #13020). (e) A block that names the signatures instead of
->   repeating them: eight-byte references to 256 signatures take 2,048 bytes instead of 579,584 (Kiraly, "Rebuilding
->   Ethereum blocks and payloads from data the network already holds", 23 December). (f) Fewer signatures per block.
+> - **The options.** (a) No change: gossipsub, and block limits that it can carry. (b) Better rules without a new
+>   message: Gossipsub-Plus, which each client can ship alone (ask one peer at a time, spread announcements), and
+>   Gossipsub-PushPull, which needs a common switch (push to two peers, announce to the rest). (c) Chunks on the
+>   existing topic (EIP-8554); its commitment to the chunks is a field of the block, so it needs a fork. (d) Chunks with
+>   bitmaps, preferably on Waggle (EIP-8577). (e) A block that names the signatures instead of repeating them:
+>   eight-byte references to 256 signatures take 2,048 bytes instead of 579,584 (Kiraly, "Rebuilding Ethereum blocks and
+>   payloads from data the network already holds", 23 December). (f) Fewer signatures per block.
 > - **The choice and the reason.** (a) is the base case, and (b) to (e) stay possible as options. PQ Orbit was chosen
 >   because it needs little new code. A dependency on a new broadcast would give that up. Sending chunks "just to have
 >   a bit of a larger set" is not worth it now, D'Amato wrote, although he "100%" wants chunks later (chat, 01:21:50).
@@ -2273,18 +2304,174 @@ agreement" (01:25:22). The maximum size of a block was left for later.
 >   block is received" (Daniel Knopik, chat of P2P call #13, 01:34:56). Also, XMSS signatures are not unique, so a
 >   reference must name the exact bytes. (f) is free for the network, but with fewer votes per block the chain
 >   finalises less easily after missed slots.
-> - **Status.** (a): Scheduled for Izar. (b): each client's own choice, with no specification.
->   (c) and (d): Proposed. (e): Idea. (f): the specification says 1,024 signatures; a lower limit is under discussion.
+> - **Status.** (a): Scheduled for Izar. (b): Proposed, two experimental drafts of 26 December (network-specs #345 and
+>   #346); Gossipsub-Plus is each client's own choice. (c) and (d): Proposed. (e): Idea. (f): the specification says
+>   1,024 signatures; a lower limit is under discussion.
 
 Our reading: the choice fits the evidence for the votes and is a bet for the block. The simulations say that gossipsub
-with its present request rules leaves the slowest home nodes behind in a *usual* slot. The cheapest answer, (b), needs
-no fork and no agreement, so it can come as soon as a devnet shows the problem. The open question is the block after
-missed slots. No published run with whole blocks on gossipsub brought one to 99 % of the nodes in time, and a calm
-devnet will not show the problem. Somebody must stop proposers on purpose and measure the next block.
+with its present request rules leaves the slowest home nodes behind in a *usual* slot, and takes most votes away from a
+home proposer. The cheapest answer, Gossipsub-Plus, needs no fork and no agreement, so it can come as soon as a devnet
+shows the problem. The open question is the block after missed slots. No published run with whole blocks on gossipsub
+brought one to 99 % of the nodes in time, and a calm devnet will not show the problem. Somebody must stop proposers on
+purpose and measure the next block.
+
+### 36.11.7 The block in chunks: EIP-8554 and EIP-8577
+
+A gossipsub node forwards a message only when it holds and has checked all of it. For a block of 0.59 MB that wait
+repeats at every hop. The repair is to cut the block into **chunks** that a node can check one by one, so that it
+forwards the first chunk while the others are still on their way. Two drafts by Csaba Kiraly do this. **EIP-8554**
+("Fast Beacon Block Broadcast") defines the chunks and sends them over gossipsub. **EIP-8577** ("Bitmap-Based Chunk
+Broadcast") keeps the chunks and replaces the way in which nodes exchange them. We read both at their state of 26
+December 2026 (commits `9b87332` and `ff0ad06`).
+
+**What is cut.** The proposer serialises the block body and cuts it into consecutive slices of 16,384 bytes; the last
+one can be shorter. The hashes of the chunks are the leaves of a Merkle tree with room for 2,048 chunks, so the proof
+of one chunk has 11 hashes. The root of this tree and three numbers form the **descriptor** (`BlockChunksDescriptor`):
+the scheme (how the body was cut), the number of chunks, their size, and `chunks_root`. The descriptor becomes a new
+last field of the body, `body_chunks`. A descriptor cannot commit to itself, so the chunks carry the body with this
+field set to its default value, and the receiver puts the real descriptor back. The proposer signs the block as always,
+and this one signature now covers every chunk.
+
+**What travels.** The topic `beacon_block` no longer carries a whole block. It carries two kinds of message, and the
+first byte tells them apart (sizes before compression, our arithmetic from the EIP's types):
+
+```text
+0x01  BlockChunksHeader
+        block header 112 + signature 2,264                    2,376 B
+        descriptor 1 + 8 + 8 + 32                                49 B
+        proof that the body contains it, 8 x 32                 256 B
+        with the first byte                                   2,682 B
+0x02  BlockChunk
+        block_root 32 + index 2 + offset 4 + proof 11 x 32      390 B
+        chunk                                         up to  16,384 B
+        with the first byte                           up to  16,775 B
+```
+
+**What a node checks.**
+
+1. **The header message.** Is it the first for this slot and proposer? Is the parent block known and valid? Does the
+   proof lead from the descriptor to the body root in the block header? Is the signature valid, and is it the right
+   proposer? Is the number of chunks within the limit of the fork? If so, the node forwards the header to its whole
+   mesh before it sends any chunk.
+2. **Each chunk.** Is the index below the number of chunks, is the length right, and do the 11 hashes lead to
+   `chunks_root`? If so, the node stores the chunk and forwards it at once. A chunk that arrives while the node still
+   checks the header waits in a bounded buffer.
+3. **The block.** With all chunks, the node rebuilds the body, compares its root with the signed header, and runs the
+   checks that need the body, such as the number of signatures. If one fails, the block has **failed**: the node stops
+   forwarding its chunks, but it does not punish the peers that sent them, because they could not know.
+
+Table 36.26 - The usual and the largest block in chunks (our arithmetic; the largest one is the usual block plus 768
+signatures, and the few hundred bytes of each further attestation are left out)
+
+| | 256 votes | 1,024 votes |
+|---|---:|---:|
+| Signed block | 587,029 B | 2,325,781 B |
+| Body with the descriptor | 584,726 B | 2,323,478 B |
+| Chunks | 36, the last of 11,286 B | 142, the last of 13,334 B |
+| One copy: header message and all chunks | 601,484 B (+2.5 %) | 2,381,682 B (+2.4 %) |
+| Two copies of every chunk at 25 Mbit/s | 0.38 s | 1.5 s |
+| For comparison: eight whole blocks at 25 Mbit/s | 1.5 s | 6.0 s |
+| A bitmap with one bit per chunk | 5 B | 18 B |
+
+The larger gain is not in the table. Suppose Alice proposes from a home line with 25 Mbit/s up. Her first chunk leaves
+after 5.4 ms, and Carol can forward it when it arrives. A whole block reaches Carol complete only after 1.5 s.
+
+**EIP-8554: push two, announce the rest.** By default gossipsub would push every chunk to the whole mesh, and the
+median home node then received 8 to 12 copies of the block. So the EIP recommends other rules. A node pushes a new
+chunk to two random mesh peers, or to fewer if some already sent an `IDONTWANT` for it. It announces the chunk to its
+other mesh peers at once with an `IHAVE`. A peer that lacks the chunk asks one announcer with an `IWANT`, and another
+one after 200 ms. (Gossipsub-PushPull, Section 20.7.7, applies the same idea to whole messages.) The messages are those
+of gossipsub v1.2, but the libraries need changes to use them this way. They must also accept more of them: four times
+the largest number of chunks that a block may have, and at least 512 per heartbeat.
+
+Figure 36.3 - One chunk under EIP-8554, from the proposer to a peer that has to ask
+
+```mermaid
+sequenceDiagram
+    participant A as Alice<br/>(proposer, home line)
+    participant C as Carol<br/>(relay)
+    participant B as Bob<br/>(relay)
+    A->>C: BlockChunksHeader (2,682 B)
+    Note over C: checks proof, signature<br/>and proposer
+    C->>B: BlockChunksHeader (to the whole mesh)
+    A->>C: BlockChunk 5 (16,775 B)
+    Note over C: checks index, length, 11 hashes,<br/>pushes to two other peers
+    C->>B: IHAVE chunk 5 (at once)
+    B-->>C: IWANT chunk 5
+    C-->>B: BlockChunk 5
+    Note over B: holds all 36: rebuilds the body,<br/>compares the root, checks the block
+```
+
+Solid arrows are sent unasked, dashed arrows belong to a request. Bob gets chunk 5 one round trip later than the two
+peers to which Carol pushed it, but he gets it once.
+
+**EIP-8577: bitmaps.** The header, the chunks and their checks stay. The gossipsub topic is replaced by a topic of
+another transport, preferably Waggle (Chapter 34). A node no longer names chunks one by one. Its message `Have` holds
+one bit per chunk, so 5 bytes describe everything that it holds of a usual block. A `Have` is either a **holding**,
+which tells the peer not to send these chunks, or an **offer**, which invites the peer to request them. A `Want`
+requests chunks. Two nodes form a **push relation** with messages like gossipsub's `GRAFT` and `PRUNE`. A node must push
+or offer each new chunk to every relation peer that lacks it. Which of the two is its own choice, and the EIP gives an
+example schedule:
+
+- A node has about 8 relation peers. It pushes a chunk until 4 of them hold it, or 6 if its uplink has at least 500
+  Mbit/s. It offers the chunk to the others.
+- The proposer pushes each chunk to 2 peers, and the first copy of every chunk goes before the second copy of any.
+- A node keeps only as many chunks in flight as its uplink sends in 132 ms, 26 chunks at 25 Mbit/s. The others wait in
+  its own queue. There it can still drop a chunk that the peer has received from somebody else, and it sends first the
+  chunk that the fewest peers hold.
+
+Table 36.27 - Blocks from a home proposer: time until 99 % of the nodes had the block (range over nine slots), and
+copies received by the median home node, over all proposers (simulations in the assets of the two EIPs)
+
+| Signatures in the block | EIP-8554 | EIP-8577, first runs | EIP-8577, rules as written, over Waggle |
+|---|---:|---:|---:|
+| 256 (0.58 MB) | 0.97-1.20 s | 0.74-0.83 s | 0.70-0.83 s |
+| 512 (1.16 MB) | 1.33-2.98 s | 1.05-1.23 s | 0.96-1.23 s |
+| 768 (1.74 MB) | 1.93-5.20 s | 1.73-2.22 s | 1.54-2.03 s |
+| 1,024 (2.32 MB) | 2.98-5.43 s | 2.31-2.63 s | 1.87-2.29 s |
+| Copies received | 1.3-3.4 | 1.8-4.0 | 2.1-4.8 |
+
+The bitmaps make large blocks from slow links reliable. They do not save bytes. The author adds that the values were
+not tuned, and that "what each of its rules contributes to the results is not known". Section 36.11.5 lists the other
+limits of these runs.
+
+**A coded variant.** Clients may also support Reed-Solomon chunks, one parity chunk per data chunk. Any half of the set
+then rebuilds the block: 36 of 72 in a usual slot, 142 of 284 for the largest block. The EIP says that coding "showed no
+gain at the simulated sizes", and it was not simulated with the push to two peers.
+
+**What the chunks cost.** The block gets a new field and the topic new messages, so all clients must change at one
+fork. EIP-8577 adds a second protocol to every client. There is also a new kind of waste. Today a node checks a block
+before it forwards it. A chunk is forwarded before anybody can check the block, so a proposer can make the network
+carry one full set of chunks per slot that rebuilds no valid block, and no peer can be blamed for it. WOOF has the same
+gap (Section 34.6.4). A limit on the size of a body, set by each fork, bounds the damage.
+
+> **Design decision: the commitment to the chunks is a field of the block body**
+>
+> - **The question.** A relay can check a single chunk only against something that the proposer signed, and the proposer
+>   signs only the block. Where does the root of the chunks go?
+> - **The options.** (a) A descriptor in the block body, with a Merkle proof in the header message. (b) The root of the
+>   descriptor in the beacon block header. (c) A second signature, over the descriptor. (d) No new field: each chunk
+>   is a slice of the block's own SSZ tree, with a proof to the block root. (e) A header message that is the block
+>   with its large fields replaced by their roots.
+> - **The choice and the reason.** (a), proposed by Csaba Kiraly. It works for a block with many signatures and for one
+>   with a single large proof, and parity chunks fit under the same root. Consensus does not check the descriptor, so a
+>   new way to cut the block needs no fork: "one byte per block names the scheme, and clients can add schemes in
+>   ordinary releases".
+> - **If we had chosen differently.** (b) saves 224 bytes per header message, but proposer slashings, light clients, the
+>   state and the Beacon API share the type of the block header, and each would need a new type per fork. (c) costs
+>   2,264 bytes more per block and one more one-time leaf of the proposer's key. (d) suits a block with one large list;
+>   the signatures of PQ Orbit lie in several lists, and parity chunks would have no proof. (e) lets a node check the
+>   small fields before any chunk arrives, but each fork would have to name its large fields. The price of (a): a valid
+>   block with a wrong descriptor spreads only by request.
+> - **Status.** Proposed, in two open pull requests (EIPs #12890 and #13020). In no fork.
+
+EIP-8577 itself says when it is needed. With "two slots' signatures or fewer", the rules of EIP-8554 "carried the block
+in every simulated slot". So in this model a limit of 512 signatures per block would make the bitmaps unnecessary. The
+margin is thin, though: from a home proposer the slowest of the nine slots took 2.98 s of the 3 s.
 
 ## 36.12 What is decided and what is open
 
-Decided, as far as public sources show on 23 December 2026:
+Decided, as far as public sources show on 28 December 2026:
 
 - **For Izar, the first post-quantum fork:** PQ Orbit, with 256 whole votes per slot on one gossipsub topic and no
   aggregates (Scheduled, 22 December). The network protocol of today is the base case, and improvements are optional
@@ -2308,7 +2495,8 @@ Established in simulation, under the stated assumptions:
   access line matters more than speed.
 - Home nodes that do not relay do much better, and 1 Gbit nodes carry a full subnet.
 - In a usual slot of PQ Orbit, gossipsub with Prysm's settings brings the block and the payload to most 50/25 nodes too
-  late from the second slot on. Asking one peer at a time repairs this for a payload of 1 MiB.
+  late from the second slot on. Asking one peer at a time repairs this for a payload of 1 MiB. It also lets a home node
+  propose the block: 98 % of the votes are then for it, against 41 %.
 
 Open:
 
@@ -2376,8 +2564,9 @@ and node identity after elliptic curves) then asks what replaces those keys.
   PQ-Gasper and 1.26 MB today.
 - Its hard part is the block, which repeats the signatures: 0.59 MB in a usual slot and up to 2.33 MB after missed
   slots, due within 3 s. In simulation, gossipsub with Prysm's settings brought the usual block to 7 to 26 of 100 slow
-  home nodes in time from the second slot on; Gossipsub-Plus and SEACAST brought it to all. Blocks after missed slots
-  needed chunks.
+  home nodes in time from the second slot on; Gossipsub-Plus and SEACAST brought it to all. In later runs a push-pull
+  variant of gossipsub needed 4.8 MB per slot at such a node, against 25.0 MB with Gossipsub-Plus and 74.6 MB with plain
+  gossipsub. Blocks after missed slots needed chunks.
 - For Izar the developers keep gossipsub as the base case and allow optional improvements (ACDC #194, 22 December 2026).
   The maximum size of a block is still open.
 - No broadcast can go below one copy per node: 7.7 Mbit/s for one subnet, half of a 15 Mbit/s uplink. A design helps
@@ -2579,10 +2768,18 @@ and node identity after elliptic curves) then asks what replaces those keys.
   slow links, has no launch date yet.
 - **Receive floor** - the bytes that a node must receive in a slot if every message on its topics reaches it exactly
   once; real traffic is a multiple of it.
-- **Gossipsub-Plus** - Csaba Kiraly's stopgap for gossipsub without a new message format: a node requests a missing
-  message from one announcer at a time and spreads its announcements over the heartbeat.
+- **Gossipsub-Plus** - Csaba Kiraly's request rules for gossipsub without a new message format: a node requests a
+  missing message from one announcer at a time and spreads its announcements over the heartbeat; a draft specification
+  since 26 December 2026.
+- **Gossipsub-PushPull** - his second draft: a node pushes a message to at most two mesh peers and announces it to the
+  rest at once.
 - **EIP-8554** - "Fast Beacon Block Broadcast", a draft (open pull request EIPs #12890) that cuts the beacon block into
-  chunks of 16 KiB on the existing gossipsub topic.
+  chunks of 16 KiB on the existing gossipsub topic; a node pushes each chunk to at most two peers and announces it to
+  the rest.
+- **EIP-8577** - "Bitmap-Based Chunk Broadcast", a draft (open pull request EIPs #13020) that exchanges the chunks of
+  EIP-8554 with bitmaps of held chunks, preferably over Waggle.
+- **Chunk descriptor** - in EIP-8554, a new field of the block body with the way the body was cut, the number and the
+  size of the chunks and the Merkle root over them; one proposer signature thus covers every chunk.
 
 ## Sources and further reading
 
@@ -2676,12 +2873,13 @@ Added for the update of 7 December 2026:
 - Post-quantum consensus-layer breakout #7 (4 December 2026): chat, transcript and machine summary in the ethereum/pm
   repository, folder `pqcl/2026-12-04_007/`. Quote the raw transcript for WOOF: the corrected transcript and the
   summary turn "Woolf" into "Waggle".
-- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme
+  behind
   the 2,264 bytes, under audit; explained in Chapter 26, Section 26.8.4.
 
 For PQ Orbit on the wire and the devnets (read on 23 December 2026):
 
-- Izar specification: <https://github.com/ethereum/consensus-specs/tree/v1.7.2/specs/izar> - `p2p-interface.md` has the
+- Izar specification: <https://github.com/ethereum/consensus-specs/tree/v1.7.3/specs/izar> - `p2p-interface.md` has the
   single vote topic and the removed topics, `validator.md` the order in which a proposer packs votes.
 - Csaba Kiraly, "What a node must receive in a post-quantum slot":
   <https://notes.ethereum.org/@cskiraly/pq-slot-bytes> - the receive floors; and the summary "Post-quantum blocks and
@@ -2690,7 +2888,11 @@ For PQ Orbit on the wire and the devnets (read on 23 December 2026):
 - Csaba Kiraly, "Rebuilding Ethereum blocks and payloads from data the network already holds":
   <https://ethresear.ch/t/rebuilding-ethereum-blocks-and-payloads-from-data-the-network-already-holds/26525>.
 - EIP-8554, "Fast Beacon Block Broadcast": <https://github.com/ethereum/EIPs/pull/12890> - open pull request, head
-  `6a42ef2`; and "Bitmap-Based Chunk Broadcast": <https://github.com/ethereum/EIPs/pull/13020> - draft pull request.
+  `9b87332`; and EIP-8577, "Bitmap-Based Chunk Broadcast": <https://github.com/ethereum/EIPs/pull/13020> - draft pull
+  request, head `ff0ad06` (both of 26 December 2026). Each has a page `simulations.md` in its assets.
+- Gossipsub-Plus and Gossipsub-PushPull: <https://github.com/ethereum/network-specs/pull/345> and
+  <https://github.com/ethereum/network-specs/pull/346> - open pull requests of 26 December 2026; the runs are described
+  in <https://notes.ethereum.org/@cskiraly/gossipsub-plus-pushpull>.
 - Kamil Salakhiev, report on pq-devnet-2, 3 and 4: <https://notes.ethereum.org/@kamilsa/rJc7jEKxQg>.
 - ethpandaops, specifications of the devnets: <https://notes.ethereum.org/@ethpandaops/pq-devnet-5>,
   <https://notes.ethereum.org/@ethpandaops/orb-devnet-0> and <https://notes.ethereum.org/@ethpandaops/orb-devnet-1>.

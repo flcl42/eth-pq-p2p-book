@@ -1251,7 +1251,7 @@ Specifications and EIPs:
 - `ethereum/consensus-specs`, `specs/fulu/partial-columns/p2p-interface.md` and `specs/gloas/p2p-interface.md` -
   cell-level deltas and the Gloas column format and gossip rules.
 - `ethereum/consensus-specs`, `configs/mainnet.yaml` - fork epochs, `BLOB_SCHEDULE`, `GAS_LIMIT_SCHEDULE`, custody
-  parameters (checked at commit `b0ed6f5`, 22 December 2026).
+  parameters (checked at commit `b756863`, 25 December 2026).
 - `ethereum/execution-apis`, `src/engine/cancun.md`, `osaka.md`, `amsterdam.md` - `engine_getBlobsV1` to `V4`.
 - EIP-4844, EIP-7594, EIP-7691, EIP-7892, EIP-8070, EIP-8136, EIP-8371, EIP-8408 (copies in
   `sources/raw/data-availability/`) - the designs, rationales and security sections.

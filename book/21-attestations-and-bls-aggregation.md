@@ -743,10 +743,10 @@ aggregate signature. It travels on the global topic `attester_slashing`, and a b
 
 Here the aggregate signature becomes a risk. The verifier adds the public keys of all listed validators and checks the
 signature against that one sum. Whoever finds the private key of the sum can forge a vote in the name of all of them,
-and section 24.4.6 follows this attack. EIP-8560 therefore stops the evidence from the Glamsterdam fork
-until Izar: a node `IGNORE`s every message on the `attester_slashing` topic, and it `REJECT`s a block that contains an
-attester slashing. The votes themselves do not change. Izar allows the evidence again, because there each listed
-validator has its own signature.
+and section 24.4.6 follows this attack. EIP-8560 therefore stops the evidence from 7 January 2027 until Izar: a node
+`IGNORE`s every message on the `attester_slashing` topic, and it `REJECT`s a block that contains an attester slashing.
+The votes themselves do not change. Izar allows the evidence again, because there each listed validator has its own
+signature.
 
 ## 21.10 The second pipeline: sync committees
 
@@ -1119,7 +1119,7 @@ selection proofs of the sync committee. Izar replaces the reveal with a hash-bas
 
 Primary sources:
 
-- `ethereum/consensus-specs` at commit `b0ed6f5` (22 December 2026),
+- `ethereum/consensus-specs` at commit `b756863` (25 December 2026),
   https://github.com/ethereum/consensus-specs - `specs/phase0/validator.md` (committee assignment, lookahead,
   `is_aggregator`, aggregation and deadlines), `specs/phase0/p2p-interface.md` (topics, validation, subnet backbone,
   the design rationale section), `specs/electra/beacon-chain.md`, `validator.md` and `p2p-interface.md`

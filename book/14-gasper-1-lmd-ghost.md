@@ -685,10 +685,10 @@ slashed, and once the node has the evidence it puts the validator in `equivocati
 (Chapter 15). The same vote arrives many times, alone on a subnet, inside aggregates and inside blocks; the rule makes
 all copies after the first harmless.
 
-Glamsterdam changes two details. The store orders votes by their slot instead of their target epoch, and it records
-next to the root whether the voter saw the block's payload (`payload_present`, Chapter 16). And until Izar nodes no
-longer accept evidence of double votes (EIP-8560), so the set of ignored validators does not grow; Chapter 15 explains
-why.
+Glamsterdam changes two details. The store orders votes by their slot instead of their target epoch, and it records next
+to the root whether the voter saw the block's payload (`payload_present`, Chapter 16). A third change does not wait for
+that fork: from 7 January 2027 until Izar, nodes accept no evidence of double votes (EIP-8560), so the set of ignored
+validators does not grow; Chapter 15 explains why.
 
 The weight of a block is then the sum of the effective balances of all validators whose latest vote names that block
 or one of its descendants. The latest vote keeps its weight until the validator votes again. A validator that goes
@@ -884,7 +884,7 @@ for blocks (Chapter 19). The body is where the network's other messages end up. 
 
 - `randao_reveal` (section 14.4.1) and `graffiti`, 32 free bytes;
 - `attestations`: at most 8 aggregates, which the proposer builds from the aggregates it received (Chapter 21);
-- `proposer_slashings` and `attester_slashings`: evidence of equivocation (Chapter 15). From Glamsterdam to Izar the
+- `proposer_slashings` and `attester_slashings`: evidence of equivocation (Chapter 15). From 7 January 2027 to Izar the
   second list must be empty (EIP-8560);
 - `voluntary_exits` and `bls_to_execution_changes`: validator management;
 - `deposits` and `eth1_data`: the old deposit mechanism, unused since Fulu. Hegotá removes both fields (EIP-8015,
@@ -1111,7 +1111,7 @@ built from scratch for them (lean consensus), and Chapter 31 compares the design
 
 Primary sources:
 
-- Consensus specifications, <https://github.com/ethereum/consensus-specs> (commit `b0ed6f5`, 22 December 2026):
+- Consensus specifications, <https://github.com/ethereum/consensus-specs> (commit `b756863`, 25 December 2026):
   `specs/phase0/beacon-chain.md` for the time constants, `Validator`, `AttestationData`, `get_seed`,
   `compute_committee`, the shuffle and proposer selection; `specs/phase0/fork-choice.md` for `get_head`,
   `get_weight`, `validate_on_attestation` and `update_latest_messages`; `specs/phase0/validator.md` for duties,
@@ -1129,7 +1129,8 @@ Primary sources:
   ahead (Fulu).
 - EIP-8061, <https://eips.ethereum.org/EIPS/eip-8061>, and EIP-8045, <https://eips.ethereum.org/EIPS/eip-8045> - churn
   limits, and no slashed proposers (Glamsterdam).
-- EIP-8558 (PQ Orbit), <https://eips.ethereum.org/EIPS/eip-8558>, and EIP-8561, <https://eips.ethereum.org/EIPS/eip-8561>
+- EIP-8558 (PQ Orbit), <https://eips.ethereum.org/EIPS/eip-8558>, and EIP-8561,
+  <https://eips.ethereum.org/EIPS/eip-8561>
   - who votes in Izar, and the maximum effective balance of 8,192 ETH.
 - Neu, Tas and Tse, "Ebb-and-Flow Protocols", <https://arxiv.org/abs/2009.04987> - why an available chain is paired
   with a finality gadget, and the first attack on Gasper.

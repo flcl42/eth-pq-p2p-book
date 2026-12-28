@@ -583,10 +583,10 @@ infrastructure of large staking pools. Note also that consolidation works agains
 EIP-7251 a validator can hold up to 2,048 ETH, and up to 8,192 ETH after Izar (EIP-8561). So the same stake can sit
 behind far fewer keys, and fewer keys means less work for Mallory.
 
-One stolen key can also do more harm than its own stake. Since Electra one attester slashing can name the validators
-of a whole slot, up to 131,072 of them, and today it is checked against the sum of their BLS keys. If curves become
-weak, a forger may need only one discrete logarithm, that of the sum. This was the reason to switch off attester
-slashings from Glamsterdam until Izar (EIP-8560, Section 41.8.1).
+One stolen key can also do more harm than its own stake. Since Electra one attester slashing can name the validators of
+a whole slot, up to 131,072 of them, and today it is checked against the sum of their BLS keys. If curves become weak, a
+forger may need only one discrete logarithm, that of the sum. This was the reason to switch off attester slashings from
+7 January 2027 until Izar (EIP-8560, Section 41.8.1).
 
 For the network, though, the main problem with validators is not the attack. It is the cure. Chapter 21 showed that
 the beacon chain lets about 790,000 validators vote in every epoch because BLS signatures can be added together: a
@@ -1145,9 +1145,9 @@ Table 25.9 - Post-quantum items by fork (23 December 2026)
 
 | Fork | Date | Post-quantum items | Status |
 |---|---|---|---|
-| Glamsterdam (Gloas / Amsterdam) | mainnet 26 January 2027, 14:40:23 UTC, epoch 505,600 | no new cryptography; attester slashings switched off as a precaution (EIP-8560) | Scheduled; on Sepolia since 6 October, on Hoodi since 15 December 2026 |
+| Glamsterdam (Gloas / Amsterdam) | mainnet 26 January 2027, 14:40:23 UTC, epoch 505,600 | no new cryptography; attester slashings are off as a precaution since 7 January, by a soft fork of its own (EIP-8560) | Scheduled; on Sepolia since 6 October, on Hoodi since 15 December 2026 |
 | Hegotá (Heze / Bogotá) | none; developers name the first or second quarter of 2027 | accounts: frame transactions with leanSPHINCS (EIP-8141), switching off an ECDSA key (EIP-7851), restricted `ecRecover` (EIP-8151); validators: registry of post-quantum keys (EIP-8483), no new `0x00` validators (EIP-8365) | Scheduled; `hegota-devnet-0` since 14 December 2026 |
-| Izar | none; developers name the end of March to May 2027 | leanXMSS signatures and a new RANDAO (EIP-8530), PQ Orbit (EIP-8558), no sync committees (EIP-8390), exits as requests (EIP-8531), larger validators (EIP-8561), sweep threshold (EIP-8148) | Scheduled on 22 December 2026 (ACDC #194) |
+| Izar | none; developers name the end of March to May 2027 | leanXMSS signatures and a new RANDAO (EIP-8530), PQ Orbit (EIP-8558), no sync committees (EIP-8390), larger validators (EIP-8561), a sweep threshold per validator (EIP-8148) | Scheduled on 22 December 2026 (ACDC #194) |
 | a later fork (J* is a placeholder) | none; after leanVM, which the EF's plan expects at the end of July 2027 | aggregation by proofs so that all validators vote again (PQ-Gasper or PQ-DC, undecided); blobs without KZG (EIP-8479); aggregated account signatures (EIP-8288) | Proposed |
 | K* and later | none | ideas: shorter slots; finality in one round | Proposed or Idea |
 
@@ -1608,7 +1608,8 @@ Primary sources:
 - Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum",
   <https://eprint.iacr.org/2025/055.pdf> - the paper behind the validator signature scheme.
 - leanXMSS, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026), and leanSPHINCS,
-  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`) - the normative specifications in Lean 4; the security
+  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`) - the normative specifications in Lean 4; the
+  security
   statements are in `formal/Statements/`. The Izar specification sets `XMSS_SIGNATURE_SIZE` to 2264.
 - Buterin, "Why 160 bits should be Ethereum's long-term security level" (14 December 2026),
   <https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775> - the reasons for
@@ -1616,7 +1617,7 @@ Primary sources:
 - EIP-8530 "Post-Quantum Consensus Signatures" (Draft, 3 December 2026), discussion
   <https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592/2> - written for PQ-Gasper, now
   the signature part of Izar.
-- Specifications of Heze and Izar on consensus-specs `master` at `b0ed6f5` (22 December 2026),
+- Specifications of Heze and Izar on consensus-specs `master` at `b756863` (25 December 2026),
   <https://github.com/ethereum/consensus-specs/tree/master/specs>, folders `heze` and `izar`; FOCIL is in
   `specs/_features/eip7805/`.
 - EIP-8558 "PQ Orbit", <https://eips.ethereum.org/EIPS/eip-8558>; EIP-8560, <https://eips.ethereum.org/EIPS/eip-8560>
@@ -1671,7 +1672,8 @@ Roadmaps, forum posts and talks:
   the case for hash-based validator signatures.
 - "Lattice-based signature aggregation" (May 2025), <https://ethresear.ch/t/22282> - the measured lattice
   alternative.
-- "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers" (September 2026), <https://ethresear.ch/t/26003>.
+- "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers" (September 2026),
+  <https://ethresear.ch/t/26003>.
 - Buterin, "LMD GHOST with ~256 validators and a fast-following finality gadget" (2025), <https://ethresear.ch/t/22856>
   - the origin of decoupled voting and its post-quantum motivation.
 - EF blog, "Lean Ethereum" (31 July 2025), <https://blog.ethereum.org/2025/07/31/lean-ethereum>.

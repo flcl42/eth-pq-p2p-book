@@ -820,12 +820,11 @@ by the blob count. EIP-8479 would raise them from 0.35 to 0.38 MB. So the step t
 far less than the votes did; its cost lies in proving.
 
 For the beacon block there are now proposals that work like the columns do today. EIP-8554 (open pull request) cuts the
-block into chunks that a node can check one by one. A draft of 23 December, "Bitmap-Based Chunk Broadcast" (open pull
+block into chunks that a node can check one by one. A second draft, EIP-8577, "Bitmap-Based Chunk Broadcast" (open pull
 request #13020), adds bitmaps, so that nodes ask only for the chunks they lack, as EIP-8136 does with cells. In
 Kiraly's simulations of 1,000 nodes, 99 % of them then had a block with 2.32 MB of signatures within 3 seconds, also
-from a home proposer. With the forwarding of EIP-8554 alone the limit for a home proposer was 1.16 MB
-(ethereum-magicians.org topic
-30909).
+from a home proposer. With the forwarding of EIP-8554 alone the limit for a home proposer was 1.16 MB (Chapter 36,
+Section 36.11.7).
 
 ## 40.6 Timing: why data availability can come later than signatures
 
@@ -1131,6 +1130,6 @@ Research posts and code:
 - Csaba Kiraly, "Post-quantum blocks and payloads: how large can they get, and can home nodes keep up?",
   https://ethresear.ch/t/26527 (2026-12-23), and "What a node must receive in a post-quantum slot",
   https://notes.ethereum.org/@cskiraly/pq-slot-bytes - the bytes of Section 40.5.6.
-- Csaba Kiraly, "Bitmap-Based Chunk Broadcast", https://ethereum-magicians.org/t/30909 (2026-12-23) - chunks and
-  bitmaps for the beacon block.
+- Csaba Kiraly, EIP-8577, "Bitmap-Based Chunk Broadcast", https://ethereum-magicians.org/t/30909 (2026-12-23) - chunks
+  and bitmaps for the beacon block.
 

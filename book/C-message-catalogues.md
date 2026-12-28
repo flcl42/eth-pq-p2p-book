@@ -1,13 +1,13 @@
 # Appendix C. Message catalogues
 
-Every value in this appendix is copied from a specification file. It was checked again on **23 December 2026**, against
-these commits: `consensus-specs` b0ed6f5 (master, 22 December), `ethereum/network-specs` 42ceb27 (22 December), the
-branch `pq` of `consensus-specs` at 4aa9b2e (15 December), `libp2p-specs` d017f46 (14 December), `leanSpec` 657c740 (29
-November), ethereum/EIPs PR #12671 at `cb6bac6`, PR #11905 at `f7f0cfb` and PR #12792 at `2d8a596`, and
-`cskiraly/seacast-spec` at release v0.12.0 and `main` `de083e75`. The ethp2p tables were read at
-ethp2p 22d4397 (17 December). Status words follow the book's list:
-Mainnet, Scheduled, Specified, Devnet, Proposed, Idea, Abandoned. Appendix E indexes the EIPs named here. Appendix D
-holds the constants. The last column of each table gives the chapter that explains the entry.
+Every value in this appendix is copied from a specification file. It was checked on **23 December 2026**, and where a
+source changed after that on **28 December 2026**, against these commits: `consensus-specs` b756863 (master, 25
+December), `ethereum/network-specs` 42ceb27 (22 December), the branch `pq` of `consensus-specs` at 4aa9b2e (15
+December), `libp2p-specs` d017f46 (14 December), `leanSpec` 657c740 (29 November), ethereum/EIPs PR #12671 at `cb6bac6`,
+PR #11905 at `f7f0cfb` and PR #12792 at `2d8a596`, and `cskiraly/seacast-spec` at release v0.13.0.
+The ethp2p tables were read at ethp2p 22d4397 (17 December). Status words follow the book's list: Mainnet, Scheduled,
+Specified, Devnet, Proposed, Idea, Abandoned. Appendix E indexes the EIPs named here. Appendix D holds the constants.
+The last column of each table gives the chapter that explains the entry.
 
 `network-specs` is the renamed `ethereum/devp2p`. Since 4 December 2026 its discovery files are in `discovery/`,
 `caps/eth.md` and `caps/snap.md` in `execution/`, and `rlpx.md` in `transport/`.
@@ -234,11 +234,11 @@ commit 3389435 (2026-12-05) inclusion lists (FOCIL, EIP-7805) are no longer part
 changes the types on two topics.
 
 Table C.11 - gossip topics of Gloas (Scheduled), of Heze and of EIP-7805 on top of Heze (Specified). None is on
-Mainnet. `consensus-specs` b0ed6f5; the EIP-7805 rows at 02c6914 (2026-12-05).
+Mainnet. `consensus-specs` b756863; the EIP-7805 rows at 02c6914 (2026-12-05).
 
 | Fork | Topic name | Message type | Change | Subnets | Chapter |
 |---|---|---|---|---|---|
-| Gloas | `beacon_block` | `SignedBeaconBlock` (modified: carries the signed bid; a block with an attester slashing is rejected, EIP-8560) | modified | 1 | 16 |
+| Gloas | `beacon_block` | `SignedBeaconBlock` (modified: carries the signed bid; a block with an attester slashing is rejected, as in Fulu from epoch 501,248, EIP-8560) | modified | 1 | 16 |
 | Gloas | `beacon_aggregate_and_proof` | `SignedAggregateAndProof` (modified) | modified | 1 | 16, 21 |
 | Gloas | `beacon_attestation_{subnet_id}` | `SingleAttestation` (modified: `index` is 0 or 1) | modified | 64 | 16, 21 |
 | Gloas | `data_column_sidecar_{subnet_id}` | `DataColumnSidecar` (modified: commitments come from the bid) | modified | 128 | 16, 23 |
@@ -246,7 +246,7 @@ Mainnet. `consensus-specs` b0ed6f5; the EIP-7805 rows at 02c6914 (2026-12-05).
 | Gloas | `execution_payload` | `SignedExecutionPayloadEnvelope` | new | 1 (global) | 16 |
 | Gloas | `payload_attestation_message` | `PayloadAttestationMessage` | new | 1 (global) | 16 |
 | Gloas | `proposer_preferences` | `SignedProposerPreferences` | new | 1 (global) | 16 |
-| Gloas | `attester_slashing` | `AttesterSlashing` (ignored from the fork until Izar, EIP-8560) | modified | 1 | 16, 21 |
+| Fulu, from epoch 501,248 | `attester_slashing` | `AttesterSlashing` (ignored until Izar, EIP-8560) | modified | 1 | 15, 21 |
 | Heze | `beacon_block` | `SignedBeaconBlock` (modified body) | modified | 1 | 41 |
 | Heze | `execution_payload` | `SignedExecutionPayloadEnvelope` (modified `ExecutionRequests`: PQ registrations) | modified | 1 | 41 |
 | EIP-7805 (on Heze) | `execution_payload_bid` | `SignedExecutionPayloadBid` (modified) | modified | 1 | 16 |
@@ -262,7 +262,7 @@ ResourceUnavailable; 128 to 255 are client-specific.
 "Current" means the specification uses the protocol and does not mark it deprecated. "Superseded" means a newer version
 exists and the older text still stands. "Deprecated" means the specification uses that word.
 
-Table C.12 - request/response protocols up to Heze (`consensus-specs` b0ed6f5; the `inclusion_lists_by_indices/1` row at
+Table C.12 - request/response protocols up to Heze (`consensus-specs` b756863; the `inclusion_lists_by_indices/1` row at
 02c6914, 2026-12-05). Izar adds `metadata/4` and removes the light-client protocols (Section C.13).
 
 | Protocol ID (name/version) | Request | Response | Fork introduced | Status | Chapter |
@@ -455,8 +455,10 @@ reset a stream with `NOT_INTERESTED` (`0x8ef53bd0`). The merged text says that t
 
 A binding fills Waggle's opaque fields for one kind of object. All three texts below are open pull requests to the EIPs
 repository. The third, WOOF, was a draft outside that repository until early December 2026; since then it is EIP-8529
-(pull request #12792). A fourth text, an open pull request to `network-specs` (#343, 22 December 2026), describes the
-broadcast of leanVM proofs over Waggle.
+(pull request #12792). An open pull request to `network-specs` (#343, 22 December 2026) gives WOOF a second text,
+`consensus/woof.md`. Its containers and messages are those of Table C.22; a few validation rules differ (Chapter 34,
+Section 34.6.4). EIP-8577 (pull request #13020) proposes a fourth binding, for the chunks of the beacon block; Chapter
+36, Section 36.11.7, describes its messages.
 
 Table C.20 - EIP-8411 over Waggle (ethereum/EIPs PR #12671, commit `cb6bac6`; open draft pull request). Proposed.
 
@@ -500,11 +502,10 @@ notes.ethereum.org (fetched 2026-12-02). Proposed.
 ## C.12 SEACAST
 
 SEACAST is Csaba Kiraly's broadcast design for large objects (Chapter 35). It exists only in its author's specification
-repository `cskiraly/seacast-spec`, so it is Proposed. The tables follow release v0.12.0 (2026-11-22) of
-`seacast-lite.md`, and `seacast.md` and `seacast-bindings.md` at `main` `de083e75` (2026-11-26), whose changelog says
-that no rule changed against v0.12.0.
+repository `cskiraly/seacast-spec`, so it is Proposed. The tables follow release v0.13.0 (2026-12-27) of
+`seacast-lite.md`, `seacast.md` and `seacast-bindings.md`.
 
-Table C.23 - SEACAST Lite on gossipsub's wire (`seacast-lite.md` §1-§2, v0.12.0). It adds no protobuf field: chunks are
+Table C.23 - SEACAST Lite on gossipsub's wire (`seacast-lite.md` §1-§2, v0.13.0). It adds no protobuf field: chunks are
 gossipsub messages on one topic, and bitmaps travel as message-ID strings inside existing control fields. Every peer on
 the topic must run it. Proposed.
 
@@ -532,22 +533,22 @@ size. Proposed.
 | `0x07` | CHUNK of a cell | `CellChunk`: `group`, `index`, `cell` (2,048 bytes), `proof` (KZG), `header` | 199,091 | 35 |
 | `0x08` | EVIDENCE | reserved: none in this version | - | 35 |
 
-Table C.25 - SEACAST bindings (`seacast-bindings.md`, `main` `de083e75`). All Proposed.
+Table C.25 - SEACAST bindings (`seacast-bindings.md`, v0.13.0). All Proposed.
 
 | Binding | How SEACAST's messages travel | Chapter |
 |---|---|---|
 | libp2p stream, `/seacast/2.0.0` | encoded messages in frames on a stream of its own | 35 |
-| Waggle (`/waggle/1.0`) | one topic per object type; each message is one `ObjectPieces`: `objectID` = the 35-byte `GroupId` (the one byte `0x00` for JOIN, GRAFT and PRUNE), `piecesMetadata` = the encoded message (for a chunk, its kind byte alone), `pieces` = the compressed chunk body | 34, 35 |
-| gossipsub | SEACAST Lite's strings (Table C.23), with flags under version 4 of the strings | 35 |
+| Waggle (`/waggle/1.0`) | one topic per object type; a node writes to a peer on the stream that the peer opened; each message is one `ObjectPieces`: `objectID` = the 35-byte `GroupId` (the one byte `0x00` for JOIN, GRAFT and PRUNE), `piecesMetadata` = the encoded message (for a chunk, its kind byte alone), `pieces` = the compressed chunk body | 34, 35 |
+| gossipsub | SEACAST Lite's strings (Table C.23), with flags under version 4 of the strings; a holding may overtake an older ask | 35 |
 | gossipsub partial messages | `partsMetadata.available` and `partsMetadata.requests`, `partialMessage`, with extension fields | 35 |
 | native QUIC (draft) | one stream per chunk, so that a written chunk can be cancelled by resetting its stream | 35 |
 
 ## C.13 Izar: the networking of PQ Orbit
 
 Izar is the fork after Hegotá. PQ Orbit (EIP-8558) was scheduled for it on 22 December 2026 (Chapter 31, Section 31.6).
-The fork has no date. The source is `specs/izar/p2p-interface.md` of `consensus-specs` b0ed6f5, a work in progress. No
-new network protocol is required: the topics run on gossipsub as before. "Size" is the uncompressed SSZ size, by our
-arithmetic from the containers and `XMSS_SIGNATURE_SIZE` = 2,264.
+The fork has no date. The source is `specs/izar/p2p-interface.md` of `consensus-specs` b756863 (25 December), a work in
+progress. No new network protocol is required: the topics run on gossipsub as before. "Size" is the uncompressed SSZ
+size, by our arithmetic from the containers and `XMSS_SIGNATURE_SIZE` = 2,264.
 
 Table C.26 - gossip topics in Izar (Scheduled).
 
@@ -564,7 +565,7 @@ Table C.26 - gossip topics in Izar (Scheduled).
 | `data_column_sidecar_{subnet_id}` | as in Gloas | `DataColumnSidecar` | variable | 28, 31 |
 | `beacon_aggregate_and_proof` | **removed** | XMSS signatures cannot be aggregated like BLS signatures | - | 28, 31 |
 | `beacon_attestation_{subnet_id}`, subnets 1 to 63 | **removed** | one subnet is left | - | 28, 31 |
-| `voluntary_exit` | **removed** | exits are execution-layer requests (EIP-8531) | - | 28, 31 |
+| `voluntary_exit` | **removed** | a validator exits with a withdrawal request from its execution address (EIP-7002) | - | 28, 31 |
 | `bls_to_execution_change` | **removed** | the operation is disabled | - | 28, 31 |
 | `sync_committee_contribution_and_proof`, `sync_committee_{subnet_id}` | **removed** | sync committees are removed (EIP-8390) | - | 28, 31 |
 | `light_client_finality_update`, `light_client_optimistic_update` | **removed** | the light-client protocol is gone | - | 28, 31 |

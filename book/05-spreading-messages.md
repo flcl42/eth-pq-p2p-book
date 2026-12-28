@@ -334,11 +334,12 @@ his mesh peers at once. His other peers only hear the identifiers in IHAVE, and 
 it with IWANT.
 
 The mesh path is eager push: fast for the bulk. The IHAVE/IWANT path is a lazy announcement followed by a pull: cheap
-for the tail. This is the Demers lesson turned into a protocol. Unlike Plumtree, the mesh keeps several eager paths
-into every node, so one silent mesh peer delays nothing. The price is duplicates: a node receives a full copy from
-each mesh peer that forwards before it learns that the node already has it. That is at most one fewer than its
-actual mesh degree, which lies between `D_low` and `D_high`; Chapter 19 (Table 19.3) compares the modelled and
-measured numbers.
+for the tail. This is the Demers lesson turned into a protocol. Unlike Plumtree, the mesh keeps several eager paths into
+every node, so one silent mesh peer delays nothing. The price is duplicates: a node receives a full copy from each mesh
+peer that forwards before it learns that the node already has it. That is at most one fewer than its actual mesh degree,
+which lies between `D_low` and `D_high`; Chapter 19 (Table 19.3) compares the modelled and measured numbers. A draft of
+December 2026, Gossipsub-PushPull, moves the border between the two paths: a node pushes to only two mesh peers and
+announces to the rest at once (Chapter 20, Section 20.7.7).
 
 The simulator lets us measure the step from flooding to the mesh.
 

@@ -727,7 +727,7 @@ needed a new protocol version, and a version bundled all its features. With v1.3
 be dropped on its own. Partial messages (field 10), an experimental test extension and SPREAD were the first ones
 registered.
 
-Table 20.3 - Gossipsub extensions and proposals after v1.2, as of 23 December 2026
+Table 20.3 - Gossipsub extensions and proposals after v1.2, as of 28 December 2026
 
 | Proposal | What it does | Corner it moves toward | What it costs | Status |
 |---|---|---|---|---|
@@ -738,14 +738,16 @@ Table 20.3 - Gossipsub extensions and proposals after v1.2, as of 23 December 20
 | Choke (PRs #413, #681) | a receiver tells a slow duplicate sender to switch to lazy push | fewer duplicates | slower delivery if the choking guess is wrong | Proposed (open; deprioritised in 2025) |
 | v2.0 lazy mesh (PR #653) | `IANNOUNCE`/`INEED`: some mesh links announce instead of push | fewer duplicates | one round trip per lazy hop | Proposed (draft since 2024-12-14) |
 | PREAMBLE / IMRECEIVING (PRs #654, #706, #720) | announce size and ID before the body; tell peers "I am receiving it" | fewer duplicates of large messages | extra control messages | Proposed (open, as "v1.4") |
+| Gossipsub-Plus (network-specs PR #345) | a node requests a missing message from one announcer at a time and spreads its announcements | fewer duplicates; lower latency where home downlinks are full | slower delivery to nodes that receive no pushes | Proposed (experimental, opened 2026-12-26); local, no wire change |
+| Gossipsub-PushPull (network-specs PR #346) | push to at most two mesh peers, announce at once to the rest | fewer duplicates | a round trip per announced hop; fast nodes get large messages later | Proposed (experimental, opened 2026-12-26); needs v1.2 and a common switch or a new field |
 | Topic Streams (PR #729) | one long-lived stream per topic | lower latency for small messages next to large ones; fewer topic bytes | more streams | Proposed (approved by one reviewer 2026-10-21, not merged) |
 | Waggle (PR #732) | a new pubsub protocol for objects reconstructed piece by piece: one stream per topic, one message with opaque fields, no mesh and no score | depends on the rules of each binding (Chapter 34) | a new protocol beside gossipsub; each application writes its own rules and scoring | Proposed (opened 2026-08-05, text unchanged since 2026-08-06, open on 2026-11-27); bound by open drafts of EIP-8411 and EIP-8334 (Chapter 34) |
 | Routing-loop timestamps (PR #659) | reuse `seqno` as a timestamp, expire messages after about 2 minutes | robustness against lingering messages | Ethereum forbids `seqno` (`StrictNoSign`) | Proposed (draft) |
 | Generalised gossipsub (PR #664) | gossipsub split into pluggable strategies | flexibility | a large rewrite | Abandoned (closed 2025-11-26) |
 | SPREAD | sender-anonymous dissemination against validator deanonymisation | none: a privacy feature (Chapter 24) | requires `StrictNoSign` | Specified (experimental extension, merged 2026-10-09) |
 
-The rest of this section explains the four proposals that shaped the 2025-2026 debate, and then the decision that
-came out of it.
+The rest of this section explains the proposals that shaped the debate of 2025 and 2026, the decision that came out of
+it, and the two newest texts, which change how a node requests and forwards.
 
 ### 20.7.2 Partial messages: the one that shipped
 
@@ -871,12 +873,168 @@ ground for cancellation, the missing feature that ethp2p puts at the centre (Sec
 >   A rewritten Waggle specification was merged into `ethereum/network-specs` on 11 December 2026, with the status
 >   experimental.
 
+### 20.7.6 Gossipsub-Plus: ask one announcer at a time
+
+The proposals above change what peers say to each other. **Gossipsub-Plus** (Csaba Kiraly, pull request #345 of
+`ethereum/network-specs`, opened on 26 December 2026, status experimental) changes only how one node behaves. It adds
+no message, no field and no protocol ID, so a client can ship it without asking anybody. The push along the mesh stays
+as it is.
+
+**The problem.** Gossipsub v1.1 does not say how many peers a node should ask for a missing message. go-libp2p asks
+every peer that announces it. Suppose Bob, with 50 Mbit/s down, misses a payload of 1 MiB and five peers announce it.
+One copy takes 1,048,576 × 8 / 50,000,000 = 0.17 s of his line. Five copies take 0.84 s, and four of them are waste.
+rust-libp2p asks one peer (with peer scoring on) and nim-libp2p at most two, but both forget the other announcements.
+If the asked peer fails, they must wait until somebody announces the message again.
+
+**The request rule.** Bob stores every announcement of a message that he lacks. The specification calls a stored
+announcement an **offer**. He then works through his offers:
+
+1. He sends one `IWANT` to one of the peers that offered the message, and starts a clock: the **request window** `W`.
+2. While the clock runs, he asks nobody else for this message, unless the asked peer disconnects.
+3. If `W` ends without the message, he asks the next peer from his stored offers. He does not wait for a new `IHAVE`.
+4. When a copy arrives, from whomever, he stops asking. After validation he deletes the offers.
+
+He avoids peers to which he has sent an `IDONTWANT` for this message, because those may refuse to answer. Among the
+others he prefers peers that he has not asked for it yet. A peer that let a whole window pass without any answer may be
+**parked**: Bob asks it last until it answers again. Parking does not touch the score, because a slow honest peer can be
+parked too. If several peers are equal, he should not use an order that every node would compute alike, such as the
+lowest peer ID. Otherwise the whole network asks the same few peers.
+
+```mermaid
+sequenceDiagram
+    participant C as Carol
+    participant B as Bob (lacks M)
+    participant D as Dave
+    C->>B: IHAVE(M)
+    D->>B: IHAVE(M)
+    Note over B: two offers stored
+    B->>C: IWANT(M)
+    Note over B: window W runs:<br/>no second request
+    Note over C: silent
+    Note over B: W is over: Carol may be parked,<br/>next stored offer
+    B->>D: IWANT(M)
+    D->>B: M
+    Note over B: M is valid: offers deleted
+```
+
+The picture shows the failure case. Carol announced M and did not deliver. Bob loses one window. Then he can ask Dave at
+once, because he kept his offer. Without it he would also have to wait for the next announcement.
+
+**How long is the window?** `W` must cover a round trip, the wait in the peer's send queue and the transfer. A home
+uplink of 25 Mbit/s needs 336 ms for 1 MiB. If `W` is too short, Bob asks a second peer while the first copy is on its
+way. If it is too long, each silent peer costs him more time. The text gives two starting values: 800 ms where
+gossipsub fills the home downlinks, as in the slot of PQ Orbit, and 200 ms where the lines have room, as today. A
+node may also measure how fast its peers answer and set `W` from that.
+
+**Two rules for announcements.** First, a node spreads its `IHAVE`s over the heartbeat, for example in 16 steps,
+instead of sending them all at once. Otherwise all requests come back together and their answers queue on one uplink.
+Second, a publisher does not announce its own message at first. In the first moments it is the only node that has the
+message, so every request would come to it and compete with its own pushes. It starts to announce when its last push is
+written, or when a peer shows by an `IHAVE` or `IDONTWANT` that the message has spread, or after 10 heartbeats at the
+latest. For a slow proposer this rule is the most important one. In simulation, with a proposer on a 50/25 Mbit/s
+line and a block of PQ Orbit, 41 % of the votes were for its block with plain gossipsub and 98 % with Gossipsub-Plus.
+With Gossipsub-Plus but without this rule it was 5 %.
+
+**What it costs.** A node that receives pushes loses little. A node outside every mesh depends on requests, and one
+request at a time is slower than five. At today's sizes 99 % of such nodes on 500 Mbit/s had the payload after 1.37 s
+instead of 0.82 s. An attacker can use this: Mallory announces early, is asked early, and stays silent. Each such peer
+costs Bob one window. Several of them, asked one after another, can carry a message past its deadline.
+
+### 20.7.7 Gossipsub-PushPull: two pushes, then announcements
+
+Gossipsub-Plus removes duplicates that come from requests. The duplicates of the push itself remain, and at today's
+sizes they are the larger part. A second specification by the same author, **Gossipsub-PushPull** (pull request #346,
+26 December 2026, experimental), builds on the first and reduces them too. It is the lazy mesh of Section 20.7.4 with
+two differences: it uses the old messages `IHAVE` and `IWANT`, and it pushes less as the message spreads.
+
+**The rule.** Bob accepts a message M that he did not publish. He looks at his mesh peers once:
+
+1. He counts the **holders**: the mesh peers that have sent him an `IDONTWANT` for M. They have it already.
+2. He removes the holders and the peer that delivered M from the list.
+3. He pushes M to `max(0, R - holders)` of the rest, chosen at random, with `R` = 2.
+4. He announces M to all the others at once, with an `IHAVE`. He does not wait for the heartbeat.
+
+> **Example.** Bob has 8 mesh peers. Carol delivered M, and Dave has sent an `IDONTWANT`. So there is one holder, and 6
+> peers are left. Bob pushes M to max(0, 2 - 1) = 1 peer and announces it to 5. Plain gossipsub would push 6 copies. If
+> two peers had sent an `IDONTWANT`, he would push none: M has spread, and the rest can ask.
+
+A publisher still pushes to its whole mesh, because nobody else has the message yet. A network can choose the topics and
+the sizes for which the rule holds. The rule needs `IDONTWANT`, that is gossipsub v1.2, and it needs peers that treat an
+announcement well. A peer that asks five announcers at once would bring the saved copies back. There are two ways to
+know this. All nodes switch together, for example at a fork. Or a node says in its first message, the `Extensions`
+message of v1.3, that it takes announcements instead of pushes. The field for this does not exist yet.
+
+**A hidden limit.** By default a gossipsub node reads at most 10 `IHAVE` messages per peer and heartbeat
+(`MaxIHaveMessages`, a defence of Section 20.3.5). With 256 votes in a slot the limit is reached at once, and a sender
+must then push the rest. The specification therefore asks for a limit of 512. In simulation, a home node received 2.9 MB
+of votes per slot with the limit of 10 and 0.7 MB with 512.
+
+**Results.** Table 20.4 has the author's simulation of both rules: 1,000 nodes on links from 50/25 Mbit/s to 10 Gbit/s,
+all with the same software, `W` = 800 ms, means over six random networks. One node in ten receives no pushes.
+
+Table 20.4 - Gossipsub, Gossipsub-Plus and Gossipsub-PushPull in simulation (network-specs #345 and #346, 26 December
+2026; "after" for the payload counts from its release)
+
+| Load and measure | Gossipsub | Plus | Push-pull, block and payload | Push-pull, every message |
+|---|---:|---:|---:|---:|
+| **PQ Orbit** (block of 587 KB, payload of 1 MiB, 10 Gbit/s proposer) | | | | |
+| 99 % of the 50/25 Mbit/s nodes have the block after | 6.55 s | 2.73 s | 3.24 s | 2.42 s |
+| 99 % of the 50/25 Mbit/s nodes have the payload after | 10.51 s | 3.65 s | 3.84 s | 2.71 s |
+| 99 % of the 500 Mbit/s nodes have the block after | 0.68 s | 0.70 s | 2.02 s | 2.04 s |
+| received per slot, median 50/25 Mbit/s node | 74.6 MB | 25.0 MB | 10.5 MB | 4.8 MB |
+| **Today's sizes** (50/25 Mbit/s proposer) | | | | |
+| 99 % of the nodes have the block after | 0.20 s | 0.20 s | 0.45 s | 0.45 s |
+| 99 % of the nodes have the payload after | 0.97 s | 0.78 s | 1.30 s | 1.29 s |
+| received per slot, median 50/25 Mbit/s node | 16.6 MB | 13.3 MB | 11.8 MB | 6.6 MB |
+
+Read the table by rows. Where plain gossipsub fills the home downlink, both rules make slow nodes faster *and* save
+traffic. Shorter queues are worth more than the lost round trips. Fast nodes never had a queue, so they only see the
+round trips: with push-pull 99 % of them have the block after 2.04 s instead of 0.70 s. At today's sizes nobody has a
+queue, and push-pull saves half of the traffic but delays the block by a quarter of a second. This is the objection of
+Section 20.7.4 in numbers: on a line with room, an extra round trip is pure loss.
+
+There is a second price. If a home node proposes the block of PQ Orbit, the block reaches the well-connected voters
+later: 99 % of the 10 Gbit/s nodes had it after 3.26 s instead of 2.10 s. Votes are due at 3 s, and a voter without the
+block votes for an older one. By 5 s the home nodes had 93.7 % of the votes of the slot for this block, against 98.6 %
+with Gossipsub-Plus.
+
+The best mixture in these runs lets each node choose for itself. Slow nodes say that they take announcements, fast
+nodes do not. When half of the network forwarded by the rule, the median 50/25 Mbit/s node received 13.2 MB instead of
+25.0 MB, 99 % of these nodes had the block after 1.91 s instead of 2.74 s, and the fast nodes lost at most 0.1 s. Nodes
+in between (200/100 Mbit/s) saved traffic and lost some time.
+
+**What to keep in mind.** One author wrote the rules, the simulated router and the runs. The only misbehaviour that he
+tested is silence: with one node in ten announcing and never answering, the block needed 2.78 s instead of 2.42 s under
+push-pull. No peer tried to be asked first, and no run used peer scores. That matters for P₃ (Section 20.4.2), which
+expects deliveries from mesh peers: under push-pull they deliver less. A false `IDONTWANT` gets a new effect too,
+because two of them stop Bob's pushes. The other peers still get his announcement.
+
+> **Design decision: how a gossipsub node forwards a large message**
+>
+> - **The question.** Should a node keep pushing every message to its whole mesh when messages grow to a megabyte?
+>   Opened for Ethereum by network-specs #345 and #346, December 2026.
+> - **The options.** (a) Push to the whole mesh and request from every announcer, as go-libp2p does today. (b)
+>   Gossipsub-Plus: the same push, one request at a time. (c) Gossipsub-PushPull: push to two peers, minus the known
+>   holders, and announce to the rest. (d) The lazy mesh of the v2.0 draft: a random choice per peer, with two new
+>   control messages.
+> - **The choice and the reason.** Not decided. The proposals form a ladder. (b) needs no agreement between clients. In
+>   the author's runs it alone brings the block of PQ Orbit from a fast proposer to 99 % of the slow home nodes within 3
+>   s. (c) saves far more traffic, but it needs a common switch or a new field, and it slows down fast nodes. It pushes
+>   a little instead of nothing because the first hops decide the speed, and it stops pushing when `IDONTWANT`s show
+>   that the message has spread. With `R` = 1 a silent peer hurts more; with `R` = 4 the block came 0.55 s sooner, for
+>   7.9 MB instead of 4.7 MB per slot.
+> - **If we had chosen differently.** If clients keep (a), the runs say that most votes miss the block of a home
+>   proposer under PQ Orbit. With (d), pushes and announcements would be mixed at random, whether the message has just
+>   started or almost finished.
+> - **Status.** (b) and (c): Proposed, open pull requests with the status experimental and no review yet. A go-libp2p
+>   branch implements (b). No consensus specification asks for either.
+
 ## 20.8 What measurements say
 
-Gossipsub on Ethereum is one of the most measured peer-to-peer protocols in production. Table 20.4 puts the main
+Gossipsub on Ethereum is one of the most measured peer-to-peer protocols in production. Table 20.5 puts the main
 numbers of Chapter 19 and this chapter side by side.
 
-Table 20.4 - Measured behaviour of gossipsub on Ethereum
+Table 20.5 - Measured behaviour of gossipsub on Ethereum
 
 | What | Number | Source and date |
 |---|---|---|
@@ -966,8 +1124,9 @@ against a 2,408-byte vote is 55 %. The ethp2p authors report the same for today'
 the receive bandwidth for IHAVE and IWANT is almost as much as the bandwidth used to transmit the actual messages
 themselves." And IDONTWANT barely helps: a 2.4 kB vote crosses go-libp2p's 1 KB threshold, but its transfer takes about
 1 ms (2,408 × 8 / 20,000,000), so the window 2d + T of Section 20.6.3 is almost all delay. Only copies that wait in a
-queue can be saved. Izar does not require a change here; a simulation of 22 December 2026 found that plain gossipsub
-fell behind on 50/25 Mbit/s links in the PQ Orbit slot (Csaba Kiraly, https://ethresear.ch/t/26514; preliminary).
+queue can be saved. Izar does not require a change here; simulations of December 2026 found that plain gossipsub falls
+behind on 50/25 Mbit/s links in the PQ Orbit slot, and that better request rules repair it (Csaba Kiraly,
+https://ethresear.ch/t/26514, and Section 20.7.6).
 
 The drafts already adapt gossipsub at the application level. For about a day (17-18 November 2026) PQ-Gasper had a
 rule for aggregates: during the slot of the attestation, a node forwarded an aggregate only if it contained more
@@ -1016,12 +1175,13 @@ years of mainnet show no mesh failure. The v1.3 extension mechanism lets each im
 partial messages went from a merged specification (February 2026) to default-on in Lighthouse on mainnet (about October
 2026), and EIP-8411 chunks the payload on an ordinary gossipsub topic (in its merged text; an open pull request moves
 the chunks to Waggle, Chapter 34). Rules such as only-the-best forwarding, tried and dropped in the PQ-Gasper draft,
-live in the validation function. Small steps are also what client teams can agree on, in the words of a Lighthouse
-developer: "it seems its difficult for us to agree to large changes to specifications". And the replacement is young. In
-December 2026 ethp2p has no peer scoring, no discovery and no privacy layer; its wire format was replaced as a whole on
-7 December; its Reed-Solomon broadcast exists in one implementation, and the notes do not yet let a second team build a
-compatible one; its evidence is simulation; and everything that gossipsub v1.1 learned about Sybils would have to be
-learned again.
+live in the validation function. The request rule of Gossipsub-Plus is even local to one node, and in simulation it
+repairs most of what the block of PQ Orbit breaks (Section 20.7.6). Small steps are also what client teams can agree on,
+in the words of a Lighthouse developer: "it seems its difficult for us to agree to large changes to specifications". And
+the replacement is young. In December 2026 ethp2p has no peer scoring, no discovery and no privacy layer; its wire
+format was replaced as a whole on 7 December; its Reed-Solomon broadcast exists in one implementation, and the notes do
+not yet let a second team build a compatible one; its evidence is simulation; and everything that gossipsub v1.1 learned
+about Sybils would have to be learned again.
 
 **For replacing it.** The two regimes of Section 20.9 are not tuning problems. Store-and-forward makes latency grow
 with size times hops, and an extension cannot change that without per-part verification and forwarding, which is
@@ -1038,10 +1198,10 @@ stack would need to mature.
 >   per slot under PQ Orbit, and with later aggregation megabytes of votes and large proofs), should Ethereum keep
 >   gossipsub and extend it, or move to a purpose-built broadcast layer such as ethp2p? Debated in libp2p PRs and the
 >   peer-to-peer calls since 2025.
-> - **The options.** (a) Keep gossipsub and extend it (v1.3 extensions, partial messages, chunked messages,
->   application rules). (b) Run a coded broadcast beside gossipsub for the large objects only (payloads, proofs),
->   keeping gossipsub for votes and control. (c) Replace libp2p and gossipsub with a new stack (ethp2p, "ethp2p
->   unification").
+> - **The options.** (a) Keep gossipsub and extend it (v1.3 extensions, partial messages, chunked messages, application
+>   rules, better request and forwarding rules). (b) Run a coded broadcast beside gossipsub for the large objects only
+>   (payloads, proofs), keeping gossipsub for votes and control. (c) Replace libp2p and gossipsub with a new stack
+>   (ethp2p, "ethp2p unification").
 > - **The choice and the reason.** Not decided. In practice the network moves along (a): v1.3, partial messages and
 >   EIP-8411 are the steps that are specified or drafted (Hegotá declined EIP-8411 on 10 December 2026). Option (b) is
 >   what the ethp2p work prepares: its shared QUIC connection lets ethp2p streams run beside libp2p on one connection
@@ -1054,17 +1214,16 @@ stack would need to mature.
 >   IHAVE arithmetic above adds about half of the vote payload again. Option (b) splits the difference but
 >   doubles the attack surface and needs a deduplication rule between the two paths; the lean clients that run both
 >   today deduplicate at the consensus layer.
-> - **Status.** Under debate as of 23 December 2026. Izar, the post-quantum fork after Hegotá, needs no new protocol:
+> - **Status.** Under debate as of 28 December 2026. Izar, the post-quantum fork after Hegotá, needs no new protocol:
 >   gossipsub as today is its base case (All Core Devs consensus call #194, 22 December). Consensus specifications
->   mandate `/meshsub/1.1.0`; leanSpec (last changed 2026-09-02; archived on 29 November 2026 in favour of EthLib, so
->   it stays a record of the lean devnets) uses libp2p QUIC and gossipsub; two lean clients carry experimental,
+>   mandate `/meshsub/1.1.0`; leanSpec (last changed 2026-09-02; archived on 29 November 2026 in favour of EthLib, so it
+>   stays a record of the lean devnets) uses libp2p QUIC and gossipsub; two lean clients carry experimental,
 >   off-by-default ethp2p paths beside gossipsub; ethp2p has no EIP and no fork assignment; the strawmap of 2026-12-14
->   places "p2p unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub
->   draft that runs beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination
->   schedule with bindings onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was
->   faster and lighter than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section
->   35.10). For votes, a simulation of November 2026 found that gossipsub cannot carry one PQ-Gasper subnet to home
->   nodes (Chapter 36).
+>   places "p2p unification" in the fork L*. Two more candidates sit between (a) and (c): Waggle, a new pubsub draft
+>   that runs beside gossipsub on the same libp2p connections (Chapter 34), and SEACAST, a dissemination schedule with
+>   bindings onto gossipsub, Waggle and its own libp2p stream (Chapter 35). In one simulator SEACAST was faster and
+>   lighter than both gossipsub and ethp2p's coded broadcast for a 1 MiB payload (Chapter 35, Section 35.10). For votes,
+>   a simulation of November 2026 found that gossipsub cannot carry one PQ-Gasper subnet to home nodes (Chapter 36).
 
 ## 20.11 Back to the opening problem
 
@@ -1125,8 +1284,11 @@ so one set of topic score parameters covers all votes.
 - IDONTWANT (v1.2) asks mesh peers not to send a message the node already has; it can only stop copies that have not
   started, so it halves duplicates of large messages in the model but cut duplicate blocks on mainnet only from 3 to 2.
 - After v1.2, the extension mechanism of v1.3 and partial messages shipped; choke, the lazy mesh of v2.0, preamble and
-  topic streams are open drafts, each moving gossipsub toward fewer duplicates at some cost in latency. Waggle, a
-  protocol beside gossipsub, is an experimental Ethereum specification since 11 December 2026.
+  topic streams are open drafts, each moving gossipsub toward fewer duplicates at some cost in latency.
+- Two Ethereum drafts of 26 December 2026 change how a node asks and forwards. Gossipsub-Plus requests from one
+  announcer at a time and needs no agreement. Gossipsub-PushPull pushes to at most two mesh peers and announces to the
+  rest. In simulation both help slow home nodes when messages are large, and push-pull delays fast nodes.
+- Waggle, a protocol beside gossipsub, is an experimental Ethereum specification since 11 December 2026.
 - Gossipsub works for today's load, but store-and-forward and per-message overhead make large payloads and 2.4 kB
   post-quantum votes expensive; Izar's PQ Orbit keeps gossipsub and limits the votes to 256 a slot, and whether to
   extend gossipsub or later replace it with coded broadcast (ethp2p) is undecided.
@@ -1210,6 +1372,12 @@ so one set of topic score parameters covers all votes.
 - **choke / unchoke** - proposed control messages by which a receiver tells a mesh peer to switch between lazy and
   eager push.
 - **`IANNOUNCE` / `INEED`** - proposed control messages of the gossipsub v2.0 draft for lazy push on mesh links.
+- **Gossipsub-Plus** - a draft of request and announcement rules for one gossipsub node, without a new message: one
+  request at a time, paced announcements, own messages announced late.
+- **offer** - in Gossipsub-Plus, a stored announcement: one peer has announced one message that the node lacks.
+- **request window (`W`)** - the time in which a node waits for the peer it asked before it asks the next one.
+- **Gossipsub-PushPull** - a draft in which a node pushes a message to at most two mesh peers, minus those known to have
+  it, and announces it to the rest at once.
 - **store-and-forward** - forwarding a message only after receiving and validating all of it.
 - **only-the-best forwarding** - a validation rule that forwards an aggregate only if it improves on the best seen
   for its committee; specified in the PQ-Gasper draft on 17 November 2026 and abandoned the next day.
@@ -1241,6 +1409,10 @@ Primary sources:
 - libp2p PR #685 (partial messages): https://github.com/libp2p/specs/pull/685
 - libp2p PR #729 (Topic Streams): https://github.com/libp2p/specs/pull/729 ; PR #732 (Waggle):
   https://github.com/libp2p/specs/pull/732
+
+- Gossipsub-Plus: https://github.com/ethereum/network-specs/pull/345 ; Gossipsub-PushPull:
+  https://github.com/ethereum/network-specs/pull/346 (both opened on 26 December 2026) - the rules, the parameters and
+  the results of Table 20.4. The set-up of the runs is in https://notes.ethereum.org/@cskiraly/gossipsub-plus-pushpull .
 
 Measurements and discussion:
 

@@ -307,12 +307,10 @@ request**. A system contract on the execution layer collects requests; each bloc
 consensus layer processes them. Withdrawal requests (EIP-7002) and consolidation requests (EIP-7251) already work this
 way.
 
-This section describes the state of 23 December 2026. The EIP is a Draft that is Scheduled for Hegotá. Its consensus
+This section describes the state of 28 December 2026. The EIP is a Draft that is Scheduled for Hegotá. Its consensus
 side is part of **Heze**, the consensus-layer half of that fork (`specs/heze/beacon-chain.md` on the consensus-specs
 `master` branch). The signature scheme that the contract checks is under audit, and the contract is not deployed yet.
-One rule here is newer than the text of the EIP: the call ACDC #194 of 22 December removed the registration fee. The
-text still names a fee of 0.0005 ETH; the open pull request EIPs #12998 takes it out. Figure 41.2 shows the way of one
-registration.
+Figure 41.2 shows the way of one registration.
 
 Figure 41.2 - The way of one registration from the owner to Izar
 
@@ -344,8 +342,9 @@ now, not on the day of the fork.
 **Step 2: what is signed.** leanXMSS signs a message of exactly 40 bytes. Here it is a 32-byte hash and 8 zero bytes:
 
 ```text
-keccak256( POP_DOMAIN            32 B   keccak256("leanXMSS registration
-                                        proof of possession v1")
+keccak256( VALIDATOR_POP_DOMAIN  32 B   keccak256("leanXMSS validator
+                                        registration proof of
+                                        possession v1")
            chain ID              32 B
            BLS public key        48 B   of the validator
            leanXMSS public key ) 40 B
@@ -356,8 +355,8 @@ So the proof binds the new key to one BLS key on one chain. A proof for Bob's va
 a proof made on a testnet does not work on mainnet. The signature may use any of the key's one-time keys, the
 **leaves**. That leaf is then spent for ever (Section 41.4.5).
 
-The open pull request #12998 uses two different texts in the hash, one for validators and one for builders. Then nobody
-can copy a proof from one contract to the other. So this detail can still change before the contracts are deployed.
+The contract for builders uses another text in the hash ("leanXMSS builder registration …"), so nobody can copy a proof
+from one contract to the other.
 
 **Step 3: the withdrawal address calls the contract.** The call carries exactly 2,394 bytes and no ETH:
 
@@ -370,10 +369,11 @@ bytes      field                  what it is
 ```
 
 The **sweep threshold** is the balance above which a validator's surplus is paid out. Today it is fixed: 32 ETH for a
-validator with `0x01` credentials, 2,048 ETH with `0x02`. From Izar on, each validator has its own threshold between
-32 and 8,192 ETH, and that value is also the largest balance that counts for its votes. Hegotá only transports the
-number. Izar sets it without a second request from every owner. A number outside the range means "keep my old limit",
-so an owner who does not care writes 0.
+validator with `0x01` credentials, 2,048 ETH with `0x02`. From Izar on, each validator has its own threshold between 32
+and 8,192 ETH, and that value is also the largest balance that counts for its votes. Hegotá only transports the number,
+and Izar applies it. After that it cannot be changed: Izar has no request for a new threshold. A number outside the
+range means "keep my old limit", so an owner who does not care writes 0. The two bytes are a big-endian number: 2,048
+ETH is `0x0800`.
 
 **Step 4: the contract checks and queues.** It accepts the call only if all of these hold:
 
@@ -433,7 +433,9 @@ part in the RANDAO, so they need no VRF root.
 
 **The legacy key.** A validator that never registers receives a **legacy key** at Izar: 40 bytes computed from its BLS
 key, keccak256(BLS key ‖ `0x00`) followed by 8 zero bytes. Nobody knows a secret for such a key, so no signature
-verifies against it. Nobody can register it either, because nobody can make its proof of possession.
+verifies against it. Nobody can register it either, because nobody can make its proof of possession. Two open pull
+requests would simplify these values without changing their effect: the first 40 bytes of the BLS key instead of a hash
+(consensus-specs #6111), and a VRF root of zeros (#6109).
 
 **Registration can start before Hegotá.** The contract can be deployed long before the fork that activates the EIP.
 The queue is open from the first day. The consensus layer reads it only after the fork, 1,024 records per payload.
@@ -459,13 +461,12 @@ time at one payload per 12 s: 769 × 12 s = 9,228 s ≈ 2.6 hours
 ```
 
 **The blocks.** Before Hegotá the queue only grows, and what limits it is the gas of the blocks. A registration then
-costs far more than a transfer, because every request fills new storage slots. The open pull request #12998 measured
-about 642,800 gas with the rules of the new fork. A block of 200 million gas, the limit from Glamsterdam on, holds at
-most 311 of them. Potuz expected on ACDC #194 that "you can only get in, just a few of them, up to, like, 200, I
-think" (00:19:17). At 200 per block, 786,795 registrations need 3,934 blocks, 13.1 hours of blocks that carry nothing
-else. After the fork the queue empties, new requests overwrite old slots, and only the lower bound of the gas for
-calldata applies: 15,000 + 64 × 2,394 = 168,216 gas. Then a block holds up to 1,188 registrations, and the reader is
-the limit.
+costs far more than a transfer, because every request fills new storage slots. EIP-8483 gives about 642,800 gas with the
+rules of Glamsterdam. A block of 200 million gas, the limit from Glamsterdam on, holds at most 311 of them. Potuz
+expected on ACDC #194 that "you can only get in, just a few of them, up to, like, 200, I think" (00:19:17). At 200 per
+block, 786,795 registrations need 3,934 blocks, 13.1 hours of blocks that carry nothing else. After the fork the queue
+empties, new requests overwrite old slots, and only the lower bound of the gas for calldata applies: 15,000 + 64 × 2,394
+= 168,216 gas. Then a block holds up to 1,188 registrations, and the reader is the limit.
 
 **The people.** The protocol could absorb the whole validator set in a day. The real limit is human: operators must
 generate keys, staking pools must upgrade the contracts that hold their withdrawal addresses, and custodians must
@@ -520,11 +521,11 @@ think we should not deploy this contract until we have a commitment from the poo
 
 For distributed validators, whose key is held by several operators and must be generated in a multi-party computation
 (Chapter 26), the time between the contract's deployment and the fork matters most. Obol, a company that builds
-distributed-validator software, wrote on 7 December 2026 that it expects the contract "at least ~2 months, and
-possibly ~9 months" before the consensus layer reads registrations. A key must cover its next period of use before it
-is registered. Obol's five requests to Ethereum include a way to change keys later. Izar does not offer it: under its
-specification a new key means a new validator and a consolidation. An open pull request (consensus-specs #6040,
-December 2026) would allow each validator one change of its signing key.
+distributed-validator software, wrote on 7 December 2026 that it expects the contract "at least ~2 months, and possibly
+~9 months" before the consensus layer reads registrations. A key must cover its next period of use before it is
+registered. Obol's five requests to Ethereum include a way to change keys later. Izar does not offer it: under its
+specification a new key means a new validator and a consolidation. A draft, EIP-8581 (EIPs #13024, December 2026), would
+let the withdrawal address replace the key through the same contract.
 
 > **Design decision: how the registry authenticates and what it stores**
 >
@@ -577,8 +578,8 @@ December 2026) would allow each validator one change of its signing key.
 >   ETH a validator needs 13.5 days of lead time without the fee and 18 hours with 0.0005 ETH. So zero moves the
 >   burden from money to time: whoever registers in the last two weeks before the registry closes takes a risk that a
 >   fee would have removed.
-> - **Status.** Decided on 22 December 2026 ("Yep, let's do it.", Justin Traglia, 00:23:32). The EIP text of 23
->   December still has 0.0005 ETH; the open pull request EIPs #12998 removes the fee and its query function.
+> - **Status.** Decided on 22 December 2026 ("Yep, let's do it.", Justin Traglia, 00:23:32). The EIP has had no fee
+>   since 26 December.
 
 ### 41.4.4 Hash agility: what if the key format changes after registration?
 
@@ -661,12 +662,12 @@ lasts, at one vote      52,000 years               12.8 years
 kept in memory          160 MiB                    about 40 KB
 ```
 
-So an operator with 1,000 validators has two ways: many machines for weeks, or pruned keys. The price of pruning is
-the end of the key. When the last leaf is spent, the key is dead, and the Izar specification offers no way to give a
-validator a new key. Its owner would have to start a new validator and move the stake. The open pull request
-consensus-specs #6040 would allow one change of the key in the life of a validator. Nobody should plan with it. So the
-range should cover the planned life of the validator with a wide margin. One more step to 2^22 leaves costs four
-seconds per key instead of one, and lasts 51 years.
+So an operator with 1,000 validators has two ways: many machines for weeks, or pruned keys. The price of pruning is the
+end of the key. When the last leaf is spent, the key is dead, and the Izar specification offers no way to give a
+validator a new key. Its owner would have to start a new validator and move the stake. EIP-8581 would allow a change of
+the key, but it is only a draft, and its authors mean it for the fork after Izar. Nobody should plan with it. So the
+range should cover the planned life of the validator with a wide margin. One more step to 2^22 leaves costs four seconds
+per key instead of one, and lasts 51 years.
 
 **One seed, one key.** A leanXMSS key grows from a 32-byte seed. The specification says: "never call `keygen` twice with
 one seed, not even with two different `b`". An operator who wants more leaves cannot extend a pruned key. A new range
@@ -744,8 +745,16 @@ spends no leaf. An open revision of 23 December (EIPs pull request #12968) close
 list of all known keys, and a deposit for a known key fails instead of becoming a top-up.
 
 EIP-8394 is not part of the Izar specification yet, and its text still has the sizes of an earlier leanXMSS version.
-With the current sizes a deposit call would have 40 + 40 + 32 + 8 + 2,264 = 2,384 bytes (our arithmetic). On 23
-December 2026 the front-running of deposits after Izar is therefore an open point.
+With the current sizes a deposit call would have 40 + 40 + 32 + 8 + 2,264 = 2,384 bytes (our arithmetic). On 28 December
+2026 the front-running of deposits after Izar is therefore an open point.
+
+**A simpler plan is on the table.** An open pull request of 25 December (consensus-specs #6104, by Francesco D'Amato
+with a part by Justin Traglia) would switch deposits off at Izar altogether, until a new deposit contract exists. A
+deposit made after the switch would not be credited and not be refunded. New validators would then come only from the
+registry: a validator that missed the deadline could still register after Izar, its balance would move to a new
+validator with the registered key, and the wait of 73 days would end early. Traglia's argument is time. The new contract
+"will be used for the next 100+ years", so it should not be written in a hurry. The price would be that nobody can join
+with new stake for some months. With this change the front-running question would wait for the new contract too.
 
 ## 41.5 The switch: one epoch, one validator set
 
@@ -753,7 +762,7 @@ December 2026 the front-running of deposits after Izar is therefore an open poin
 
 The signature switch happens at **Izar**. Its main feature is PQ Orbit (EIP-8558, Section 31.6); the change of the
 signatures has its own EIP, EIP-8530 "Post-Quantum Consensus Signatures". The specification stands in `specs/izar/` of
-the consensus specifications. This section follows its fork document at the state of 23 December 2026. The document
+the consensus specifications. This section follows its fork document at the state of 28 December 2026. The document
 describes the switch as a function, `upgrade_to_izar`. It takes the last beacon state before the fork and returns the
 first one after it. Every node runs this function for itself and must get the same result. Figure 41.3 shows the
 calendar around it.
@@ -870,12 +879,19 @@ builders send them directly.
 > withdrawals fit into one execution payload (`MAX_WITHDRAWALS_PER_PAYLOAD` since Capella), so the sweep needs at
 > least 78,680 / 16 ≈ 4,918 payloads, about 16.4 hours, to pay them all. The arithmetic is ours.
 
-Three details are still open on 23 December 2026.
+Five details are still open on 28 December 2026.
 
-- **The small fork is not specified.** The fork document has only the rule about finality. The call gave neither a
-  name nor an exact distance.
-- **Chains of consolidations.** If A merges into B and B into C, the result depends on the order. An open pull request
-  (consensus-specs #6039) follows such chains to their end.
+- **The small fork is not specified.** The fork document has only the rule about finality, and the call gave neither a
+  name nor an exact distance. On the execution side, EIP-8588 (EIPs pull request #13044, open) would close the two
+  contracts: at a fixed time the execution layer calls each of them once with non-empty calldata, and from then on every
+  registration reverts. Requests that are still in the queue at that moment are never read.
+- **Late registration.** With consensus-specs #6104 an unregistered validator could register after Izar (Section
+  41.4.6). The registry would then have to stay open, against the plan of the previous point.
+- **Deposits on the way.** Two branches can process the same old deposit on different sides of the switch, and then give
+  different validators the same index. Consensus-specs #6071 (open) lets the old rules decide in both cases: the BLS
+  signature of the deposit is checked, and the new validator gets the legacy key of its BLS key.
+- **Chains of consolidations.** If A merges into B and B into C, the result depends on the order. A pull request that
+  followed such chains to their end was closed on 24 December (consensus-specs #6039).
 - **A registered validator that breaks the rules before the fork.** It can request its exit after Izar and withdraw
   about 27 hours after it has left. The 73 days hold only for unregistered ones. A reviewer of EIP-8530 proposed the
   same delay for every validator (4 December 2026). The specification does not have it.
@@ -941,9 +957,9 @@ the drafts on the `pq` branch)
 | Single attestations | `beacon_attestation_{subnet_id}`, 64 subnets, 240 B messages | only `beacon_attestation_0`, joined by every node; 256 messages of 2,408 B per slot | PQ-Gasper: 16 subnets, all validators; PQ-DC: `head_vote` and 16 subnets |
 | Aggregates | `beacon_aggregate_and_proof`, BLS, a few hundred bytes | removed | PQ-Gasper: same name, one proof per message, about 252 KiB for 1,300 votes |
 | Sync committee | `sync_committee_{subnet_id}`, contributions | removed | removed |
-| Voluntary exits | `voluntary_exit` | removed: exits are execution requests (type `0x07`, EIP-8531) | removed |
+| Voluntary exits | `voluntary_exit` | removed: a validator exits by a withdrawal request from its execution address (EIP-7002) | removed; exits become a request of their own (EIP-8531) |
 | BLS-to-execution changes | `bls_to_execution_change` | removed | removed |
-| Attester slashings | topic exists, every message is ignored (EIP-8560, from Gloas on) | accepted again, with leanXMSS signatures | accepted |
+| Attester slashings | topic exists, every message is ignored (EIP-8560, from 7 January 2027) | accepted again, with leanXMSS signatures | accepted |
 | Payload timeliness votes | 512 members per slot, BLS | 32 members, 2,314 B each | PQ-Gasper: 32 members too |
 
 The other topics keep their names, and their messages carry leanXMSS signatures. The largest change for a home node is
@@ -1128,11 +1144,11 @@ of the post-quantum migration can go at different speeds. The pqai27 post drew t
 without the inclusion lists (FOCIL, EIP-7805), "none of these changes depend on the CL, so the EL can ship them on its
 own as soon as they are ready, without waiting for pq consensus".
 
-This is what happened. After the statements about elliptic curves of 2 to 3 December (Section 25.9.3), FOCIL's
-champions withdrew it, and ACDC #193 declined it for Hegotá on 10 December. Hegotá became a small fork with two tasks:
-accounts for users, and the registry for validators. The switch of the consensus layer follows in Izar, which needs
-little more from the execution side than the contracts for two new request types (exits and sweep thresholds). The
-price is censorship resistance: inclusion lists wait for a later fork. The decision box is in Section 25.10.2.
+This is what happened. After the statements about elliptic curves of 2 to 3 December (Section 25.9.3), FOCIL's champions
+withdrew it, and ACDC #193 declined it for Hegotá on 10 December. Hegotá became a small fork with two tasks: accounts
+for users, and the registry for validators. The switch of the consensus layer follows in Izar, which needs no new kind
+of request from the execution side. The price is censorship resistance: inclusion lists wait for a later fork. The
+decision box is in Section 25.10.2.
 
 ## 41.7 What the network carries only during the transition
 
@@ -1145,7 +1161,7 @@ Table 41.3 - Transitional traffic and state
 |---|---|---|---|
 | Registration requests (EIP-8483) | from the deployment of the contract to the small fork before Izar | 2,394 B of calldata; 150 B in the execution payload | gas; 1,024 per payload once Hegotá reads them; no fee |
 | `validator_pq_registrations` in the state | Hegotá to Izar | about 83 MB for 786,795 validators | one entry per validator |
-| No attester slashings (EIP-8560) | Glamsterdam to Izar | nothing to carry: blocks may not contain them, the topic ignores them | ends at `IZAR_FORK_EPOCH` |
+| No attester slashings (EIP-8560) | 7 January 2027 to Izar | nothing to carry: blocks may not contain them, the topic ignores them | ends at `IZAR_FORK_EPOCH` |
 | Double gossip subscription | about two epochs around each fork | two meshes, one busy at a time | the "two epochs" rule |
 | Classical and hybrid handshakes | until clients refuse the classical form | about 2.3 kB extra per hybrid handshake | negotiation; open downgrade risk |
 | Records of two identity schemes | until the old scheme is refused | a post-quantum record does not fit 300 B | ENR rules; no design yet |
@@ -1171,15 +1187,15 @@ finality. The withdrawal key of a `0x00` validator is hidden behind a hash, but 
 message `BLSToExecutionChange` itself "reveals the withdrawal public key", so an attacker can race any owner who tries
 to convert after Q-day.
 
-**One key could have been enough.** Until Glamsterdam a much cheaper attack exists. An attester slashing proves with
-two aggregate signatures that a group of validators voted twice. BLS signatures add up, and so do the keys. The
-attacker takes a list of up to 131,072 validators, the largest number that fits into one attestation, and adds their
-public keys. The sum is one public key. Whoever breaks this single key can sign two conflicting votes for the whole
-list and have all its validators slashed. If more than a third of the stake is slashed, finality stops. **EIP-8560**
-closes this path in the simplest way: from the Glamsterdam fork until Izar, no block may contain an attester slashing,
-and nodes ignore them on gossip (Scheduled for Glamsterdam, ACDC #194). Nico Flaig gave the reason on ACDE #251: "you
-could slash 131K validators in a single slashing" (00:14:48). Izar switches the slashings on again, because a leanXMSS
-key cannot be combined with others.
+**One key could have been enough.** Until 7 January 2027 a much cheaper attack exists. An attester slashing proves with
+two aggregate signatures that a group of validators voted twice. BLS signatures add up, and so do the keys. The attacker
+takes a list of up to 131,072 validators, the largest number that fits into one attestation, and adds their public keys.
+The sum is one public key. Whoever breaks this single key can sign two conflicting votes for the whole list and have all
+its validators slashed. If more than a third of the stake is slashed, finality stops. **EIP-8560** closes this path in
+the simplest way: from epoch 501,248 until Izar, no block may contain an attester slashing, and nodes ignore them on
+gossip (Scheduled at ACDC #194; a soft fork, Section 15.3.3). Nico Flaig gave the reason on ACDE #251: "you could slash
+131K validators in a single slashing" (00:14:48). Izar switches the slashings on again, because a leanXMSS key cannot be
+combined with others.
 
 The pause has a price. In these months a validator that votes twice is not punished by the protocol. The offence stays
 provable, because its signatures can be kept, but a punishment would need a special fork. Finality is safe because
@@ -1205,11 +1221,11 @@ the beacon state carries the slot of its processing, so a fork can skip entries 
 
 **The emergency is already the plan.** In December 2026 this scenario took a second form (Section 25.9.3). The threat
 discussed was no longer only a quantum computer but a classical attack on elliptic curves, announced on 3 December and
-not published. Justin Drake wrote that BLS12-381, the curve of today's validator signatures, is "even more exposed"
-than secp256k1. Ethereum's answer was to shorten the planned migration instead of starting another one. Hegotá was cut
-to accounts and the registry, EIP-8560 was added to Glamsterdam five weeks before its date, and Izar took the design
-that does not have to wait for a proof system. PQ Orbit is thus the "emergency path" that became the normal one. Potuz
-had argued for exactly this in November: "our emergency path should be the normal path".
+not published. Justin Drake wrote that BLS12-381, the curve of today's validator signatures, is "even more exposed" than
+secp256k1. Ethereum's answer was to shorten the planned migration instead of starting another one. Hegotá was cut to
+accounts and the registry, EIP-8560 got a date of its own, 19 days before Glamsterdam, and Izar took the design that
+does not have to wait for a proof system. PQ Orbit is thus the "emergency path" that became the normal one. Potuz had
+argued for exactly this in November: "our emergency path should be the normal path".
 
 **Accounts** need another preparation, because no fork can migrate them. EIP-8425 ("secp256k1 Retirement and Account
 Recovery", a Draft, first called "Quantum Freeze and Account Recovery") prepares the rules in advance. From
@@ -1242,8 +1258,8 @@ without a hybrid key exchange.
 >   and authentication of new keys would then need proofs of seed knowledge for 786,795 validators at once. The cost
 >   of (b) is that the first post-quantum consensus is a reduced one: less stake behind finality, no light clients, no
 >   short slots, and a design that its own authors want to replace later.
-> - **Status.** (b) Scheduled: Hegotá, then Izar with PQ Orbit. EIP-8560 Scheduled for Glamsterdam. EIP-8425 Specified
->   (Draft), in no fork.
+> - **Status.** (b) Scheduled: Hegotá, then Izar with PQ Orbit. EIP-8560 Scheduled for 7 January 2027. EIP-8425
+>   Specified (Draft), in no fork.
 
 ### 41.8.2 A hash function is weakened
 
@@ -1314,7 +1330,7 @@ Table 41.4 - Mechanisms, replacements and paths (23 December 2026)
 | RLPx handshake | KEM-based handshake, or QUIC with TLS (network-specs PR #340) | no fork; all execution clients | Proposed |
 | Node identity, discv4/discv5, ENR | hashed IDs of KEM or ML-DSA keys; new identity scheme; topic discovery | no fork; "implementation consensus" | Idea for discv5 and the ENR; Proposed for libp2p and RLPx |
 | Gossipsub and its transports | ethp2p, beside gossipsub at first | no fork; strawmap "p2p unification" in L* | Devnet (two lean clients as an extra transport, July 2026) |
-| Attester slashings with BLS | nothing until Izar; then slashings with leanXMSS | off from Glamsterdam to Izar (EIP-8560) | Scheduled for 26 January 2027 |
+| Attester slashings with BLS | nothing until Izar; then slashings with leanXMSS | off from epoch 501,248 to Izar (EIP-8560) | Scheduled for 7 January 2027 |
 | BLS validator keys | leanXMSS key and VRF root, registered in advance | Hegotá reads the registry (EIP-8483); a small fork closes it | Scheduled; contract not deployed, leanXMSS under audit |
 | BLS signatures of validators and builders | leanXMSS signatures | Izar (EIP-8530) | Scheduled |
 | Aggregated votes of all validators | votes of at most 8,192 validators per epoch, not aggregated | Izar (PQ Orbit, EIP-8558) | Scheduled (22 December 2026) |
@@ -1322,7 +1338,7 @@ Table 41.4 - Mechanisms, replacements and paths (23 December 2026)
 | BLS RANDAO reveal | secret from a committed Merkle tree, one per slot | Izar (EIP-8530) | Scheduled |
 | Aggregator role | removed; with aggregation, 4 sampled per committee (PQ-Gasper) | Izar removes it | Scheduled (removal) |
 | Sync committees, light-client protocol | removed; EIP-8576 proposes a successor | Izar (EIP-8390) | Scheduled (removal) |
-| CL voluntary exits, BLS-to-execution changes | exits as execution-layer requests (type `0x07`); topics removed | Izar (EIP-8531, EIP-8530) | Scheduled |
+| CL voluntary exits, BLS-to-execution changes | full withdrawal requests from the execution address (EIP-7002); topics removed; a signed exit request may follow | Izar (EIP-8530) | Scheduled (removal) |
 | Maximum effective balance 2,048 ETH | 8,192 ETH, chosen per validator (EIP-8561, EIP-8148) | Izar | Scheduled |
 | `0x00` withdrawal credentials | no new ones (EIP-8365); retirement (EIP-8433); locked at Izar | Hegotá for the first; no fork for the second | Scheduled (EIP-8365); Draft (EIP-8433) |
 | BLS deposits | unsigned deposits with a leanXMSS key; later a new contract with a proof (EIP-8394) | Izar; the new contract in no fork | Scheduled; Draft (EIP-8394) |
@@ -1484,20 +1500,19 @@ Chapter 42 collects the decisions of this chapter with all the others, and Chapt
 
 ## Sources and further reading
 
-- Izar specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (read at commit `b0ed6f5`,
-  23 December 2026) - read `fork.md` first: which registrations count, exits, consolidations, deposits and builders;
-  then `p2p-interface.md` for the topics and `validator.md` for the duties and the leaf record.
-- EIP-8483, "Post-Quantum Material Registration" (Draft, read as of 23 December 2026;
+- Izar specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (read at commit `b756863`, 28
+  December 2026) - read `fork.md` first: which registrations count, exits, consolidations, deposits and builders; then
+  `p2p-interface.md` for the topics and `validator.md` for the duties and the leaf record.
+- EIP-8483, "Post-Quantum Material Registration" (Draft, read as of 26 December 2026;
   <https://eips.ethereum.org/EIPS/eip-8483>; discussion
   <https://ethereum-magicians.org/t/eip-8483-post-quantum-material-registration/30186>) - the contracts, the proof of
-  possession, the calldata layout and the rules for leaves. The open pull request
-  <https://github.com/ethereum/EIPs/pull/12998> removes the fee and has the newer gas figures and the analysis of
-  attacks on the queue.
+  possession, the calldata layout, the rules for leaves, the gas figures and the analysis of attacks on the queue.
+  EIP-8588, which closes the contracts: <https://github.com/ethereum/EIPs/pull/13044> (open).
 - Heze specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/heze> (same commit),
   `beacon-chain.md` - the checks of the consensus layer, the 106-byte entry, consolidations.
 - M. Silva, "Cutting in line: how much does EIP-8483's registration fee buy?" (21 December 2026):
   <https://ethresear.ch/t/26494> - the lead times with and without a fee.
-- EIP-8560 (attester slashings switched off from Glamsterdam to Izar): <https://eips.ethereum.org/EIPS/eip-8560>.
+- EIP-8560 (attester slashings switched off from 7 January 2027 to Izar): <https://eips.ethereum.org/EIPS/eip-8560>.
 - leanXMSS, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the scheme that the
   contract verifies, the rule of one key per seed, and pruned keys. leanSPHINCS:
   <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`).
@@ -1509,8 +1524,9 @@ Chapter 42 collects the decisions of this chapter with all the others, and Chapt
   <https://ethereum-magicians.org/t/30592> - the signature part of Izar and the review questions on the fork boundary
   and the withdrawal delay. Its text is older than the Izar specification; the open pull request
   <https://github.com/ethereum/EIPs/pull/13019> aligns it.
-- EIP-8531, EL-triggered voluntary exits: <https://ethereum-magicians.org/t/30603>. ERC-8517 (seed derivation):
-  <https://ethereum-magicians.org/t/30516>. ERC-8519 (keystore): <https://ethereum-magicians.org/t/30525>.
+- EIP-8531, EL-triggered voluntary exits (on the `pq` branch, not in Izar): <https://ethereum-magicians.org/t/30603>.
+  ERC-8517 (seed derivation): <https://ethereum-magicians.org/t/30516>. ERC-8519 (keystore):
+  <https://ethereum-magicians.org/t/30525>.
 - Obol, "pqdv: post-quantum distributed validators": <https://github.com/ObolNetwork/pqdv> (README at `ea41e3d7`, 7
   December 2026) - the registration window and the five requests of distributed-validator operators.
 - Call records in the `ethereum/pm` clone (`sources/_clones/pm`, `.github/ACDbot/artifacts/`): `acdc/2026-12-22_194` -
@@ -1544,6 +1560,7 @@ Chapter 42 collects the decisions of this chapter with all the others, and Chapt
 - devp2p specifications, now <https://github.com/ethereum/network-specs>: `transport/rlpx.md` (the version rule of the
   handshake), `discovery/enr.md` (the rule for adding identity schemes), and the open pull request
   <https://github.com/ethereum/network-specs/pull/340> - a QUIC transport between execution-layer nodes.
-- The strawmap: <https://strawmap.org> - fork placements of 14 December 2026, older than the choice of PQ Orbit. The plan
+- The strawmap: <https://strawmap.org> - fork placements of 14 December 2026, older than the choice of PQ Orbit. The
+  plan
   of the EF's post-quantum team: <https://pq.ethereum.org/plan/> (review draft of 23 December 2026) - target dates,
   leanVM, the devnets. The explorer of orb-devnet-0: <https://dora.orb-devnet-0.ethpandaops.io>.

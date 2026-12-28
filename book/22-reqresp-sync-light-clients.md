@@ -384,8 +384,8 @@ he closes the stream; if something fails half-way, his last chunk may carry an e
 
 ## 22.4 The messages, fork by fork
 
-Table 22.2 lists every req/resp protocol in the specification as of 23 December 2026 (consensus-specs commit
-`b0ed6f5`). The light-client protocols are in Section 22.10, the blob and column protocols in Chapter 23.
+Table 22.2 lists every req/resp protocol in the specification as of 28 December 2026 (consensus-specs commit `b756863`).
+The light-client protocols are in Section 22.10, the blob and column protocols in Chapter 23.
 
 Table 22.2 - Req/resp protocols per fork (prefix `/eth2/beacon_chain/req/`, encoding `ssz_snappy`)
 
@@ -766,9 +766,10 @@ validators justify a checkpoint, so `t` becomes the stake of the core, and the s
 joins the churn terms (`specs/izar/weak-subjectivity.md`; Chapter 31, section 31.6). That guide is still marked
 work-in-progress and has no table of values.
 
-Between Gloas and Izar one assumption behind the period is weaker. The period counts on slashing: whoever finalises a
-conflicting checkpoint loses stake. EIP-8560 switches attester slashings off for this time (Chapter 24, section
-24.4.6), so the protocol does not impose that loss by itself. The EIP says so openly; the formula does not change.
+From 7 January 2027 until Izar one assumption behind the period is weaker. The period counts on slashing: whoever
+finalises a conflicting checkpoint loses stake. EIP-8560 switches attester slashings off for this time (Chapter 24,
+section 24.4.6), so the protocol does not impose that loss by itself. The EIP says so openly; the formula does not
+change.
 
 ### 22.7.3 Checkpoint sync
 
@@ -1178,9 +1179,10 @@ can check the votes themselves.
 
 The price is data. By our estimate, the core with 40-byte keys and 8-byte balances takes 7,168 × 48 B ≈ 344 kB. With
 equal balances, one confirmation needs 150 of about 224 signatures, 150 × 2,264 B ≈ 340 kB, against 280 bytes for an
-optimistic update today. The authors state the limit of the check themselves: "A head confirmation is not finality."
-The proposal needs one new field in the beacon state. On 23 December 2026 it is Proposed: the EIP (pull request #13007)
-and its two changes to the specification (consensus-specs #6054 and #6055) are open, and no fork includes them.
+optimistic update today. The authors state the limit of the check themselves: "A head confirmation is not finality." The
+proposal needs one new field in the beacon state. On 28 December 2026 it is Proposed: the EIP (pull request #13007), the
+field `core_root` (consensus-specs #6101) and the light-client protocol itself (#6102) are open, and no fork includes
+them. Only the field would need a fork.
 
 **Until Izar, light clients are the weaker target.** This follows from EIP-8560 (Chapter 24, section 24.4.6). The sync
 committee's signatures are checked against one sum of public keys. An attacker with a quantum computer who recovers the
@@ -1351,7 +1353,7 @@ the `step` field, a block window `MIN_SLOTS_FOR_BLOCK_REQUESTS` = 3,600 slots, a
 
 ## Sources and further reading
 
-Primary sources (consensus-specs at commit `b0ed6f5`, 22 December 2026, cloned in `sources/_clones/consensus-specs/`):
+Primary sources (consensus-specs at commit `b756863`, 25 December 2026, cloned in `sources/_clones/consensus-specs/`):
 
 - `specs/phase0/p2p-interface.md`, "The Req/Resp domain" and "Design decision rationale / Req/Resp": the grammar,
   codes, `Status`, block requests, serving window and all quoted reasons.

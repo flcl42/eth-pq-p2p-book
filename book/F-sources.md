@@ -251,7 +251,7 @@ Pull requests, posts and talks:
 
 ## Chapter 7. Consensus basics for network engineers
 
-- Consensus specifications (commit `b0ed6f5`, 22 December 2026), `weak-subjectivity.md` in `specs/phase0`,
+- Consensus specifications (commit `b756863`, 25 December 2026), `weak-subjectivity.md` in `specs/phase0`,
   `specs/electra` and `specs/gloas`; `specs/phase0/validator.md` and `p2p-interface.md`; `specs/izar`,
   https://github.com/ethereum/consensus-specs - weak subjectivity periods, slot deadlines, `attester_slashing`.
 - EIP-8560, "Temporarily Disable Attester Slashings", https://eips.ethereum.org/EIPS/eip-8560, and EIP-8061, "Increase
@@ -288,7 +288,8 @@ Pull requests, posts and talks:
   https://ethresear.ch/t/lmd-ghost-with-256-validators-and-a-fast-following-finality-gadget/22856 - the aggregation
   time rule and the δ reading of the slot.
 - Vitalik Buterin, "Sticking to 8192 signatures per slot post-SSF" (ethresear.ch, end of 2023),
-  https://ethresear.ch/t/sticking-to-8192-signatures-per-slot-post-ssf-how-and-why/17989 - committees and accountability, the validator-count trade-off.
+  https://ethresear.ch/t/sticking-to-8192-signatures-per-slot-post-ssf-how-and-why/17989 - committees and
+  accountability, the validator-count trade-off.
 - Ben Edgington, "Upgrading Finality 1: Decoupling Consensus" (EF blog, May 2026),
   https://consensus.ethereum.foundation/blog/upgrading-finality-edition-1 - the two finality guarantees, the
   unfinalised tail, the plan.
@@ -584,7 +585,7 @@ Posts, documentation and discussions:
 
 Primary sources:
 
-- Consensus specifications, <https://github.com/ethereum/consensus-specs> (commit `b0ed6f5`, 22 December 2026):
+- Consensus specifications, <https://github.com/ethereum/consensus-specs> (commit `b756863`, 25 December 2026):
   `specs/phase0/beacon-chain.md` for the time constants, `Validator`, `AttestationData`, `get_seed`,
   `compute_committee`, the shuffle and proposer selection; `specs/phase0/fork-choice.md` for `get_head`,
   `get_weight`, `validate_on_attestation` and `update_latest_messages`; `specs/phase0/validator.md` for duties,
@@ -602,7 +603,8 @@ Primary sources:
   ahead (Fulu).
 - EIP-8061, <https://eips.ethereum.org/EIPS/eip-8061>, and EIP-8045, <https://eips.ethereum.org/EIPS/eip-8045> - churn
   limits, and no slashed proposers (Glamsterdam).
-- EIP-8558 (PQ Orbit), <https://eips.ethereum.org/EIPS/eip-8558>, and EIP-8561, <https://eips.ethereum.org/EIPS/eip-8561>
+- EIP-8558 (PQ Orbit), <https://eips.ethereum.org/EIPS/eip-8558>, and EIP-8561,
+  <https://eips.ethereum.org/EIPS/eip-8561>
   - who votes in Izar, and the maximum effective balance of 8,192 ETH.
 - Neu, Tas and Tse, "Ebb-and-Flow Protocols", <https://arxiv.org/abs/2009.04987> - why an available chain is paired
   with a finality gadget, and the first attack on Gasper.
@@ -641,7 +643,7 @@ Specifications
   inactivity quotient.
 - `specs/altair/beacon-chain.md` and `specs/bellatrix/beacon-chain.md` - inactivity scores and today's penalty
   quotients; `specs/electra/beacon-chain.md` for today's slashing quotients; `specs/deneb/beacon-chain.md` for the
-  EIP-7045 inclusion window. All read at commit `b0ed6f5` (22 December 2026).
+  EIP-7045 inclusion window. All read at commit `b756863` (25 December 2026).
 - `specs/phase0/fork-choice.md` - `get_head`, `filter_node_tree`, proposer boost, `equivocating_indices`,
   `compute_pulled_up_tip`, `get_proposer_head`.
 - `weak-subjectivity.md` in `specs/electra`, `specs/gloas` and `specs/izar` - the weak subjectivity period and its
@@ -689,7 +691,8 @@ Forum and blog posts
   step by step, with the attacker's three capabilities.
 - Neu, Tas, Tse, "Balancing Attack: LMD Edition", https://ethresear.ch/t/balancing-attack-lmd-edition/11853, and
   "Avalanche Attack on Proof-of-Stake GHOST", https://ethresear.ch/t/avalanche-attack-on-proof-of-stake-ghost/11854.
-- D'Amato, "View-merge to replace proposer boost", https://ethresear.ch/t/view-merge-as-a-replacement-for-proposer-boost/13739.
+- D'Amato, "View-merge to replace proposer boost",
+  https://ethresear.ch/t/view-merge-as-a-replacement-for-proposer-boost/13739.
 - Edgington, "Upgrading Finality 1: Decoupling Consensus" (May 2026),
   https://consensus.ethereum.foundation/blog/upgrading-finality-edition-1 - time to finality, and the "Skeletons in
   the Closet" section on the LMD-GHOST/FFG interface.
@@ -701,13 +704,13 @@ Primary sources:
 - Consensus specifications, https://github.com/ethereum/consensus-specs - `configs/mainnet.yaml` (all `*_DUE_BPS`
   constants), `specs/phase0/fork-choice.md` and `validator.md` (timeliness, proposer boost, attesting rule),
   `specs/gloas/` (ePBS containers, topics, fork choice), `specs/izar/` (PQ Orbit), `specs/_features/eip7805/` (FOCIL,
-  "built upon Heze") and `specs/_features/eip8198/`; all at commit `b0ed6f5` of 22 December 2026. PQ-Gasper is on the
+  "built upon Heze") and `specs/_features/eip8198/`; all at commit `b756863` of 25 December 2026. PQ-Gasper is on the
   branch `pq`, `specs/_features/pq/`, at commit `4aa9b2e` of 15 December 2026.
 - Engine API, https://github.com/ethereum/execution-apis - `src/engine/` for method versions and timeouts per fork.
 - EIP-7732, ePBS, https://eips.ethereum.org/EIPS/eip-7732 - Motivation and Rationale ("Delayed validation").
 - EIP-7928, block-level access lists, https://eips.ethereum.org/EIPS/eip-7928 - with the size analysis at 60M gas.
 - EIP-8261, gas limit schedule, https://eips.ethereum.org/EIPS/eip-8261 - what an entry of the schedule means.
-- EIP-8560, https://eips.ethereum.org/EIPS/eip-8560 - no attester slashings between Glamsterdam and Izar.
+- EIP-8560, https://eips.ethereum.org/EIPS/eip-8560 - no attester slashings from 7 January 2027 to Izar.
 - EIP-8558, PQ Orbit, https://eips.ethereum.org/EIPS/eip-8558 - the design scheduled for Izar.
 - EIP-7805, FOCIL, https://eips.ethereum.org/EIPS/eip-7805 - the timing on ePBS (rebased on 28 November 2026,
   EIPs commit `fbc43ec`), the byte check of 2 December 2026 (`fa75b0d`) and the bandwidth argument.
@@ -927,6 +930,10 @@ Primary sources:
 - libp2p PR #729 (Topic Streams): https://github.com/libp2p/specs/pull/729 ; PR #732 (Waggle):
   https://github.com/libp2p/specs/pull/732
 
+- Gossipsub-Plus: https://github.com/ethereum/network-specs/pull/345 ; Gossipsub-PushPull:
+  https://github.com/ethereum/network-specs/pull/346 (both opened on 26 December 2026) - the rules, the parameters and
+  the results of Table 20.4. The set-up of the runs is in https://notes.ethereum.org/@cskiraly/gossipsub-plus-pushpull .
+
 Measurements and discussion:
 
 - ProbeLab, "Status Update: IDONTWANT Message Adoption on Ethereum Mainnet" (2025): https://ethresear.ch/t/21819
@@ -945,7 +952,7 @@ Measurements and discussion:
 
 Primary sources:
 
-- `ethereum/consensus-specs` at commit `b0ed6f5` (22 December 2026),
+- `ethereum/consensus-specs` at commit `b756863` (25 December 2026),
   https://github.com/ethereum/consensus-specs - `specs/phase0/validator.md` (committee assignment, lookahead,
   `is_aggregator`, aggregation and deadlines), `specs/phase0/p2p-interface.md` (topics, validation, subnet backbone,
   the design rationale section), `specs/electra/beacon-chain.md`, `validator.md` and `p2p-interface.md`
@@ -987,7 +994,7 @@ Measurements and discussion:
 
 ## Chapter 22. Request/response, sync and light clients
 
-Primary sources (consensus-specs at commit `b0ed6f5`, 22 December 2026, cloned in `sources/_clones/consensus-specs/`):
+Primary sources (consensus-specs at commit `b756863`, 25 December 2026, cloned in `sources/_clones/consensus-specs/`):
 
 - `specs/phase0/p2p-interface.md`, "The Req/Resp domain" and "Design decision rationale / Req/Resp": the grammar,
   codes, `Status`, block requests, serving window and all quoted reasons.
@@ -1039,7 +1046,7 @@ Specifications and EIPs:
 - `ethereum/consensus-specs`, `specs/fulu/partial-columns/p2p-interface.md` and `specs/gloas/p2p-interface.md` -
   cell-level deltas and the Gloas column format and gossip rules.
 - `ethereum/consensus-specs`, `configs/mainnet.yaml` - fork epochs, `BLOB_SCHEDULE`, `GAS_LIMIT_SCHEDULE`, custody
-  parameters (checked at commit `b0ed6f5`, 22 December 2026).
+  parameters (checked at commit `b756863`, 25 December 2026).
 - `ethereum/execution-apis`, `src/engine/cancun.md`, `osaka.md`, `amsterdam.md` - `engine_getBlobsV1` to `V4`.
 - EIP-4844, EIP-7594, EIP-7691, EIP-7892, EIP-8070, EIP-8136, EIP-8371, EIP-8408 (copies in
   `sources/raw/data-availability/`) - the designs, rationales and security sections.
@@ -1176,7 +1183,8 @@ Primary sources:
 - Drake, Khovratovich, Kudinov, Wagner, "Hash-Based Multi-Signatures for Post-Quantum Ethereum",
   <https://eprint.iacr.org/2025/055.pdf> - the paper behind the validator signature scheme.
 - leanXMSS, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026), and leanSPHINCS,
-  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`) - the normative specifications in Lean 4; the security
+  <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`) - the normative specifications in Lean 4; the
+  security
   statements are in `formal/Statements/`. The Izar specification sets `XMSS_SIGNATURE_SIZE` to 2264.
 - Buterin, "Why 160 bits should be Ethereum's long-term security level" (14 December 2026),
   <https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775> - the reasons for
@@ -1184,7 +1192,7 @@ Primary sources:
 - EIP-8530 "Post-Quantum Consensus Signatures" (Draft, 3 December 2026), discussion
   <https://ethereum-magicians.org/t/eip-8530-post-quantum-consensus-signatures/30592/2> - written for PQ-Gasper, now
   the signature part of Izar.
-- Specifications of Heze and Izar on consensus-specs `master` at `b0ed6f5` (22 December 2026),
+- Specifications of Heze and Izar on consensus-specs `master` at `b756863` (25 December 2026),
   <https://github.com/ethereum/consensus-specs/tree/master/specs>, folders `heze` and `izar`; FOCIL is in
   `specs/_features/eip7805/`.
 - EIP-8558 "PQ Orbit", <https://eips.ethereum.org/EIPS/eip-8558>; EIP-8560, <https://eips.ethereum.org/EIPS/eip-8560>
@@ -1239,7 +1247,8 @@ Roadmaps, forum posts and talks:
   the case for hash-based validator signatures.
 - "Lattice-based signature aggregation" (May 2025), <https://ethresear.ch/t/22282> - the measured lattice
   alternative.
-- "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers" (September 2026), <https://ethresear.ch/t/26003>.
+- "Post-Quantum Lattice or Hash-Based: One Question, Two Right Answers" (September 2026),
+  <https://ethresear.ch/t/26003>.
 - Buterin, "LMD GHOST with ~256 validators and a fast-following finality gadget" (2025), <https://ethresear.ch/t/22856>
   - the origin of decoupled voting and its post-quantum motivation.
 - EF blog, "Lean Ethereum" (31 July 2025), <https://blog.ethereum.org/2025/07/31/lean-ethereum>.
@@ -1277,7 +1286,7 @@ Specifications and EIPs
 - leanSpec, `src/lean_spec/spec/crypto/xmss/constants.py` (commit 0b7d33ec, 2026-09-02): the leanSig production
   parameters and the signature-length formula. https://github.com/leanEthereum/leanSpec. The repository was archived
   on 29 November 2026 (commit `657c740`); its README points to EthLib, https://github.com/ethereum/EthLib
-- consensus-specs, `specs/izar/beacon-chain.md` and `validator.md` on `master`, read at commit `b0ed6f5` (22 December
+- consensus-specs, `specs/izar/beacon-chain.md` and `validator.md` on `master`, read at commit `b756863` (25 December
   2026): `XMSS_SIGNATURE_SIZE`, `XMSSPubkey`, the leaf counter and the "Protection best practices" rules.
   https://github.com/ethereum/consensus-specs/tree/master/specs/izar
 - consensus-specs branch `pq`, `specs/_features/pq/beacon-chain.md`, `validator.md` and `builder.md`, read at commit
@@ -1531,7 +1540,7 @@ Primary sources
   aggregation committees for finality votes. Branch `pq-dc` (the 17 November 2026 version):
   https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq
 - EIP-8558, "PQ Orbit", https://eips.ethereum.org/EIPS/eip-8558, and `specs/izar/` in consensus-specs (master,
-  `b0ed6f5`) - the first fork without aggregation.
+  `b756863`) - the first fork without aggregation.
 - PQ-CL Breakout #7 (4 December 2026), chat, summary and machine-made transcript in the `ethereum/pm` repository,
   `.github/ACDbot/artifacts/pqcl/2026-12-04_007/` - the one-tree decision and the removal of the leaf from the
   statement.
@@ -1704,7 +1713,7 @@ Background
 ## Chapter 31. Roads to post-quantum finality: PQ-Gasper, PQ-DC and PQ Orbit
 
 - PQ Orbit, the specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (state described
-  here: commit `b0ed6f5e`, 22 December 2026) - read `beacon-chain.md` first (attesting sets, core entry, rewards,
+  here: commit `b756863`, 25 December 2026) - read `beacon-chain.md` first (attesting sets, core entry, rewards,
   limits), then `fork-choice.md`, `validator.md` (order of packing) and `p2p-interface.md`. The constants with their
   reasons are in `presets/mainnet/izar.yaml`.
 - EIP-8558, "Post-Quantum Orbit Consensus" (Draft, 15 December 2026; Francesco D'Amato, Terence): `EIPS/eip-8558.md` -
@@ -1720,11 +1729,12 @@ Background
   <https://notes.ethereum.org/@cskiraly/pq-slot-bytes> - the smallest possible load of all designs. His simulation of a
   whole slot: <https://ethresear.ch/t/26514>.
 - Light clients after Izar (Simon Jentzsch and Steffen Kux, 22 December 2026): <https://ethresear.ch/t/26515>, with
-  consensus-specs pull requests #6054 and #6055 (open).
+  consensus-specs pull requests #6101 and #6102 (open).
 - PQ-Gasper: <https://github.com/ethereum/consensus-specs/tree/pq/specs/_features/pq> - read `beacon-chain.md` first
   (types, constants), then `validator.md` (leaf counter, "Protection best practices") and
   `p2p-interface.md`. State described here: commit `4aa9b2e` of 15 December 2026.
-- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme of all
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme of
+  all
   three designs, with its costs and its security claims; under audit.
 - EIP-8530, "Post-Quantum Consensus Signatures" (Draft, created 3 December 2026): `EIPS/eip-8530.md`; discussion
   <https://ethereum-magicians.org/t/30592>. The merged text still describes aggregation; EIPs pull request #13019
@@ -1952,12 +1962,11 @@ Calls, notes and posts:
 
 Primary sources (specifications, data, EIPs):
 
-- SEACAST specification repository (Csaba Kiraly), https://github.com/cskiraly/seacast-spec - `seacast-lite.md`,
-  `seacast.md`, `seacast-bindings.md`, `seacast-decisions.md`, `formal/`, `toy/`; read release v0.12.0 for constants,
-  the CHANGELOG for what each version changed. Release v0.12.0: https://github.com/cskiraly/seacast-spec/tree/v0.12.0
-- The CHANGELOG on `main` at commit `cda2a27` (30 November 2026), section "After v0.13.0-rc.1 — not yet released",
-  https://github.com/cskiraly/seacast-spec/blob/cda2a27/CHANGELOG.md - the unreleased rule changes and the new text on
-  the push degree (commit `3ec1ecd`, 26 November).
+- SEACAST specification repository (Csaba Kiraly), https://github.com/cskiraly/seacast-spec - read at release v0.13.0
+  (27 December 2026), https://github.com/cskiraly/seacast-spec/tree/v0.13.0: `seacast.md`, `seacast-lite.md`,
+  `seacast-bindings.md`, `seacast-decisions.md`, `formal/`, `toy/`, and the CHANGELOG for what each version changed.
+- `seacast-rationale.md`, `seacast-lite-rationale.md` and `seacast-figures.md` in the same release - the reasons
+  behind the rules and the conditions of the figures in Section 35.9.5.
 - Branch `pq-block-type` at commit `aa302e0` (30 November 2026),
   https://github.com/cskiraly/seacast-spec/tree/pq-block-type - Section 1.7, "The post-quantum block's proof".
 - seacast-go, https://github.com/cskiraly/seacast-go - the Go library (README read at v0.9.0, 23 December 2026).
@@ -2118,12 +2127,13 @@ Added for the update of 7 December 2026:
 - Post-quantum consensus-layer breakout #7 (4 December 2026): chat, transcript and machine summary in the ethereum/pm
   repository, folder `pqcl/2026-12-04_007/`. Quote the raw transcript for WOOF: the corrected transcript and the
   summary turn "Woolf" into "Waggle".
-- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme behind
+- leanXMSS: <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the signature scheme
+  behind
   the 2,264 bytes, under audit; explained in Chapter 26, Section 26.8.4.
 
 For PQ Orbit on the wire and the devnets (read on 23 December 2026):
 
-- Izar specification: <https://github.com/ethereum/consensus-specs/tree/v1.7.2/specs/izar> - `p2p-interface.md` has the
+- Izar specification: <https://github.com/ethereum/consensus-specs/tree/v1.7.3/specs/izar> - `p2p-interface.md` has the
   single vote topic and the removed topics, `validator.md` the order in which a proposer packs votes.
 - Csaba Kiraly, "What a node must receive in a post-quantum slot":
   <https://notes.ethereum.org/@cskiraly/pq-slot-bytes> - the receive floors; and the summary "Post-quantum blocks and
@@ -2132,7 +2142,11 @@ For PQ Orbit on the wire and the devnets (read on 23 December 2026):
 - Csaba Kiraly, "Rebuilding Ethereum blocks and payloads from data the network already holds":
   <https://ethresear.ch/t/rebuilding-ethereum-blocks-and-payloads-from-data-the-network-already-holds/26525>.
 - EIP-8554, "Fast Beacon Block Broadcast": <https://github.com/ethereum/EIPs/pull/12890> - open pull request, head
-  `6a42ef2`; and "Bitmap-Based Chunk Broadcast": <https://github.com/ethereum/EIPs/pull/13020> - draft pull request.
+  `9b87332`; and EIP-8577, "Bitmap-Based Chunk Broadcast": <https://github.com/ethereum/EIPs/pull/13020> - draft pull
+  request, head `ff0ad06` (both of 26 December 2026). Each has a page `simulations.md` in its assets.
+- Gossipsub-Plus and Gossipsub-PushPull: <https://github.com/ethereum/network-specs/pull/345> and
+  <https://github.com/ethereum/network-specs/pull/346> - open pull requests of 26 December 2026; the runs are described
+  in <https://notes.ethereum.org/@cskiraly/gossipsub-plus-pushpull>.
 - Kamil Salakhiev, report on pq-devnet-2, 3 and 4: <https://notes.ethereum.org/@kamilsa/rJc7jEKxQg>.
 - ethpandaops, specifications of the devnets: <https://notes.ethereum.org/@ethpandaops/pq-devnet-5>,
   <https://notes.ethereum.org/@ethpandaops/orb-devnet-0> and <https://notes.ethereum.org/@ethpandaops/orb-devnet-1>.
@@ -2171,10 +2185,10 @@ Specifications and proposals:
 
 - Waggle: <https://github.com/ethereum/network-specs/blob/master/broadcast/waggle.md>, merged on 11 December 2026 (pull
   request #334). The older draft: <https://github.com/libp2p/specs/pull/732>.
-- EIP-8554, "Fast Beacon Block Broadcast": <https://github.com/ethereum/EIPs/pull/12890>; "Bitmap-Based Chunk
+- EIP-8554, "Fast Beacon Block Broadcast": <https://github.com/ethereum/EIPs/pull/12890>; EIP-8577, "Bitmap-Based Chunk
   Broadcast": <https://github.com/ethereum/EIPs/pull/13020>. Both are open pull requests with simulation results in
   their assets.
-- Izar's gossip topics: <https://github.com/ethereum/consensus-specs/blob/v1.7.2/specs/izar/p2p-interface.md>.
+- Izar's gossip topics: <https://github.com/ethereum/consensus-specs/blob/v1.7.3/specs/izar/p2p-interface.md>.
 - EIP-8411: <https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8411.md>, the version read here at
   <https://github.com/ethereum/EIPs/blob/41ba25ccbf3f5dc441d7d049d0bc6ec9ad8e8215/EIPS/eip-8411.md>; the Waggle
   binding, PR #12671: <https://github.com/ethereum/EIPs/pull/12671>, with Kiraly's comparison in its thread; the
@@ -2188,8 +2202,8 @@ Specifications and proposals:
   Kiraly: <https://github.com/kamilsa/EIPs/pull/3>. The first draft of 23 November:
   <https://notes.ethereum.org/@kamilsa/rk_I4TMJme>.
 - SEACAST specification: <https://github.com/cskiraly/seacast-spec>, release
-  <https://github.com/cskiraly/seacast-spec/tree/v0.13.0-rc.1> (the unreleased changes of `main` at `cda2a27` are in
-  its `CHANGELOG.md`; the draft block type is on the branch `pq-block-type`); implementation
+  <https://github.com/cskiraly/seacast-spec/tree/v0.13.0> (27 December 2026; the draft block type is on the branch
+  `pq-block-type`); implementation
   <https://github.com/cskiraly/seacast-go>; living post <https://notes.ethereum.org/@cskiraly/seacast>; announcement
   <https://ethresear.ch/t/seacast-fast-lean-sampled-broadcast-for-ethereum-with-an-executable-spec-and-a-formal-model/26167>.
 - ethp2p: <https://github.com/ethp2p/ethp2p>, read at commit `22d4397` (17 December 2026); the notes in
@@ -2499,25 +2513,24 @@ Research posts and code:
 - Csaba Kiraly, "Post-quantum blocks and payloads: how large can they get, and can home nodes keep up?",
   https://ethresear.ch/t/26527 (2026-12-23), and "What a node must receive in a post-quantum slot",
   https://notes.ethereum.org/@cskiraly/pq-slot-bytes - the bytes of Section 40.5.6.
-- Csaba Kiraly, "Bitmap-Based Chunk Broadcast", https://ethereum-magicians.org/t/30909 (2026-12-23) - chunks and
-  bitmaps for the beacon block.
+- Csaba Kiraly, EIP-8577, "Bitmap-Based Chunk Broadcast", https://ethereum-magicians.org/t/30909 (2026-12-23) - chunks
+  and bitmaps for the beacon block.
 
 ## Chapter 41. Migration: changing the engine in flight
 
-- Izar specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (read at commit `b0ed6f5`,
-  23 December 2026) - read `fork.md` first: which registrations count, exits, consolidations, deposits and builders;
-  then `p2p-interface.md` for the topics and `validator.md` for the duties and the leaf record.
-- EIP-8483, "Post-Quantum Material Registration" (Draft, read as of 23 December 2026;
+- Izar specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/izar> (read at commit `b756863`, 28
+  December 2026) - read `fork.md` first: which registrations count, exits, consolidations, deposits and builders; then
+  `p2p-interface.md` for the topics and `validator.md` for the duties and the leaf record.
+- EIP-8483, "Post-Quantum Material Registration" (Draft, read as of 26 December 2026;
   <https://eips.ethereum.org/EIPS/eip-8483>; discussion
   <https://ethereum-magicians.org/t/eip-8483-post-quantum-material-registration/30186>) - the contracts, the proof of
-  possession, the calldata layout and the rules for leaves. The open pull request
-  <https://github.com/ethereum/EIPs/pull/12998> removes the fee and has the newer gas figures and the analysis of
-  attacks on the queue.
+  possession, the calldata layout, the rules for leaves, the gas figures and the analysis of attacks on the queue.
+  EIP-8588, which closes the contracts: <https://github.com/ethereum/EIPs/pull/13044> (open).
 - Heze specification: <https://github.com/ethereum/consensus-specs/tree/master/specs/heze> (same commit),
   `beacon-chain.md` - the checks of the consensus layer, the 106-byte entry, consolidations.
 - M. Silva, "Cutting in line: how much does EIP-8483's registration fee buy?" (21 December 2026):
   <https://ethresear.ch/t/26494> - the lead times with and without a fee.
-- EIP-8560 (attester slashings switched off from Glamsterdam to Izar): <https://eips.ethereum.org/EIPS/eip-8560>.
+- EIP-8560 (attester slashings switched off from 7 January 2027 to Izar): <https://eips.ethereum.org/EIPS/eip-8560>.
 - leanXMSS, <https://github.com/ethereum/lean-xmss-specs> (commit `d0c79c5`, 22 December 2026) - the scheme that the
   contract verifies, the rule of one key per seed, and pruned keys. leanSPHINCS:
   <https://github.com/ethereum/lean-sphincs-specs> (commit `c0a5af0`).
@@ -2529,8 +2542,9 @@ Research posts and code:
   <https://ethereum-magicians.org/t/30592> - the signature part of Izar and the review questions on the fork boundary
   and the withdrawal delay. Its text is older than the Izar specification; the open pull request
   <https://github.com/ethereum/EIPs/pull/13019> aligns it.
-- EIP-8531, EL-triggered voluntary exits: <https://ethereum-magicians.org/t/30603>. ERC-8517 (seed derivation):
-  <https://ethereum-magicians.org/t/30516>. ERC-8519 (keystore): <https://ethereum-magicians.org/t/30525>.
+- EIP-8531, EL-triggered voluntary exits (on the `pq` branch, not in Izar): <https://ethereum-magicians.org/t/30603>.
+  ERC-8517 (seed derivation): <https://ethereum-magicians.org/t/30516>. ERC-8519 (keystore):
+  <https://ethereum-magicians.org/t/30525>.
 - Obol, "pqdv: post-quantum distributed validators": <https://github.com/ObolNetwork/pqdv> (README at `ea41e3d7`, 7
   December 2026) - the registration window and the five requests of distributed-validator operators.
 - Call records in the `ethereum/pm` clone (`sources/_clones/pm`, `.github/ACDbot/artifacts/`): `acdc/2026-12-22_194` -
@@ -2564,7 +2578,8 @@ Research posts and code:
 - devp2p specifications, now <https://github.com/ethereum/network-specs>: `transport/rlpx.md` (the version rule of the
   handshake), `discovery/enr.md` (the rule for adding identity schemes), and the open pull request
   <https://github.com/ethereum/network-specs/pull/340> - a QUIC transport between execution-layer nodes.
-- The strawmap: <https://strawmap.org> - fork placements of 14 December 2026, older than the choice of PQ Orbit. The plan
+- The strawmap: <https://strawmap.org> - fork placements of 14 December 2026, older than the choice of PQ Orbit. The
+  plan
   of the EF's post-quantum team: <https://pq.ethereum.org/plan/> (review draft of 23 December 2026) - target dates,
   leanVM, the devnets. The explorer of orb-devnet-0: <https://dora.orb-devnet-0.ethpandaops.io>.
 
@@ -2582,14 +2597,14 @@ PQ Orbit and Izar
 - https://ethresear.ch/t/26514 - Kiraly, "Efficient networking for a post-quantum slot": four set-ups, 1,000 nodes.
 - https://ethresear.ch/t/26527 - "Post-quantum blocks and payloads: how large can they get, and can home nodes keep up?"
 - https://notes.ethereum.org/@cskiraly/pq-slot-bytes - the least that a node must receive per slot, design by design.
-- https://ethereum-magicians.org/t/30908 (EIP-8554) and https://ethereum-magicians.org/t/30909 (chunks over Waggle) -
+- https://ethereum-magicians.org/t/30908 (EIP-8554) and https://ethereum-magicians.org/t/30909 (EIP-8577) -
   the beacon block in pieces; https://ethresear.ch/t/26525 - rebuilding blocks from data that a node already holds.
 - https://ethresear.ch/t/26494 - Maria Silva on the registration fee and the lead time of an honest validator.
 - https://ethresear.ch/t/26515 and https://github.com/ethereum/EIPs/pull/13007 - light clients that verify the votes of
   the core (EIP-8576, first called EIP-8566).
-- https://github.com/ethereum/consensus-specs/pull/6040 - one key rotation after the fork (open).
-- EIP-8483, post-quantum material registration: `EIPS/eip-8483.md`; discussion
-  https://ethereum-magicians.org/t/30186; the zero fee is https://github.com/ethereum/EIPs/pull/12998 (open).
+- https://github.com/ethereum/EIPs/pull/13024 - EIP-8581, key rotation after the fork (open).
+- EIP-8483, post-quantum material registration: `EIPS/eip-8483.md`; discussion https://ethereum-magicians.org/t/30186;
+  the zero fee came with https://github.com/ethereum/EIPs/pull/12998.
 - EIP-8394, the new deposit contract: https://ethereum-magicians.org/t/pq-deposit/30728. EIP-8559, the file of used
   leaves: https://ethereum-magicians.org/t/leanxmss-signing-protection-interchange/30778.
 
@@ -2613,7 +2628,8 @@ Aggregation and decoupled consensus
 Signatures and keys
 
 - https://github.com/ethereum/lean-xmss-specs (commit `85ea0cc`, 23 December 2026) and
-  https://github.com/ethereum/lean-sphincs-specs (commit `395169f`, 22 December 2026) - the normative specifications, the
+  https://github.com/ethereum/lean-sphincs-specs (commit `395169f`, 22 December 2026) - the normative specifications,
+  the
   security theorems and the audit notes.
 - https://ethereum-magicians.org/t/why-160-bits-should-be-ethereums-long-term-security-level/30775 - the reasons for
   the level.

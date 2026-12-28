@@ -1371,7 +1371,7 @@ Primary sources
   aggregation committees for finality votes. Branch `pq-dc` (the 17 November 2026 version):
   https://github.com/ethereum/consensus-specs/tree/pq-dc/specs/_features/pq
 - EIP-8558, "PQ Orbit", https://eips.ethereum.org/EIPS/eip-8558, and `specs/izar/` in consensus-specs (master,
-  `b0ed6f5`) - the first fork without aggregation.
+  `b756863`) - the first fork without aggregation.
 - PQ-CL Breakout #7 (4 December 2026), chat, summary and machine-made transcript in the `ethereum/pm` repository,
   `.github/ACDbot/artifacts/pqcl/2026-12-04_007/` - the one-tree decision and the removal of the leaf from the
   statement.

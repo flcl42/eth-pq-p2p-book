@@ -1310,7 +1310,7 @@ Glamsterdam will bring the higher gas limit and a payload of its own on 26 Janua
 
 The idea did not end with the decision. Open drafts carry it on: chunks on Waggle (EIPs #12671; Chapter 34), a
 descriptor with Reed-Solomon coding adapted from SEACAST (EIPs #12674; Chapter 35), and, for the beacon block of PQ
-Orbit, chunks on the existing gossipsub topic (EIP-8554) or with bitmaps (EIPs #13020). Section 36.11 explains the last
+Orbit, chunks on the existing gossipsub topic (EIP-8554) or with bitmaps (EIP-8577). Section 36.11.7 explains the last
 two.
 
 Table 33.8 - Four ways to move a large object (23 December 2026)
@@ -1452,7 +1452,8 @@ the base case. Francesco D'Amato wrote in the chat of that call: "I 100% think w
 think there's much value in trying to make it work now just to have a bit of a larger set" (ACDC #194, 01:21:50). The
 drafts that would cut this block into chunks use gossipsub or Waggle, and none of the new studies on the post-quantum
 slot has a run with ethp2p (Chapter 36, Section 36.11). A coded block would also need a new field. The proposer's
-signature covers the block, not the root over its shards, so the proposer would have to sign that root as well.
+signature covers the block, not the root over its shards, so the root must become part of the block, as in EIP-8554
+(Section 36.11.7), or be signed separately.
 
 **Later, proofs come back.** With aggregation, planned after Orbit, the large objects are proofs of about 250 to
 320 KiB, many per slot (Chapter 27). They lie at the lower edge of the range where coding pays. The devnets for them
